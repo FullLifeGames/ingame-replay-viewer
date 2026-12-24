@@ -505,6 +505,20 @@ The practice battle lets the player try live play with no account and no host of
 - **Folders of their own.** Each user of the live pages builds them into a folder of its own: `build/live/` for `gen5-serve.ts`, `build/live-e2e/` for the e2e, `build/live-run/` for the practice run, and `build/live-emerald-run/` for the Emerald run. Emerald's page builds beside each folder in `<folder>-emerald/`, so `gen5-serve.ts` holds it in `build/live-emerald/`. A server on any port but 5190 runs from a copy of the checkout, `.cache/showdown/server-<port>/`, since every start writes its port into the config. So no run rewrites the config of the server the player uses.
 - **The e2e.** `e2e/live-practice.spec.ts` plays a whole practice battle on the bare live page, without the emulator, once with each client, in about 40 s each.
 
+### In the battle room
+
+Since #247 Black 2 also stands in Showdown's own page, over the scene of the player's battle (ADR 0012). The second tab stays as it is.
+
+- **The button.** In the room of a Gen 5 battle with Team Preview, a single or a double, the add-on shows "Play in Black 2" over the scene, up to turn 1. A press opens the live page at `/live/?in=showdown` in a frame over the scene. The page asks for the game file and joins by itself.
+- **The place** (`src/web/addon/room-place.ts`). Before the lead the frame covers the scene alone, so Showdown's buttons stay in reach. From turn 1 on it reaches the room's foot, with the touch screen over Showdown's buttons. The add-on looks at the scene once per animation frame while it shows a button or a frame (`room-watch.ts`, `room-view.ts`).
+- **The two views.** "Back to Showdown's view" in the page's bar hides the frame, and "Back to Black 2" over the scene brings it back. The game runs on in between, silent. The frame hides in the same way in any other room.
+- **The end.** The frame keeps the battle's result while its room stays open. It goes with the room, or with the press in a second battle.
+- **The keys.** Who has the focus gets the keys, and a yellow line around the frame says that the game has them. When the room comes back into sight, the game gets the focus back if it had it before.
+- **The sound.** The add-on mutes Showdown's battle sound while the frame shows and then gives it back as the player's setting has it (`room-sound.ts`).
+- **The port** (`src/web/live/room-port.ts`, `room-link.ts`). At each load of the frame the add-on hands a new message port to our page's origin alone. When the page does not take it within 10 s, the add-on shows a sentence in the frame's place, with "Try again" and the way back. The page says so too when no port comes.
+- **The address.** `/live/addon.user.js` begins its code with the line `const irvPages = [...]`, the live page under the address the player asked for and under each `--also`. The frame takes the first with the scheme of Showdown's page. Under https it takes no http page, since the browser would refuse it, and says so.
+- **The e2e.** `e2e/live-room.spec.ts` checks the page in a frame, and `e2e/live-room-client.spec.ts` the add-on in both of Showdown's clients. Both run in Chromium and Firefox with a drawn picture in the game's place.
+
 ### Showdown's own client
 
 Since #185 the build machine serves Showdown's own client beside the stand-in, so the player practises in the client they know from Showdown's site. The client is smogon/pokemon-showdown-client at commit `ce010f8d7c2a526368797e381a5be6b12f23a17b`, under the GNU Affero General Public License, version 3 (AGPL-3.0). `scripts/live-client.ts` pins that commit and the SHA-256 of its tar, as `scripts/gen5-sources.ts` pins the Gen 5 page's sources. The stand-in stays: the e2e and the practice run use it by default.
@@ -581,10 +595,11 @@ On 13 December 2026 the run with `--format gen5doublesou` played a double whole 
 
 ### The change check
 
-The add-on relies on names in Showdown's client. In the Showdown tab it gives up when neither `app` nor `PS` shows within 10 s, and `#link` says "Showdown changed its page. Play on in the Showdown tab." Only a page of the client says so: the add-on knows one by the script that loads the old client or the new one. A directory listing or the 404 page of Showdown's site loads neither and says nothing. To catch such a change before a battle, `node scripts/live-client-check.ts [--ref <ref>]` reads the client's public source (smogon/pokemon-showdown-client, `master` by default) and looks for 21 anchors, names, signatures and build settings the add-on relies on:
+The add-on relies on names in Showdown's client. In the Showdown tab it gives up when neither `app` nor `PS` shows within 10 s, and `#link` says "Showdown changed its page. Play on in the Showdown tab." Only a page of the client says so: the add-on knows one by the script that loads the old client or the new one. A directory listing or the 404 page of Showdown's site loads neither and says nothing. To catch such a change before a battle, `node scripts/live-client-check.ts [--ref <ref>]` reads the client's public source (smogon/pokemon-showdown-client, `master` by default) and looks for 33 anchors, names, signatures and build settings the add-on relies on:
 
 - in the old client (`play.pokemonshowdown.com/src/oldclient/client.js`): the object it puts on the window, its `receive`, its `send`, its socket that hands each message to `receive`, and how it says that it is offline;
 - in the new client (`play.pokemonshowdown.com/src/client-main.ts` and `client-connection.ts`): its object, its `receive`, its `send`, its socket that hands each message to `receive`, and how it says that it is offline;
+- for the battle room (`client.js`, `client-battle.js`, `client-main.ts`, `panels.tsx`, `panel-battle.tsx`, `battle-sound.ts` and `battle-dex.ts`): the ID of a room's element and the class of its scene in each client, the list of rooms a closed room leaves, the object that plays the battle's sound with its mute, and the function that reads the player's settings;
 - in the site's rewrite rules (`play.pokemonshowdown.com/.htaccess`): the old client's page and the rule for `battle-` addresses, which loads the client again when the player reloads a battle's address;
 - in the old client's page (`play.pokemonshowdown.com/index-old.html`): the script that loads the old client, by which the add-on knows the page;
 - in the new client's page (`play.pokemonshowdown.com/index-new.html`) and its build settings (`.babelrc`): the page loads the built `client-main.js` as a classic script, by which the add-on knows the page, and the build drops `export` and turns `const` into `var`. So `export const PS` becomes a top-level `var`, a property of the window, where the add-on reads it.
