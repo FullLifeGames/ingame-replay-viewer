@@ -1,0 +1,89 @@
+// Where the game stands in Showdown's battle room (#247): the frame's place over the room, and the
+// place of the game's screens inside it. Pure: the caller measures.
+//
+// The frame stands on Showdown's scene. Once the battle began, a game of two screens reaches from
+// the scene's top to the room's foot, over Showdown's buttons; before that the buttons stay free for
+// the lead, and a game of one screen never covers them. `Stand` is the user's choice between this
+// (`over`) and the scene alone (`beside`, the two screens beside each other on it). The frame ends
+// at the window's foot at the latest.
+//
+// The screens always show whole, in their own aspect and as large as the area below the frame's bar
+// takes them. Two screens stand in the layout that gives the larger ones, stacked on a tie, so they
+// stand beside each other once that area is lower than three quarters of its width.
+
+export interface Size {
+  readonly width: number
+  readonly height: number
+}
+
+/** A rectangle, as `getBoundingClientRect` gives it. */
+export interface Box extends Size {
+  readonly left: number
+  readonly top: number
+}
+
+/** A game's screens: how many, and the size of one. */
+export interface Screens extends Size {
+  readonly count: 1 | 2
+}
+
+/** `side` is two screens beside each other; one screen is always `stacked`. */
+export type Layout = 'stacked' | 'side'
+
+export type Stand = 'over' | 'beside'
+
+export interface RoomView {
+  /** Showdown's scene, or none while the room has none. */
+  readonly scene: Box | undefined
+  readonly room: Box
+  readonly window: Size
+  /** The height of the frame's bar, above the screens. */
+  readonly bar: number
+  /** The battle's log holds a turn. */
+  readonly begun: boolean
+  readonly screens: Screens
+}
+
+export interface Fit {
+  readonly layout: Layout
+  /** The screens' place in the area, for the game's canvas. */
+  readonly picture: Box
+}
+
+/** The place of `screens` in `area`, the frame below its bar: the largest, centred. */
+export function fitScreens(area: Size, { count, width, height }: Screens): Fit {
+  const scale = (columns: number, rows: number) =>
+    Math.min(area.width / (columns * width), area.height / (rows * height))
+  const stacked = scale(1, count)
+  const side = scale(count, 1)
+  const layout = side > stacked ? 'side' : 'stacked'
+  const size =
+    layout === 'side'
+      ? { width: count * width * side, height: height * side }
+      : { width: width * stacked, height: count * height * stacked }
+  const left = (area.width - size.width) / 2
+  const top = (area.height - size.height) / 2
+  return { layout, picture: { left, top, ...size } }
+}
+
+/** A box without a size, or left of or above the window: the room is out of sight. */
+const unseen = ({ left, top, width, height }: Box): boolean =>
+  width <= 0 || height <= 0 || left + width <= 0 || top + height <= 0
+
+/** The frame's rectangle and the layout of the screens in it, or none where the frame hides. */
+export function placeRoom(
+  view: RoomView,
+  stand: Stand = 'over',
+): { frame: Box; layout: Layout } | undefined {
+  const { scene, room, window, bar, begun, screens } = view
+  if (scene === undefined || unseen(scene)) return undefined
+  const reaches = stand === 'over' && begun && screens.count === 2
+  const sceneFoot = scene.top + scene.height
+  const foot = reaches ? Math.max(sceneFoot, room.top + room.height) : sceneFoot
+  const { left, top } = scene
+  const width = Math.min(scene.width, window.width - left)
+  const height = Math.min(foot, window.height) - top
+  if (width <= 0 || height <= bar) return undefined
+  const { layout } = fitScreens({ width, height: height - bar }, screens)
+  return { frame: { left, top, width, height }, layout }
+}
