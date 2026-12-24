@@ -65,8 +65,37 @@ Read the same way, from the start of the trial to 14.12.2026, all on the models 
 - 3 of 73 builder runs ended STUCK (4.1 %), and 6 carried a fix in their task name (8 %, against 17 %).
 - Rewrites after a wait fell from 1.5 to 0.2 per builder run. Cache writes kept their share of builder spend, 39 %, since an hour's cache costs more to write.
 
-## What wave 10's booking compares
+## Wave 10 on the models of 21.12.2026, 21.12. to 24.12.2026
 
-Against the baseline: rewrites per builder run (1.5), the cache-write share of builder spend (39 %), the STUCK rate (3.0 %), fix runs (17 %), the estimate per step done ($5.20), the hours that usage limits stopped the work (108 in three weeks), and the runs of `npm run check` on devbox per lane step. Its gate keeps or reverts the trial.
+Read the same way, from wave 9's last merge to 24.12.2026, 03:58, with stage 6 built and its pull request open.
 
-Wave 10 runs on the models of 21.12.2026. Its figures against wave 9's show what the new versions change. Wave 9's against the baseline hold two changes at once, the trial's rules and the move of the builder and the reviewer from Opus to Sonnet, so the gate reads the cost per step at one price as well.
+| Role                | Runs | Estimate | Share | Cache writes in the role | Rewrites after a wait |
+| ------------------- | ---: | -------: | ----: | -----------------------: | --------------------: |
+| main session        |    1 |     $203 |  36 % |                     40 % |                     8 |
+| `wave-builder`      |   59 |     $132 |  23 % |                     47 % |      23 (0.4 per run) |
+| `wave-builder-opus` |   12 |     $104 |  18 % |                     60 % |      14 (1.2 per run) |
+| `wave-planner`      |   11 |      $67 |  12 % |                     56 % |                     9 |
+| `wave-reviewer`     |   19 |      $35 |   6 % |                     32 % |                     0 |
+| `wave-tester`       |    4 |      $21 |   4 % |                     72 % |       5 (1.2 per run) |
+| fetches             |    1 | under $1 |       |                          |                       |
+| All                 |  107 | **$562** |       |                          |                       |
+
+Against the baseline and wave 9, both builders together:
+
+| Figure                                       | Baseline | Wave 9 | Wave 10 |
+| -------------------------------------------- | -------: | -----: | ------: |
+| Estimate per step done                       |    $5.20 |  $3.55 |   $3.32 |
+| The same with every request at Opus prices   |    $5.20 |  $5.04 |   $5.18 |
+| Million tokens per step done                 |      9.9 |   10.3 |     7.5 |
+| Ended STUCK                                  |    3.0 % |  4.1 % |     0 % |
+| Runs with a fix or a repair in the task name |     17 % |    8 % |    14 % |
+| Rewrites per run                             |      1.5 |    0.2 |     0.5 |
+| Cache writes in the builders' spend          |     39 % |   39 % |    52 % |
+
+- A step cost $2.23 on `wave-builder` and $8.65 on `wave-builder-opus`, which took 12 of the 71.
+- The drop per step is the smaller model's price. At one price a step costs what it did before the trial, with a quarter fewer tokens and more of them written to the cache.
+- The long waits come from the machine's queue, which another project shares: builders lived 109 hours, 82 of them in waits of five minutes or more. A wait past an hour makes the cache's hour lapse, and the hard steps waited longest, 26 of their 33 hours.
+- No usage limit stopped the work.
+- The full check ran on the build machine at each stage's end and at some lanes' ends. CI ran it on every pushed step.
+
+The gate of wave 10 (`agent-trial`) asks the user whether the trial stays.
