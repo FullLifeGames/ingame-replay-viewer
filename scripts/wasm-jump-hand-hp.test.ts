@@ -46,6 +46,11 @@ describe('the hand-made battles with real HP (#218)', () => {
     expect([...known.keys()].filter((turn) => !turns.includes(turn))).toEqual([])
   })
 
+  // Since #240 the ROM puts the doll back after an Ally Switch, so no turn of it parts.
+  it('lists no turn of hand-hp-double as parting', () => {
+    expect([...doubleHp().known]).toEqual([])
+  })
+
   it('jumps into a running Dynamax and to a bench with a changed maximum', () => {
     const { stream } = singleHp()
     expect(maxima(stream, 2)).toContainEqual(['near', 0, 582, 400])

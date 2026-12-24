@@ -40,7 +40,6 @@ A Dynamax or a Tera that the disguise took goes with Zoroark when the disguise e
 - The cry of a long Mega Evolution can outlast the wait of 128 frames. None did in the 108 turns below.
 - In `gen8randombattle-2720945002` at turns 12 and 13 the jump shows Carbink 1 pixel to the right of the whole replay, which an animation of turn 11 leaves there.
 - In `gen3randombattle-2717609379` at turns 17 to 20 the near sprite, Persian or its doll, stands a pixel or two off the place the whole replay leaves it at, after an animation of turn 16.
-- A Pokémon behind its Substitute that uses Ally Switch stands at its new place without its doll in the whole replay, until its next move. The game's move animation swaps the doll back for the position that used the move, where the other ally stands by then. The jump shows the doll.
 
 ## Comparing a jump with the whole replay
 
