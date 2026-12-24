@@ -35,6 +35,16 @@ function emulator(menu: { fastForward?: boolean; ratio?: string }) {
   return { game, core }
 }
 
+/** The calls to the core, in their order. */
+function recorded(game: ReturnType<typeof emulator>['game']): string[] {
+  const calls: string[] = []
+  game.gameManager = {
+    setFastForwardRatio: (ratio) => calls.push(`ratio ${String(ratio)}`),
+    toggleFastForward: (active) => calls.push(`toggle ${String(active)}`),
+  }
+  return calls
+}
+
 /** A jump from start to end, past EmulatorJS's 10 ms. */
 function jump(game: ReturnType<typeof emulator>['game']): void {
   setSpeed(game, true)
@@ -90,6 +100,29 @@ describe('setSpeed', () => {
     setSpeed(game, true)
     vi.advanceTimersByTime(20)
     expect(core).toEqual({ ratio: 0, on: 1 })
+  })
+
+  // EmulatorJS's own handler switches it off around a change of ratio, so the cover does too.
+  it('switches the menu’s fast-forward off once before it lifts the limit', () => {
+    const { game } = emulator({ fastForward: true, ratio: '3.0' })
+    const calls = recorded(game)
+    setSpeed(game, true)
+    expect(calls).toEqual(['toggle 0', 'ratio 0', 'toggle 1'])
+    // The cover's repeat.
+    setSpeed(game, true)
+    expect(calls.slice(3)).toEqual(['ratio 0', 'toggle 1'])
+    setSpeed(game, false)
+    vi.advanceTimersByTime(20)
+    calls.length = 0
+    setSpeed(game, true)
+    expect(calls).toEqual(['toggle 0', 'ratio 0', 'toggle 1'])
+  })
+
+  it('switches nothing off when the menu has no fast-forward', () => {
+    const { game } = emulator({})
+    const calls = recorded(game)
+    setSpeed(game, true)
+    expect(calls).toEqual(['ratio 0', 'toggle 1'])
   })
 
   it('does nothing before the game runs', () => {

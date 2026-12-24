@@ -4,15 +4,20 @@
 // turn-row.ts holds the field's rules, turn-jumps.ts what a press does. The e2e covers this, since
 // Node specs have no DOM.
 import type { ReplayProgress } from '../../gen5/hook.ts'
-import { findTurnRow, onPick } from '../turn-row.ts'
+import { findTurnRow, onPick, pastEnd } from '../turn-row.ts'
 import type { Picked } from './replay-pick.ts'
 import type { replayPlayer } from './replay-player.ts'
 import { PICKED_WORDS } from './replay-words.ts'
 
 type Player = Pick<ReturnType<typeof replayPlayer>, 'go' | 'step' | 'progress'>
 
-export function turnsView(player: () => Player, say: (text: string) => void) {
-  const row = findTurnRow(PICKED_WORDS)
+type Row = ReturnType<typeof findTurnRow>
+
+export function turnsView(
+  player: () => Player,
+  say: (text: string) => void,
+  row: Row = findTurnRow(PICKED_WORDS),
+) {
   let picked: Picked | undefined
   const summary = (pick: Picked) => {
     const { label, turn } = pick.choice
@@ -47,7 +52,20 @@ export function turnsView(player: () => Player, say: (text: string) => void) {
   row.sayPastEnd(() => picked && summary(picked), say)
   row.previousTurn.addEventListener('click', () => player().step(-1))
   row.nextTurn.addEventListener('click', () => player().step(1))
+  /** The game starts: goes to the turn in the field; a run from outside takes no jumps. */
+  const started = () => {
+    if (player().progress() === undefined) row.enableTurn(false)
+    else if ((row.typedTurn().turn ?? 0) > 0) take()
+  }
   return {
+    started,
+    /** Another replay took the run (#242): as at the start, and a link's turn past the end gets
+     * its line, since the replay plays from its beginning. */
+    changed: () => {
+      started()
+      const past = picked && pastEnd(summary(picked), picked.choice.turn ?? 0)
+      if (past !== undefined) say(past)
+    },
     /** The replay shown beside the game; a change of side, which keeps the replay's loader, keeps
      * what the field holds. */
     picked: (next: Picked | undefined) => {
@@ -61,11 +79,6 @@ export function turnsView(player: () => Player, say: (text: string) => void) {
     moved: (progress: ReplayProgress) => {
       row.enableTurn(!stopped(progress))
       row.restSteps(progress.stands !== true, stepsAt(progress))
-    },
-    /** The game starts: goes to the turn in the field; a run from outside takes no jumps. */
-    started: () => {
-      if (player().progress() === undefined) row.enableTurn(false)
-      else if ((row.typedTurn().turn ?? 0) > 0) take()
     },
   }
 }

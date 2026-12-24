@@ -13,6 +13,7 @@ import type { RoutineBuild } from '../../gen5/routine-order.ts'
 import type { Player } from '../../script/types.ts'
 import { otherPlayer } from '../sides.ts'
 import { goingText } from '../turn-lines.ts'
+import { linkTurn } from '../turn-row.ts'
 import type { Cover } from './cover.ts'
 import type { DiscChoice } from './disc-option.ts'
 import { loadReplay, type LoadedReplay } from './replay-load.ts'
@@ -98,7 +99,8 @@ export class Flip {
 
   /** Another replay takes the run (#242); false before the state at the park is kept. Its entry
    * builds first, so one that throws leaves the run. The kept sides are the old replay's, so none is
-   * gone back to, and a press whose side still builds counts for nothing. */
+   * gone back to, and a press whose side still builds counts for nothing. A link's turn gets a
+   * plain cover here, and the turn row presses it (turns-view.ts). */
   change({ choice, near, loaded }: Change): boolean {
     const held = this.host.loaded()
     if (!this.parked || held === undefined) return false
@@ -110,6 +112,12 @@ export class Flip {
     this.sides.clear()
     this.enter({ ...loaded, choice, numbers, routine, every, near, disc }, plan, undefined)
     this.host.say(goingLine(choice.label, 0))
+    const turn = linkTurn({
+      label: choice.label,
+      turn: choice.turn ?? 0,
+      lastTurn: loaded.lastTurn,
+    })
+    if (turn) this.host.cover.blank(goingText(turn))
     return true
   }
 

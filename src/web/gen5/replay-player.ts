@@ -53,6 +53,8 @@ export interface PlayerDeps {
   moved?: (progress: ReplayProgress) => void
   /** Hears that the state at the park is kept, so the side can change in the run (#223). */
   parked?: () => void
+  /** Hears that the replay failed before that state was kept: only a reload opens another. */
+  stranded?: () => void
   /** The page shows the side `near` from now on (#223). */
   turned?: (near: Player, loaded: LoadedReplay) => void
   /** The page's option for the disc of a film set, read at each start and change of side (#182). */
@@ -213,6 +215,7 @@ class ReplayPlayer {
     this.jumps.drop()
     this.shown.update({ phase: 'failed', failed })
     this.deps.say(failed)
+    if (!this.flip.kept) this.deps.stranded?.()
     return false
   }
 

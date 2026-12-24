@@ -174,3 +174,52 @@ describe('the words of a cover with a picture that stays', () => {
     expect(only(at.log).at(-1)).toBe('show 8')
   })
 })
+
+// Another replay takes the run (#242): a picture would show the battle that left.
+describe('a blank cover', () => {
+  it('lies over the game with its words at once, and asks for no picture', () => {
+    const at = page()
+    at.cover.blank(WORDS)
+    expect(at.pictures).toHaveLength(0)
+    expect(only(at.log)).toEqual([`show plain: ${WORDS}`])
+    expect(at.log.slice(0, 3)).toEqual(['resume', 'rush', 'repeat 250'])
+  })
+
+  it('takes the picture off a cover that is up, also one about to go', async () => {
+    const at = page()
+    const first = at.cover.draw(WORDS)
+    at.pictures[0]?.(Uint8Array.of(1))
+    await first
+    at.cover.lift()
+    at.cover.blank('Going to turn 3')
+    at.drawn()
+    await at.cover.draw('Going to turn 4')
+    expect(only(at.log)).toEqual([
+      'show 1',
+      'show plain: Going to turn 3',
+      'show words: Going to turn 4',
+    ])
+    expect(at.log.filter((line) => line === 'repeat 250')).toHaveLength(1)
+  })
+
+  it('drops a picture that was on its way, and goes with a lift', async () => {
+    const at = page()
+    const first = at.cover.draw(WORDS)
+    at.cover.blank(WORDS)
+    at.pictures[0]?.(Uint8Array.of(1))
+    await first
+    await at.stayed()
+    at.cover.lift()
+    at.drawn()
+    expect(only(at.log)).toEqual([`show plain: ${WORDS}`, 'hide', 'calm'])
+    void at.cover.draw(WORDS)
+    expect(at.pictures).toHaveLength(2)
+  })
+
+  it('waits for the game like any cover', () => {
+    const at = page()
+    at.game.runs = false
+    at.cover.blank(WORDS)
+    expect(at.log).toEqual([])
+  })
+})

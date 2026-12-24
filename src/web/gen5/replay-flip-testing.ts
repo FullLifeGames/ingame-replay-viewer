@@ -8,10 +8,13 @@ import { AT_TURN } from '../../gen5/jump-run'
 import { HP_BEFORE } from '../../gen5/replay-plan'
 import { againRun, entryRun } from '../../gen5/replay-run'
 import type { Player } from '../../script/types'
+import { afterTake, type findTurnRow, onPick, type TurnSummary } from '../turn-row'
 import { loadReplay } from './replay-load'
 import { type Picked, replayPick } from './replay-pick'
 import type { PlayerDeps } from './replay-player'
 import { CHOICE, LOADED, MARKS, NUMBERS, setup } from './replay-player-testing'
+import { PICKED_WORDS } from './replay-words'
+import { turnsView } from './turns-view'
 
 export const OTHER = loadReplay(JSON_OF, NUMBERS, 'p2')
 export const LAST = LOADED.lastTurn
@@ -29,6 +32,32 @@ export const arrives = (plan: RunPlan | undefined) => {
 }
 export const blockOf = (turn: number) => LOADED.replay.blocks[LOADED.turns.indexOf(turn)]?.name
 
+/** The turn row's field without its elements: what a pick puts there and what a press takes. */
+function fakeRow(): ReturnType<typeof findTurnRow> {
+  let field = ''
+  const element = { addEventListener: () => undefined }
+  const rest = () => undefined
+  return {
+    turnForm: element as unknown as HTMLFormElement,
+    turnField: element as unknown as HTMLInputElement,
+    previousTurn: element as unknown as HTMLButtonElement,
+    nextTurn: element as unknown as HTMLButtonElement,
+    enableTurn: rest,
+    limitTurn: rest,
+    restSteps: rest,
+    sayPastEnd: rest,
+    typedTurn: () => ({ text: field, turn: field === '' ? undefined : Number(field) }),
+    takeTurn: (text, turn) => {
+      field = afterTake(field, text, turn)
+    },
+    turnLine: (summary: TurnSummary) => {
+      const picked = onPick(summary, PICKED_WORDS)
+      field = picked.field
+      return picked.line
+    },
+  }
+}
+
 /** The builds of the page's promises and of the cover's picture. */
 export const settle = () => new Promise<void>((done) => setTimeout(done))
 
@@ -45,6 +74,8 @@ export async function started(choice = CHOICE, more: Partial<PlayerDeps> = {}) {
     },
     ...more,
   })
+  const say = (line: string) => page.said.push(line)
+  const turns = turnsView(() => page.player, say, fakeRow())
   const pick = replayPick({
     buildFiles: () => Promise.resolve({ numbers: NUMBERS }),
     near: {
@@ -53,18 +84,19 @@ export async function started(choice = CHOICE, more: Partial<PlayerDeps> = {}) {
         kept.near = near
       },
     },
-    say: (line) => page.said.push(line),
-    show: (picked) => shown.push(picked),
+    say,
+    show: (picked) => {
+      shown.push(picked)
+      turns.picked(picked)
+    },
     flippable: (on) => {
       kept.button = on
     },
     busy: () => undefined,
     inRun: () => page.player.flip(),
     change: (picked) => page.player.change(picked),
-    // As turns-view.ts takes a link's turn out of its field.
     changed: () => {
-      const turn = pick.choice()?.turn ?? 0
-      if (turn > 0) page.player.go(turn)
+      turns.changed()
     },
   })
   await pick.pick(choice)

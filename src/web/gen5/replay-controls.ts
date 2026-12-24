@@ -5,6 +5,7 @@
 // at the park they all come back but the picker's "None" (#223, #242): a pick then changes the
 // replay that runs. The e2e covers them, since Node specs have no DOM.
 import { fetchJson } from '../fetch.ts'
+import { heldNote } from './held-note.ts'
 import { nearChoice } from './near-choice.ts'
 import { ownReplay } from './own-replay.ts'
 import { guardPick } from './pick-guard.ts'
@@ -18,6 +19,8 @@ export interface ReplayControls extends Pick<ReplayPick, 'choice' | 'near' | 'op
   settled: () => Promise<boolean>
   /** Holds the replay and the side still while a start runs, and lets go when it fails. */
   hold: (held: boolean) => void
+  /** The replay failed before the run could take another one: the line asks for a reload. */
+  stranded: () => void
   /** Takes the controls off the live page. */
   hide: () => void
   /** Shows the picker's replay: a browser may restore its value on a reload, without an event. */
@@ -34,7 +37,7 @@ function elements() {
     load: document.querySelector<HTMLButtonElement>('#replay-load'),
     file: document.querySelector<HTMLInputElement>('#replay-file'),
     zone: document.querySelector<HTMLElement>('#replay-drop'),
-    note: document.querySelector<HTMLElement>('#held-note'),
+    note: heldNote(document.querySelector<HTMLElement>('#held-note')),
     beside: document.querySelector<HTMLElement>('#beside'),
   }
 }
@@ -45,7 +48,7 @@ type Elements = ReturnType<typeof elements>
  * file field, whose drop box rests with it, with the line that says why. The button's own state is
  * the pick's (replay-pick.ts). */
 function disable({ picker, input, load, file, note }: Elements, off: boolean): void {
-  if (note) note.hidden = !off
+  note.hold(off)
   for (const control of [picker, input, load, file]) {
     if (!control) continue
     control.disabled = off
@@ -99,6 +102,15 @@ function wireFiles({ file, zone }: Elements, take: (file: File) => void): void {
   wireDrop(zone, () => file?.disabled === false, take)
 }
 
+/** Holds the replay and the side still while a start runs, and lets go when it fails. */
+function holds(page: Elements, side: ReplayPick) {
+  return (held: boolean): void => {
+    disable(page, held)
+    if (held) side.lock()
+    else side.unlock()
+  }
+}
+
 export function replayControls(
   deps: Pick<PickDeps, 'buildFiles' | 'say' | 'show' | 'inRun' | 'change' | 'changed'>,
 ): ReplayControls {
@@ -148,13 +160,10 @@ export function replayControls(
       openInRun(page)
     },
     turned: side.turned,
+    stranded: page.note.stranded,
     settled: own.settled,
     show,
-    hold: (held) => {
-      disable(page, held)
-      if (held) side.lock()
-      else side.unlock()
-    },
+    hold: holds(page, side),
     hide: () => {
       hideChoice(page)
     },

@@ -131,6 +131,9 @@ const player = replayPlayer({
   turned: (near, loaded) => {
     controls.turned(near, loaded)
   },
+  stranded: () => {
+    controls.stranded()
+  },
   disc: disc.read,
 })
 const controls = replayControls({
@@ -140,7 +143,7 @@ const controls = replayControls({
   change: (next) => player.change(next),
   // A link's turn goes from the field under the cover, as at the first start.
   changed: () => {
-    turns.started()
+    turns.changed()
   },
   show: (next) => {
     picked = next

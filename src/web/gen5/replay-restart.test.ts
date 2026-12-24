@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import NEXT_JSON from '../../../test/fixtures/replays/gen3ou-2718507084.json'
 import { PARK } from '../../gen5/direct-takeover'
 import { AT_TURN } from '../../gen5/jump-run'
+import { goingText } from '../turn-lines'
 import { cover } from './cover'
 import { setSpeed } from './jump-speed'
 import { again, settle, standing, stands } from './replay-flip-testing'
@@ -95,6 +96,83 @@ describe('EmulatorJS’s Restart', () => {
     await page.player.start(CHOICE, '')
     expect(page.player.restart()).toBe(false)
     expect(page.plans).toEqual([])
+  })
+})
+
+// The choice of a replay opens at the park, so before it a reload is the one way on (#242).
+describe('a replay that fails', () => {
+  it('leaves the page stranded before the state at the park is kept', async () => {
+    let stranded = 0
+    const page = setup({ stranded: () => (stranded += 1) })
+    await page.player.start(CHOICE, '')
+    page.end('failed', 'it stalled')
+    expect(stranded).toBe(1)
+    const plans = page.plans.length
+    page.player.restart()
+    expect(page.plans).toHaveLength(plans)
+  })
+
+  it('does not once that state is kept', async () => {
+    let stranded = 0
+    const page = await playing('', { stranded: () => (stranded += 1) })
+    page.reach(PARK)
+    page.end('failed', 'it stalled')
+    expect(stranded).toBe(0)
+  })
+})
+
+// Another replay's link turn goes under a cover, which shows nothing of the one before (#242).
+describe('a link’s turn of another replay', () => {
+  /** The page with a real cover, whose picture is the number of the request. */
+  async function covered() {
+    const shown: string[] = []
+    let pictures = 0
+    const curtain = cover({
+      runs: () => true,
+      picture: () => Promise.resolve(Uint8Array.of(++pictures)),
+      show: (picture, words) => shown.push(picture ? 'picture' : words),
+      say: (words) => shown.push(words),
+      hide: () => shown.push('hide'),
+      rush: () => undefined,
+      calm: () => undefined,
+      resume: () => undefined,
+      repeat: () => () => undefined,
+      wait: () => new Promise(() => undefined),
+      drawn: (then) => {
+        queueMicrotask(then)
+      },
+    })
+    const page = await standing(CHOICE, { cover: curtain })
+    return { page, shown }
+  }
+
+  it('takes a plain cover', async () => {
+    const { page, shown } = await covered()
+    await page.pick.pick({ ...NEXT, turn: 4 })
+    await settle()
+    expect(shown).toEqual([goingText(4), goingText(4)])
+  })
+
+  it('takes a plain cover in place of a jump’s picture', async () => {
+    const { page, shown } = await covered()
+    page.player.go(8)
+    await settle()
+    await page.pick.pick({ ...NEXT, turn: 4 })
+    await settle()
+    expect(shown.slice(0, 2)).toEqual(['picture', goingText(4)])
+    expect(shown).not.toContain('hide')
+    expect(shown.slice(2).filter((line) => line !== goingText(4))).toEqual([])
+  })
+
+  it('leaves a change of side of the same replay its picture', async () => {
+    const { page, shown } = await covered()
+    page.player.go(8)
+    await settle()
+    page.reach(AT_TURN)
+    await settle()
+    shown.length = 0
+    await page.flip()
+    expect(shown).toEqual(['picture'])
   })
 })
 

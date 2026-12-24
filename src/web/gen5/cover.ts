@@ -1,7 +1,8 @@
 // The cover over the game while a jump is on its way (#223): the core's own picture at the press,
 // or a plain one with words when none comes in PICTURE_MS. A cover with a picture says its words
 // once it has been up for SAY_MS, since a picture that stands for long looks like a frozen game.
-// Under it the game is silent and runs without the speed cap; it goes at the first drawn frame
+// Another replay's turn goes under a plain cover from the start (#242), since a picture would show
+// the battle that left. Under it the game is silent and runs without the speed cap; it goes at the first drawn frame
 // after the turn stands, and the sound and the cap come back with it. Before the game runs it
 // waits, so the emulator's loading bar and an error of its start stay in sight. The elements, the
 // sound and the clock come in as parameters.
@@ -39,6 +40,9 @@ export interface Cover {
   /** Resolves once the cover lies over the game, at once when it does already or when the game
    * does not run yet. */
   draw: (words: string) => Promise<void>
+  /** A plain cover with `words` at once, in place of a picture that is up or on its way; before
+   * the game runs, as `draw`. */
+  blank: (words: string) => void
   lift: () => void
   /** Lets a game that EmulatorJS's own pause stopped run on, with no cover. */
   resume: () => void
@@ -80,11 +84,30 @@ class Curtain implements Cover {
     return this.drawing
   }
 
+  blank = (words: string) => {
+    if (!this.page.runs()) {
+      void this.draw(words)
+      return
+    }
+    this.words = words
+    this.moves += 1
+    this.gone += 1
+    this.plain = true
+    this.page.resume()
+    if (this.stop === undefined) this.hush()
+    this.page.show(undefined, words)
+    this.drawing = Promise.resolve()
+  }
+
+  private hush(): void {
+    this.page.rush()
+    this.stop = this.page.repeat(this.page.rush, RUSH_MS)
+  }
+
   private async cover(): Promise<void> {
     const { page } = this
     const gone = this.gone
-    page.rush()
-    this.stop = page.repeat(page.rush, RUSH_MS)
+    this.hush()
     const none = page.wait(PICTURE_MS).then(() => undefined)
     const picture = await Promise.race([page.picture().catch(() => undefined), none])
     if (gone !== this.gone) return
