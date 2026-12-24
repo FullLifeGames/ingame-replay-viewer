@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { type Look, NO_PORT, NO_START, NO_WEBGL, roomNote, START_SOUND } from './room-note'
+import { isOver, type Look, NO_PORT, NO_START, NO_WEBGL, roomNote, START_SOUND } from './room-note'
 
 /** A look at a game that runs with its sound. */
 const look = (more: Partial<Look> = {}): Look => ({
@@ -71,5 +71,24 @@ describe("the sentence in the game's place", () => {
   it("gives the stop's own sentence, before any other", () => {
     const stopped = look({ stopped: 'Black 2 stopped.', audio: 'suspended', failed: 'other' })
     expect(roomNote(stopped, stopped)).toEqual({ kind: 'stopped', text: 'Black 2 stopped.' })
+  })
+})
+
+// Scene: the add-on says the battle ended while the game still plays its last turns.
+describe('the game’s end, for "Close the game"', () => {
+  it('is there once the game played the battle out', () => {
+    expect(isOver('ended', undefined)).toBe(true)
+  })
+
+  it('is there once the game stopped or never started', () => {
+    expect(isOver('stopped', undefined)).toBe(true)
+    expect(isOver(undefined, 'webgl')).toBe(true)
+    expect(isOver('waiting', 'other')).toBe(true)
+  })
+
+  it('is not there while the game loads, waits or plays', () => {
+    for (const phase of [undefined, 'loading', 'waiting', 'entry', 'menu', 'playing'] as const) {
+      expect(isOver(phase, undefined), String(phase)).toBe(false)
+    }
   })
 })

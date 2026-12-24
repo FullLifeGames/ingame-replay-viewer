@@ -37,6 +37,7 @@ import { fixClock, wrapRuntime } from './core-runtime.ts'
 import { frameHook, readWidth } from './frame-hook.ts'
 import { heldStart } from './held-start.ts'
 import { inRoom } from './in-room.ts'
+import { wordsHere } from '../live/room-words.ts'
 import { livePanel } from './live-panel.ts'
 import { livePlayer } from './live-player.ts'
 import { notShownList } from '../not-shown-parts.ts'
@@ -58,6 +59,8 @@ const statusLine = document.querySelector<HTMLElement>('#status')
 const input = document.querySelector<HTMLInputElement>('#dump')
 const asked = pageSettings(location.search)
 const settings = runnableSettings(asked, window.isSecureContext)
+// The lines the page writes say other words in Showdown's battle room (#247).
+const words = wordsHere(window)
 const pacing = { capped: true, vsync: settings.vsync }
 let rates: Rates = { fps5: undefined, fps60: undefined }
 let started = false
@@ -67,7 +70,7 @@ let facts: MainRamFacts | undefined
 let save: Uint8Array | undefined
 
 function say(text: string): void {
-  if (statusLine) statusLine.textContent = text
+  if (statusLine) statusLine.textContent = words(text)
 }
 
 function show(selector: string, text: string): void {
@@ -176,7 +179,7 @@ function gameStarted(): void {
 const emulator = emulatorStart(settings, gameStarted, isLive)
 const aboveGame = document.querySelector<HTMLElement>('#above-game')
 if (aboveGame) aboveGame.hidden = !isLive
-const panel = isLive ? livePanel() : undefined
+const panel = isLive ? livePanel(words) : undefined
 const room = isLive ? inRoom() : undefined
 const live =
   panel &&
@@ -185,13 +188,14 @@ const live =
     read: (address, width) => readWidth(ram.ram(), address, width),
     say,
     above: (line) => {
-      show('#above-game p', line)
+      show('#above-game p', words(line))
     },
     halt: emulator.halt,
     buildFiles,
     notShown: growNotShown,
     chose: panel.chose,
     disc: disc.read,
+    words,
   })
 
 window.gen5 = pageHook({

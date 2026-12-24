@@ -2,9 +2,10 @@
 // the game stopped or did not start, or that it waits for a click. The core stands still while the
 // browser holds its sound, which a press outside the frame may not open; a game whose frames go on
 // needs no click. Pure: in-room.ts looks at the game twice a second.
+import type { LiveProgress } from '../../gen5/hook.ts'
 
 export const NO_PORT =
-  'The add-on did not connect this page to your battle. Reload the Showdown tab. If that does not help, install the add-on again.'
+  'The add-on did not connect this page to your battle. Reload this page. If that does not help, install the add-on again.'
 export const START_SOUND = 'Click the game to start it.'
 export const NO_WEBGL = 'Black 2 needs WebGL, and this browser has it turned off.'
 export const NO_START = "Black 2 did not start. Go on in Showdown's view."
@@ -28,6 +29,13 @@ export interface Look {
 export interface Note {
   readonly kind: 'failed' | 'stopped' | 'sound'
   readonly text: string
+}
+
+/** Whether the game is over, so the bar offers to close it: it played the battle to its end or
+ * stopped, or it never started. `phase` is the page's own progress, since the add-on tells the end
+ * of the battle while the game still plays. */
+export function isOver(phase: LiveProgress['phase'] | undefined, failed: Look['failed']): boolean {
+  return phase === 'ended' || phase === 'stopped' || failed !== undefined
 }
 
 /** The note after the look `now`, with `last` the look before it. */

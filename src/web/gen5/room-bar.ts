@@ -1,0 +1,68 @@
+// The buttons of the bar above the game in Showdown's battle room (#247): the way back to
+// Showdown's view, which reads "Close the game" once the game is over (room-note.ts), the game's
+// sound and full screen. in-room.ts wires them; the list's button is room-list.ts's.
+import { sayWord } from '../live/room-port.ts'
+import type { Port } from '../addon/port-store.ts'
+import { element } from '../practice/elements.ts'
+import type { RoomSilence } from './room-silence.ts'
+
+const PAGE = 'the bar in the battle room'
+const button = (id: string) => element(PAGE, id, HTMLButtonElement)
+
+const BACK = "Back to Showdown's view"
+const CLOSE = 'Close the game'
+
+/** The button's name and its tooltip, for one that shows an icon. */
+function name(target: HTMLButtonElement, text: string): void {
+  if (target.title === text) return
+  target.title = text
+  target.setAttribute('aria-label', text)
+}
+
+/** The way back, or the close once the game is over; `over` says which the next press is. */
+export function wayBack(giveKeys: () => void) {
+  const back = button('room-back')
+  let ended = false
+  return {
+    over: (now: boolean) => {
+      ended = now
+      const text = now ? CLOSE : BACK
+      if (back.textContent !== text) back.textContent = text
+    },
+    /** The port is there: the button works from now on. */
+    connect: (port: Pick<Port, 'postMessage'>) => {
+      back.disabled = false
+      back.addEventListener('click', () => {
+        if (document.fullscreenElement !== null) void document.exitFullscreen()
+        giveKeys()
+        sayWord(port, ended ? 'close' : 'back')
+      })
+    },
+  }
+}
+
+/** The game's own sound, off and on. */
+export function wireSound(silence: RoomSilence, giveKeys: () => void): void {
+  const sound = button('room-sound')
+  sound.addEventListener('click', () => {
+    const off = silence.toggle()
+    sound.classList.toggle('off', off)
+    name(sound, off ? 'Turn the sound on' : 'Turn the sound off')
+    giveKeys()
+  })
+}
+
+/** Full screen for the frame's page alone. Escape leaves it too. */
+export function wireFullScreen(giveKeys: () => void): void {
+  const full = button('room-full')
+  full.hidden = !document.fullscreenEnabled
+  full.addEventListener('click', () => {
+    if (document.fullscreenElement !== null) void document.exitFullscreen()
+    // A browser that refuses leaves the game where it is.
+    else document.documentElement.requestFullscreen().catch(() => undefined)
+    giveKeys()
+  })
+  document.addEventListener('fullscreenchange', () => {
+    name(full, document.fullscreenElement === null ? 'Full screen' : 'Leave full screen')
+  })
+}

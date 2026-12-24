@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { gen5Move } from '../../gen5/backend/names'
 import { roundRun } from '../../gen5/live-plan'
 import { enteringPage, liveNumbers, livePage } from './live-testing'
-import { LIVE_ENDED, SENT_LINE } from './live-words'
+import { roomWords } from '../live/room-words'
+import { LATE_LINE, LIVE_ENDED, SENT_LINE } from './live-words'
 
 vi.mock('../../gen5/live-plan', async (original) => {
   const plan = await original<{ roundRun: typeof roundRun }>()
@@ -143,5 +144,21 @@ describe('livePlayer after a pick', () => {
     const { live, line } = await afterPick()
     live.answered(1, 'late')
     expect(line()).toBe('')
+  })
+})
+
+// Scene: the player in Showdown's battle room picks on Showdown first (#247). The game's text box
+// says it too, and the page's own way of writing its lines puts the room's words on the rest.
+describe('the late line in the battle room', () => {
+  it('stands in the game’s text box in the room’s words', async () => {
+    const page = await enteringPage(NUMBERS, ROOM_ID, ADDRESSES, { words: roomWords })
+    page.end()
+    page.atPick()
+    page.pick(FIGHT + gen5Move('Hydro Pump'))
+    page.live.answered(1, 'late')
+    page.turn('move 2')
+    const [, , options] = vi.mocked(roundRun).mock.lastCall ?? []
+    expect(options?.print).toBe('You picked on Showdown first.')
+    expect(page.said.at(-1)).toBe(LATE_LINE)
   })
 })

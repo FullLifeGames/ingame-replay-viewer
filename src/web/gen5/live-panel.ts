@@ -2,13 +2,14 @@
 // tab (`#link`, D3). It waits for the add-on (addon-link.ts) and for the build files, then joins
 // the game to the add-on (src/web/live/join.ts). Without the add-on it offers the script to install.
 // In Showdown's battle room (in-room.ts, #247) the press on Showdown's page was the join's, so the
-// panel joins by itself.
+// panel joins by itself, and its line says the room's words (../live/room-words.ts).
 import type { LiveChoice } from '../../live/choice.ts'
 import { whenAddon } from '../practice/addon-link.ts'
 import { element } from '../practice/elements.ts'
 import { ADDON_SCRIPT, LIVE_PAGE_PATH } from '../practice/live-names.ts'
 import { SAID } from '../practice/live-said.ts'
 import { type JoinDeps, type JoinedGame, joinGame } from '../live/join.ts'
+import type { Words } from '../live/room-words.ts'
 
 export interface LivePanel {
   /** Hands the game's pick to the add-on once the panel has joined them. */
@@ -33,8 +34,8 @@ function viewOf() {
   }
 }
 
-/** The panel of a page in live play. */
-export function livePanel(): LivePanel {
+/** The panel of a page in live play; `words` puts its line in the words of where the page stands. */
+export function livePanel(words: Words): LivePanel {
   let game: JoinedGame | undefined
   return {
     chose: (choice) => {
@@ -44,7 +45,7 @@ export function livePanel(): LivePanel {
       const view = viewOf()
       view.section.hidden = false
       const say = (line: string) => {
-        view.link.textContent = line
+        view.link.textContent = words(line)
       }
       const found = await whenAddon(window)
       if ('install' in found) {

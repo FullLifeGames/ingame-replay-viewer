@@ -1,7 +1,8 @@
 // Black 2's live page in a frame in Showdown's battle room (#247). The add-on hands it a port
 // (../live/room-port.ts), and the page makes `window.irvAddon` from it, so the rest of the page joins
 // and plays as in a tab of its own. It shows a bar and the game alone (in-room.css): the live lines,
-// the way back to Showdown's view and full screen. Both screens show whole at every size of the
+// the way back to Showdown's view, the list of what the game does not show (room-list.ts), the sound
+// and full screen (room-bar.ts). Both screens show whole at every size of the
 // frame, stacked or beside each other, whichever is larger (../addon/room-place.ts). The browser may
 // keep no Web Locks, no `crypto.subtle` and no wake lock here: a frame in a page over plain http is
 // no secure context. Nothing in this module needs one.
@@ -16,14 +17,17 @@ import {
   isRoomFrame,
   PORT_MS,
   ROOM_BAR,
-  sayWord,
   takePort,
   TO_PAGE,
   type ToPage,
 } from '../live/room-port.ts'
+import { roomWords } from '../live/room-words.ts'
 import { element } from '../practice/elements.ts'
 import { gameSound } from './jump-sound.ts'
-import { type Look, type Note, roomNote } from './room-note.ts'
+import { wayBack, wireFullScreen, wireSound } from './room-bar.ts'
+import { roomList } from './room-list.ts'
+import { isOver, type Look, type Note, roomNote } from './room-note.ts'
+import { type RoomSilence, roomSilence } from './room-silence.ts'
 
 // main.ts replaces `Date.now` with the game's clock (fixClock) after its imports ran. The Showdown
 // tab compares the time of the join with its own.
@@ -115,7 +119,7 @@ function lookAt(failed: Look['failed'], alone: boolean): Look {
     alone,
     started: window.gen5.started(),
     failed,
-    stopped: progress?.phase === 'stopped' ? progress.stopped : undefined,
+    stopped: progress?.phase === 'stopped' ? roomWords(progress.stopped ?? '') : undefined,
     audio: audioOf()?.state,
     frame: window.gen5.frames(),
   }
@@ -146,8 +150,9 @@ function portWatch(): { alone: () => boolean; came: () => void } {
   }
 }
 
-/** Keeps the note up to date, and takes a click or a key as the press the sound waits for. */
-function notes(alone: () => boolean): { look: () => void } {
+/** Keeps the note up to date, and takes a click or a key as the press the sound waits for. Each
+ * look tells `over` whether the game is over. */
+function notes(alone: () => boolean, over: (ended: boolean) => void): { look: () => void } {
   const note = box('room-note')
   let last: Look | undefined
   let failed: Look['failed']
@@ -155,6 +160,7 @@ function notes(alone: () => boolean): { look: () => void } {
     if (window.EJS_emulator?.failedToStart === true) failed ??= hasWebGl() ? 'other' : 'webgl'
     const now = lookAt(failed, alone())
     showNote(roomNote(now, last))
+    over(isOver(window.gen5.live?.progress().phase, failed))
     last = now
   }
   const wake = () => {
@@ -169,21 +175,6 @@ function notes(alone: () => boolean): { look: () => void } {
   return { look }
 }
 
-/** The bar's full screen, for the frame's page alone. Escape leaves it too. */
-function wireFullScreen(): void {
-  const full = button('room-full')
-  full.hidden = !document.fullscreenEnabled
-  full.addEventListener('click', () => {
-    if (document.fullscreenElement !== null) void document.exitFullscreen()
-    // A browser that refuses leaves the game where it is.
-    else document.documentElement.requestFullscreen().catch(() => undefined)
-    focusGame()
-  })
-  document.addEventListener('fullscreenchange', () => {
-    full.textContent = document.fullscreenElement === null ? 'Full screen' : 'Leave full screen'
-  })
-}
-
 /** The compact view: the bar with the live lines, and the game under it. */
 function showBar(): void {
   document.documentElement.classList.add('in-room')
@@ -192,39 +183,28 @@ function showBar(): void {
   box('room-lines').append(box('link'), box('above-game'))
 }
 
-/** The game's sound while the frame is out of sight: off, and back as it was after. */
-function soundAway(): { away: (gone: boolean) => void; look: () => void } {
-  const sound = gameSound(() => window.EJS_emulator)
-  let gone = false
-  return {
-    away: (now) => {
-      if (now) sound.hush()
-      else if (gone) sound.restore()
-      gone = now
-    },
-    // A sound that starts while the frame is out of sight stays silent too.
-    look: () => {
-      if (gone) sound.hush()
-    },
-  }
-}
-
 /** Connects `store` to the add-on once it hands its port, and the bar's way back with it. */
-function connected(store: PortStore, heard: (word: ToPage) => void): Promise<void> {
-  const back = button('room-back')
+function connected(
+  store: PortStore,
+  back: ReturnType<typeof wayBack>,
+  heard: (word: ToPage) => void,
+): Promise<void> {
   return new Promise((resolve) => {
     takePort(window, (port) => {
       hearWords(port, TO_PAGE, heard)
       store.connect(port)
-      back.disabled = false
-      back.addEventListener('click', () => {
-        if (document.fullscreenElement !== null) void document.exitFullscreen()
-        focusGame()
-        sayWord(port, 'back')
-      })
+      back.connect(port)
       resolve()
     })
   })
+}
+
+/** The bar's buttons; `keys` gives the keys to the open list, else to the game. */
+function bar(silence: RoomSilence) {
+  const { keys } = roomList(focusGame)
+  wireSound(silence, keys)
+  wireFullScreen(keys)
+  return { keys, back: wayBack(keys) }
 }
 
 /** Sets the page up for Showdown's battle room; undefined in a tab of its own. */
@@ -235,20 +215,21 @@ export function inRoom(): Room | undefined {
   Object.assign(window, { irvAddon: addonOf(store, browserNow) })
   const takeFile = askForFile()
   const watch = portWatch()
-  const parts = [fitGame(), notes(watch.alone), soundAway()] as const
+  const silence = roomSilence(gameSound(() => window.EJS_emulator))
+  const { keys, back } = bar(silence)
+  const parts = [fitGame(), notes(watch.alone, back.over), silence] as const
   setInterval(() => {
     for (const part of parts) part.look()
   }, LOOK_MS)
-  wireFullScreen()
   // The frame takes the keys on a press beside its buttons too, and on the tab key.
   window.addEventListener('focus', () => {
-    if (document.activeElement === document.body) focusGame()
+    if (document.activeElement === document.body) keys()
   })
-  const port = connected(store, (word) => {
+  const port = connected(store, back, (word) => {
     if (word === 'focus') {
       window.focus()
-      focusGame()
-    } else parts[2].away(word === 'hidden')
+      keys()
+    } else silence.away(word === 'hidden')
   })
   void port.then(watch.came)
   let picked: () => void = () => undefined

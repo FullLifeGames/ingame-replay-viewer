@@ -23,6 +23,7 @@ import { playerAdapter } from '../../gen5/replay-run.ts'
 import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveChoice } from '../../live/choice.ts'
 import type { NotShownList } from '../not-shown-parts.ts'
+import type { Words } from '../live/room-words.ts'
 import { AboveGame } from './live-above.ts'
 import { LiveFollow } from './live-follow.ts'
 import { type Files, LiveLoad, type LoadDeps } from './live-load.ts'
@@ -53,10 +54,16 @@ export interface LiveDeps extends LoadDeps {
   halt: () => void
   /** Each choice as the page hands it out, for the add-on. */
   chose?: (choice: LiveChoice) => void
+  /** The words of a line that the game's text box prints, in Showdown's battle room (#247). */
+  words?: Words
 }
 
 /** The status line while a round plays: the late line while the round prints it (D7). */
 const playingLine = (print: string | undefined) => (print === LATE_LINE ? LATE_LINE : LIVE_PLAYING)
+
+/** The line `print` as the text box says it where the page stands. */
+const boxed = (print: string | undefined, words: Words | undefined) =>
+  print === undefined || words === undefined ? print : words(print)
 
 class LivePlayer {
   readonly battle = new LiveFollow()
@@ -237,7 +244,8 @@ class LivePlayer {
     const pp =
       menu === 'turn' && request ? ppCommands(request, this.battle.frontMonIds(numbers)) : []
     const fill = this.fill(numbers, request)
-    const plan = roundRun(numbers, this.adapter, { print: this.print, blocks, pp, menu, fill })
+    const print = boxed(this.print, this.deps.words)
+    const plan = roundRun(numbers, this.adapter, { print, blocks, pp, menu, fill })
     this.queue({ kind: 'round', plan, blocks, request: menu && request, log })
     this.deps.say(playingLine(this.print))
     this.print = undefined
