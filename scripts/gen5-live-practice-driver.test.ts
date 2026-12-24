@@ -10,7 +10,7 @@ import {
   showdownSetup,
   showdownTab,
 } from './gen5-live-practice-driver'
-import { teamLine } from './gen5-live-practice-client'
+import { teamLine } from './live-team-line'
 import { packedTeams } from './live-teams'
 
 const PAGE = 'http://gen5.localhost:5183'

@@ -15,32 +15,17 @@ import type { RealClient, ShowdownTab } from './gen5-live-practice-driver.ts'
 import { NEW_CLIENT_COOKIE } from './live-client-config.ts'
 import { closeTab, crashTab, tabShot } from './gen5-live-practice-tabs.ts'
 import { log } from './gen5-page.ts'
+import { TEAMS_KEY, teamLine } from './live-team-line.ts'
 import type { PackedTeam } from './live-teams.ts'
 
 /** The player's name in the run; the login stand-in refuses only Practice Foe's. */
 export const PLAYER_NAME = 'Practice Player'
-/** Both clients keep their teams under this key, one team per line. */
-const TEAMS_KEY = 'showdown_teams'
 /** The client tab's size: a desktop's, since phones are out of scope. */
 const DESKTOP = { width: 1280, height: 800 }
 /** The address of a battle in `format`. */
 export const battleRoom = (format: string): RegExp => new RegExp(`/battle-${format}-\\d+$`)
 const STEP_MS = 60_000
 const BATTLE_MS = 90_000
-
-/**
- * The team as a line of the clients' storage: `<format>]<name>|<packed team>`, as the old client's
- * `Storage.unpackLine` (src/oldclient/storage.js) and the new one's `unpackLine`
- * (src/client-main.ts) read it at the pin. A `/` before the `|` would start a folder.
- */
-export function teamLine(team: PackedTeam): string {
-  if (/[/|\n]/.test(team.name)) {
-    throw new RangeError(
-      `gen5-live-practice: the storage line cannot hold the team name "${team.name}"`,
-    )
-  }
-  return `${team.format}]${team.name}|${team.team}`
-}
 
 /** The longest key the new client gives a team. */
 const KEY_LENGTH = 40

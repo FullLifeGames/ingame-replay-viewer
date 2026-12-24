@@ -11,7 +11,8 @@
 // page at /live/, the bare live page and the add-on beside it, the stand-in for Showdown's client
 // on its own port, the local Showdown server with its random player on 127.0.0.1 alone (node
 // scripts/live-server.ts --fetch first), and Showdown's own client on a port of its own once node
-// scripts/live-client.ts --fetch has built it. With Emerald's outputs built (build/rom/ and build/wasm/)
+// scripts/live-client.ts --fetch has built it, at two ports, so that two windows of one PC have a
+// name each (#247); it prints the address of the start page. With Emerald's outputs built (build/rom/ and build/wasm/)
 // it also serves Emerald's live page at /live/emerald/ (scripts/live-emerald-build.ts); without
 // them it says what is missing and goes on with Black 2. Each --also <origin> adds another address
 // of the server to the add-on's header, such as the https address of a proxy in front of it.
@@ -191,6 +192,12 @@ async function serveLive(host: boolean, also: readonly string[]): Promise<Live> 
   return live
 }
 
+/** Where two players on one PC begin (#247, scripts/live-start.ts). */
+export function startLine(host: boolean): string {
+  const at = host ? '<this machine>' : '127.0.0.1'
+  return `gen5-serve: two players on one PC start at http://${at}:${String(LIVE_PORTS.client)}/start`
+}
+
 async function serveBuilt(argv: readonly string[]): Promise<void> {
   const options = builtServerOptions(argv)
   await buildGen5Page()
@@ -207,7 +214,8 @@ async function serveBuilt(argv: readonly string[]): Promise<void> {
   )
   if (live.client === undefined) return
   process.stdout.write(
-    `gen5-serve: Showdown's client on ${where}, port ${String(LIVE_PORTS.client)}\n`,
+    `gen5-serve: Showdown's client on ${where}, port ${String(LIVE_PORTS.client)}\n` +
+      `${startLine(options.host)}\n`,
   )
 }
 

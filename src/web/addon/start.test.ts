@@ -72,6 +72,13 @@ describe('the add-on’s start', () => {
     }
   })
 
+  // Scene: the start page of the two windows (#247, scripts/live-start.ts) lies under the add-on's
+  // match for the client's port and loads no client.
+  it('does nothing on the start page', () => {
+    const win = new FakeWindow({ path: '/start', clientPage: false })
+    expect(writtenWithNoClient(win)).toEqual([])
+  })
+
   // Scene: the player opens a sprite of Showdown's site in a tab of its own.
   it('starts nothing on a document that is no web page', () => {
     const image = () => new FakeWindow({ path: '/sprites/x.png', contentType: 'image/png' })

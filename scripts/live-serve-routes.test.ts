@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import { folder, get, portOf, servers } from './live-serve-helpers.ts'
 import { liveRoutes } from './live-serve-routes.ts'
+import { LIVE_PORTS } from './live-serve.ts'
 
 /** The page server's live routes alone, with Showdown's client on `clientPort` if given and
  * `addonCode` as the add-on's bundle; every other path answers 418. */
@@ -29,6 +30,15 @@ async function pageServer(clientPort?: number, addonCode = '/* the add-on */'): 
 }
 
 describe('the live routes of the page server', () => {
+  // Scene: the start page of the two windows (#247). The add-on runs in your window, start page
+  // included, and in no page of the friend's.
+  it('matches the client’s port, its start page with it, and never the friend’s', async () => {
+    const port = await pageServer(LIVE_PORTS.client)
+    const { body } = await get(port, '/live/addon.user.js', '192.0.2.10:5184')
+    expect(body).toContain('// @match       http://192.0.2.10:5189/*\n')
+    expect(body).not.toContain(String(LIVE_PORTS.friend))
+  })
+
   it('serves the script for our live page, the stand-in and Showdown’s client alone', async () => {
     const port = await pageServer()
     const script = await get(port, '/live/addon.user.js', '192.0.2.10:5184')
