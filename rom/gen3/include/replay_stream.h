@@ -1,7 +1,7 @@
 #ifndef GUARD_REPLAY_STREAM_H
 #define GUARD_REPLAY_STREAM_H
 
-// The instruction stream, version 16: the Gen 3 game backend writes it into the replay slot's
+// The instruction stream, version 17: the Gen 3 game backend writes it into the replay slot's
 // stream (replay_slot.h) and the ROM interpreter plays it. src/gen3/stream/format.ts holds the same
 // numbers; its spec checks that both files define the same REPLAY_* names with the same values.
 // Keep each value a plain number.
@@ -30,13 +30,13 @@
 //    An op from 0x20 on is free by rule (#146): the masks hold a bit for ops below 32 alone.
 // 7. PRINT_WAIT stands right before a PRINT (#146).
 // 8. CHOOSE stands in a single (#191) and opens its menu for the near left battler: a turn's
-//    CHOOSE needs that battler out, a switch's CHOOSE needs it out (U-turn, before its WITHDRAW)
-//    or gone by WITHDRAW or FAINT.
+//    CHOOSE and a revival's (#231) need that battler out, a switch's CHOOSE needs it out (U-turn,
+//    before its WITHDRAW) or gone by WITHDRAW or FAINT.
 // 9. A replay holds one END, last. A live stream (#192) grows by parts, and the instructions it
 //    holds end with CHOOSE or with its one END, as each part the page appends does. So every op
 //    but END has an op after it, which PRINT, TOGETHER and rule 7 read.
 
-#define REPLAY_STREAM_VERSION        16
+#define REPLAY_STREAM_VERSION        17
 #define REPLAY_STREAM_HEADER_SIZE    0x14
 #define REPLAY_STREAM_SIDE_COUNT     2
 #define REPLAY_STREAM_PARTY_SIZE     6
@@ -174,7 +174,8 @@
 
 // CHOOSE's operands (#191), byte-packed as every op's.
 // menu: REPLAY_CHOOSE_MENU_TURN opens the action menu first; REPLAY_CHOOSE_MENU_SWITCH opens the
-// party list at once, with no way back (after a faint, after U-turn).
+// party list at once, with no way back (after a faint, after U-turn); REPLAY_CHOOSE_MENU_REVIVE
+// opens it at once for Revival Blessing: it takes a fainted mon alone and has no way back (#231).
 // moves: REPLAY_CHOOSE_MOVE_COUNT places of REPLAY_CHOOSE_MOVE_SIZE bytes, each move u16 (MOVE_*),
 // pp u8 and maxPp u8 at its REPLAY_CHOOSE_MOVE_OFFSET_*, pp at most maxPp. An empty place is
 // MOVE_NONE with pp and maxPp 0, and no move follows it. A turn's CHOOSE holds a move.
@@ -183,6 +184,7 @@
 // order: the party slot each row of the list shows, row 0 first, an order of the six slots.
 #define REPLAY_CHOOSE_MENU_TURN      0
 #define REPLAY_CHOOSE_MENU_SWITCH    1
+#define REPLAY_CHOOSE_MENU_REVIVE    2
 #define REPLAY_CHOOSE_MOVE_COUNT     4
 #define REPLAY_CHOOSE_MOVE_SIZE      4
 #define REPLAY_CHOOSE_MOVE_OFFSET_MOVE   0

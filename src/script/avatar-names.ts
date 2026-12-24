@@ -2,8 +2,7 @@
 // game backend hands it the names of its game and lists none itself: an avatar finds the name it
 // spells, whole or by a tail of the name's words, and a key that two names share finds none.
 // Which of a player's avatars counts (#161) is the same for each game too.
-import { Sprites } from '@pkmn/img'
-
+import numbers from './avatar-numbers.json' with { type: 'json' }
 import type { ScriptEvent } from './events'
 import type { Side } from './types'
 
@@ -52,30 +51,32 @@ function put<T>(index: Map<string, Found<T>>, [key, rank]: RankedKey, value: T):
 
 /**
  * The value each key finds: the lowest rank wins, and two values at one rank find none. One value
- * under two names keeps its key.
+ * under two names keeps its key, and values that `alike` calls one count as one, which the first
+ * of them stands for. They are compared after the ranking, so a lower rank still wins.
  */
 export function nameIndex<T>(
   named: Iterable<readonly [T, readonly RankedKey[]]>,
+  alike: (value: T) => unknown = (value) => value,
 ): (key: string) => T | undefined {
   const index = new Map<string, Found<T>>()
   for (const [value, keys] of named) for (const ranked of keys) put(index, ranked, value)
   return (key) => {
     const found = index.get(key)
-    return found?.values.size === 1 ? [...found.values][0] : undefined
+    const values = [...(found?.values ?? [])]
+    return new Set(values.map(alike)).size === 1 ? values[0] : undefined
   }
 }
 
+const NUMBERS: Readonly<Record<string, string>> = numbers
+
 /**
- * The name Showdown's client gives an avatar that is a number: `266` is `nate`. The library builds
- * a picture's address and fetches nothing; the name is its last part. A number it does not know
- * and a custom picture's (`1001` and its like) stand in the address themselves, so they come back
- * as they are and find nothing. Anything but digits stays too: a word is a name already, `#…` is
- * custom (#20).
+ * The name Showdown's client gives an avatar that is a number: `266` is `nate`, from the table that
+ * scripts/avatar-numbers.ts writes out of the library (#232). A number without a name and a custom
+ * picture's (`1001` and its like) come back as they are and find nothing. So does anything but a
+ * number: a word is a name already, `#…` is custom (#20).
  */
 export function avatarName(avatar: string): string {
-  if (!/^\d+$/.test(avatar)) return avatar
-  const address = Sprites.getAvatar(avatar)
-  return address.slice(address.lastIndexOf('/') + 1).replace(/\.png$/, '')
+  return (Object.hasOwn(NUMBERS, avatar) ? NUMBERS[avatar] : undefined) ?? avatar
 }
 
 /**

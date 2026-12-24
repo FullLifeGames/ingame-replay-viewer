@@ -5,7 +5,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
 import { addonHeader, bundleAddon } from '../scripts/live-addon.ts'
-import { RELAY_KEYS, RELAY_VERSION } from '../src/live/relay.ts'
+import { type BattleValue, RELAY_KEYS, RELAY_VERSION } from '../src/live/relay.ts'
 import { inRoom, JOIN, MOVE, OTHER, ROOM, TURN } from '../src/web/addon/testing.ts'
 import {
   CLIENT_OBJECT,
@@ -120,6 +120,27 @@ for (const kind of ['old', 'new'] as const) {
     expect((await records(showdown)).sent).toEqual([['/choose move 1|7', ROOM]])
   })
 
+  // Scene: two Showdown tabs of the battle; the one that holds it closes, and the script manager
+  // loses its last write. The browser frees its lock, and the other tab writes and sends once.
+  test(`takes over from a tab whose last write was lost (${kind} client)`, async () => {
+    const first = await showdownTab(tabs, kind)
+    await receive(first, kind, inRoom(JOIN), inRoom(MOVE))
+    const page = await pageTab(tabs)
+    await join(page)
+    const claim = () => (tabs.store.get(RELAY_KEYS.battle) as BattleValue | undefined)?.claim
+    await expect.poll(() => claim()?.locked).toBe(true)
+    const own = claim()?.tab
+    const second = await showdownTab(tabs, kind)
+    await receive(second, kind, inRoom(JOIN), inRoom(MOVE))
+    await expect.poll(() => claim()?.tab !== own && claim()?.locked).toBe(true)
+    tabs.loseWrites(second)
+    await second.close()
+    await expect.poll(() => claim()?.tab).toBe(own)
+    const press = await choose(page, 'move 1|7')
+    await expect.poll(() => sent(page)).toEqual({ version: RELAY_VERSION, press })
+    expect((await records(first)).sent).toEqual([['/choose move 1|7', ROOM]])
+  })
+
   // Scene: the player pressed Join, then sits on Showdown's home page: the lobby chats, a friend
   // writes, the player watches a battle, and their own battle opens with no reload.
   test(`follows the player’s battle on the home page with no reload (${kind} client)`, async () => {
@@ -203,6 +224,25 @@ for (const kind of ['old', 'new'] as const) {
     const press = await choose(page, 'move 2|7')
     await expect.poll(() => sent(page)).toEqual({ version: RELAY_VERSION, press })
     expect((await records(showdown)).sent).toEqual([['/choose move 2|7', ROOM]])
+  })
+
+  // Scene: the player closes the battle's room and opens it again in the same tab, then picks.
+  test(`plays on after the tab leaves its battle and opens it again (${kind} client)`, async () => {
+    const showdown = await showdownTab(tabs, kind)
+    await receive(showdown, kind, inRoom(JOIN), inRoom(MOVE))
+    const page = await pageTab(tabs)
+    await join(page)
+    // A tab that left its battle takes no press, so the press comes to it before the room closes.
+    await expect
+      .poll(() => battle(page))
+      .toMatchObject({ state: 'playing', messages: [JOIN, MOVE] })
+    await receive(showdown, kind, inRoom('|deinit'))
+    await expect.poll(() => battle(page)).toMatchObject({ state: 'gone' })
+    await receive(showdown, kind, inRoom(JOIN), inRoom(MOVE))
+    await expect.poll(() => battle(page)).toMatchObject({ state: 'playing', room: ROOM })
+    const press = await choose(page, 'move 1|7')
+    await expect.poll(() => sent(page)).toEqual({ version: RELAY_VERSION, press })
+    expect((await records(showdown)).sent).toEqual([['/choose move 1|7', ROOM]])
   })
 
   test(`runs with our pages’ isolation (${kind} client)`, async () => {

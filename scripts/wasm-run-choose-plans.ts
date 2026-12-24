@@ -1,7 +1,7 @@
 // The two live battles of the module run (scripts/wasm-run-choose.ts, #192, D17, D18). `menus` is
-// a hand-made live stream that opens each of Emerald's menus once: a move with Tera, Bag, Run,
-// the list from a turn's menu to a reordered row, a faint and its forced list, and a menu the
-// page's close word ends; then END. A test replay's id plays that replay as a live battle: the
+// a hand-made live stream that opens each of Emerald's menus: a move with Tera, Bag, Run, the
+// list from a turn's menu to a reordered row, a faint and its forced list, a menu the page's
+// close word ends, and Revival Blessing's list picked and closed (#231); then END. A test replay's id plays that replay as a live battle: the
 // stream grows by the parts of the live build (src/gen3/live.ts), cut after each part of the log
 // with stand-in requests (src/gen3/live-testing.ts), and each menu presses the keys of the near
 // side's next act in the log. src/gen3/ imports without file extensions and imports JSON, so the
@@ -29,6 +29,7 @@ import {
   closeKeys,
   type MenuKeys,
   moveKeys,
+  reviveKeys,
   runKeys,
   switchKeys,
 } from './wasm-run-choose-keys.ts'
@@ -91,6 +92,21 @@ const MENUS: readonly [readonly Instruction[], MenuKeys | undefined][] = [
   [
     [
       { op: 'print', text: 'The page closed the menu.' },
+      choose({ menu: 'revive', order: [3, 0, 1, 2, 4, 5] }),
+    ],
+    reviveKeys({ row: 3, slot: 2 }),
+  ],
+  [
+    [
+      { op: 'maxHp', side: 'near', slot: 2, maxHp: 100, hp: 50 },
+      { op: 'print', text: 'Gengar has HP again.' },
+      choose({ menu: 'revive', order: [3, 0, 1, 2, 4, 5] }),
+    ],
+    closeKeys('list'),
+  ],
+  [
+    [
+      { op: 'print', text: 'The page closed the list.' },
       { op: 'end', outcome: 'nearWon' },
     ],
     undefined,
@@ -103,7 +119,7 @@ function partBytes(stream: Stream, parts: readonly (readonly Instruction[])[]): 
   let instructions: Instruction[] = []
   return parts.map((part) => {
     instructions = [...instructions, ...part]
-    const bytes = encodeStream({ ...stream, live: true, instructions })
+    const bytes = encodeStream({ ...stream, live: true, hpNumbers: true, instructions })
     const added = bytes.slice(before.length)
     before = bytes
     return added

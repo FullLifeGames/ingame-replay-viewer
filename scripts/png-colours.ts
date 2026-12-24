@@ -1,6 +1,7 @@
-// Counts the colours of a screenshot PNG in Node, so the page's e2e reads a game frame in memory
-// and never writes it anywhere (the frame is ROM-derived). It reads what Chromium writes: 8-bit
-// RGB or RGBA, not interlaced.
+// Reads a screenshot PNG in Node: the count of its colours, so the page's e2e reads a game frame in
+// memory and never writes it anywhere (the frame is ROM-derived), and the share of a frame's lower
+// half that differs between two frames, for the live run of the targets (#230). It reads what
+// Chromium and the core write: 8-bit RGB or RGBA, not interlaced.
 import { inflateSync } from 'node:zlib'
 
 const SIGNATURE_BYTES = 8
@@ -79,4 +80,20 @@ export function countColours(png: Buffer, max: number): number {
     seen.add(pixels.toString('hex', at, at + image.bpp))
   }
   return seen.size
+}
+
+/** The share of the pixels of the lower half that differ between `a` and `b`, two frames of one
+ * size: the touch screen of a Gen 5 frame, which holds both screens one above the other. */
+export function changedBelow(a: Buffer, b: Buffer): number {
+  const [one, two] = [readImage(a), readImage(b)]
+  if (one.width !== two.width || one.height !== two.height || one.bpp !== two.bpp) {
+    throw new Error('the two frames differ in size')
+  }
+  const [first, second] = [unfilter(one), unfilter(two)]
+  const start = Math.floor(one.height / 2) * one.width * one.bpp
+  let changed = 0
+  for (let at = start; at < first.length; at += one.bpp) {
+    if (first.compare(second, at, at + one.bpp, at, at + one.bpp) !== 0) changed += 1
+  }
+  return changed / ((first.length - start) / one.bpp)
 }

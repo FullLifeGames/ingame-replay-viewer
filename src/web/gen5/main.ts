@@ -36,7 +36,8 @@ import { frameHook, readWidth } from './frame-hook.ts'
 import { heldStart } from './held-start.ts'
 import { livePanel } from './live-panel.ts'
 import { livePlayer } from './live-player.ts'
-import { notShownList, notShownRows } from './not-shown.ts'
+import { notShownList } from '../not-shown-parts.ts'
+import { notShownRows } from './not-shown.ts'
 import { showEnd, showNotShown, showPanel } from './not-shown-view.ts'
 import { type GameManager, pageHook } from './page-hook.ts'
 import { panelLines } from './panel.ts'
@@ -139,7 +140,7 @@ const controls = replayControls({
   },
 })
 
-const emulator = emulatorStart(settings, () => {
+function gameStarted(): void {
   started = true
   // Live play's own line stays (#185).
   if (live === undefined) {
@@ -156,7 +157,8 @@ const emulator = emulatorStart(settings, () => {
     rates = latest
     show('#speed', line)
   })
-})
+}
+const emulator = emulatorStart(settings, gameStarted, isLive)
 const aboveGame = document.querySelector<HTMLElement>('#above-game')
 if (aboveGame) aboveGame.hidden = !isLive
 const panel = isLive ? livePanel() : undefined

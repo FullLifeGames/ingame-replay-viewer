@@ -10,7 +10,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "node --max-old-space-size=4096 node_modules/eslint/bin/eslint.js . --max-warnings 0",
     "typecheck": "tsc -b",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -41,6 +41,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@pkmn/img": "^0.3.6",
     "@pkmn/sim": "^0.11.0",
     "@playwright/test": "^1.65.1",
     "@types/emscripten": "^1.41.6",
@@ -61,7 +62,6 @@
     "@pkmn/client": "^0.7.4",
     "@pkmn/data": "^0.11.0",
     "@pkmn/dex": "^0.11.0",
-    "@pkmn/img": "^0.3.6",
     "@pkmn/protocol": "^0.7.4",
     "@pkmn/sets": "^8.0.0",
     "@thenick775/mgba-wasm": "^2.6.0"

@@ -161,7 +161,7 @@ export function replayOf(
   checkPartySize(teams.parties, numbers)
   const names = { near: trainerOf(script, 'near', chars), far: trainerOf(script, 'far', chars) }
   const trainers: ParkNames = byParkSide((side) => names[side].text)
-  const far = farAvatar(script, numbers.entry.trainerClasses)
+  const far = farAvatar(script, numbers.entry)
   const writes = writeScript(script, numbers, start)
   const written = (side: Side) => {
     const ot = trainerOt(trainers[PARK_SIDES[side]])
@@ -178,7 +178,7 @@ export function replayOf(
     pin: numbers.pokebw2.commit,
     style: script.doubles === undefined ? 'single' : 'double',
     trainers,
-    opponentClass: trainerClassOf(numbers.entry.trainerClasses, far.avatar),
+    opponentClass: trainerClassOf(numbers.entry, far.avatar),
     background: backgroundOfReplay(numbers, script, id),
     hpNumbers,
     parties: byParkSide(written),

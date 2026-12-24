@@ -162,11 +162,13 @@ function rejoining(relay: Relay, room: string, body: string): Relay {
 
 /** The relay after a message of its own room. Before the tab asked to join it again, a `|deinit|`
  * lets the battle go, and so does the battle's end: the server sends no request for an ended
- * battle, so a join then would bring nothing to play. */
+ * battle, so a join then would bring nothing to play. A join of a battle that went counts all the
+ * same, since only the server sends one: the player opened the room again. */
 function ownRoom(relay: Relay, room: string, body: string): Relay {
   if (relay.rejoin === 'sent') return rejoining(relay, room, body)
   const notice = noticeOf(body)
-  if (relay.state === 'gone' || notice === 'refused') return relay
+  if (notice === 'refused') return relay
+  if (relay.state === 'gone' && !messageOf(body).joins) return relay
   if (notice !== undefined) return letGo(relay)
   if (relay.rejoin === 'due' && endsIn(messageOf(body))) return followsNone(relay)
   return messaged(relay, room, body)

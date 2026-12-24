@@ -115,6 +115,7 @@ function findTeamsReplayView() {
     showReplay: (summary: ReplaySummary): void => {
       replayView.showReplay(summary)
       showTeams(summary)
+      turnRow.limitTurn(summary.lastTurn)
       turnRow.enableTurn()
     },
     /** Notes the run that began and shows its counts under "Details". */

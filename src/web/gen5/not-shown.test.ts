@@ -14,7 +14,8 @@ import {
   rowParts,
   rowText,
 } from '../not-shown-list'
-import { notShownList, notShownRows } from './not-shown'
+import { notShownList } from '../not-shown-parts'
+import { notShownRows } from './not-shown'
 import { apartSummary, holdsNothing } from '../not-shown-list'
 import { loadReplay } from './replay-load'
 

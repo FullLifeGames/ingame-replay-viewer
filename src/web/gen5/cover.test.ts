@@ -1,7 +1,7 @@
 // The cover over the game while a jump is on its way (#223).
 import { describe, expect, it } from 'vitest'
 
-import { cover, type CoverPage, PICTURE_MS } from './cover'
+import { cover, type CoverPage, PICTURE_MS, SAY_MS } from './cover'
 
 /** A page whose picture, clock and frames the spec moves by hand. */
 function page() {
@@ -9,12 +9,15 @@ function page() {
   const frames: (() => void)[] = []
   const pictures: ((picture: Uint8Array) => void)[] = []
   const waits: (() => void)[] = []
+  /** The waits for the words of a cover that stays. */
+  const longs: (() => void)[] = []
   const game = { runs: true }
   const deps: CoverPage = {
     runs: () => game.runs,
     picture: () => new Promise((resolve) => pictures.push(resolve)),
     show: (picture, words) =>
-      log.push(picture ? `show ${String(picture[0])}` : `show plain: ${words}`),
+      log.push(picture ? `show ${String(picture[0])}${words}` : `show plain: ${words}`),
+    say: (words) => log.push(`show words: ${words}`),
     hide: () => log.push('hide'),
     rush: () => log.push('rush'),
     calm: () => log.push('calm'),
@@ -24,15 +27,20 @@ function page() {
       return () => log.push('stop')
     },
     wait: (ms) => {
-      expect(ms).toBe(PICTURE_MS)
-      return new Promise((resolve) => waits.push(resolve))
+      expect([PICTURE_MS, SAY_MS]).toContain(ms)
+      return new Promise((resolve) => (ms === SAY_MS ? longs : waits).push(resolve))
     },
     drawn: (then) => frames.push(then),
   }
   const drawn = () => {
     for (const frame of frames.splice(0)) frame()
   }
-  return { log, game, pictures, waits, drawn, cover: cover(deps) }
+  /** The cover has been up for SAY_MS. */
+  const stayed = async () => {
+    for (const long of longs.splice(0)) long()
+    await new Promise((resolve) => setTimeout(resolve))
+  }
+  return { log, game, pictures, waits, drawn, stayed, cover: cover(deps) }
 }
 
 const WORDS = 'Going to turn 12'
@@ -98,7 +106,7 @@ describe('cover', () => {
     at.waits[0]?.()
     await first
     await at.cover.draw('Going to turn 3')
-    expect(only(at.log)).toEqual([`show plain: ${WORDS}`, 'show plain: Going to turn 3'])
+    expect(only(at.log)).toEqual([`show plain: ${WORDS}`, 'show words: Going to turn 3'])
   })
 
   // The emulator's loading bar, and an error of its start, stay in sight.
@@ -129,5 +137,40 @@ describe('cover', () => {
     at.cover.lift()
     at.drawn()
     expect(at.log).toEqual([])
+  })
+})
+
+// A picture that stands for long looks like a frozen game, such as on a first change of side.
+describe('the words of a cover with a picture that stays', () => {
+  const picture = async () => {
+    const at = page()
+    const drawn = at.cover.draw(WORDS)
+    at.pictures[0]?.(Uint8Array.of(7))
+    await drawn
+    return at
+  }
+
+  it('come once it has been up for two seconds, and take a newer turn', async () => {
+    const at = await picture()
+    expect(SAY_MS).toBe(2000)
+    await at.cover.draw('Going to turn 3')
+    expect(only(at.log)).toEqual(['show 7'])
+    await at.stayed()
+    expect(only(at.log)).toEqual(['show 7', 'show words: Going to turn 3'])
+    await at.cover.draw('Going to turn 4')
+    expect(only(at.log).at(-1)).toBe('show words: Going to turn 4')
+  })
+
+  it('never come for a cover that went sooner, and the next one waits again', async () => {
+    const at = await picture()
+    at.cover.lift()
+    at.drawn()
+    await at.stayed()
+    expect(only(at.log)).toEqual(['show 7', 'hide', 'calm'])
+    const again = at.cover.draw(WORDS)
+    at.pictures[1]?.(Uint8Array.of(8))
+    await again
+    await at.cover.draw(WORDS)
+    expect(only(at.log).at(-1)).toBe('show 8')
   })
 })

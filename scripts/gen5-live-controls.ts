@@ -3,7 +3,8 @@
 // shows its control bar as a box over the lower screen's middle: a mouse move near the window's
 // bottom or a click on the player shows it for 3 s, and it stays while the emulator is paused. A
 // press that meets the box's play button pauses the game, and every wait on the game's frames then
-// waits for ever. So each tap here closes the bar after its move, presses only when the game's
+// waits for ever. The page keeps the bar away in live play (#230), so a bar that shows is a miss of
+// the run. Each tap here still closes it after its move, presses only when the game's
 // canvas lies under the point, and each wait on frames notices a still emulator: it closes
 // EmulatorJS's controls and plays on once, with the reason in the log, and stops with the reason
 // when the frames stay still. The keys wait on frames the same way, so the simulated and the
@@ -68,6 +69,17 @@ function closeInPage(): Found[] {
     if (contextmenu) contextmenu.style.display = 'none'
   })
   return found
+}
+
+/** The bars that showed over the game. Live play keeps the bar away (#230), so each one a run
+ * meets after a move or a press is a miss; the summary takes them. */
+const barMisses: string[] = []
+
+export const takeBarMisses = (): string[] => barMisses.splice(0)
+
+/** Counts the bar among `found` as a miss, named after `where` it showed. */
+function barMissed(found: readonly Found[], where: string): void {
+  if (found.includes('bar')) barMisses.push(`${where}: EmulatorJS's control bar showed`)
 }
 
 /** Closes EmulatorJS's open controls and plays on; gives what stood open. */
@@ -145,6 +157,10 @@ interface PointScope {
   }
 }
 
+/** What `underInPage` names at a point outside the window; it runs in the page, so it holds the
+ * word itself. */
+const NOTHING = 'nothing'
+
 /** In the page: the element at the point, and whether it is the game's canvas. */
 function underInPage([x, y]: readonly [number, number]): Under {
   const found = (globalThis as unknown as PointScope).document.elementFromPoint(x, y)
@@ -166,10 +182,33 @@ export interface Input {
   readonly covered?: string | undefined
 }
 
+/** Why a tap was not pressed, from the element at its point: none is there outside the window. */
+export const inTheWay = (covered: string) =>
+  covered === NOTHING ? 'its point lies outside the window' : `${covered} lies over the canvas`
+
 /** The miss for a pick whose tap another element covered: the pick stops there and goes to its
  * retry. */
 export const coveredMiss = (name: string, covered: string) =>
-  `${name}: a tap was not pressed, ${covered} lies over the canvas; keys once more`
+  `${name}: a tap was not pressed, ${inTheWay(covered)}; keys once more`
+
+/** The canvas as `evaluate` hands it; the scripts compile without the DOM types. */
+interface ScrollsIntoView {
+  scrollIntoView(options: { block: 'end' }): void
+}
+
+/** Scrolls the game's foot into the window: the run's window is lower than the page. */
+export const showLower = (p: Page): Promise<void> =>
+  p
+    .locator('#game canvas')
+    .first()
+    .evaluate((canvas) => {
+      ;(canvas as unknown as ScrollsIntoView).scrollIntoView({ block: 'end' })
+    })
+
+/** The last click can bring the bar up too, after the tap's own look. */
+async function lookForBar(p: Page, last: Tap | undefined): Promise<void> {
+  if (last) barMissed(await clearControls(p), `after ${last.name}`)
+}
 
 /** Taps each button alone: the move, EmulatorJS's controls closed, then a press held for
  * TOUCH_FRAMES when the game's canvas lies under the point. Gives one line per tap; a tap whose
@@ -188,9 +227,10 @@ export async function tapPick(
     if (found.some((one) => one !== 'bar')) log(`EmulatorJS: ${said(found)}; ${done(found)}`)
     const under = await p.evaluate(underInPage, [at.x, at.y] as const)
     if (!under.game) {
-      hits.push(`${tap.name} not pressed: ${under.name} lies over the canvas`)
+      hits.push(`${tap.name} not pressed: ${inTheWay(under.name)}`)
       return { hits, covered: under.name }
     }
+    barMissed(found, tap.name)
     const closed = found.includes('bar') ? " after closing EmulatorJS's control bar" : ''
     hits.push(`${tap.name} on ${under.name}${closed}`)
     await p.mouse.down()
@@ -199,6 +239,7 @@ export async function tapPick(
     await waitFrames(p, i < taps.length - 1 ? SCREEN_FRAMES : KEY_FRAMES)
     if (i === 0 && taps.length > 1 && opened) await opened()
   }
+  await lookForBar(p, taps.at(-1))
   return { hits }
 }
 

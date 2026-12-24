@@ -1,10 +1,20 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { Gen9Game } from '../src/gen3/live-sim-testing'
 import { speciesOf } from '../src/gen3/tables/lookup'
 import statuses from '../src/gen3/tables/statuses.json'
 import { GEN9_TEAM_A, GEN9_TEAM_B } from './live-teams-gen9.ts'
-import { compareParty, farHp, type Member, type MonRead, partyOf } from './wasm-live-parties.ts'
+import {
+  compareParty,
+  farHp,
+  type Member,
+  type MonRead,
+  partyOf,
+  STATUS_BITS,
+} from './wasm-live-parties.ts'
 
 const TEAM = ['Great Tusk', 'Gholdengo', 'Dragonite']
 
@@ -127,5 +137,41 @@ describe('the check of a party against Showdown’s request (#194)', () => {
       expect(team).toEqual(sets.map(({ species }) => species))
       expect(members.map(({ hp, maxhp }) => hp === maxhp && hp > 200)).toEqual(team.map(() => true))
     }
+  })
+})
+
+/** The status words that rom/gen3/src/replay_interpreter.c gives a Pokémon, by the status's name in
+ * a request: the constant each entry of its table names, and the word that constant stands for.
+ * Sleep names the turns it gives, which lie in the sleep bits. */
+function interpreterStatuses() {
+  const path = join(import.meta.dirname, '..', 'rom', 'gen3', 'src', 'replay_interpreter.c')
+  const table = /sStatus1\[\] =\s*\{([^}]*)\}/.exec(readFileSync(path, 'utf8'))?.[1] ?? ''
+  return [...table.matchAll(/\[REPLAY_STATUS_(\w+)\]\s*=\s*(\w+)(?:\((\d+)\))?,/g)].map(
+    ([, status = '', value = '', turns]) => {
+      const constant = value === 'STATUS1_SLEEP_TURN' ? 'STATUS1_SLEEP' : value
+      const bits = (statuses as Partial<Record<string, number>>)[constant] ?? 0
+      return { name: status.toLowerCase(), bits, word: turns === undefined ? bits : Number(turns) }
+    },
+  )
+}
+
+describe('the status words of the party check against the interpreter’s table (#230)', () => {
+  const table = interpreterStatuses().filter(({ name }) => name !== 'none')
+
+  it('holds each status of the table, and no other', () => {
+    expect(Object.fromEntries(table.map(({ name, bits }) => [name, bits]))).toEqual(STATUS_BITS)
+  })
+
+  it.each(table)('reads the word the interpreter writes for $name as $name', ({ name, word }) => {
+    expect(word).toBeGreaterThan(0)
+    const game = [read('Great Tusk', { status: word }), ...GAME.slice(1)]
+    const members = [
+      member('Great Tusk', { status: name as NonNullable<Member['status']> }),
+      ...MEMBERS.slice(0, 2),
+    ]
+    expect(differences(game, members)).toEqual([])
+    expect(differences(game)).toEqual([
+      `near slot 1 (Great Tusk): status ${name} in the game, none in Showdown’s request`,
+    ])
   })
 })

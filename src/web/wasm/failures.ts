@@ -24,22 +24,28 @@ const REFUSED_MEMORY = /out of memory|allocate\b.*\bmemory/i
 const refusedMemory = (error: unknown): boolean =>
   error instanceof RangeError || REFUSED_MEMORY.test(messageOf(error))
 
+/** The remedy for a refused memory on a page with a Start button, and on the Emerald live page,
+ * which starts its game with a press of Join my battle (visitor.ts). */
+export const START_AGAIN = 'press Start again'
+export const JOIN_AGAIN = 'press Join my battle again'
+
 /** The line the page shows when `WebAssembly.instantiate` rejected with `error`. */
 export function instantiateFailureLine(error: unknown): string {
   const words = messageOf(error)
   if (!refusedMemory(error)) return `The module did not instantiate: ${words}`
   return (
     `This browser did not give the game the ${String(MODULE_MEMORY_BYTES / MEBIBYTE)} MB of ` +
-    `memory it needs (${words}). Close other tabs or apps, then press Start again.`
+    `memory it needs (${words}). Close other tabs or apps, then ${START_AGAIN}.`
   )
 }
 
 /**
- * Why a run failed: the game stopped, the slot comes from another build, the write refused the
- * stream, the browser refused the memory, the module did not instantiate, or AgbMain returned.
+ * Why a run failed: the glue did not load, the game stopped, the slot comes from another build, the
+ * write refused the stream, the browser refused the memory, the module did not instantiate, or
+ * AgbMain returned.
  */
 export type RunFailureKind =
-  'stopped' | 'mismatch' | 'write' | 'memory' | 'instantiate' | 'returned'
+  'glue' | 'stopped' | 'mismatch' | 'write' | 'memory' | 'instantiate' | 'returned'
 
 /** The worker's report of a failed run: its kind, and the module's line. */
 export interface FailedReport {
@@ -47,6 +53,13 @@ export interface FailedReport {
   readonly kind: RunFailureKind
   readonly line: string
 }
+
+/** The worker's report when its `import` of the module's glue rejected with `error`. */
+export const glueFailure = (error: unknown): FailedReport => ({
+  type: 'failed',
+  kind: 'glue',
+  line: `The page could not load the module's glue: ${messageOf(error)}`,
+})
 
 /** The worker's report when `WebAssembly.instantiate` rejected with `error`. */
 export const instantiateFailure = (error: unknown): FailedReport => ({

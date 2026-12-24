@@ -59,19 +59,18 @@ export interface ReplayLink {
 const queryOf = (text: string): URLSearchParams =>
   new URLSearchParams(/^[^?#]*\?([^#]*)/.exec(text)?.[1])
 
-/**
- * The turn in a text, as Showdown's replay page reads it: its leading digits, a negative number
- * as 0; undefined for a text that starts with no number.
- */
+/** The turn in the turn field: a whole number as `Number` reads it, a negative one as 0;
+ * undefined for any other text. */
 export function turnOfText(text: string): number | undefined {
-  const turn = Number.parseInt(text, 10)
-  return Number.isNaN(turn) ? undefined : Math.max(0, turn)
+  const turn = Number(text)
+  return text.trim() !== '' && Number.isInteger(turn) ? Math.max(0, turn) : undefined
 }
 
-/** A link's turn: `turn`, else `t`. */
+/** A link's turn: `turn`, else `t`, read as Showdown's replay page reads it: its leading digits.
+ * A text that starts with no number, and a negative one, is 0. */
 function turnOfLink(query: URLSearchParams): number {
   const text = [query.get('turn'), query.get('t')].find(Boolean)
-  return turnOfText(text ?? '') ?? 0
+  return Math.max(0, Number.parseInt(text ?? '', 10) || 0)
 }
 
 export function replayLink(input: string): ReplayLink {

@@ -6,6 +6,7 @@ import { NO_RELAY } from './relay'
 import type { Relay } from './relay'
 
 interface Member {
+  readonly reviving?: boolean
   readonly active?: boolean
   readonly condition?: string
   readonly moves?: readonly string[]

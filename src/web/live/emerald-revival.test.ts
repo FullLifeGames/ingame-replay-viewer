@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
-import { atFirstMenu, emeraldPage, ROOM } from './emerald-testing'
-import { EMERALD } from './emerald-words'
+import { SAID } from '../practice/live-said'
+import { atFirstMenu, emeraldPage, reopened, ROOM } from './emerald-testing'
+import { addonLine, EMERALD } from './emerald-words'
 
 /** A battle in which Magikarp leads at level 1, so that it faints and Pawmot can revive it. */
 const revivalGame = () => {
@@ -28,64 +29,100 @@ function atRevival() {
   return { ...page, since }
 }
 
-// Scene: Showdown asks Pawmot's player for a fainted Pokémon, which Emerald's list cannot give.
-describe('Revival Blessing in live play (#193)', () => {
-  it('opens no menu and sends the player to the Showdown tab', () => {
-    const { live, battle, since, said, chosen } = atRevival()
-    const { request } = battle.live.p1
-    expect(request?.requestType).toBe('switch')
-    expect(request?.side?.pokemon[0]?.reviving).toBe(true)
-    live.tick()
-    expect(since()).toEqual([])
+// Scene: Showdown asks Pawmot's player for a fainted Pokémon, and Emerald opens the game's list for
+// reviving. Magikarp is team index 0 and stands second in the request.
+describe('Revival Blessing in live play (#231)', () => {
+  it('plays the turn up to the revival and opens the list', () => {
+    const { live, game, battle, since, said, opens, chosen } = atRevival()
+    expect(battle.live.p1.request?.side?.pokemon[0]?.reviving).toBe(true)
+    expect(since()).toEqual(['append'])
+    expect(game.lastOps()).toEqual(['print', 'move', 'choose'])
+    expect(game.parts.at(-1)?.at(-1)).toMatchObject({ menu: 'revive', order: [1, 0, 2, 3, 4, 5] })
+    opens(4)
     expect(said.at(-1)).toBe(EMERALD.revive)
-    expect(live.progress()).toEqual({ phase: 'playing' })
+    expect(live.progress()).toMatchObject({ phase: 'menu', menu: 4 })
     expect(chosen).toHaveLength(1)
   })
 
-  it('opens the next turn’s menu after the pick in the Showdown tab', () => {
-    const { live, game, play, opens, picks, since, said, chosen, rqid } = atRevival()
-    play('switch 2')
-    expect(since()).toEqual(['append'])
-    expect(game.lastOps().at(-1)).toBe('choose')
-    expect(game.lastOps().filter((op) => op === 'choose')).toHaveLength(1)
-    // The part opens with the turn up to the revival, which no part could bring before.
-    expect(game.lastOps().slice(0, 3)).toEqual(['print', 'move', 'print'])
-    expect(JSON.stringify(game.parts.at(-1)?.[2])).toContain('HP was restored')
-    expect(said.at(-1)).toBe(EMERALD.playing)
+  it('sends the pick made in the game as a switch and revives the Pokémon', () => {
+    const { game, play, opens, picks, said, chosen, rqid } = atRevival()
     opens(4)
-    expect(live.progress()).toMatchObject({ phase: 'menu', menu: 4 })
+    picks('switch', 0)
+    expect(chosen.at(-1)).toEqual({ press: 2, choice: `switch 2|${rqid()}` })
+    play('switch 2')
+    expect(game.lastOps().slice(0, 2)).toEqual(['maxHp', 'print'])
+    expect(JSON.stringify(game.parts.at(-1)?.[1])).toContain('HP was restored')
+    expect(game.lastOps().at(-1)).toBe('choose')
+    expect(said.at(-1)).toBe(EMERALD.playing)
+  })
+
+  it('closes the list after a pick in the Showdown tab', () => {
+    const { live, game, play, opens, picks, since, chosen, rqid } = atRevival()
+    opens(4)
+    play('switch 2')
+    live.tick()
+    expect(since()).toEqual(['append', 'close 4', 'append'])
+    expect(chosen).toHaveLength(1)
+    opens(5)
+    expect(live.progress()).toMatchObject({ phase: 'menu', menu: 5 })
+    expect(game.lastOps().filter((op) => op === 'choose')).toHaveLength(1)
     picks('move', 0)
     expect(chosen.at(-1)).toEqual({ press: 2, choice: `move 1|${rqid()}` })
   })
 
-  it('opens none after a refusal or another tab’s take-over', () => {
-    const { live, battle, since, said } = atRevival()
-    live.answered(1, 'late')
-    expect(said.at(-1)).toBe(EMERALD.revive)
-    live.answered(1, 'kind')
-    live.receive(
-      ROOM,
-      "|error|[Invalid choice] Can't switch: You have to pass to a fainted Pokémon",
-    )
+  it.each([
+    ['the add-on refuses', 'lost', SAID.lost],
+    ['the add-on does not know', 'kind', addonLine('kind')],
+  ])('opens the list again with its words when %s the pick', (_, refusal, line) => {
+    const { live, game, opens, picks } = atRevival()
+    opens(4)
+    picks('switch', 0)
+    live.answered(2, refusal)
     live.tick()
+    expect(game.lastOps()).toEqual(['print', 'choose'])
+    expect(game.parts.at(-1)).toEqual(reopened(line))
+    expect(game.parts.at(-1)?.at(-1)).toMatchObject({ menu: 'revive' })
+  })
+
+  // Scene: the game's list only beeps at a Pokémon that has not fainted; the page holds the rule too.
+  it('opens the list again for a Pokémon that has not fainted', () => {
+    const { game, opens, picks, chosen } = atRevival()
+    opens(4)
+    picks('switch', 1)
+    expect(chosen).toHaveLength(1)
+    expect(game.parts.at(-1)).toEqual(reopened(SAID.reasons.able))
+  })
+
+  it('says that the Showdown tab chose first', () => {
+    const { live, opens, picks, since, said } = atRevival()
+    opens(4)
+    picks('switch', 0)
+    live.answered(2, 'late')
+    expect(said.at(-1)).toBe(EMERALD.late)
+    expect(since()).toEqual(['append'])
+  })
+
+  it('does not open the list twice when the request comes again', () => {
+    const { live, battle, since, opens } = atRevival()
+    opens(4)
     live.rejoin(ROOM, { ...battle.live.p1 })
     live.tick()
-    expect(since()).toEqual([])
-    expect(said.at(-1)).toBe(EMERALD.revive)
+    expect(since()).toEqual(['append'])
   })
 
   // Scene: the dump was picked while Showdown waited for the revival.
-  it('says so when the game starts during the revival', () => {
+  it('opens the list when the game starts during the revival', () => {
     const { live, game, play, opens, said } = emeraldPage(revivalGame())
     play('team 12', 'team 1')
     play('move 1', 'move 1')
     play('switch 2')
     play('move 2', 'move 1')
     live.picked(game.channel)
-    expect(game.asked).toEqual(['start', 'append', 'append'])
-    expect(said.at(-1)).toBe(EMERALD.revive)
+    expect(game.asked).toEqual(['start', 'append', 'append', 'append'])
     for (const menu of [1, 2, 3]) opens(menu)
-    expect(game.asked.slice(3)).toEqual(['close 1', 'close 2', 'close 3'])
+    expect(game.asked.slice(4)).toEqual(['close 1', 'close 2', 'close 3'])
+    opens(4)
     expect(said.at(-1)).toBe(EMERALD.revive)
+    expect(live.progress()).toMatchObject({ phase: 'menu', menu: 4 })
   })
 })

@@ -30,7 +30,7 @@ export const RELAY_KEYS = {
 export type RelayState = 'playing' | 'reload' | 'gone' | 'closed' | 'unknown-client'
 
 /** Why the Showdown tab sent no command for a choice. */
-type Refusal = 'version' | 'shape' | 'room' | 'repeat' | 'kind' | 'late' | 'no-battle'
+type Refusal = 'version' | 'shape' | 'room' | 'repeat' | 'kind' | 'late' | 'no-battle' | 'offline'
 
 interface WantedValue {
   readonly version: typeof RELAY_VERSION
@@ -117,8 +117,9 @@ export const NO_RELAY: Relay = {
   watched: false,
 }
 
-/** How long a press of "Join my battle" lets the battle out. */
-const WANTED_FOR = 2 * 60 * 60 * 1000
+/** How long a press of "Join my battle" waits for a battle; the one it took plays on past it
+ * (`src/live/claim.ts`). */
+export const WANTED_FOR = 2 * 60 * 60 * 1000
 
 /** A battle room's ID: `battle-<format>-<number>`, with a password part for a hidden battle. */
 export const BATTLE_ROOM = /^battle-[a-z0-9]+-\d+(?:-[a-z0-9]+)?$/
@@ -157,13 +158,16 @@ export const closing = (relay: Relay): Relay =>
 export const reopened = (relay: Relay): Relay =>
   relay.state === 'closed' ? { ...relay, state: 'playing' } : relay
 
-/** Whether `irv-wanted` holds a press of "Join my battle" that still counts at `now`. */
-export function isWanted(value: unknown, now: number): value is WantedValue {
-  if (!isRecord(value) || value.version !== RELAY_VERSION || typeof value.at !== 'number') {
-    return false
-  }
-  return value.at <= now && now - value.at < WANTED_FOR
-}
+/** Whether `irv-wanted` holds a press of "Join my battle", made at `now` or before. */
+export const isPress = (value: unknown, now: number): value is WantedValue =>
+  isRecord(value) &&
+  value.version === RELAY_VERSION &&
+  typeof value.at === 'number' &&
+  value.at <= now
+
+/** Whether `irv-wanted` holds a press that still waits for a battle at `now`. */
+export const isWanted = (value: unknown, now: number): value is WantedValue =>
+  isPress(value, now) && now - value.at < WANTED_FOR
 
 const STATES: ReadonlySet<unknown> = new Set<RelayState>([
   'playing',
@@ -219,10 +223,12 @@ function refusalOf(relay: Relay, choice: unknown): Refusal | undefined {
 /**
  * The command for a value of `irv-choice`: `/choose` with a choice `MOVE_OR_SWITCH` takes for the open
  * request of the followed room, once per press. A press the relay judged by its choice counts as taken.
+ * While the client is `offline` no command goes out and the press stays untaken: the client would
+ * keep the command for later, when its turn may be over.
  */
-export function commandFor(relay: Relay, value: unknown): Judged {
+export function commandFor(relay: Relay, value: unknown, offline = false): Judged {
   const press = pressOf(value)
-  const refused = refusalOf(relay, value)
+  const refused = refusalOf(relay, value) ?? (offline ? 'offline' : undefined)
   const sent: SentValue = { version: RELAY_VERSION, press }
   if (refused === undefined) {
     const { room, choice } = value as ChoiceValue

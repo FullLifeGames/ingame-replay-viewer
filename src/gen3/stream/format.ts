@@ -1,4 +1,4 @@
-// The instruction stream, version 16 (plan §2): the numbers both sides of the seam share. The C
+// The instruction stream, version 17 (plan §2): the numbers both sides of the seam share. The C
 // side is rom/gen3/include/replay_stream.h; format.test.ts holds the two equal, name by name
 // (`OP.sendOut` is REPLAY_OP_SEND_OUT). The stream is little-endian; it starts with its version.
 //
@@ -22,8 +22,8 @@
 //    An op from 0x20 on is free by rule (#146): ORDER's masks hold a bit for ops below 32 alone.
 // 7. PRINT_WAIT stands right before a PRINT (#146).
 // 8. CHOOSE stands in a single (#191) and opens its menu for the near left battler: a turn's
-//    CHOOSE needs that battler out, a switch's CHOOSE needs it out (U-turn, before its WITHDRAW)
-//    or gone by WITHDRAW or FAINT.
+//    CHOOSE and a revival's (#231) need that battler out, a switch's CHOOSE needs it out (U-turn,
+//    before its WITHDRAW) or gone by WITHDRAW or FAINT.
 // 9. A replay holds one END, last. A live stream (#192) grows by parts, and the instructions it
 //    holds end with CHOOSE or with its one END, as each part the page appends does (live.ts). So
 //    every op but END has an op after it, which PRINT, TOGETHER and rule 7 read.
@@ -33,7 +33,7 @@ import type { Side } from '../../script/types'
 
 /** The stream header's values and where the team tables and the instructions start. */
 export const STREAM = {
-  version: 16,
+  version: 17,
   headerSize: 0x14,
   sideCount: 2,
   partySize: 6,
@@ -176,10 +176,17 @@ export const OP_SIZE = {
 export const PRINT_SIZE = { min: 2, max: 255 } as const
 
 /**
- * CHOOSE's menus and move places (#191): the action menu first, or the party list at once with no
- * way back; four move places of four bytes each.
+ * CHOOSE's menus and move places (#191): the action menu first, the party list at once with no way
+ * back, or the list of Revival Blessing, which takes a fainted Pokémon alone (#231); four move
+ * places of four bytes each.
  */
-export const CHOOSE = { menuTurn: 0, menuSwitch: 1, moveCount: 4, moveSize: 4 } as const
+export const CHOOSE = {
+  menuTurn: 0,
+  menuSwitch: 1,
+  menuRevive: 2,
+  moveCount: 4,
+  moveSize: 4,
+} as const
 
 /** Where a move place's fields sit inside the place. */
 export const CHOOSE_MOVE_OFFSET = { move: 0, pp: 2, maxPp: 3 } as const

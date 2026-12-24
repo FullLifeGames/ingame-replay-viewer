@@ -22,6 +22,9 @@
 // the player controller's own command. The pick comes back in gReplayLive (replay_live.h). The
 // validator checks the operands and the order (replay_stream_check.c).
 //
+// A revival's CHOOSE (#231) opens the list as Revival Blessing does (BS_TryRevivalBlessing in
+// battle_script_commands.c). That list takes a fainted mon alone, beeps at an able one and refuses B.
+//
 // The op runs on after each menu's answer, in its own phase (sLive.phase): the interpreter's step
 // counter is a u8 and would wrap after many rounds of B and back. The page may close a menu by
 // writing its number into gReplayLive.close; Replay_LiveAtFrame sees it on each frame, also while
@@ -45,6 +48,7 @@ struct LiveState
     u8 trapped;
     u8 quiet;     // quiet frames since the last press of B that closes the list
     u8 age;       // frames the menu's command has been out, up to CLOSE_MIN_AGE
+    bool8 reviving; // the list is a revival's
     bool8 closing; // the page asked to close it: the menu ends as closed
     MainCallback lastCallback2;
     struct ChooseMoveStruct moves;
@@ -81,6 +85,14 @@ static void EmitList(u32 battler, u32 action)
     sLive.age = 0;
     BtlController_EmitChoosePokemon(battler, B_COMM_TO_CONTROLLER, action, PARTY_SIZE, ABILITY_NONE, 0, sLive.order);
     MarkBattlerForControllerExec(battler);
+}
+
+// The list of a revival. Its pick comes in gSelectedMonPartyId, which the engine sets to PARTY_SIZE
+// before it opens the list.
+static void EmitRevivalList(u32 battler)
+{
+    gSelectedMonPartyId = PARTY_SIZE;
+    EmitList(battler, PARTY_ACTION_CHOOSE_FAINTED_MON);
 }
 
 // The command's move struct as the engine fills it for the player's menu (battle_main.c), with the
@@ -132,6 +144,7 @@ static void Start(u32 battler, const volatile u8 *operands)
 {
     memset(&sLive, 0, sizeof(sLive));
     sLive.trapped = operands[REPLAY_CHOOSE_OFFSET_TRAPPED];
+    sLive.reviving = (operands[REPLAY_CHOOSE_OFFSET_MENU] == REPLAY_CHOOSE_MENU_REVIVE);
     sLive.lastCallback2 = gMain.callback2;
     ReadMoves(battler, operands);
     PackOrder(operands + REPLAY_CHOOSE_OFFSET_ORDER);
@@ -142,7 +155,9 @@ static void Start(u32 battler, const volatile u8 *operands)
     gReplayLive.tera = 0;
     gReplayLive.state = REPLAY_LIVE_STATE_OPEN;
     SetControllerToPlayer(battler);
-    if (operands[REPLAY_CHOOSE_OFFSET_MENU] == REPLAY_CHOOSE_MENU_SWITCH)
+    if (sLive.reviving)
+        EmitRevivalList(battler);
+    else if (operands[REPLAY_CHOOSE_OFFSET_MENU] == REPLAY_CHOOSE_MENU_SWITCH)
         EmitList(battler, PARTY_ACTION_SEND_OUT);
     else
         EmitAction(battler);
@@ -210,6 +225,22 @@ static bool32 AnswerList(u32 battler, const u8 *answer)
     return FALSE;
 }
 
+// A revival's pick, read where BS_TryRevivalBlessing reads it. The controller's answer does not hold
+// it: this list never sets gPartyMenuUseExitCallback, so WaitForMonSelection answers by the mark an
+// older list left, PARTY_SIZE after a list that B closed. A list that ended with no pick opens again.
+static bool32 AnswerRevival(u32 battler)
+{
+    u32 slot = gSelectedMonPartyId;
+
+    if (slot >= PARTY_SIZE)
+    {
+        EmitRevivalList(battler);
+        return FALSE;
+    }
+    gSelectedMonPartyId = PARTY_SIZE;
+    return End(battler, REPLAY_LIVE_END_SWITCH, slot, 0);
+}
+
 bool32 Replay_OpChoose(const volatile u8 *operands, u32 step)
 {
     u32 battler = GetNearBattler();
@@ -229,7 +260,7 @@ bool32 Replay_OpChoose(const volatile u8 *operands, u32 step)
     case PHASE_MOVE:
         return AnswerMove(battler, answer);
     default:
-        return AnswerList(battler, answer);
+        return sLive.reviving ? AnswerRevival(battler) : AnswerList(battler, answer);
     }
 }
 
@@ -255,7 +286,7 @@ static bool32 CloseDescription(void)
 
 // The party list answers no command of ours, so B leaves it as the player's would: it is pressed
 // on the game's behalf, each CLOSE_KEY_GAP quiet frames, until the list is gone. The list after a
-// faint refuses B, so its action turns to a plain choice first.
+// faint and a revival's refuse B, so their action turns to a plain choice first.
 static void CloseList(void)
 {
     if (gPaletteFade.active || gMain.callback2 != sLive.lastCallback2)

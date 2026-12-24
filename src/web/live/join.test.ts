@@ -94,6 +94,26 @@ describe('the game page joined through the add-on', () => {
     expect(tabs.line()).toBe('')
   })
 
+  // Scene: the player closes the battle's room in Showdown and opens it again in the same tab.
+  it('says that the battle is gone and plays on when the tab opens it again', () => {
+    const tabs = joined()
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    tabs.receive(inRoom('|deinit'))
+    expect(tabs.line()).toBe(SAID.gone)
+    tabs.page.chose({ press: 1, choice: 'move 1|7' })
+    expect(tabs.calls.at(-1)).toEqual({ answered: 1, refusal: 'no-battle' })
+    tabs.clock.advance(1_000)
+    tabs.receive(inRoom(`${JOIN}\n${TURN}`), inRoom(MOVE.replace('"rqid":7', '"rqid":8')))
+    // The battle is back, so the refused pick's sentence no longer holds.
+    expect(tabs.line()).toBe('')
+    expect(tabs.calls.filter((call) => 'rejoin' in call)).toHaveLength(1)
+    expect(fed(tabs.calls).at(-1)).toContain('"rqid":8')
+    expect(tabs.sent).toEqual([])
+    tabs.page.chose({ press: 2, choice: 'move 1|8' })
+    expect(tabs.sent.map(({ args }) => args)).toEqual([['/choose move 1|8', ROOM]])
+    expect(tabs.line()).toBe('')
+  })
+
   // Scene: a stored value of another add-on's version or shape.
   it('reads no battle of another version or shape', () => {
     const tabs = joined()
@@ -129,14 +149,31 @@ describe('the game page joined through the add-on', () => {
     expect(tabs.line()).toBe('')
   })
 
+  // Scene: the Showdown tab lost its connection; the player picks, reconnects there and picks again.
+  it('says that the Showdown tab is offline, until the next pick', () => {
+    const tabs = joined()
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    Object.assign(tabs.client, { isDisconnected: true })
+    tabs.page.chose({ press: 1, choice: 'move 1|7' })
+    expect(tabs.sent).toEqual([])
+    expect(tabs.calls.at(-1)).toEqual({ answered: 1, refusal: 'offline' })
+    expect(tabs.line()).toBe('Your Showdown tab is offline. Reconnect there, then pick again.')
+    Object.assign(tabs.client, { isDisconnected: false })
+    tabs.page.chose({ press: 2, choice: 'move 1|7' })
+    expect(tabs.sent).toHaveLength(1)
+    expect(tabs.calls.at(-1)).toEqual({ answered: 2 })
+    expect(tabs.line()).toBe('')
+  })
+
   // Scene: the browser ended the Showdown tab with no word, and the pick waits.
   it('asks for the Showdown tab when a pick has no answer after 10 s', () => {
     const tabs = joined()
     tabs.receive(inRoom(JOIN), inRoom(MOVE))
     tabs.showdownStore.close()
     tabs.page.chose({ press: 1, choice: 'move 1|7' })
-    expect(tabs.timers.map(({ ms }) => ms)).toEqual([10_000])
-    tabs.timers[0]?.then()
+    const waits = tabs.timers.filter(({ ms }) => ms === 10_000)
+    expect(waits).toHaveLength(1)
+    waits[0]?.then()
     expect(tabs.line()).toBe(SAID.noAnswer)
   })
 
@@ -182,6 +219,32 @@ describe('the game page joined through the add-on', () => {
     client.client.receive(chat)
     expect(tabs.sent.length + client.sent.length).toBe(1)
     expect(tabs.calls.filter((call) => 'answered' in call)).toEqual([{ answered: 1 }])
+    expect(tabs.line()).toBe('')
+  })
+
+  // Scene: the player pressed Join my battle and started no battle for two hours. The press
+  // lapsed, so a battle that starts now stays in the Showdown tab until the next press.
+  it('asks for a new press once two hours went by without a battle', () => {
+    const tabs = joined()
+    const [lapse] = tabs.timers
+    expect(lapse?.ms).toBe(2 * 60 * 60 * 1000)
+    tabs.clock.advance(2 * 60 * 60 * 1000)
+    lapse?.then()
+    expect(tabs.line()).toBe('Press Join my battle again.')
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    expect(tabs.line()).toBe('Press Join my battle again.')
+    tabs.page.join()
+    expect(fed(tabs.calls)).toEqual([JOIN, MOVE])
+    expect(tabs.line()).toBe('')
+  })
+
+  it('asks for no new press while the battle plays, or after a later press', () => {
+    const tabs = joined()
+    tabs.page.join()
+    tabs.timers[0]?.then()
+    expect(tabs.line()).toBe(SAID.noBattle)
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    tabs.timers[1]?.then()
     expect(tabs.line()).toBe('')
   })
 

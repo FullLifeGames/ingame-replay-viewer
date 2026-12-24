@@ -9,8 +9,9 @@
 // each start writes the config with its port: no start rewrites the config of another server (D9).
 // Usage: node scripts/live-server.ts --fetch      fetch the pinned commit, install, build
 //        node scripts/live-server.ts --start [--port N]   start it until Ctrl-C (port 5190)
+// The server also ends with a signal of a closed terminal, and with a parent that is killed
+// (scripts/live-lifeline.ts).
 import { execFileSync, spawn } from 'node:child_process'
-import type { ChildProcess } from 'node:child_process'
 import { generateKeyPairSync } from 'node:crypto'
 import type { KeyObject } from 'node:crypto'
 import {
@@ -25,10 +26,10 @@ import {
 } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { createInterface } from 'node:readline'
-import { setTimeout as delay } from 'node:timers/promises'
 import type { Readable } from 'node:stream'
 import { parseArgs } from 'node:util'
 
+import { onEndSignals, stopGroup } from './live-server-group.ts'
 import { REPO_DIR } from './rom-paths.ts'
 
 /** pokemon-showdown at 03.12.2026, the commit the design of #178 read. */
@@ -37,10 +38,8 @@ export const SHOWDOWN_SOURCE = 'https://github.com/smogon/pokemon-showdown'
 
 export const SHOWDOWN_PATHS = { server: join(REPO_DIR, '.cache', 'showdown', 'server') }
 export const GUARD_FILE = join(import.meta.dirname, 'live-guard.ts')
+export const LIFELINE_FILE = join(import.meta.dirname, 'live-lifeline.ts')
 const DEFAULT_PORT = 5190
-
-/** How long the server may take to end after SIGTERM before the whole group gets SIGKILL. */
-const STOP_MS = 10_000
 
 /**
  * Merged over the server's config-example.js. noguestsecurity, nothrottle and noipchecks are what
@@ -225,11 +224,15 @@ export function setFirstBattle(dir: string, port: number, firstBattle: number): 
   writeFileSync(join(dir, 'logs', 'lastbattle.txt'), String(firstBattle - 1))
 }
 
-/** The server's start: Node with the guard, also in NODE_OPTIONS for the processes it forks. */
+/** The server's start: Node with the guard, also in NODE_OPTIONS for the processes it forks, and
+ * the lifeline for the leader alone. */
 export function showdownSpawn(port: number, env: NodeJS.ProcessEnv = process.env): Required<Step> {
   return {
     command: process.execPath,
-    args: ['--import', GUARD_FILE, 'pokemon-showdown', 'start', '--skip-build', String(port)],
+    args: [
+      ...['--import', GUARD_FILE, '--import', LIFELINE_FILE],
+      ...['pokemon-showdown', 'start', '--skip-build', String(port)],
+    ],
     env: guarded(env),
   }
 }
@@ -260,43 +263,6 @@ function eachLine(stream: Readable | null, onLine: (line: string) => void): void
   if (stream) createInterface({ input: stream, crlfDelay: Infinity }).on('line', onLine)
 }
 
-/** Sends `signal` to the server's process group: the server and the processes it forked. */
-function signalGroup(child: ChildProcess, signal: NodeJS.Signals): void {
-  try {
-    if (child.pid !== undefined) process.kill(-child.pid, signal)
-  } catch {
-    // The group has ended.
-  }
-}
-
-/** Whether a process of the group is left, one its new parent has not reaped yet included. */
-function hasGroup(pgid: number): boolean {
-  try {
-    process.kill(-pgid, 0)
-    return true
-  } catch {
-    return false
-  }
-}
-
-/**
- * Ends the group: SIGTERM, then SIGKILL after STOP_MS. Resolves once every pipe of it closed and no
- * process of it is left.
- */
-async function stopGroup(child: ChildProcess, closed: Promise<void>): Promise<void> {
-  const kill = setTimeout(() => {
-    signalGroup(child, 'SIGKILL')
-  }, STOP_MS)
-  signalGroup(child, 'SIGTERM')
-  try {
-    await closed
-    const deadline = Date.now() + STOP_MS
-    while (child.pid !== undefined && hasGroup(child.pid) && Date.now() < deadline) await delay(20)
-  } finally {
-    clearTimeout(kill)
-  }
-}
-
 /** Starts the server on 127.0.0.1:`port` in a process group of its own. */
 export function startShowdown({
   port,
@@ -318,7 +284,8 @@ export function startShowdown({
     cwd: dir,
     env,
     detached: true,
-    stdio: ['ignore', 'pipe', 'pipe'],
+    // The fourth pipe is the lifeline (scripts/live-lifeline.ts).
+    stdio: ['ignore', 'pipe', 'pipe', 'pipe'],
   })
   const refused: string[] = []
   const listening = new RegExp(`now listening on 127\\.0\\.0\\.1:${String(port)}\\b`)
@@ -353,10 +320,17 @@ export function startShowdown({
   }
 }
 
-/** Starts the server and keeps it until Ctrl-C, then lists what the guard refused. */
-async function serve(port: number): Promise<void> {
-  const server = startShowdown({ port, log: (line) => process.stdout.write(`${line}\n`) })
-  process.once('SIGINT', () => {
+/** Starts the server, of the checkout `dir`, and keeps it until a signal ends it, then lists what
+ * the guard refused.
+ *
+ * @public the spec of its end runs it in a process of its own (scripts/live-server-end.test.ts). */
+export async function serve(port: number, dir?: string): Promise<void> {
+  const server = startShowdown({
+    port,
+    ...(dir === undefined ? {} : { dir }),
+    log: (line) => process.stdout.write(`${line}\n`),
+  })
+  onEndSignals(() => {
     void server.stop().then(() => {
       const refused = server.refused()
       process.stdout.write(`live-server: stopped; the guard refused ${String(refused.length)}\n`)

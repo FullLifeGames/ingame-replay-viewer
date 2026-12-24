@@ -6,16 +6,25 @@ import { type Gen5Fallback, plainFallback } from '../gen5/backend/fallbacks'
 import { showsInPlace as gen5ShowsInPlace } from '../gen5/backend/not-shown'
 import type { Gen5Replay } from '../gen5/backend/replay'
 import { REPLAY_NUMBERS } from '../gen5/backend/replay.fixtures'
-import type { DroppedLine } from '../script/types'
+import { readReplay } from '../script/replay'
+import type { DroppedLine, Player } from '../script/types'
 import GEN5_PAGE from './gen5/index.html?raw'
 import { notShownRows } from './gen5/not-shown'
+import { notShownList } from './not-shown-parts'
 import EMULATOR_PAGE from './emulator.html?raw'
 import { loadReplay } from './gen5/replay-load'
 import { GEN5_REPLAYS } from './gen5/replays'
 import VIEWER_PAGE from './index.html?raw'
-import { type FallbackKind, NOT_SHOWN_WORDS, type NotShownRow, rowParts } from './not-shown-list'
+import {
+  type FallbackKind,
+  holdsNothing,
+  NOT_SHOWN_WORDS,
+  notShownHeading,
+  type NotShownRow,
+  rowParts,
+} from './not-shown-list'
 import { EXAMPLE_REPLAYS, type TestReplay } from './replays'
-import { notShown, streamOfReplay } from './stream'
+import { notShown, streamOfLoaded } from './stream'
 
 // Building every list of a side takes about 4 s alone; under the check's load it ran past vitest's
 // 5 s before (W7-29, W7-30), so the lists get a limit of their own.
@@ -44,7 +53,7 @@ interface Side {
   /** The HTML of each page that shows the side's list. */
   readonly pages: readonly string[]
   readonly replays: readonly TestReplay[]
-  readonly listOf: (json: unknown) => Listed
+  readonly listOf: (json: unknown, near?: Player) => Listed
   /** A list with a row that the side's rule shows in place, which no test replay may hold. */
   readonly standInScene: () => Listed
 }
@@ -69,8 +78,8 @@ function marksOf<F extends { readonly line: number; readonly kind: FallbackKind 
   ]
 }
 
-function gen3List(json: unknown): Listed {
-  const { replay, stream } = streamOfReplay(json)
+function gen3List(json: unknown, near: Player = 'p1'): Listed {
+  const { replay, stream } = streamOfLoaded(readReplay(json), near)
   return {
     rows: notShown(replay, stream),
     lines: replay.log.split('\n'),
@@ -90,8 +99,8 @@ function gen5Listed(replay: Pick<Gen5Replay, 'dropped' | 'fallbacks'>, lines: re
   }
 }
 
-function gen5List(json: unknown): Listed {
-  const { replay, lines } = loadReplay(json, REPLAY_NUMBERS)
+function gen5List(json: unknown, near: Player = 'p1'): Listed {
+  const { replay, lines } = loadReplay(json, REPLAY_NUMBERS, near)
   return gen5Listed(replay, lines)
 }
 
@@ -166,7 +175,7 @@ describe.each(SIDES)('the "Not shown" rows of $name', ({ replays, listOf, standI
   let lists: Listed[] = []
 
   beforeAll(async () => {
-    lists = (await Promise.all(replays.map(({ load }) => load()))).map(listOf)
+    lists = (await Promise.all(replays.map(({ load }) => load()))).map((json) => listOf(json))
   }, LISTS_LIMIT)
 
   it("give every reason and kind of the side's test replays words", () => {
@@ -262,6 +271,41 @@ describe.each(SIDES)('the "Not shown" list of $name', ({ pages }) => {
       expect(rule).toContain('list-style: none;')
       expect(rule).toMatch(/margin-bottom: [\d.]+em;/)
       expect(html).not.toMatch(/#not-shown-rows \{[^}]*list-style/)
+    }
+  })
+})
+
+// Scene: a visitor reads the list under either player's view on any of the three pages: the rows
+// with something to show stand open, the empty lines, time stamps and end-of-turn marks in a
+// closed part, and no line of the list is in neither or in both (#229).
+describe.each(SIDES)('the two parts of the list of $name', ({ pages, replays, listOf }) => {
+  it(
+    'hold each row once, in line order, from either side of every test replay',
+    async () => {
+      for (const { load } of replays) {
+        const json = await load()
+        for (const near of ['p1', 'p2'] as const) {
+          const { rows } = listOf(json, near)
+          const list = notShownList(rows)
+          const apart = list.apart?.rows ?? []
+          expect(list.rows).toEqual(rows.filter((row) => !holdsNothing(row)).map(rowParts))
+          expect(apart).toEqual(rows.filter(holdsNothing).map(rowParts))
+          expect(list.rows.length + apart.length).toBe(rows.length)
+          expect(list.heading).toBe(notShownHeading(list.rows.length))
+        }
+      }
+    },
+    LISTS_LIMIT,
+  )
+
+  it('stand on each page: the rows, then the closed part with its summary, counts and rows', () => {
+    for (const html of pages) {
+      expect(html).toMatch(
+        /<ul id="not-shown-rows"><\/ul>\s*<details id="not-shown-apart" hidden>\s*<summary id="not-shown-apart-summary"><\/summary>\s*<ul id="not-shown-apart-counts"><\/ul>\s*<ul id="not-shown-apart-rows"><\/ul>\s*<\/details>/,
+      )
+      expect(html).toMatch(/#not-shown-apart-counts \{[^}]*list-style: none;/)
+      expect(html).toMatch(/#not-shown-apart-rows li[^{]*\{\s*overflow-wrap: anywhere;/)
+      expect(html).toMatch(/#not-shown-apart-rows \.log-kind[^{]*\{\s*white-space: nowrap;/)
     }
   })
 })

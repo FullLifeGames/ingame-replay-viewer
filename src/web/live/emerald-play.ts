@@ -4,31 +4,27 @@
 // the dump's module is ready, in either order. Each later request that opens a menu, and the
 // battle's end, append a part. Parts are written as the messages come, outside the frame loop, since
 // a hidden tab runs no frames; `tick` then looks at the live block each frame. The menus the game
-// opens are the CHOOSEs of the parts, in order, so menu n is the n-th CHOOSE. The last one stands
-// while its request is the open one and the player has not answered in it; any other menu closes by
-// the close word as soon as it opens, and its pick goes nowhere. A pick with no answer, and one the
+// opens are the CHOOSEs of the parts (emerald-menus.ts). A pick with no answer, and one the
 // add-on or Showdown refused, prints why and opens a menu for the open request again. An error of
 // the build or of the channel stops the play with its sentence.
 // A part has to end with CHOOSE or END, so the lines before a request that opens no menu wait for the
-// next part: while the foe decides, and while the player picks whom Revival Blessing revives in the
-// Showdown tab, which the status line asks for.
+// next part while the foe decides.
 import type { Protocol } from '@pkmn/protocol'
-import { Dex } from '@pkmn/dex'
 
-import { asksRevival } from '../../gen3/live-choose'
 import { type LivePart, type LiveStream, nextPart } from '../../gen3/live'
-import { type GamePick, livePick } from '../../gen3/live-pick'
-import type { Instruction } from '../../gen3/stream/instructions'
-import type { LiveChoice } from '../../gen5/hook'
-import { answerTo } from '../../live/answer'
 import { type LiveBattle, NO_BATTLE, receive } from '../../live/battle'
+import type { LiveChoice } from '../../live/choice'
 import { buildBattleScript } from '../../script/build'
 import type { BattleScript } from '../../script/events'
-import { SAID, showdownLine } from '../practice/live-said'
+import { gen3Rows } from '../gen3-rows'
+import type { NotShownRow } from '../not-shown-list'
+import { SENT_LINE, showdownLine } from '../practice/live-said'
 import { endedIn } from '../practice/live-state'
 import type { LiveMirror } from '../wasm/live-channel'
+import { menuLines } from './emerald-menu-line'
+import { EmeraldMenus, type Menu, pickedIn } from './emerald-menus'
 import { startLive } from './emerald-start'
-import { addonLine, BAG_LINE, EMERALD, errorLine, RUN_LINE } from './emerald-words'
+import { addonLine, EMERALD, errorLine } from './emerald-words'
 
 /** The game as the player needs it; its module is ready, and it runs from `start` on. */
 export interface GameChannel {
@@ -49,6 +45,8 @@ export interface EmeraldDeps {
   readonly say: (line: string) => void
   /** Takes each choice as the player makes it, for the add-on. */
   readonly chose: (choice: LiveChoice) => void
+  /** Takes what the battle does not show so far, with each part the game gets (#231). */
+  readonly notShown: (rows: readonly NotShownRow[]) => void
 }
 
 /** Where live play stands: before the game starts, playing a part, a menu open for the request
@@ -57,16 +55,6 @@ type EmeraldProgress =
   | { readonly phase: 'waiting' | 'playing' | 'ended' }
   | { readonly phase: 'menu'; readonly menu: number; readonly rqid: number }
   | { readonly phase: 'stopped'; readonly stopped: string }
-
-type Choose = Extract<Instruction, { op: 'choose' }>
-
-/** One CHOOSE of the stream. */
-interface Menu {
-  readonly choose: Choose
-  request: Protocol.Request
-  /** The player answered in it, or the page asked to close it. */
-  spent: boolean
-}
 
 /** A menu to open again, and why, for the log `log` alone. */
 interface Reopening {
@@ -95,15 +83,17 @@ class EmeraldPlayer {
   private started = false
   /** The parts the game does not hold yet, the first one with the stream's header and tables. */
   private readonly waiting: Uint8Array[] = []
-  private readonly menus: Menu[] = []
-  /** The last menu the page saw open, and the last one it asked to close. */
-  private seen = 0
-  private closing = 0
-  /** The status line the player wrote last. */
+  private readonly menus = new EmeraldMenus()
+  /** What the game does not show of the lines its newest part holds. */
+  private rows: readonly NotShownRow[] = []
+  /** The status line the player wrote last, and the one the last menu it saw open asked for. */
   private line: string | undefined
+  private menuLine: string | undefined
   private reopening: Reopening | undefined
-  /** The request whose answer went out and was not refused. */
+  /** The request that is answered, so that no menu opens for it: by a pick of the game that went
+   * out and was not refused, or by the Showdown tab (`late`). */
   private handed: number | undefined
+  private late = false
   private readonly deps: EmeraldDeps
 
   constructor(deps: EmeraldDeps) {
@@ -117,6 +107,8 @@ class EmeraldPlayer {
     this.battle = receive({ ...this.battle, error: undefined }, text)
     const { error, request } = this.battle
     if (error !== undefined) this.refused(showdownLine(error), asked, error.startsWith(ASKS_ANEW))
+    // The server sends its request again, as after a reload of the Showdown tab.
+    if (this.late && /^\|request\|/m.test(text)) this.handed = undefined
     // The text of a refusal may bring the next request as well.
     if (error === undefined || request?.rqid !== asked) this.follow()
   }
@@ -124,6 +116,7 @@ class EmeraldPlayer {
   rejoin(battle: LiveBattle): void {
     if (this.stopped !== undefined) return
     this.battle = battle
+    if (this.late) this.handed = undefined
     // The refusal was the old tab's, and no new request may follow it here.
     if (this.reopening !== undefined) this.reopening = { ...this.reopening, awaiting: undefined }
     this.follow()
@@ -148,15 +141,25 @@ class EmeraldPlayer {
   }
 
   answered(press: number, refusal?: string): void {
-    if (refusal === undefined || press !== this.choices.length) return
+    if (press !== this.choices.length) return
+    if (refusal === undefined) {
+      this.sent()
+      return
+    }
     if (refusal !== 'late') {
       this.refused(addonLine(refusal), this.battle.request?.rqid)
       return
     }
     if (this.stopped !== undefined) return
     // The Showdown tab holds a newer request, which its next message brings.
-    this.handed = undefined
-    this.say(this.revives() ? EMERALD.revive : EMERALD.late)
+    this.late = true
+    this.say(EMERALD.late)
+  }
+
+  /** Says that the pick went out, unless the battle moved on before the answer came. */
+  private sent(): void {
+    if (this.stopped !== undefined || this.handed === undefined) return
+    if (this.handed === this.battle.request?.rqid) this.say(SENT_LINE)
   }
 
   progress(): EmeraldProgress {
@@ -168,7 +171,7 @@ class EmeraldPlayer {
     const mirror = this.game?.mirror()
     const menu = mirror?.state === 'open' ? this.standing(mirror.menu) : undefined
     if (menu !== undefined) {
-      return { phase: 'menu', menu: this.menus.length, rqid: menu.request.rqid }
+      return { phase: 'menu', menu: this.menus.count, rqid: menu.request.rqid }
     }
     return { phase: 'playing' }
   }
@@ -201,7 +204,6 @@ class EmeraldPlayer {
         const part = this.due(reopening)
         if (part !== undefined) this.take(part)
         if (!this.started) this.launch()
-        else if (part === undefined && this.revives()) this.say(EMERALD.revive)
       })
     }
     this.guarded(() => {
@@ -217,10 +219,11 @@ class EmeraldPlayer {
     if (request === undefined) {
       return endedIn(log) === undefined ? undefined : nextPart(stream, this.script(), request)
     }
-    if (this.standing(this.menus.length) !== undefined || request.rqid === this.handed) {
+    if (this.standing(this.menus.count) !== undefined || request.rqid === this.handed) {
       return undefined
     }
-    const line = reopening?.log === log ? reopening.line : undefined
+    // Why a menu opens again comes before what the menu itself has to say.
+    const line = (reopening?.log === log ? reopening.line : undefined) ?? menuLines(request).before
     return nextPart(stream, this.script(), request, line)
   }
 
@@ -235,9 +238,10 @@ class EmeraldPlayer {
     const { stream } = this
     if (request !== undefined && this.renewed(part, request)) return
     this.stream = part.stream
+    this.rows = gen3Rows(this.battle.log, this.script().dropped, part.fallbacks)
     const own = part.stream.whole.at(-1)
     if (own?.op === 'choose' && request !== undefined) {
-      this.menus.push({ choose: own, request, spent: false })
+      this.menus.add(own, request)
     }
     this.waiting.push(stream === undefined ? part.stream.bytes : part.part)
     if (this.started) this.hand(part.stream.ended ? EMERALD.ended : EMERALD.playing)
@@ -247,22 +251,15 @@ class EmeraldPlayer {
    * asked before, and `part` would open the same menu once more. */
   private renewed(part: LivePart, request: Protocol.Request): boolean {
     const { stream } = this
-    const last = this.menus.at(-1)
-    if (stream === undefined || last?.spent !== false || !asksTheSame(stream, part)) return false
-    last.request = request
-    return true
+    if (stream === undefined || !asksTheSame(stream, part)) return false
+    return this.menus.renew(request)
   }
 
-  /** Writes the waiting parts into the running game. */
+  /** Writes the waiting parts into the running game, and the list of what they do not show. */
   private hand(line: string): void {
     for (const part of this.waiting.splice(0)) this.game?.append(part)
-    this.say(this.revives() ? EMERALD.revive : line)
-  }
-
-  /** Whether Showdown waits for a Pokémon to revive, which the player picks in the Showdown tab. */
-  private revives(): boolean {
-    const { request } = this.battle
-    return request !== undefined && asksRevival(request)
+    this.deps.notShown(this.rows)
+    this.say(line)
   }
 
   /** Starts the game once the first part and the dump's module are there, and says what is missing
@@ -281,13 +278,9 @@ class EmeraldPlayer {
     }
   }
 
-  /** Menu `number` while the player may answer in it: the last one, its request still open. */
   private standing(number: number): Menu | undefined {
-    const menu = this.menus[number - 1]
-    if (this.stopped !== undefined || number !== this.menus.length || menu?.spent !== false) {
-      return undefined
-    }
-    return menu.request.rqid === this.battle.request?.rqid ? menu : undefined
+    if (this.stopped !== undefined) return undefined
+    return this.menus.standing(number, this.battle.request?.rqid)
   }
 
   private watch(): void {
@@ -297,48 +290,36 @@ class EmeraldPlayer {
     if (mirror.state === 'idle') return
     const menu = this.standing(mirror.menu)
     if (menu === undefined) {
-      if (mirror.state === 'open') this.close(game, mirror.menu)
+      if (mirror.state === 'open') this.leave(game, mirror.menu)
     } else if (mirror.state === 'ended') {
       menu.spent = true
       this.answer(menu, mirror)
-    } else this.opened(mirror.menu)
+    } else this.opened(mirror.menu, menu)
   }
 
-  private opened(menu: number): void {
-    if (this.seen === menu) return
-    this.seen = menu
-    this.say(EMERALD.playing)
+  private opened(number: number, { request }: Menu): void {
+    if (!this.menus.firstSight(number)) return
+    this.menuLine = menuLines(request).open
+    this.say(this.menuLine ?? EMERALD.playing)
   }
 
-  /** Writes the close word for a menu, once. */
-  private close(game: GameChannel, number: number): void {
-    if (this.closing === number) return
-    this.closing = number
-    const menu = this.menus[number - 1]
-    if (menu !== undefined) menu.spent = true
-    game.close(number)
+  /** Closes a menu the battle left behind. The foe may still decide, so that no part follows: a
+   * status line that asks for something in this menu goes with it. */
+  private leave(game: GameChannel, number: number): void {
+    this.menus.close(game, number)
+    if (this.line !== undefined && this.line === this.menuLine) this.say(EMERALD.playing)
   }
 
   /** Hands out the answer to the player's pick, or opens the menu again and says why. */
-  private answer(menu: Menu, { end, slot, tera }: LiveMirror): void {
-    if (end === 'move') this.pick(menu, { kind: 'move', place: slot }, tera)
-    else if (end === 'switch') this.pick(menu, { kind: 'switch', slot }, false)
-    else if (end === 'bag') this.reopen(BAG_LINE)
-    else if (end === 'run') this.reopen(RUN_LINE)
-    else this.reopen()
-  }
-
-  private pick({ request, choose }: Menu, pick: GamePick, tera: boolean): void {
-    const { near } = this.script().teams
-    const species = near.map(({ species }) => Dex.species.get(species).baseSpecies)
-    const asked = livePick(request, pick, { species, order: choose.order })
-    const answer = answerTo(request, { ...asked, tera })
-    if ('reason' in answer) {
-      this.reopen(SAID.reasons[answer.reason])
+  private answer(menu: Menu, mirror: LiveMirror): void {
+    const picked = pickedIn(menu, mirror, this.script().teams.near)
+    if ('line' in picked) {
+      this.reopen(picked.line)
       return
     }
-    this.handed = request.rqid
-    const choice = { press: this.choices.length + 1, choice: answer.choice }
+    this.handed = menu.request.rqid
+    this.late = false
+    const choice = { press: this.choices.length + 1, choice: picked.choice }
     this.choices.push(choice)
     this.deps.chose(choice)
   }
@@ -346,8 +327,9 @@ class EmeraldPlayer {
   /** The choice that went out was refused: its request needs a menu again, if it was the open one,
    * `asked`. With `anew` Showdown sends the request once more, and the menu waits for that. */
   private refused(line: string, asked: number | undefined, anew = false): void {
-    if (this.handed === undefined || this.handed !== asked) return
+    if (this.handed === undefined || this.handed !== asked || this.late) return
     this.handed = undefined
+    if (this.line === SENT_LINE) this.say(EMERALD.playing)
     this.reopen(line, anew ? asked : undefined)
   }
 

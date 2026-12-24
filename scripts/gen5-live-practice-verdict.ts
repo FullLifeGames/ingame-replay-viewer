@@ -3,7 +3,7 @@
 // must not meet, and the summary at the end. scripts/gen5-live-practice.ts drives it.
 import type { Page } from '@playwright/test'
 
-import { playedOnLine } from './gen5-live-controls.ts'
+import { playedOnLine, takeBarMisses } from './gen5-live-controls.ts'
 import { livePage } from './gen5-live-page.ts'
 import { type PracticeCtx, within } from './gen5-live-practice-steps.ts'
 import { chanceLine } from './gen5-live-practice-watch.ts'
@@ -138,6 +138,7 @@ export function summary(ctx: PracticeCtx, verdict: Verdict): number {
   )
   const complete = reached(ctx, verdict)
   log(playedOnLine())
+  for (const bar of takeBarMisses()) miss(ctx, bar)
   if (ctx.stopped !== undefined) log(`the page stopped: "${ctx.stopped}"`)
   const { errors } = verdict
   log(`page errors: ${String(errors.length)}${errors.length > 0 ? `: ${errors.join('; ')}` : ''}`)

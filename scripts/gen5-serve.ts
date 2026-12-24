@@ -15,7 +15,7 @@
 // it also serves Emerald's live page at /live/emerald/ (scripts/live-emerald-build.ts); without
 // them it says what is missing and goes on with Black 2. Each --also <origin> adds another address
 // of the server to the add-on's header, such as the https address of a proxy in front of it.
-// Ctrl-C ends them all.
+// Ctrl-C or a closed terminal ends them all.
 // Usage: node scripts/gen5-serve.ts [--host] | --built [--host] [--port N] [--live] [--also <origin>]
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
@@ -50,6 +50,7 @@ import { GEN5_PATHS } from './gen5-paths.ts'
 import { prepareEmerald } from './live-emerald-build.ts'
 import { emeraldFolders } from './live-emerald-files.ts'
 import { buildLivePages, LIVE_FOLDERS, LIVE_PORTS, startLive, type Live } from './live-serve.ts'
+import { onEndSignals } from './live-server-group.ts'
 
 /** Lane a's port (plan section 0); Vite moves to the next free one above it if it is taken. */
 const PORT = 5183
@@ -170,8 +171,8 @@ function sayRefused(live: Live): void {
 }
 
 /**
- * Starts live play; Ctrl-C or SIGTERM ends it, Showdown's processes included, lists what the guard
- * refused them, then ends the process.
+ * Starts live play; Ctrl-C, SIGTERM or a closed terminal's SIGHUP ends it, Showdown's processes
+ * included, lists what the guard refused them, then ends the process.
  */
 async function serveLive(host: boolean, also: readonly string[]): Promise<Live> {
   await buildLivePages(LIVE_FOLDERS.serve)
@@ -179,16 +180,14 @@ async function serveLive(host: boolean, also: readonly string[]): Promise<Live> 
   const folders = emeraldFolders(LIVE_FOLDERS.serve)
   const emerald = (await prepareEmerald(folders, say)) ? { emerald: folders } : {}
   const live = await startLive({ host, folder: LIVE_FOLDERS.serve, also, ...emerald })
-  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-    process.once(signal, () => {
-      void live
-        .stop()
-        .then(() => {
-          sayRefused(live)
-        })
-        .finally(() => process.exit(0))
-    })
-  }
+  onEndSignals(() => {
+    void live
+      .stop()
+      .then(() => {
+        sayRefused(live)
+      })
+      .finally(() => process.exit(0))
+  })
   return live
 }
 

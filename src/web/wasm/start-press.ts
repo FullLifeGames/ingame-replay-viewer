@@ -25,3 +25,14 @@ export function pressStart<T>(
     button.disabled = false
   })
 }
+
+/** What Start reads of the turn field's validity: the field's own flags. */
+type FieldValidity = Pick<ValidityState, 'badInput' | 'rangeUnderflow' | 'stepMismatch'>
+
+/**
+ * Whether Start leaves the turn field to the browser and starts nothing (#223): for text that is no
+ * whole number, and for a negative one. An empty field and a turn past the end start a run.
+ */
+export function holdsStart({ badInput, rangeUnderflow, stepMismatch }: FieldValidity): boolean {
+  return badInput || rangeUnderflow || stepMismatch
+}

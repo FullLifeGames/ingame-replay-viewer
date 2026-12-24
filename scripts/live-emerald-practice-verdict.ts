@@ -72,25 +72,62 @@ export function strayRequests(seen: Iterable<string>, origins: readonly string[]
   return [...new Set(seen)].filter((url) => !isOurs(url))
 }
 
-/** A page error, the tab it came from, and the addresses that answered 404 so far. */
-interface PageError {
-  readonly message: string
-  readonly showdown: boolean
-  readonly missing: readonly string[]
-}
-
 /** Chromium's words for a sound with no file behind it. */
 const NO_SOUND = 'Failed to load because no supported source was found.'
 
+/** A page error and the tab it came from, none when the browser names none. */
+interface PageError<Tab> {
+  readonly tab: Tab | undefined
+  readonly showdown: boolean
+  readonly message: string
+}
+
 /**
- * Whether the error is the one Showdown's client leaves for a sound it has no file for: its source
- * at the pin holds no `audio/` folder, and the client does not catch the failed play. Only in the
- * Showdown tab, only with those words, and only once a sound answered 404.
+ * The errors that Showdown's client leaves for a sound it has no file for: its source at the pin
+ * holds no `audio/` folder, and the client does not catch the failed play. Each sound that answered
+ * 404 in a tab excuses one such error of that tab, in the Showdown tab alone.
  */
-export const isSilentSound = ({ message, showdown, missing }: PageError): boolean =>
-  showdown &&
-  message === NO_SOUND &&
-  missing.some((url) => new URL(url).pathname.includes('/audio/'))
+export class SilentSounds<Tab> {
+  private readonly missing = new Map<Tab, number>()
+
+  /** A 404 at `url`, asked for by `tab`. */
+  answered404(tab: Tab, url: string): void {
+    if (new URL(url).pathname.includes('/audio/')) this.missing.set(tab, this.left(tab) + 1)
+  }
+
+  /** Whether a 404 excuses the error; it is used up then. */
+  excuses({ tab, showdown, message }: PageError<Tab>): boolean {
+    if (tab === undefined || !showdown || message !== NO_SOUND || this.left(tab) === 0) return false
+    this.missing.set(tab, this.left(tab) - 1)
+    return true
+  }
+
+  private left(tab: Tab): number {
+    return this.missing.get(tab) ?? 0
+  }
+}
+
+/** A Team Preview pick: the player makes it in the Showdown tab, so the page never holds it. */
+const TEAM_PICK = '/choose team '
+const CHOOSE = '/choose '
+
+/**
+ * Where the `/choose` commands the Showdown tab sent differ from the choices the page handed out,
+ * in order, the pick made in the tab itself left out.
+ */
+export function pickFaults(sent: readonly string[], handed: readonly string[]): string[] {
+  const got = sent.filter((text) => !text.startsWith(TEAM_PICK))
+  const choices = got.map((text) => text.slice(CHOOSE.length))
+  const at = Array.from({ length: Math.max(choices.length, handed.length) }, (_, place) => place)
+  return at.flatMap((place) =>
+    choices[place] === handed[place]
+      ? []
+      : [
+          `pick ${String(place + 1)}: Showdown got ${choices[place] ?? 'none'}, ` +
+            `the page handed out ${handed[place] ?? 'none'}`,
+        ],
+  )
+}
 
 /** What the run's browser and its Showdown server asked for, and each page's errors. */
 export interface RunTraffic {

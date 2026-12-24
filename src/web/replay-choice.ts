@@ -16,7 +16,7 @@ import {
   step,
 } from './replay-source'
 import type { TestReplay } from './replays'
-import { notShownCounts, type NotShownCount, type NotShownRow } from './not-shown-list'
+import type { NotShownRow } from './not-shown-list'
 import type { Ratings } from './sides'
 import { notShown, type ReplayStream, streamOfLoaded } from './stream'
 
@@ -45,7 +45,6 @@ export interface ReplaySummary {
   readonly instructions: number
   /** What the game does not show, by line. */
   readonly rows: readonly NotShownRow[]
-  readonly counts: readonly NotShownCount[]
   /** The player on the near side. */
   readonly near: Player
   /** The last turn of the battle (#217), 0 for one that ends before its first. */
@@ -110,7 +109,6 @@ function chosenOf(
     streamBytes: stream.bytes.length,
     instructions: stream.instructions.length,
     rows,
-    counts: notShownCounts(rows),
     near,
     lastTurn: turnsOf(stream.bytes),
     players,

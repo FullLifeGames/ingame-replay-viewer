@@ -37,6 +37,18 @@ describe('the random player’s picks', () => {
     )
   })
 
+  // Scene: Pawmot uses Revival Blessing with Skarmory fainted and Zapdos on the bench.
+  it('picks a fainted Pokémon to revive', () => {
+    const team = [
+      member('Pawmot', { active: true, reviving: true }),
+      member('Skarmory', { condition: '0 fnt' }),
+      member('Zapdos'),
+    ]
+    expect(new Set(picks(requestOf({ forceSwitch: [true] }, team), 2))).toEqual(
+      new Set(['switch 2|7']),
+    )
+  })
+
   it('falls back to the server’s own pick when no pick passes', () => {
     const fainted = [
       member('Dragonite', { active: true }),

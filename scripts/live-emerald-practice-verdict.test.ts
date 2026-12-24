@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  isSilentSound,
+  pickFaults,
+  SilentSounds,
   verdictLine,
   runFaults,
   type RunTraffic,
@@ -78,24 +79,68 @@ describe('what left the machine (#194)', () => {
 
 // Scene: the checkout of Showdown's client holds no sounds, so its first one answers 404, and the
 // client leaves the failed play as a page error.
-describe('the sound that Showdown’s client has no file for (#194)', () => {
-  const sound = {
-    message: 'Failed to load because no supported source was found.',
-    showdown: true,
-    missing: ['http://127.0.0.1:5192/audio/notification.wav'],
+describe('the sound that Showdown’s client has no file for (#194, #230)', () => {
+  const SOUND = 'http://127.0.0.1:5192/audio/notification.wav'
+  const NO_SOUND = 'Failed to load because no supported source was found.'
+  const error = { tab: 'showdown', showdown: true, message: NO_SOUND }
+  const missed = (tab: string, url = SOUND) => {
+    const sounds = new SilentSounds<string>()
+    sounds.answered404(tab, url)
+    return sounds
   }
 
-  it('is no fault in the Showdown tab once a sound answered 404', () => {
-    expect(isSilentSound(sound)).toBe(true)
+  it('is no fault in the Showdown tab, once for each sound that answered 404', () => {
+    const sounds = missed('showdown')
+    expect(sounds.excuses(error)).toBe(true)
+    expect(sounds.excuses(error)).toBe(false)
+    sounds.answered404('showdown', SOUND)
+    expect(sounds.excuses(error)).toBe(true)
+  })
+
+  it('stays a fault for a 404 of another tab', () => {
+    expect(missed('emerald').excuses(error)).toBe(false)
+  })
+
+  it.each([[{ showdown: false }], [{ message: 'x is undefined' }], [{ tab: undefined }]])(
+    'stays a fault with %j',
+    (change) => {
+      expect(missed('showdown').excuses({ ...error, ...change })).toBe(false)
+    },
+  )
+
+  it('stays a fault after a 404 that is no sound', () => {
+    const sprite = 'http://127.0.0.1:5192/sprites/ani/x.gif'
+    expect(missed('showdown', sprite).excuses(error)).toBe(false)
+  })
+})
+
+// Scene: the lead is picked in the Showdown tab, and each pick after it in the game.
+describe('the picks Showdown got against the page’s (#230)', () => {
+  const HANDED = ['move 1|3', 'switch 2|5']
+  const SENT = ['/choose team 123456|2', '/choose move 1|3', '/choose switch 2|5']
+
+  it('passes when the tab sent each pick of the page, in order', () => {
+    expect(pickFaults(SENT, HANDED)).toEqual([])
   })
 
   it.each([
-    { showdown: false },
-    { missing: [] },
-    { missing: ['http://127.0.0.1:5192/sprites/ani/x.gif'] },
-    { message: 'x is undefined' },
-  ])('stays a fault with %j', (change) => {
-    expect(isSilentSound({ ...sound, ...change })).toBe(false)
+    [
+      'a missing one',
+      SENT.slice(0, 2),
+      'pick 2: Showdown got none, the page handed out switch 2|5',
+    ],
+    [
+      'a wrong one',
+      [SENT[0], '/choose move 2|3', SENT[2]],
+      'pick 1: Showdown got move 2|3, the page handed out move 1|3',
+    ],
+    [
+      'a doubled one',
+      [SENT[0], SENT[1], SENT[1], SENT[2]],
+      'pick 2: Showdown got move 1|3, the page handed out switch 2|5',
+    ],
+  ])('fails by name on %s', (_what, sent, fault) => {
+    expect(pickFaults(sent as string[], HANDED)[0]).toBe(fault)
   })
 })
 

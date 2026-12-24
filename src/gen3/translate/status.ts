@@ -107,11 +107,28 @@ function statusIn(event: ScriptEvent, ref: PokemonRef): Status | undefined {
   return read && 'who' in event && sameMon(event.who, ref) ? read(event) : undefined
 }
 
-/** The status of `ref` before the event in hand, by the last event that showed it. */
-export function statusOf(ctx: Context, ref: PokemonRef): Status {
-  for (const event of ctx.script.events.slice(0, ctx.at).toReversed()) {
+function lastShown(events: readonly ScriptEvent[], ref: PokemonRef): Status {
+  for (const event of events.toReversed()) {
     const found = statusIn(event, ref)
     if (found !== undefined) return found
   }
   return 'none'
+}
+
+/** The status of `ref` before the event in hand, by the last event that showed it. */
+export const statusOf = (ctx: Context, ref: PokemonRef): Status =>
+  lastShown(ctx.script.events.slice(0, ctx.at), ref)
+
+/**
+ * The status that the party slot of a fainted `ref` holds: the last one shown before its faint. A
+ * line at 0 HP shows none, and the game's faint clears none from the slot.
+ */
+export function statusAtFaint(ctx: Context, ref: PokemonRef): Status {
+  const before = ctx.script.events.slice(0, ctx.at)
+  const fainted = before.findLastIndex((event) => event.kind === 'faint' && sameMon(event.who, ref))
+  const events = fainted === -1 ? before : before.slice(0, fainted)
+  return lastShown(
+    events.filter((event) => !('hp' in event) || event.hp.hp > 0),
+    ref,
+  )
 }

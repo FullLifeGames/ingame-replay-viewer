@@ -1,6 +1,7 @@
 // The Emerald live page's loose ends (#194) in Chromium: the canvas keeps its place while the two
 // lines above it fill, the result waits for the game's last turn, a second battle plays on the same
-// page, and the L key shows what a move does and gives way to a pick made in the Showdown tab. The
+// page, and the L key shows what a move does and gives way to a pick made in the Showdown tab. Under
+// the keys stands what the battle does not show, which grows with each part (#231). The
 // frames of LIVE_EMERALD_FRAMES stay out of the tracked tree (ADR 0002).
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
@@ -8,6 +9,7 @@ import { Gen9Game, setOf } from '../src/gen3/live-sim-testing.ts'
 import { SAID } from '../src/web/practice/live-said.ts'
 import { moveKeys } from '../scripts/wasm-run-choose-keys.ts'
 import { type EmeraldBattle } from './live-emerald-battle.ts'
+import { listAfterEnd, listAnew, listGrows } from './live-emerald-list.ts'
 import { emeraldTabs } from './live-emerald-page.ts'
 import { DUMP, missingForModule } from './wasm-hook.ts'
 
@@ -50,7 +52,13 @@ function changed(before: number[], after: number[]): number {
   return pixels / (before.length / 4)
 }
 
-const top = async (screen: Locator): Promise<number> => (await screen.boundingBox())?.y ?? -1
+/** The canvas's place in the document: the list's clicks scroll the page, which moves the canvas
+ * in the window alone. */
+const top = (screen: Locator): Promise<number> =>
+  screen.evaluate((canvas) => {
+    const at = canvas as unknown as { getBoundingClientRect(): { y: number } }
+    return at.getBoundingClientRect().y + (globalThis as unknown as { scrollY: number }).scrollY
+  })
 
 /** L at the move menu opens the description's window. The share of changed pixels, in the window's
  * interior, is large with the window and small while the game idles (the player's Pokémon and its
@@ -87,8 +95,10 @@ async function winBy(game: EmeraldBattle, page: Page, menu: number): Promise<voi
 }
 
 // Scene: Alice joins and wins a short battle; the lines above the canvas fill and empty, and the
-// canvas stays where it was. Her second battle on the same page follows. In it she opens the move
-// description with L, picks in her Showdown tab, and one pick in the next menu goes out.
+// canvas stays where it was. The list under the keys holds what the battle did not show, and stays
+// after its end. Her second battle on the same page starts the list anew. In it she opens the list's
+// closed part, which stays open while the list grows, opens the move description with L, picks in
+// her Showdown tab, and one pick in the next menu goes out.
 test('plays two battles on one page and keeps the canvas in place', async ({ browser }) => {
   test.skip(missingForModule().length > 0, 'no dump or build outputs')
   test.setTimeout(30 * 60_000)
@@ -96,6 +106,7 @@ test('plays two battles on one page and keeps the canvas in place', async ({ bro
   const { page, battle: one } = await opened(browser, first, 'none')
   const screen = page.locator('#screen')
   const places = [await top(screen)]
+  await expect(page.locator('#not-shown')).toHaveText('Not shown in the game (0)')
   await page.locator('#join').click()
   await page.locator('#dump').focus()
   await page.locator('#dump').setInputFiles(DUMP)
@@ -104,6 +115,7 @@ test('plays two battles on one page and keeps the canvas in place', async ({ bro
   await winBy(one, page, 1)
   places.push(await top(screen))
   await one.shot('l1-result')
+  const ended = await listAfterEnd(page)
 
   const second = battle(['Snorlax', 'Gengar'])
   const two = await one.next(second)
@@ -111,6 +123,7 @@ test('plays two battles on one page and keeps the canvas in place', async ({ bro
   await expect(page.locator('#link')).not.toHaveText(SAID.won('Alice'))
   // Menu 1 of the new run, then the foe's switch.
   await two.menu(1)
+  const anew = await listAnew(page, ended)
   await two.press(moveKeys(0, false))
   expect(await two.serve('p1', await two.sent())).toBe(true)
   await two.serve('p2', 'move 1')
@@ -118,6 +131,7 @@ test('plays two battles on one page and keeps the canvas in place', async ({ bro
 
   // Menu 2: the move menu, then L shows the description.
   await two.menu(2)
+  await listGrows(page, anew)
   const toMoves = moveKeys(0, false).keys.slice(0, 3)
   await two.press({ keys: toMoves, want: moveKeys(0, false).want })
   await described(two, page)

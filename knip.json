@@ -7,7 +7,8 @@
     "src/web/addon/main.ts",
     "src/web/practice/live.ts",
     "src/web/practice/showdown.ts",
-    "scripts/gen5-*.ts"
+    "scripts/gen5-*.ts",
+    "scripts/live-lifeline.ts"
   ],
   "project": ["src/**/*.ts", "scripts/**/*.ts"],
   "ignoreBinaries": ["arm-none-eabi-nm", "make"]

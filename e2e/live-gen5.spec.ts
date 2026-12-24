@@ -8,34 +8,30 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { Dex } from '@pkmn/dex'
 import { expect, type Page, test } from '@playwright/test'
-import { PRNG } from '@pkmn/sim'
-import type { ViteDevServer } from 'vite'
 
-import { startGen5Server } from '../scripts/gen5-serve.ts'
-import { addonHeader, bundleAddon } from '../scripts/live-addon.ts'
-import {
-  LIVE_TEAMS,
-  type LiveGame,
-  playRound,
-  startedBattle,
-} from '../src/gen5/backend/live-testing.ts'
-import { inRoom, ROOM } from '../src/web/addon/testing.ts'
+import { ROOM } from '../src/web/addon/testing.ts'
 import { refusedLine, SENT_LINE, stopLine } from '../src/web/gen5/live-words.ts'
 import { SAID } from '../src/web/practice/live-said.ts'
-import { CLIENT_OBJECT, openTabs, startTabServers, type Tabs } from './live-tabs.ts'
+import {
+  battleTo,
+  closeLiveStack,
+  GEN5,
+  gen5Tab,
+  hooked,
+  joinedNow,
+  type LiveStack,
+  receive,
+  showdownTab,
+  startLiveStack,
+  VITE_SOCKET,
+} from './live-gen5-tabs.ts'
+import { openTabs, type Tabs } from './live-tabs.ts'
 
-const GEN5 = 'http://127.0.0.1:5183'
-/** The join head a Showdown tab gets before the battle's log (R56). */
-const HEAD = '|init|battle\n|title|p1 vs. p2\n'
 const PHONE = { width: 390, height: 844 }
 const FRAMES = process.env.LIVE_PANEL_FRAMES
 
-/** What the tabs' windows offer to `page.evaluate`; the e2e compiles without the DOM types. */
-type StandInScope = { standIn: { own: unknown } } & Record<
-  string,
-  { receive(text: string): void } | undefined
->
 interface Gen5Scope {
   gen5: { live?: { progress(): { phase: string; builds: number; stopped?: string } } }
   document: { documentElement: { scrollWidth: number } }
@@ -43,35 +39,21 @@ interface Gen5Scope {
   PageTransitionEvent: new (type: string, init: { persisted: boolean }) => unknown
 }
 
-let servers: Awaited<ReturnType<typeof startTabServers>>
-let gen5: ViteDevServer
-let script = ''
+let stack: LiveStack
 let tabs: Tabs
 
 test.describe.configure({ timeout: 120_000 })
 
 test.beforeAll(async () => {
-  servers = await startTabServers()
-  gen5 = await startGen5Server()
-  const { code } = await bundleAddon()
-  const header = addonHeader({
-    pageOrigin: GEN5,
-    practiceOrigin: servers.showdown,
-    showdown: true,
-    builtAt: Date.now(),
-  })
-  script = header + code
+  stack = await startLiveStack()
 })
 
 test.afterAll(async () => {
-  await gen5.close()
-  await servers.close()
+  await closeLiveStack(stack)
 })
 
-/** The tabs' guard lets the dev server's own socket through, whatever its token, and no other. */
-const VITE_SOCKET = 'ws://127.0.0.1:5183/'
-
 test.beforeEach(async ({ browser }) => {
+  const { script, servers } = stack
   tabs = await openTabs(browser, script, [servers.showdown, GEN5], { sockets: [VITE_SOCKET] })
 })
 
@@ -81,52 +63,6 @@ test.afterEach(async () => {
   expect(tabs.errors).toEqual([])
   await tabs.context.close()
 })
-
-/** The first player's messages through `turn`, as a Showdown tab that joined at the start. */
-function battleTo(turn: number): { game: LiveGame; messages: string[] } {
-  const { game } = startedBattle(LIVE_TEAMS)
-  const prng = new PRNG('5,6,7,8')
-  while (!game.live.p1.log.includes(`|turn|${String(turn)}\n`)) playRound(game, prng)
-  const [first = '', ...rest] = game.messages.p1
-  return { game, messages: [`${HEAD}${first}`, ...rest] }
-}
-
-/** What a Showdown tab that joins now gets: the whole log in one message, then the request. */
-function joinedNow(game: LiveGame): string[] {
-  const all = game.messages.p1
-  const log = all.filter((text) => !text.startsWith('|request|')).join('\n')
-  const request = all.findLast((text) => text.startsWith('|request|')) ?? ''
-  return [`${HEAD}${log}`, request]
-}
-
-/** The Showdown tab with the old client, once the add-on has hooked it. */
-async function showdownTab(): Promise<Page> {
-  const tab = await tabs.open(`${servers.showdown}/${ROOM}?client=old`)
-  await hooked(tab)
-  return tab
-}
-
-const hooked = (tab: Page) =>
-  tab.waitForFunction((name) => {
-    const scope = globalThis as unknown as StandInScope
-    return scope[name] !== undefined && scope[name].receive !== scope.standIn.own
-  }, CLIENT_OBJECT.old)
-
-async function receive(tab: Page, texts: readonly string[]): Promise<void> {
-  await tab.evaluate(
-    ([name, all]) => {
-      for (const text of all) (globalThis as unknown as StandInScope)[name]?.receive(text)
-    },
-    [CLIENT_OBJECT.old, texts.map((text) => inRoom(text))] as const,
-  )
-}
-
-/** The Gen 5 page in live play, once it has loaded the build files and found the add-on. */
-async function gen5Tab(): Promise<Page> {
-  const tab = await tabs.open(`${GEN5}/?live=1`)
-  await expect(tab.locator('#join')).toBeEnabled({ timeout: 60_000 })
-  return tab
-}
 
 const progress = (tab: Page) =>
   tab.evaluate(() => (globalThis as unknown as Gen5Scope).gen5.live?.progress())
@@ -154,9 +90,9 @@ test('offers the add-on when it finds none', async ({ browser }) => {
 })
 
 test('joins the battle and hands the game every message', async () => {
-  const showdown = await showdownTab()
+  const showdown = await showdownTab(tabs, stack)
   await receive(showdown, battleTo(1).messages)
-  const tab = await gen5Tab()
+  const tab = await gen5Tab(tabs)
   await frame(tab, 'before-join')
   await tab.locator('#join').click()
   await expect.poll(() => progress(tab)).toEqual({ phase: 'waiting', builds: 1 })
@@ -166,9 +102,9 @@ test('joins the battle and hands the game every message', async () => {
 
 test('says when the Showdown tab closes, and plays on when it is back', async () => {
   const { game, messages } = battleTo(1)
-  const showdown = await showdownTab()
+  const showdown = await showdownTab(tabs, stack)
   await receive(showdown, messages)
-  const tab = await gen5Tab()
+  const tab = await gen5Tab(tabs)
   await tab.locator('#join').click()
   await expect.poll(() => progress(tab)).toEqual({ phase: 'waiting', builds: 1 })
   await showdown.evaluate(() => {
@@ -186,19 +122,19 @@ test('says when the Showdown tab closes, and plays on when it is back', async ()
 
 // The tabs' fake clocks need not agree to the ms; the Join comes first (as in live-addon.spec.ts).
 test('says Showdown changed its page', async () => {
-  const tab = await gen5Tab()
+  const tab = await gen5Tab(tabs)
   await tab.locator('#join').click()
   await expect(tab.locator('#link')).toHaveText(SAID.noBattle)
   await tabs.context.clock.install()
-  await tabs.open(`${servers.showdown}/${ROOM}?client=none`)
+  await tabs.open(`${stack.servers.showdown}/${ROOM}?client=none`)
   await tabs.context.clock.runFor(10_000)
   await expect(tab.locator('#link')).toHaveText(SAID.unknownClient)
 })
 
 test('refuses a battle past turn 1', async () => {
-  const showdown = await showdownTab()
+  const showdown = await showdownTab(tabs, stack)
   await receive(showdown, joinedNow(battleTo(3).game))
-  const tab = await gen5Tab()
+  const tab = await gen5Tab(tabs)
   await tab.locator('#join').click()
   const line = refusedLine({ kind: 'turn', turn: 3 })
   await expect(tab.locator('#status')).toHaveText(line)
@@ -244,9 +180,9 @@ async function sentenceFrames(tab: Page): Promise<void> {
 }
 
 test('shows a stop directly above the game, which does not move', async () => {
-  const showdown = await showdownTab()
+  const showdown = await showdownTab(tabs, stack)
   await receive(showdown, joinedNow(battleTo(3).game))
-  const tab = await gen5Tab()
+  const tab = await gen5Tab(tabs)
   const line = tab.locator('#above-game p')
   for (const size of DESKTOPS) {
     await tab.setViewportSize(size)
@@ -271,8 +207,71 @@ test('shows a stop directly above the game, which does not move', async () => {
   await sentenceFrames(tab)
 })
 
+/** A low window and the common laptop one, where the longest sentences need the most lines. */
+const NARROW_DESKTOPS = [
+  { width: 1024, height: 768 },
+  { width: 1366, height: 768 },
+]
+
+/** The longest name among Gen 5's species or abilities. */
+const longestName = (all: readonly { name: string; isNonstandard: unknown }[]) =>
+  all
+    .filter((entry) => !entry.isNonstandard)
+    .reduce((longest, { name }) => (name.length > longest.length ? name : longest), '')
+
+const SPECIES = longestName(Dex.forGen(5).species.all())
+const ABILITY = longestName(Dex.forGen(5).abilities.all())
+
+/** The longest sentences the line holds, with Gen 5's longest names. The first is the longest and
+ * needs three lines at 1024 px: the stop for a fainted Pokémon sent in again, in the words of
+ * src/gen5/backend/party-state.ts. A stop can quote a whole log line, which has no longest; the
+ * line scrolls inside its room past that. */
+const LONGEST = [
+  stopLine(
+    `log line 888: the log sends in ${SPECIES}, which fainted; the log shows 5 of the team’s 6 ` +
+      `Pokémon, so a Zoroark it never shows may have fainted as ${SPECIES}`,
+  ),
+  stopLine(
+    `line 888: the client cannot follow "|-damage|p1a: ${SPECIES}|100/100|[from] ability: ` +
+      `${ABILITY}|[of] p2a: ${SPECIES}"`,
+  ),
+  refusedLine({
+    kind: 'spread',
+    who: `your ${SPECIES}`,
+    stat: { name: 'Special Defense', value: 299, level: 100 },
+  }),
+]
+
+test('holds the longest sentences whole above the game', async () => {
+  const tab = await gen5Tab(tabs)
+  const line = tab.locator('#above-game p')
+  for (const size of NARROW_DESKTOPS) {
+    await tab.setViewportSize(size)
+    await line.evaluate((element) => {
+      ;(element as unknown as { textContent: string }).textContent = ''
+    })
+    const before = await room(tab)
+    for (const sentence of LONGEST) {
+      await line.evaluate((element, text) => {
+        ;(element as unknown as { textContent: string }).textContent = text
+      }, sentence)
+      const inner = await line.evaluate((element) => {
+        const box = element as unknown as { scrollHeight: number; clientHeight: number }
+        return box.scrollHeight - box.clientHeight
+      })
+      expect(inner, `${String(size.width)}: ${sentence}`).toBeLessThanOrEqual(0)
+      expect(await room(tab)).toEqual(before)
+      const text = await line.boundingBox()
+      const game = await tab.locator('#game').boundingBox()
+      const gap = (game?.y ?? 0) - (text?.y ?? 0) - (text?.height ?? 0)
+      expect(gap).toBeGreaterThanOrEqual(0)
+      expect(gap).toBeLessThanOrEqual(10)
+    }
+  }
+})
+
 test('fits the steps on one phone screen', async () => {
-  const tab = await gen5Tab()
+  const tab = await gen5Tab(tabs)
   await tab.setViewportSize(PHONE)
   await tab.locator('#join').click()
   await expect(tab.locator('#link')).toHaveText(SAID.noBattle)

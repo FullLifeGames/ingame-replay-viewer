@@ -4,7 +4,7 @@
 import { streamFromTurn } from '../../gen3/jump'
 import type { ReplaySummary } from '../replay-choice'
 import type { PanelRun } from '../status'
-import { pastEnd } from '../turn-row'
+import { pastEnd, type StepsAt } from '../turn-row'
 import { readOpening, readStatus } from './protocol'
 import type { Picked } from './run'
 
@@ -46,6 +46,10 @@ export const stepsRest = (
   shown: ReplaySummary | undefined,
   picking: boolean,
 ): boolean => picking || run?.summary === undefined || run.summary !== shown
+
+/** Where the steps of `run` stand (../turn-row.ts); undefined for a run without a replay. */
+export const stepsAt = (run: TurnRun | undefined): StepsAt | undefined =>
+  run?.summary === undefined ? undefined : { turn: turnNow(run), last: run.summary.lastTurn }
 
 /**
  * The run as the panel reads it. It goes to its turn until the game played the catch-up; a run

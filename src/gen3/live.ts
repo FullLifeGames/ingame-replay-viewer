@@ -10,6 +10,7 @@ import { followOrder } from '../live/party'
 import type { BattleScript } from '../script/events'
 import type { Fallback } from './fallbacks'
 import { chooseOf } from './live-choose'
+import { NO_PP_SEEN, ppAfter, type PpSeen } from './live-pp'
 import { liveStart, type LiveStart } from './live-start'
 import { LiveChangedError } from './live-stop'
 import { encodeStream } from './stream/encode'
@@ -29,6 +30,8 @@ export interface LiveStream {
   readonly bytes: Uint8Array
   /** The stream holds its END. */
   readonly ended: boolean
+  /** The PP the requests of the parts showed. */
+  readonly pp: PpSeen
 }
 
 /** A part and the stream with it. */
@@ -63,16 +66,20 @@ const printsOf = (line: string): Instruction[] =>
     ? []
     : splitForPrint(fitCharset(line).text).map((text) => ({ op: 'print', text }) as const)
 
-/** The page's own instructions at the end of a part: `line` and the menu `request` opens. */
+/** The page's own instructions at the end of a part, `line` and the menu `request` opens, with the
+ * PP seen from that request on. */
 function asked(
-  { start }: LiveStream,
+  { start, pp }: LiveStream,
   script: BattleScript,
   request: Protocol.Request | undefined,
   line: string,
-): Instruction[] | undefined {
+): { own: Instruction[]; pp: PpSeen } | undefined {
   if (request === undefined) return undefined
-  const choose = chooseOf(request, followOrder(start.order, script.events, 'near'))
-  return choose === undefined ? undefined : [...printsOf(line), { op: 'choose', ...choose }]
+  const order = followOrder(start.order, script.events, 'near')
+  const choose = chooseOf(request, order, pp)
+  if (choose === undefined) return undefined
+  const own: Instruction[] = [...printsOf(line), { op: 'choose', ...choose }]
+  return { own, pp: ppAfter(pp, request, order[0] ?? 0) }
 }
 
 function grow(
@@ -87,13 +94,14 @@ function grow(
   const next = translation.instructions.map(({ instruction }) => instruction)
   checkHeld(stream.held, next)
   const ended = next.at(-1)?.op === 'end'
-  const own = ended ? [] : asked(stream, script, request, line)
-  if (own === undefined) return undefined
+  const menu = ended ? { own: [], pp: stream.pp } : asked(stream, script, request, line)
+  if (menu === undefined) return undefined
+  const { own, pp } = menu
   const whole = [...stream.whole, ...next.slice(stream.held.length), ...own]
   const bytes = encodeStream({ ...start.tables, instructions: whole })
   const before = stream.bytes.length === 0 ? STREAM.tablesEnd : stream.bytes.length
   return {
-    stream: { start, held: next, whole, bytes, ended },
+    stream: { start, held: next, whole, bytes, ended, pp },
     part: bytes.slice(before),
     length: bytes.length - STREAM.tablesEnd,
     fallbacks: [...start.fallbacks, ...translation.fallbacks],
@@ -104,7 +112,8 @@ function grow(
  * `liveStart` does. */
 export function beginLive(script: BattleScript, request: Protocol.MoveRequest): LivePart {
   const start = liveStart(script, request)
-  const empty = { start, held: [], whole: [], bytes: new Uint8Array(), ended: false }
+  const bytes = new Uint8Array()
+  const empty = { start, held: [], whole: [], bytes, ended: false, pp: NO_PP_SEEN }
   const first = grow(empty, script, request)
   if (first === undefined) throw new Error('the first request opens no menu')
   return first

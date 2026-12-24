@@ -51,6 +51,7 @@ vi.mock('./gen5-live-practice-touch.ts', () => ({
 }))
 vi.mock('./gen5-live-controls.ts', async (original) => ({
   coveredMiss: (await original<typeof Controls>()).coveredMiss,
+  showLower: () => Promise.resolve(),
   pressKeys: (_page: unknown, keys: string[]) => {
     state.acts.push(`keys ${keys.join(' ')}`)
     return Promise.resolve()
@@ -78,9 +79,7 @@ vi.mock('./gen5-live-controls.ts', async (original) => ({
   },
 }))
 
-const page = {
-  locator: () => ({ first: () => ({ evaluate: () => Promise.resolve() }) }),
-} as unknown as Page
+const page = {} as unknown as Page
 
 function fakeCtx(): PracticeCtx {
   return {

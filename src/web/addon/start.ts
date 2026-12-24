@@ -4,11 +4,12 @@
 // page gets the Showdown half; any other document, such as an image, gets nothing.
 
 import { LIVE_PAGE_PATH } from '../practice/live-names'
+import type { ShowdownWindow } from './client'
 import type { Store } from './gm'
 import { LIVE_PAGE_MARK, startPageHalf } from './page'
 import type { PageWindow } from './page'
 import { startShowdownHalf } from './showdown'
-import type { Clock, ShowdownWindow } from './showdown'
+import type { Clock } from './showdown'
 
 /** The parts of the window the start reads, beside those of both halves. */
 export type StartWindow = ShowdownWindow &

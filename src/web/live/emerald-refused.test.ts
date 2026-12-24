@@ -31,6 +31,7 @@ function playing() {
   const session = newSession({
     say: () => undefined,
     chose: () => undefined,
+    notShown: () => undefined,
     open: (built, failed) => runChannel({ built, sound: () => SOUND, failed }),
     failed: (failure) => failures.push(failure),
   })

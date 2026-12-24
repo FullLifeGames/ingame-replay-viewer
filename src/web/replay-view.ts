@@ -1,14 +1,16 @@
-// The replay controls both pages share (#52): the "Example replay" select, the form "Replay link
-// or ID" and the "Not shown in the game" list under the game. A pick or a Load fills the list
-// before Start; the texts come from status.ts and not-shown-list.ts, the flow's rules from
+// The replay controls both pages share (#52): the "Example replay" select, the form "Replay link or
+// ID" and the "Not shown in the game" list under the game. A pick or a Load fills the list before
+// Start; the texts come from status.ts and not-shown-parts.ts, the flow's rules from
 // replay-choice.ts, and what a settled pick shows from pick-lines.ts. The viewer alone reads a
-// replay file (#56). Both pages write their status line here (#59): a failure's visitor line, its
-// module's words under "Details", and the report link under it.
+// replay file (#56). The list stands in two parts, written by not-shown-view.ts (#229). Both pages
+// write their status line here (#59): a failure's visitor line, its module's words under "Details",
+// and the report link under it.
 import type { ReplayChoice, ReplayPlace, ReplaySummary } from './replay-choice'
 import { EXAMPLE_REPLAYS, FIRST_REPLAY } from './replays'
 import { element } from './page-element'
 import { reportLink } from './report-link'
-import { countText, notShownHeading, type NotShownRow, rowParts } from './not-shown-list'
+import { notShownList } from './not-shown-parts'
+import { showList } from './not-shown-view'
 import {
   loadedFrom,
   pickedFrom,
@@ -89,32 +91,6 @@ export function showOnly(page: string, shown: VisitorLine): void {
   element(page, 'app', HTMLDivElement).hidden = true
 }
 
-/** Fills `list` with one item per text, written as text, never as markup. */
-function fill(list: HTMLElement, texts: readonly string[]): void {
-  list.replaceChildren(
-    ...texts.map((text) => Object.assign(document.createElement('li'), { textContent: text })),
-  )
-}
-
-/**
- * Fills the "Not shown" list with one item per row, its log line's first field in a span that the
- * page keeps on one line (#90). The parts come from other people's replays: text, never markup.
- */
-function fillRows(list: HTMLElement, rows: readonly NotShownRow[]): void {
-  list.replaceChildren(
-    ...rows.map((row) => {
-      const { head, kind, rest } = rowParts(row)
-      const item = document.createElement('li')
-      const span = Object.assign(document.createElement('span'), {
-        className: 'log-kind',
-        textContent: kind,
-      })
-      item.append(head, ...(kind === '' ? [] : [span]), rest)
-      return item
-    }),
-  )
-}
-
 /** Writes `counts` under "Details" (#90), and hides "Details" when nothing else fills it. */
 export function showCounts(page: string, counts: string): void {
   const detail = element(page, 'replay-detail', HTMLParagraphElement)
@@ -151,11 +127,7 @@ export function findReplayView(
     showReplay: (summary: ReplaySummary): void => {
       element(page, 'replay-summary', HTMLParagraphElement).textContent = replaySummaryLine(summary)
       showCounts(page, counts(summary))
-      element(page, 'not-shown', HTMLHeadingElement).textContent = notShownHeading(
-        summary.rows.length,
-      )
-      fill(element(page, 'not-shown-counts', HTMLUListElement), summary.counts.map(countText))
-      fillRows(element(page, 'not-shown-rows', HTMLUListElement), summary.rows)
+      showList(notShownList(summary.rows))
       shown = summary
       flip.disabled = false
     },

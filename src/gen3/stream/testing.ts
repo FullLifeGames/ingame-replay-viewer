@@ -123,6 +123,12 @@ export const CHOOSE_SWITCH: Instruction = {
   order: [1, 0, 2, 3, 4, 5],
 }
 
+/** Revival Blessing's CHOOSE (#231): the list of the fainted, with a switch's empty operands. */
+export const CHOOSE_REVIVE: Instruction = {
+  ...CHOOSE_SWITCH,
+  menu: 'revive',
+}
+
 /** Each op at least once, in an order the order rules allow. */
 export const EACH_OP: readonly Instruction[] = [
   { op: 'intro' },

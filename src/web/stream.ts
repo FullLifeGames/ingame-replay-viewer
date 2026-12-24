@@ -3,12 +3,11 @@
 // backend's fallbacks, by log line. The names of the two players and the teams of Team Preview
 // come from the battle script too, and the sets of open team sheets (#168).
 import { buildGen3Stream, type Gen3Stream } from '../gen3/backend'
-import { showsInPlace } from '../gen3/fallbacks'
 import { buildBattleScript } from '../script/build'
-import { readLines } from '../script/lines'
 import { readReplay, type Replay } from '../script/replay'
 import type { Player, Preview, Sheets, Side } from '../script/types'
-import { droppedRow, fallbackRow, inLineOrder, type NotShownRow } from './not-shown-list'
+import { gen3Rows } from './gen3-rows'
+import type { NotShownRow } from './not-shown-list'
 import { playersOf, type Ratings, ratingsOf } from './sides'
 
 export interface ReplayStream {
@@ -52,11 +51,5 @@ export function streamOfReplay(json: unknown): ReplayStream {
 
 /** Every dropped line and fallback of `stream`, in log order. */
 export function notShown(replay: Replay, stream: Gen3Stream): NotShownRow[] {
-  const lines = readLines(replay.log)
-  return inLineOrder(
-    stream.dropped.map(droppedRow),
-    stream.fallbacks.map((fallback) =>
-      fallbackRow(fallback, lines[fallback.line]?.text, showsInPlace(fallback)),
-    ),
-  )
+  return gen3Rows(replay.log, stream.dropped, stream.fallbacks)
 }

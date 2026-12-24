@@ -16,7 +16,7 @@ export const EMERALD = {
   starting: 'Your battle is ready. Starting Emerald.',
   playing: 'Emerald plays your battle.',
   late: LATE_LINE,
-  revive: 'Pick the Pokémon to revive in your Showdown tab.',
+  revive: 'Pick the Pokémon to revive in the game.',
   ended: LIVE_ENDED,
   refused: 'Emerald stopped: it refused a part of your battle. Finish it in your Showdown tab.',
 } as const
@@ -56,6 +56,13 @@ export function errorLine(error: unknown, started: boolean): string {
 /** What Emerald prints for the two entries of its menu that a Showdown battle has no answer for. */
 export const BAG_LINE = 'A Showdown battle has no Bag. Pick a move or a Pokémon.'
 export const RUN_LINE = 'To give up, forfeit in your Showdown tab.'
+
+/** The line before the menu of a recharge turn, which any move passes. */
+export const rechargeLine = (name: string) => `${name} must recharge. Any move passes this turn.`
+
+/** The status line while a menu is open that shows `shown` of the `count` moves of `name`. */
+export const moreMovesLine = (name: string, shown: number, count: number) =>
+  `Emerald shows ${String(shown)} of ${name}'s ${String(count)} moves. Pick another one in your Showdown tab.`
 
 const UNKNOWN_REFUSAL = 'Your Showdown tab did not take that pick. Pick again.'
 

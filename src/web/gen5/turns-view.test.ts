@@ -12,6 +12,8 @@ const row = vi.hoisted(() => ({
   submit: undefined as ((event: { preventDefault: () => void }) => void) | undefined,
   on: false,
   field: '',
+  max: undefined as number | undefined,
+  at: undefined as { turn: number; last: number } | undefined,
 }))
 
 vi.mock('../turn-row', async (original) => ({
@@ -27,7 +29,12 @@ vi.mock('../turn-row', async (original) => ({
     enableTurn: (on = true) => {
       row.on = on
     },
-    restSteps: () => undefined,
+    restSteps: (_: boolean, at?: { turn: number; last: number }) => {
+      row.at = at
+    },
+    limitTurn: (last: number | undefined) => {
+      row.max = last
+    },
     typedTurn: () => ({ text: row.field, turn: row.field === '' ? undefined : Number(row.field) }),
     takeTurn: () => undefined,
     turnLine: () => undefined,
@@ -75,6 +82,8 @@ function setup() {
 beforeEach(() => {
   row.on = false
   row.field = ''
+  row.max = undefined
+  row.at = undefined
 })
 
 describe('a press of Go before the dump', () => {
@@ -121,5 +130,22 @@ describe('the row after a replay stopped', () => {
     page.move({ phase: 'failed' })
     page.move({ phase: 'loading' })
     expect(row.on).toBe(true)
+  })
+})
+
+describe("the replay's last turn", () => {
+  it('limits the field, and tells the steps which turn is on screen', () => {
+    const { view, move } = setup()
+    view.picked(pick())
+    expect(row.max).toBe(20)
+    move({ stands: true, turn: 3 })
+    expect(row.at).toEqual({ turn: 3, last: 20 })
+    // A jump on its way counts from the turn it goes to.
+    move({ stands: true, turn: 3, going: 20 })
+    expect(row.at).toEqual({ turn: 20, last: 20 })
+    move({ stands: true, turn: 19, phase: 'ended' })
+    expect(row.at).toEqual({ turn: 20, last: 20 })
+    view.picked(undefined)
+    expect(row.max).toBeUndefined()
   })
 })
