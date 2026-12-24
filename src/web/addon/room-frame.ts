@@ -17,7 +17,7 @@ const BACK = "Back to Showdown's view"
 
 /** Our page is known over http alone, and Showdown's page came over https. */
 export const NO_PAGE =
-  "This Showdown page came over https, and the add-on knows the game's page over http alone. Install the add-on again from the page's https address, then reload this tab."
+  "This Showdown page came over https, and the add-on knows the game's page over http alone. Install the add-on again from the page's https address, then reload this page."
 
 export const silentLine = (game: string, page: string): string =>
   `The page with ${game} at ${new URL(page).origin} does not answer. Check that its server runs and that this browser opens that address, then try again. You can go on in Showdown's view.`
@@ -100,6 +100,7 @@ function pageFrame(
         words.say(silentLine(game, page), start)
       },
       back: heard.back,
+      closed: heard.closed,
     },
   })
   const start = () => {
@@ -129,7 +130,7 @@ export function roomFrame(parts: FrameParts, game: string, heard: FrameHeard): V
   const box = document.createElement('div')
   box.id = 'irv-room'
   box.style.visibility = 'hidden'
-  const words = placeWords(document, heard.gaveUp)
+  const words = placeWords(document, heard.closed)
   const frame =
     parts.page === undefined ? undefined : pageFrame(parts, parts.page, { game, words, heard })
   if (frame === undefined) words.say(NO_PAGE)

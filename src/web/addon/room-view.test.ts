@@ -194,6 +194,33 @@ describe("Showdown's view", () => {
   })
 })
 
+// Scene: the game played the battle out, or stopped, and the player presses "Close the game".
+describe('the close', () => {
+  it('takes the frame down with what the page got, and no button comes back past turn 1', () => {
+    const { frame, page, follow, look, store, waiting } = playing()
+    store.set(RELAY_KEYS.wanted, { version: RELAY_VERSION, at: 1 })
+    follow(battle(9))
+    frame.heard.closed()
+    expect(frame.gone).toBe(true)
+    expect(frame.place).toBeUndefined()
+    expect([page.focus, page.quiet]).toEqual(['nothing', false])
+    expect(page.button).toBeUndefined()
+    expect(store.get(RELAY_KEYS.wanted)).toBeUndefined()
+    look()
+    expect(page.button).toBeUndefined()
+    expect(waiting()).toBe(0)
+  })
+
+  it('brings no button after the battle’s end, also from Showdown’s view', () => {
+    const { frame, page, follow } = playing()
+    frame.heard.back()
+    follow(battle(1, { ended: true }))
+    expect(page.button?.text).toBe('Back to Black 2')
+    frame.heard.closed()
+    expect(page.button).toBeUndefined()
+  })
+})
+
 describe('the end of the frame', () => {
   /** The store of a page that joined. */
   const joined = ({ store }: Tab) => {
@@ -267,7 +294,7 @@ describe('the end of the frame', () => {
     follow(battle())
     see(ROOM)
     press()
-    frames[0]?.heard.gaveUp()
+    frames[0]?.heard.closed()
     expect(frames[0]?.gone).toBe(true)
     expect(page.button?.text).toBe('Play in Black 2')
     press()

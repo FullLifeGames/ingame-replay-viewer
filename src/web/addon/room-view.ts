@@ -6,7 +6,8 @@
 // The button and the frame belong to the followed battle's room alone. "Play in Black 2" shows up to
 // turn 1, where Black 2 joins; a tab that joined late or as a guest does not know the turn yet, and
 // then the page's own sentence answers the press. The frame outlasts its battle's end and goes with
-// its room, or with the press in a second battle. Out of sight it only hides, and the game runs on.
+// its room, with the press in a second battle, or at "Close the game" in the page, which knows when
+// the game is over. Out of sight it only hides, and the game runs on.
 //
 // Who has the focus gets the keys. The game takes it at a press of the button, and again when the
 // room comes back into sight if it had it when the player left. Nothing of the battle goes to the
@@ -56,8 +57,9 @@ export interface FrameHeard {
   readonly answered: () => void
   /** The player pressed "Back to Showdown's view" in the page. */
   readonly back: () => void
-  /** The player goes back from a page that did not answer. */
-  readonly gaveUp: () => void
+  /** The player closes the game in the page, or goes back from a page that did not answer: the
+   * frame goes. */
+  readonly closed: () => void
 }
 
 /** The frame with our live page (room-frame.ts). */
@@ -231,7 +233,7 @@ function begin(view: View, room: string, game: RoomGame): void {
       held.off = true
       look(view)
     },
-    gaveUp: () => {
+    closed: () => {
       if (view.held === held) drop(view, held)
       look(view)
     },

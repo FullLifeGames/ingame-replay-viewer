@@ -18,6 +18,8 @@ export interface LinkParts {
     readonly silent: () => void
     /** The player pressed "Back to Showdown's view". */
     readonly back: () => void
+    /** The player pressed "Close the game". */
+    readonly closed: () => void
   }
 }
 
@@ -53,8 +55,10 @@ export function frameLink({ store, hand, heard }: LinkParts): FrameLink {
       clearTimeout(timer)
       heard.answered()
     })
-    hearWords(port1, TO_SHOWDOWN, () => {
-      if (port === port1) heard.back()
+    hearWords(port1, TO_SHOWDOWN, (word) => {
+      if (port !== port1) return
+      if (word === 'back') heard.back()
+      else heard.closed()
     })
     store.connect(port1)
     hand(port2)

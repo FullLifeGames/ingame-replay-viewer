@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { PORT_MS } from '../live/room-port'
+import { PORT_MS, sayWord } from '../live/room-port'
 import { portStore } from './port-store'
 import { NO_PAGE, roomFrame, silentLine } from './room-frame'
 import { portsQuiet } from './testing'
@@ -92,7 +92,7 @@ afterEach(() => {
 
 function opened({ page }: { page: string | undefined } = { page: PAGE }) {
   const document = new FakeDocument()
-  const heard = { answered: vi.fn(), back: vi.fn(), gaveUp: vi.fn() }
+  const heard = { answered: vi.fn(), back: vi.fn(), closed: vi.fn() }
   const store = portStore('showdown')
   const parts = { document: document as unknown as Document, page, store }
   const frame = roomFrame(parts, 'Black 2', heard)
@@ -122,7 +122,14 @@ function opened({ page }: { page: string | undefined } = { page: PAGE }) {
     portStore('page').connect(port)
     await portsQuiet()
   }
-  return { document, heard, frame, box, iframe, words, click, answer }
+  /** The page's word over the last port. */
+  const tell = async (word: 'back' | 'close') => {
+    const port = ports.at(-1)
+    if (port === undefined) throw new Error('no port came')
+    sayWord(port, word)
+    await portsQuiet()
+  }
+  return { document, heard, frame, box, iframe, words, click, answer, tell }
 }
 
 const AT = { frame: { left: 10, top: 56, width: 640, height: 360 }, cut: 0 }
@@ -189,6 +196,17 @@ describe('the frame on the page', () => {
   })
 })
 
+describe('the page’s words', () => {
+  it('pass the way back and the close on to the view', async () => {
+    const { heard, answer, tell } = opened()
+    await answer()
+    await tell('back')
+    expect([heard.back.mock.calls.length, heard.closed.mock.calls.length]).toEqual([1, 0])
+    await tell('close')
+    expect([heard.back.mock.calls.length, heard.closed.mock.calls.length]).toEqual([1, 1])
+  })
+})
+
 describe('the sentence in the place of a page that is not there', () => {
   const SILENT = [silentLine('Black 2', PAGE), 'Try again', "Back to Showdown's view"]
 
@@ -206,7 +224,7 @@ describe('the sentence in the place of a page that is not there', () => {
     await answer()
     expect(words()).toBeUndefined()
     click("Back to Showdown's view")
-    expect(heard.gaveUp).toHaveBeenCalledOnce()
+    expect(heard.closed).toHaveBeenCalledOnce()
   })
 
   // Scene: the player follows a link in the frame, or the frame reloads while the server is down.
@@ -227,6 +245,6 @@ describe('the sentence in the place of a page that is not there', () => {
     vi.advanceTimersByTime(PORT_MS)
     expect(words()).toEqual([NO_PAGE, "Back to Showdown's view"])
     click("Back to Showdown's view")
-    expect(heard.gaveUp).toHaveBeenCalledOnce()
+    expect(heard.closed).toHaveBeenCalledOnce()
   })
 })

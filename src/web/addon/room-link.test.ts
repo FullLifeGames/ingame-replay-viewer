@@ -23,7 +23,7 @@ afterEach(() => {
 function link() {
   const store = portStore('showdown')
   const handed: MessagePort[] = []
-  const heard = { answered: vi.fn(), silent: vi.fn(), back: vi.fn() }
+  const heard = { answered: vi.fn(), silent: vi.fn(), back: vi.fn(), closed: vi.fn() }
   const made = frameLink({
     store,
     hand: (port) => {
@@ -74,9 +74,11 @@ describe('the port to the frame', () => {
     await portsQuiet()
     made.say('shown')
     sayWord(page.port, 'back')
+    sayWord(page.port, 'close')
     await portsQuiet()
     expect(page.words).toEqual(['shown'])
     expect(heard.back).toHaveBeenCalledOnce()
+    expect(heard.closed).toHaveBeenCalledOnce()
   })
 })
 
