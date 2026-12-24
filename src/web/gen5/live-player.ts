@@ -13,20 +13,20 @@
 import type { Protocol } from '@pkmn/protocol'
 
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
-import type { Gen5Hook, LiveHook, RunReport } from '../../gen5/hook.ts'
+import type { LiveHook, RunReport } from '../../gen5/hook.ts'
 import { firstPresses } from '../../gen5/live-first.ts'
 import { menuMoves } from '../../gen5/live-moves.ts'
 import { closeRun, firstCloseRun, holdRun, roundRun } from '../../gen5/live-plan.ts'
 import { forcedPlaces, liveAnswer, menuOf } from '../../gen5/live-round.ts'
 import { answerAt, fillPositions, readPicks } from '../../gen5/menu.ts'
-import type { ReadRam } from '../../gen5/ram-check.ts'
 import { playerAdapter } from '../../gen5/replay-run.ts'
 import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveChoice } from '../../live/choice.ts'
-import type { NotShownList } from '../not-shown-parts.ts'
+import { ownStands } from '../../live/own-pick.ts'
 import { AboveGame } from './live-above.ts'
+import { boxed, type LiveDeps } from './live-deps.ts'
 import { LiveFollow } from './live-follow.ts'
-import { type Files, LiveLoad, type LoadDeps } from './live-load.ts'
+import { type Files, LiveLoad } from './live-load.ts'
 import { isAtPick, isOutrun, progressOf, renewed, type Running } from './live-progress.ts'
 import {
   errorLine,
@@ -41,24 +41,7 @@ import {
 import { LiveMons } from './live-mons.ts'
 import { LiveList } from './live-rows.ts'
 
-export interface LiveDeps extends LoadDeps {
-  hook: Pick<Gen5Hook, 'queueRun' | 'runReport'> & {
-    onRunEnd: (listener: (report: RunReport) => void) => void
-    /** Hears each `until` step of the run in hand as it begins: the pick's wait among them. */
-    onUntil: (listener: (report: RunReport) => void) => void
-  }
-  read: ReadRam
-  /** A copy of all of main RAM, in which the page finds the battle (#241). */
-  mainRam: () => Uint8Array
-  /** Writes the line directly above the game; '' takes it off. */
-  above: (line: string) => void
-  /** Writes the list of what Black 2 leaves out beside the game, which grows (#241). */
-  notShown: (list: NotShownList) => void
-  /** Pauses the game, or keeps one that has not started paused. */
-  halt: () => void
-  /** Each choice as the page hands it out, for the add-on. */
-  chose?: (choice: LiveChoice) => void
-}
+export type { LiveDeps }
 
 class LivePlayer {
   readonly battle = new LiveFollow()
@@ -69,6 +52,8 @@ class LivePlayer {
   running: Running | undefined
   private print: string | undefined
   private answeredRqid: number | undefined
+  /** The request that a pick among Showdown's own buttons answers. */
+  private ownRqid: number | undefined
   private adapter = 0
   private actions: number | undefined
   private readonly loading: LiveLoad
@@ -80,7 +65,9 @@ class LivePlayer {
   constructor(deps: LiveDeps) {
     this.deps = deps
     this.loading = new LiveLoad(deps)
-    this.above = new AboveGame(deps.above)
+    this.above = new AboveGame(deps.above, () =>
+      ownStands(this.ownRqid, this.battle.battle.request?.rqid, this.answeredRqid),
+    )
     this.list = new LiveList(deps.notShown)
     this.mons = new LiveMons(deps.read, deps.mainRam)
     deps.hook.onRunEnd((report) => {
@@ -132,6 +119,12 @@ class LivePlayer {
     if (this.stopped !== undefined) return
     this.battle.rejoin(room, battle)
     this.follow()
+  }
+
+  /** The request that a pick on Showdown answers, or none; the open menu stays as it is. */
+  own(request: number | undefined): void {
+    this.ownRqid = request
+    this.above.own()
   }
 
   /** Builds again where the last message changed the log or settled it, then takes the next step. */
@@ -227,7 +220,8 @@ class LivePlayer {
     const moves = this.mons.writes(numbers, copies)
     const locks = this.battle.lockCommands(numbers, menu && request)
     const fill = this.fill(numbers, request)
-    const round = { print: this.print, blocks, locks, pp, moves, menu, fill }
+    const print = boxed(this.print, this.deps.words)
+    const round = { print, blocks, locks, pp, moves, menu, fill }
     const plan = roundRun(numbers, this.adapter, round)
     this.queue({ kind: 'round', plan, blocks, request: menu && request, log })
     this.deps.say(playingLine(this.print))
@@ -335,6 +329,7 @@ export function livePlayer(deps: LiveDeps): LiveHook & {
   picked: (launch: () => void) => void
   refused: (sentence: string) => void
   rejoin: (room: string, battle: LiveBattle) => void
+  own: (request: number | undefined) => void
 } {
   const player = new LivePlayer(deps)
   return {
@@ -353,6 +348,9 @@ export function livePlayer(deps: LiveDeps): LiveHook & {
     },
     answered: (press: number, refusal?: string) => {
       player.answered(press, refusal)
+    },
+    own: (request: number | undefined) => {
+      player.own(request)
     },
     progress: () => progressOf(player),
     choices: () => [...player.choices],

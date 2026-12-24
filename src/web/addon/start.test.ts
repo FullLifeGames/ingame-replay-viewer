@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { RELAY_KEYS, RELAY_VERSION } from '../../live/relay'
+import type { RoomHalf } from './room-half'
 import { startAddon } from './start'
-import { FakeClock, fakeClient, FakeWindow, sharedStore } from './testing'
+import { FakeClock, fakeClient, FakeWindow, sharedLocks, sharedStore } from './testing'
 
 /** A tab of `win` with the add-on and a press of Join stored; the old client on the window. */
 function started(win: FakeWindow) {
@@ -12,10 +13,12 @@ function started(win: FakeWindow) {
   const own = fake.client.receive
   win.app = fake.client
   shared.values.set(RELAY_KEYS.wanted, { version: RELAY_VERSION, at: clock.now() })
-  startAddon(win, shared.tab(), { showdown: clock, page: clock.now })
+  const rooms: RoomHalf[] = []
+  const room = (half: RoomHalf) => rooms.push(half)
+  startAddon(win, shared.tab(), { showdown: clock, page: clock.now, room })
   /** Whether the Showdown half put its wrapper on the client's `receive`. */
   const hooked = () => fake.client.receive !== own
-  return { hooked }
+  return { hooked, rooms }
 }
 
 /**
@@ -69,11 +72,43 @@ describe('the add-on’s start', () => {
     }
   })
 
+  // Scene: the start page of the two windows (#247, scripts/live-start.ts) lies under the add-on's
+  // match for the client's port and loads no client.
+  it('does nothing on the start page', () => {
+    const win = new FakeWindow({ path: '/start', clientPage: false })
+    expect(writtenWithNoClient(win)).toEqual([])
+  })
+
   // Scene: the player opens a sprite of Showdown's site in a tab of its own.
   it('starts nothing on a document that is no web page', () => {
     const image = () => new FakeWindow({ path: '/sprites/x.png', contentType: 'image/png' })
     expect(started(image()).hooked()).toBe(false)
     expect(writtenWithNoClient(image())).toEqual([])
+  })
+
+  // Scene: the second tab's half and the battle room's, each with its own name and lock.
+  it('starts two Showdown halves in a tab of Showdown', () => {
+    const [showdown, page] = [new FakeWindow(), new FakeWindow({ mark: true })]
+    const locks = sharedLocks()
+    showdown.navigator = { locks: locks.tab() }
+    page.navigator = { locks: locks.tab() }
+    expect(started(page).rooms).toHaveLength(0)
+    expect(started(showdown).rooms).toHaveLength(1)
+    return Promise.resolve().then(() => {
+      expect(new Set(locks.held()).size).toBe(2)
+    })
+  })
+
+  // Scene: an add-on without our page's address could open no frame.
+  it('starts one half alone where the room has no view', () => {
+    const win = new FakeWindow()
+    const locks = sharedLocks()
+    win.navigator = { locks: locks.tab() }
+    const clock = new FakeClock()
+    startAddon(win, sharedStore().tab(), { showdown: clock, page: clock.now })
+    return Promise.resolve().then(() => {
+      expect(locks.held()).toHaveLength(1)
+    })
   })
 
   it('waits for the document before it chooses', () => {

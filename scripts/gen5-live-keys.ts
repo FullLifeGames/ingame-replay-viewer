@@ -3,11 +3,10 @@
 // tap points are fractions of the lower screen read off our own frames of the battle, with no
 // number of pokebw2. The core draws both screens one above the other at their aspect, so the lower
 // screen is the lower half of the picture inside the canvas. scripts/gen5-live.ts presses them.
-import type { Page } from '@playwright/test'
-
 import { FIGHT_KEYS, gridKeys, PARTY_KEYS, SINGLE_HOME_KEYS } from '../src/gen5/live-grid.ts'
 import type { Button } from '../src/gen5/macro.ts'
 import type { Menu } from '../src/gen5/menu.ts'
+import type { GamePage, Point } from './gen5-live-page.ts'
 
 /** A pick in the game's menus: a move by its place in the front's own list, or a party slot in
  * the order of now, both counted from 0. */
@@ -65,10 +64,14 @@ export function tapsOf(menu: Menu, { kind, place }: GamePick): Tap[] {
 /** The width over the height of both screens one above the other. */
 const PICTURE_ASPECT = 256 / 384
 
-/** The page's point of `tap`: the picture sits in the middle of the canvas at its aspect. */
-export async function pointOf(page: Page, { x, y }: Tap): Promise<{ x: number; y: number }> {
+/** The page's point of `tap`: the picture sits in the middle of the canvas at its aspect. In a frame
+ * the page may stand the screens beside each other, the touch screen on the right, and its canvas
+ * has the picture's own shape (src/web/addon/room-place.ts). */
+export async function pointOf(page: GamePage, { x, y }: Tap): Promise<Point> {
   const box = await page.locator('#game canvas').first().boundingBox()
   if (box === null) throw new Error('the page shows no canvas to tap')
+  if (page.inside !== undefined && box.width > box.height)
+    return { x: box.x + (box.width * (1 + x)) / 2, y: box.y + y * box.height }
   const width = Math.min(box.width, box.height * PICTURE_ASPECT)
   const height = width / PICTURE_ASPECT
   const left = box.x + (box.width - width) / 2

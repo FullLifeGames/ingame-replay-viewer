@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { UNPACKER_PATH } from '../src/gen5/unpacker'
+import { KEPT_DATABASE } from '../src/web/kept-name'
 import { isLocalRequest, RequestLog, requestFault, storageCheck } from './gen5-requests'
 
 const origin = 'http://gen5.localhost:5183'
@@ -150,6 +151,19 @@ describe('storageCheck', () => {
     expect(storageCheck(['EmulatorJS-states', 'EmulatorJS-core'])).toEqual({
       line: 'indexedDB at the end: EmulatorJS-states, EmulatorJS-core',
       clean: true,
+    })
+  })
+
+  it('names the one database that may stay, and fails on any other', () => {
+    const only = [KEPT_DATABASE]
+    expect(storageCheck([], only).clean).toBe(true)
+    expect(storageCheck([KEPT_DATABASE], only)).toEqual({
+      line: 'indexedDB at the end: irv-game-files',
+      clean: true,
+    })
+    expect(storageCheck([KEPT_DATABASE, 'EmulatorJS-core'], only)).toEqual({
+      line: 'indexedDB at the end: irv-game-files, EmulatorJS-core; FAULT: EmulatorJS-core may not stay',
+      clean: false,
     })
   })
 

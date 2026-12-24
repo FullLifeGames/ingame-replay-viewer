@@ -4,7 +4,8 @@
 // teams, and load its pictures, styles and scripts from Showdown's site; the rules point all of it
 // at the server that serves the client, add a link to the licences page to both footers, let the
 // new client's top bar offer a name when the login knows nobody, and post the typed name with
-// the login (E8, E8b). Each rule counts its sites
+// the login (E8, E8b), and keep the server's port in the new client's worker over https (E9). Each
+// rule counts its sites
 // per file at the pin and throws on another count, so a change upstream stops the fetch by name.
 // The rules quote short names and signatures of the client, no more.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -142,6 +143,14 @@ export const EDITS: readonly EditRule[] = [
     files: { [`${SRC}/client-main.ts`]: 1 },
     find: literal("'getassertion', { userid, challstr"),
     put: "'getassertion', { userid, name, challstr",
+  },
+  {
+    id: 'E9',
+    words:
+      "The new client's worker dials the server's port over https too, as the client is served on a port of its own",
+    files: { [`${SRC}/client-connection-worker.ts`]: 1 },
+    find: literal("serverInfo.protocol === 'https' ? '' : "),
+    put: '',
   },
 ]
 

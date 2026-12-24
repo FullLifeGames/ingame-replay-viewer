@@ -291,6 +291,13 @@ export async function openTabs(
       await tab.goto(url)
       return tab
     },
+    /** From now on every window at `origin`, one a click opens included, has the manager and the
+     * script, as the manager runs it on the pages it matches. Their store starts empty. */
+    everyWindowAt: async (origin: string) => {
+      const matched = `location.origin === ${JSON.stringify(origin)}`
+      await context.addInitScript(installManager, {})
+      await context.addInitScript({ content: `if (${matched}) {\n${script}\n}` })
+    },
     /** From now on the store loses every write of `tab`, as a manager may lose a closing tab's. */
     loseWrites: (tab: Page) => {
       lost.add(tab)

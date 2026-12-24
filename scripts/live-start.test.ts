@@ -1,0 +1,180 @@
+import { runInNewContext } from 'node:vm'
+
+import { describe, expect, it } from 'vitest'
+
+import { NAME_COOKIES } from './live-login.ts'
+import { answerStart, seatCookies, type StartConfig } from './live-start.ts'
+
+const own = (name: string) => `${NAME_COOKIES.own}=${name}`
+const friend = (name: string) => `${NAME_COOKIES.friend}=${name}`
+/** The cookies of a `Set-Cookie` list as `name=value` pairs, without their rules. */
+const pairs = (set: readonly string[]) => set.map((cookie) => cookie.split(';')[0])
+
+describe('the names of the two windows', () => {
+  it('gives each window without a name its own of the two', () => {
+    expect(pairs(seatCookies('own', undefined))).toEqual([own('Red')])
+    expect(pairs(seatCookies('friend', undefined))).toEqual([friend('Blue')])
+  })
+
+  it('sets the cookie with the rules of the login’s own', () => {
+    expect(seatCookies('own', undefined)).toEqual([
+      `${own('Red')}; Path=/; HttpOnly; SameSite=Strict`,
+    ])
+  })
+
+  it('keeps a kept name', () => {
+    const both = `${own('Alice')}; ${friend('Bob')}`
+    expect(seatCookies('own', both)).toEqual([])
+    expect(seatCookies('friend', both)).toEqual([])
+    expect(seatCookies('own', own('Alice'))).toEqual([])
+  })
+
+  it('gives the friend the other of the two names when both have the same ID', () => {
+    expect(pairs(seatCookies('friend', own('blue')))).toEqual([friend('Red')])
+    expect(pairs(seatCookies('friend', `${own('Red')}; ${friend('r e d')}`))).toEqual([
+      friend('Blue'),
+    ])
+    expect(pairs(seatCookies('friend', `${own('Al')}; ${friend('al')}`))).toEqual([friend('Blue')])
+    // Your link changes the friend's kept name too, and yours stays.
+    expect(pairs(seatCookies('own', `${own('Blue')}; ${friend('Blue')}`))).toEqual([friend('Red')])
+    // Your window has no name yet and the friend took yours.
+    expect(pairs(seatCookies('own', friend('Red')))).toEqual([own('Red'), friend('Blue')])
+  })
+
+  it('takes a cookie with Practice Foe’s name or no letter for no name', () => {
+    expect(pairs(seatCookies('own', own('Practice%20Foe')))).toEqual([own('Red')])
+    expect(pairs(seatCookies('friend', friend('%21')))).toEqual([friend('Blue')])
+  })
+})
+
+const CONFIG: StartConfig = {
+  seat: 'own',
+  friendPort: 5188,
+  pagePort: 5184,
+  teamLines: ['gen5ou]A|x', 'gen9ou]B </script>|y'],
+}
+const FRIEND: StartConfig = { ...CONFIG, seat: 'friend' }
+const at = (path: string, config = CONFIG, host = '192.0.2.10:5189', cookie?: string) =>
+  answerStart({ path, host, cookie }, config)
+
+describe('the start page', () => {
+  it('links both windows, the friend’s at its own port of the same host', () => {
+    const answer = at('/start')
+    expect(answer?.status).toBe(200)
+    expect(answer?.headers['cache-control']).toBe('no-store')
+    expect(answer?.headers['content-type']).toBe('text/html; charset=utf-8')
+    expect(answer?.headers['set-cookie']).toBeUndefined()
+    const body = answer?.body ?? ''
+    expect(body).toContain('href="/start/you"')
+    expect(body).toContain('href="http://192.0.2.10:5188/start/friend"')
+    expect(body).toContain('>Your window</a>')
+    expect(body).toContain('>Your friend’s window</a>')
+    expect(body).toContain('href="http://192.0.2.10:5184/live/addon.user.js"')
+    for (const words of ['Red', 'Blue', 'Find a user', 'Challenge', '[Gen 5] OU', 'Accept']) {
+      expect(body).toContain(words)
+    }
+    expect(body).toContain('Play in Black 2')
+  })
+
+  // Scene: the client opened over https behind a proxy, for Emerald's frame (#248). The friend's
+  // window stays on http; the add-on comes from the page server's https address.
+  it('links the add-on at the page server’s https address under an https address', () => {
+    const also = ['http://192.0.2.10:5184', 'https://other.example', 'https://name.example:8448']
+    const secure = (config: StartConfig, scheme: 'http' | 'https', host = 'name.example:8450') =>
+      answerStart({ path: '/start', host, cookie: undefined, scheme }, config)?.body ?? ''
+    const body = secure({ ...CONFIG, also }, 'https')
+    expect(body).toContain('href="/start/you"')
+    expect(body).toContain('href="http://name.example:5188/start/friend"')
+    expect(body).toContain('href="https://name.example:8448/live/addon.user.js"')
+    // No https address of this name: the first one named.
+    expect(secure({ ...CONFIG, also }, 'https', 'third.example')).toContain(
+      'href="https://other.example/live/addon.user.js"',
+    )
+    // None over https at all, or a page over http: the page server's port as before.
+    const plain = 'href="http://name.example:5184/live/addon.user.js"'
+    expect(secure(CONFIG, 'https')).toContain(plain)
+    expect(secure({ ...CONFIG, also: ['http://192.0.2.10:5184'] }, 'https')).toContain(plain)
+    expect(secure({ ...CONFIG, also }, 'http')).toContain(plain)
+  })
+
+  it('asks nothing of another host', () => {
+    const body = at('/start')?.body ?? ''
+    const addresses = [...body.matchAll(/(?:https?:)?\/\/[^\s"'<>)]+/g)].map(([url]) => url)
+    expect(addresses.filter((url) => !url.startsWith('http://192.0.2.10:'))).toEqual([])
+    expect(body).not.toMatch(/<(?:link|img|iframe)\b|<script[^>]*\ssrc=/)
+  })
+
+  it('refuses a host that is no plain name', () => {
+    for (const host of ['', 'a"><b>:5189', 'a/b:5189']) {
+      expect(at('/start', CONFIG, host)?.status).toBe(400)
+    }
+  })
+
+  it('is your window’s server’s alone, as each seat’s page is', () => {
+    expect(at('/start', FRIEND)).toBeUndefined()
+    expect(at('/start/you', FRIEND)).toBeUndefined()
+    expect(at('/start/friend')).toBeUndefined()
+    for (const path of ['/', '/start/', '/start/red', '/startx']) {
+      expect(at(path)).toBeUndefined()
+    }
+  })
+})
+
+describe('a window’s way into the client', () => {
+  it('names the window, gives it the sample teams if it holds none and opens the client', () => {
+    const answer = at('/start/friend', FRIEND)
+    expect(pairs(answer?.headers['set-cookie'] ?? [])).toEqual([friend('Blue')])
+    expect(answer?.headers['cache-control']).toBe('no-store')
+    const script = /<script>([^]*?)<\/script>/.exec(answer?.body ?? '')?.[1] ?? ''
+    expect(answer?.body).not.toContain('</script>|y')
+    expect(run(script, {})).toEqual({
+      kept: { showdown_teams: 'gen5ou]A|x\ngen9ou]B </script>|y' },
+      to: '/',
+    })
+  })
+
+  it('never overwrites teams the window holds', () => {
+    const script = /<script>([^]*?)<\/script>/.exec(at('/start/you')?.body ?? '')?.[1] ?? ''
+    expect(run(script, { showdown_teams: 'gen5ou]Mine|z' }).kept).toEqual({
+      showdown_teams: 'gen5ou]Mine|z',
+    })
+  })
+
+  it('opens the client when the browser refuses its storage', () => {
+    const script = /<script>([^]*?)<\/script>/.exec(at('/start/you')?.body ?? '')?.[1] ?? ''
+    expect(run(script, undefined).to).toBe('/')
+  })
+
+  it('sets no cookie where both names are kept', () => {
+    const cookie = `${own('Alice')}; ${friend('Bob')}`
+    expect(
+      at('/start/you', CONFIG, '192.0.2.10:5189', cookie)?.headers['set-cookie'],
+    ).toBeUndefined()
+  })
+})
+
+/** Runs a seat page's script with `stored` as the window's storage (none: the browser refuses). */
+function run(script: string, stored: Record<string, string> | undefined) {
+  const kept = { ...stored }
+  let to = ''
+  const localStorage = {
+    getItem: (key: string) => kept[key] ?? null,
+    setItem: (key: string, value: string) => {
+      kept[key] = value
+    },
+  }
+  const location = {
+    replace: (url: string) => {
+      to = url
+    },
+  }
+  const refused = {
+    get localStorage(): never {
+      throw new Error('refused')
+    },
+  }
+  const scope = stored === undefined ? refused : { localStorage }
+  // The page's own script, as the browser would run it.
+  runInNewContext(script, { window: scope, location })
+  return { kept, to }
+}

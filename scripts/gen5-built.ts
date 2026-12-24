@@ -7,7 +7,8 @@
 // reads (#111), and /licences.html, which the build writes from the pinned sources (#79). It binds
 // to 127.0.0.1 unless --host.
 // With --live it also serves live play's routes first (scripts/live-serve.ts, #178).
-// Usage: node scripts/gen5-serve.ts --built [--host] [--port N] [--live]
+// Usage: node scripts/gen5-serve.ts --built [--host] [--port N] [--live] [--also <origin>]
+//          [--also-client <origin>]
 import { writeFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { join } from 'node:path'
@@ -32,18 +33,20 @@ export interface BuiltServerOptions {
   live?: boolean
   /** Other addresses of the live server for the add-on, as origins (`--also`, repeatable). */
   also?: string[]
+  /** Further addresses of Showdown's own client for the add-on (`--also-client`, repeatable). */
+  alsoClient?: string[]
 }
 
 /** Answers a request it knows and says so; scripts/live-serve.ts makes them for live play. */
 export type LiveRoutes = (req: IncomingMessage, res: ServerResponse) => boolean
 
 /** `value` when it is an origin of a plain host (http or https, no path); else it throws. */
-function alsoOrigin(value: string): string {
+function originOf(option: string, value: string): string {
   try {
     return checkedOrigin(value)
   } catch {
     throw new RangeError(
-      `gen5-built: --also takes an origin such as https://name.example, and "${value}" is none`,
+      `gen5-built: ${option} takes an origin such as https://name.example, and "${value}" is none`,
     )
   }
 }
@@ -56,6 +59,7 @@ export function builtServerOptions(argv: readonly string[]): BuiltServerOptions 
       host: { type: 'boolean', default: false },
       live: { type: 'boolean', default: false },
       also: { type: 'string', multiple: true, default: [] },
+      'also-client': { type: 'string', multiple: true, default: [] },
       port: { type: 'string', default: String(BUILT_PORT) },
     },
   })
@@ -63,9 +67,26 @@ export function builtServerOptions(argv: readonly string[]): BuiltServerOptions 
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new RangeError(`gen5-built: "${values.port}" is no port`)
   }
-  const also = values.also.map(alsoOrigin)
-  if (also.length > 0 && !values.live) throw new RangeError('gen5-built: --also needs --live')
-  return { host: values.host, port, live: values.live, ...(also.length > 0 ? { also } : {}) }
+  return {
+    host: values.host,
+    port,
+    live: values.live,
+    ...furtherAddresses(values.live, values.also, values['also-client']),
+  }
+}
+
+/** The further addresses of `--also` and `--also-client`, each checked; they need `--live`. */
+function furtherAddresses(live: boolean, also: string[], alsoClient: string[]) {
+  const read = (option: string, values: string[]) => {
+    const origins = values.map((value) => originOf(option, value))
+    if (origins.length > 0 && !live) throw new RangeError(`gen5-built: ${option} needs --live`)
+    return origins.length > 0 ? origins : undefined
+  }
+  const [own, client] = [read('--also', also), read('--also-client', alsoClient)]
+  return {
+    ...(own === undefined ? {} : { also: own }),
+    ...(client === undefined ? {} : { alsoClient: client }),
+  }
 }
 
 /** The page's unpacker worker (src/web/gen5/extract7z.ts) bundled into one classic script, an

@@ -17,7 +17,7 @@ import { marksOf, pendingMarks, type RunMark } from './gen5-replay-marks.ts'
 export const POLL_MS = 1000
 
 /** The page's hook; spelled out in each evaluate, since those run in the page, not here. */
-export const hook = (page: Page) => ({
+export const hook = (page: Pick<Page, 'evaluate'>) => ({
   readBytes: (at: number, n: number) =>
     page.evaluate(([a, l]) => (globalThis as unknown as Gen5Global).gen5.readBytes(a, l), [
       at,
@@ -30,10 +30,10 @@ export const hook = (page: Page) => ({
       ;(globalThis as unknown as Gen5Global).gen5.queueRun(queued)
     }, plan),
   runReport: () => page.evaluate(() => (globalThis as unknown as Gen5Global).gen5.runReport()),
-  uncapped: () =>
-    page.evaluate(() => {
-      ;(globalThis as unknown as Gen5Global).gen5.uncapped(true)
-    }),
+  uncapped: (on = true) =>
+    page.evaluate((fast) => {
+      ;(globalThis as unknown as Gen5Global).gen5.uncapped(fast)
+    }, on),
 })
 
 /** Writes a mark's frame, and its state if the page kept one. */

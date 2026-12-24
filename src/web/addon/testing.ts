@@ -274,3 +274,17 @@ export function liveTabs() {
   }
   return { ...fake, shared, clock, showdown, showdownStore, addon: addonOf(page), receive }
 }
+
+/** Resolves once what went into any port of this process before has arrived, and its answers. */
+export async function portsQuiet(): Promise<void> {
+  const { port1, port2 } = new MessageChannel()
+  for (let round = 0; round < 3; round += 1) {
+    await new Promise((resolve) => {
+      port2.addEventListener('message', resolve, { once: true })
+      port2.start()
+      port1.postMessage(round)
+    })
+  }
+  port1.close()
+  port2.close()
+}

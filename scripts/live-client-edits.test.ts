@@ -9,7 +9,7 @@ import { applyEdits, EDITS, editClient, literalText, replaceSites } from './live
 import { invented, LINK, PLAY, siteOf } from './live-client-edits-sample.ts'
 
 describe('the edit list', () => {
-  it('runs E1 to E8b in order, each on files of the client', () => {
+  it('runs E1 to E9 in order, each on files of the client', () => {
     expect(EDITS.map(({ id }) => id)).toEqual([
       'E1',
       'E1b',
@@ -21,6 +21,7 @@ describe('the edit list', () => {
       'E7',
       'E8',
       'E8b',
+      'E9',
     ])
     for (const rule of EDITS) {
       expect(Object.keys(rule.files).length).toBeGreaterThan(0)
@@ -110,6 +111,25 @@ describe('the edit list', () => {
     expect(replaceSites(e8b, newClient).text).toContain(
       "'getassertion', { userid, name, challstr: this.challstr }",
     )
+  })
+
+  // The new client dials from a worker, which left the port off an https address (#248).
+  it("has the new client's worker dial the server's port over https too", () => {
+    const worker = [
+      "const port = serverInfo.protocol === 'https' ? '' : `:${serverInfo.port}`;",
+      'const url = `${serverInfo.protocol}://${serverInfo.host}${port}/showdown`;',
+    ].join('\n')
+    const e9 = EDITS.find(({ id }) => id === 'E9')
+    expect(e9?.files).toEqual({ [`${PLAY}/src/client-connection-worker.ts`]: 1 })
+    if (e9 === undefined) return
+    const dialled = (protocol: string, port: number) =>
+      runInNewContext(
+        `var serverInfo = ${JSON.stringify({ protocol, port, host: 'name.example' })};
+        ${replaceSites(e9, worker).text}
+        url`,
+      ) as string
+    expect(dialled('https', 8450)).toBe('https://name.example:8450/showdown')
+    expect(dialled('http', 5189)).toBe('http://name.example:5189/showdown')
   })
 
   it('throws naming the rule and the file on a count off by one', () => {

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { RELAY_VERSION } from '../../live/relay'
 import type { BattleValue, SentValue } from '../../live/relay'
 import { member, requestLine } from '../../live/testing'
-import { SAID } from './live-said'
+import { OWN_LINE, SAID } from './live-said'
 import {
   ANSWER_WAIT_MS,
   answerLine,
@@ -213,5 +213,31 @@ describe('the picks our live page offers', () => {
       sentOf(3, 'late'),
     ).page
     expect(answerOf(next, sentOf(3, 'late'), 0)).toBeUndefined()
+  })
+})
+
+describe('the line of a pick made among Showdown’s own buttons (#247)', () => {
+  const own = (request = 7): BattleValue => ({ ...valueOf([JOIN, INTRO, MOVE]), own: request })
+  const followed = (page: LivePage, value = own()) => follow(page, value).page
+
+  it('stands while the open request has the pick, and goes with it', () => {
+    const page = followed(joinedPage())
+    expect(answerLine(page, undefined, 0)).toBe(OWN_LINE)
+    expect(OWN_LINE).toBe('You picked in your Showdown tab. A pick here replaces it.')
+    expect(mayPress(page, undefined, 0)).toBe(true)
+    expect(answerLine(followed(page, valueOf([JOIN, INTRO, MOVE])), undefined, 0)).toBe('')
+  })
+
+  it('stands for no other request, and not once the tab left the battle', () => {
+    expect(answerLine(followed(joinedPage(), own(6)), undefined, 0)).toBe('')
+    const gone = followed(followed(joinedPage()), { ...own(), state: 'gone' })
+    expect(answerLine(gone, undefined, 0)).toBe('')
+  })
+
+  it('leaves this page’s own press to speak for itself', () => {
+    const addon = fakeAddon(own())
+    const page = pressed(followed(joinedPage()), addon, { kind: 'move', slot: 0 }, 0)
+    expect(answerLine(page, sentOf(1), 0)).toBe('')
+    expect(answerLine(page, sentOf(1, 'offline'), 0)).toBe(SAID.refusals.offline)
   })
 })

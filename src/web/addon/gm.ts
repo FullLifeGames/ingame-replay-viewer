@@ -11,6 +11,8 @@ declare function GM_addValueChangeListener(
   listener: (key: string, old: unknown, value: unknown, remote: boolean) => void,
 ): unknown
 declare const unsafeWindow: ManagerWindow
+/** The line that the page server writes before the bundle (scripts/live-serve-routes.ts). */
+declare const irvPages: readonly string[] | undefined
 
 /** A value store that both tabs share: a change in one wakes the listeners of both. */
 export interface Store {
@@ -45,3 +47,7 @@ export type ManagerWindow = StartWindow & {
 
 /** The page's own window, which the add-on reaches through the manager. */
 export const managerWindow = (): ManagerWindow => unsafeWindow
+
+/** The addresses of our live page, for its frame in the battle room; none in an add-on that a spec
+ * bundles by itself. */
+export const livePages = (): readonly string[] => (typeof irvPages === 'undefined' ? [] : irvPages)

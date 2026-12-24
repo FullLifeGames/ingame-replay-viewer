@@ -70,5 +70,8 @@ export const LATE_LINE = 'Your Showdown tab chose first.'
 /** The line after a pick went to Showdown, until the game goes on (#230). */
 export const SENT_LINE = 'Sent to Showdown. Waiting for the other player.'
 
+/** The line while a pick made among Showdown's own buttons answers the open request (#247). */
+export const OWN_LINE = 'You picked in your Showdown tab. A pick here replaces it.'
+
 /** Showdown's own refusal of a choice, as a game prints it: the text after the bracket. */
 export const showdownLine = (error: string): string => error.replace(/^\[[^\]]*\]\s*/, '')

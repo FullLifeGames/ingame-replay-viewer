@@ -85,6 +85,9 @@ function wireJoin(view: EmeraldView, state: State, release: () => void, result: 
     answered: (press: number, refusal?: string) => {
       state.session.player.answered(press, refusal)
     },
+    own: (request: number | undefined) => {
+      state.session.player.own(request)
+    },
   }
   view.join.addEventListener('click', () => {
     // The press opens the sound, as the viewer's Start does: the resume runs inside the click.

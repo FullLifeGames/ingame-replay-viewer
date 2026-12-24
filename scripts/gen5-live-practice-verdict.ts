@@ -14,6 +14,9 @@ import { isLocalRequest, RequestLog } from './gen5-requests.ts'
 /** How long the look for the page's stop may take. */
 const LOOK_LIMIT_MS = 60_000
 
+/** The page's line for Showdown once the game told the battle's end. */
+export const ENDED = /won\.$|tie\.$/
+
 /** Every scene a whole battle must show; a double adds the first close. */
 export const wantedScenes = (double: boolean): string[] => [
   ...(double ? ['firstClose'] : []),

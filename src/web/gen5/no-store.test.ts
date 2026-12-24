@@ -1,11 +1,11 @@
 // No state of the emulator leaves the visitor's memory (#223): the states of a jump hold the game's
-// memory, so every module of the Gen 5 page and of the Gen 5 code is read for a store of the browser
-// or a request. A module that may use one stands in the table with what it uses it for; none of
+// memory, so every module of the Gen 5 page and of the Gen 5 code, and the one that keeps the game
+// file (../kept-file.ts), is read for a store of the browser or a request. A module that may use one stands in the table with what it uses it for; none of
 // them holds a kept state. Comments are left out of what is read.
 import { describe, expect, it } from 'vitest'
 
 const SOURCES = import.meta.glob<string>(
-  ['./**/*.ts', '../../gen5/**/*.ts', '!**/*.test.ts', '!**/*-testing.ts'],
+  ['./**/*.ts', '../kept-file.ts', '../../gen5/**/*.ts', '!**/*.test.ts', '!**/*-testing.ts'],
   { query: '?raw', import: 'default', eager: true },
 )
 
@@ -22,6 +22,10 @@ const SPELLINGS = [
 
 /** What a module may use, and why. */
 const ALLOWED: Readonly<Record<string, { uses: readonly string[]; why: string }>> = {
+  '../kept-file.ts': {
+    uses: ['indexedDB'],
+    why: 'the game file the player picked in the battle room, the one file the browser keeps',
+  },
   './main.ts': {
     uses: ['localStorage', 'fetch('],
     why: 'the disc option, and the build files and the save that the address names',
@@ -41,6 +45,13 @@ describe('what the Gen 5 modules store and send', () => {
     expect(names).toContain('../../gen5/jump-run.ts')
     expect(names).toContain('../../gen5/backend/jump.ts')
     expect(names.filter((name) => /(\.test|-testing)\.ts$/.test(name))).toEqual([])
+  })
+
+  it('keeps the game file in the battle room alone', () => {
+    const users = Object.entries(SOURCES).filter(([, source]) =>
+      /^import \{[^}]*\} from '\.\.\/kept-file(\.ts)?'/m.test(source),
+    )
+    expect(users.map(([name]) => name)).toEqual(['./in-room.ts'])
   })
 
   it('uses a store or a request only where the table says', () => {

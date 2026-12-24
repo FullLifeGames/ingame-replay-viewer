@@ -31,13 +31,13 @@ import {
   pickFaults,
   runFaults,
   sceneLines,
-  SilentSounds,
   strayRequests,
   winnerFaults,
 } from './live-emerald-practice-verdict.ts'
 import { EmeraldWatch } from './live-emerald-practice-watch.ts'
 import { refusedHost } from './live-refused.ts'
 import type { Live } from './live-serve.ts'
+import { watchPageErrors } from './live-silent-sounds.ts'
 
 const VIEWPORT = { width: 1280, height: 1000 }
 const BUILD_MS = 120_000
@@ -62,23 +62,13 @@ interface Traffic {
 
 /** Lists every request, socket and page error of the context's tabs. */
 function watchContext(context: BrowserContext, origin: string, client: string): Traffic {
-  const sounds = new SilentSounds<Page>()
   const traffic: Traffic = { seen: [], pageErrors: [], requests: new RequestLog(true, origin) }
   context.on('request', (request) => traffic.seen.push(request.url()))
-  context.on('response', (response) => {
-    const url = response.url()
-    // A sound is never a navigation or a worker's request, so it has a frame.
-    if (response.status() === 404 && url.includes('/audio/'))
-      sounds.answered404(response.frame().page(), url)
-  })
-  context.on('weberror', (error) => {
-    const { message } = error.error()
-    const tab = error.page() ?? undefined
-    const showdown = tab?.url().startsWith(`${client}/`) === true
-    if (sounds.excuses({ tab, showdown, message })) {
-      log(`known: Showdown's client has no file for a sound: ${message}`)
-    } else traffic.pageErrors.push(message)
-  })
+  watchPageErrors(
+    context,
+    (url) => url.startsWith(`${client}/`),
+    (message) => traffic.pageErrors.push(message),
+  )
   context.on('page', (tab) => {
     tab.on('websocket', (socket) => traffic.seen.push(socket.url()))
     tab.on('crash', () => traffic.pageErrors.push('a tab crashed'))

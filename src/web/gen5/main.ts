@@ -1,7 +1,8 @@
 // The Gen 5 spike page (#72): the visitor picks a Black 2 (USA) dump, the page checks its header
 // and starts EmulatorJS's melonDS core on it from the fetched packages under /emulatorjs/. The dump
 // stays in the browser as a Blob URL; EmulatorJS's databases are off, so it never lands in
-// IndexedDB. The address picks the core build and vsync (src/gen5/pacing.ts); vsync is off unless
+// IndexedDB. The frame in Showdown's battle room alone keeps it there, for the next battle
+// (room-kept.ts, #247). The address picks the core build and vsync (src/gen5/pacing.ts); vsync is off unless
 // it says `?vsync=1`; over plain HTTP the core is the plain one. The game's clock is fixed and runs
 // with the emulated frames, and a macro can play from boot or from a state (frame-hook.ts).
 // EmulatorJS unpacks the core in the page's own worker, which window.EJS_paths names for its 7z
@@ -18,11 +19,11 @@
 // panel's turn row jumps to a turn while the game is covered (turns-view.ts, #223). At /live/ or
 // with `?live=1` the page plays a running battle instead (live-player.ts, #177): the live panel
 // joins it to the player's Showdown tab through the add-on (live-panel.ts, #178), and the emulator
-// starts once the dump is picked and the battle reached turn 1.
+// starts once the dump is picked and the battle reached turn 1. In a frame in Showdown's battle room
+// the page shows a bar and the game alone (in-room.ts, #247).
 import type { Calibration } from '../../gen5/hook.ts'
 import { nearClientAt } from '../../gen5/jump-run.ts'
 import { MAIN_RAM_SIZE, MAIN_RAM_START, type MainRamFacts } from '../../gen5/main-ram.ts'
-import { checkBlack2, HEADER_SIZE } from '../../gen5/nds-header.ts'
 import { pageSettings, runnableSettings } from '../../gen5/pacing.ts'
 import { saveName, saveQueryProblem } from '../../gen5/save-file.ts'
 import { LIVE_PAGE_PATH } from '../practice/live-names.ts'
@@ -31,10 +32,13 @@ import { wireControls } from './controls.ts'
 import { cover } from './cover.ts'
 import { coverView } from './cover-view.ts'
 import { discOption } from './disc-option.ts'
+import { dumpHeader } from './dump-header.ts'
 import { emulatorStart } from './emulator-start.ts'
 import { fixClock, wrapRuntime } from './core-runtime.ts'
 import { frameHook, readWidth } from './frame-hook.ts'
 import { heldStart } from './held-start.ts'
+import { inRoom } from './in-room.ts'
+import { wordsHere } from '../live/room-words.ts'
 import { livePanel } from './live-panel.ts'
 import { livePlayer } from './live-player.ts'
 import { notShownList } from '../not-shown-parts.ts'
@@ -56,6 +60,8 @@ const statusLine = document.querySelector<HTMLElement>('#status')
 const input = document.querySelector<HTMLInputElement>('#dump')
 const asked = pageSettings(location.search)
 const settings = runnableSettings(asked, window.isSecureContext)
+// The lines the page writes say other words in Showdown's battle room (#247).
+const words = wordsHere(window)
 const pacing = { capped: true, vsync: settings.vsync }
 let rates: Rates = { fps5: undefined, fps60: undefined }
 let started = false
@@ -65,7 +71,7 @@ let facts: MainRamFacts | undefined
 let save: Uint8Array | undefined
 
 function say(text: string): void {
-  if (statusLine) statusLine.textContent = text
+  if (statusLine) statusLine.textContent = words(text)
 }
 
 function show(selector: string, text: string): void {
@@ -174,7 +180,8 @@ function gameStarted(): void {
 const emulator = emulatorStart(settings, gameStarted, isLive)
 const aboveGame = document.querySelector<HTMLElement>('#above-game')
 if (aboveGame) aboveGame.hidden = !isLive
-const panel = isLive ? livePanel() : undefined
+const panel = isLive ? livePanel(words) : undefined
+const room = isLive ? inRoom() : undefined
 const live =
   panel &&
   livePlayer({
@@ -183,13 +190,14 @@ const live =
     mainRam: () => ram.ram().read(MAIN_RAM_START, MAIN_RAM_SIZE),
     say,
     above: (line) => {
-      show('#above-game p', line)
+      show('#above-game p', words(line))
     },
     halt: emulator.halt,
     buildFiles,
     notShown: growNotShown,
     chose: panel.chose,
     disc: disc.read,
+    words,
   })
 
 window.gen5 = pageHook({
@@ -230,8 +238,7 @@ async function fetchAddressSave(): Promise<boolean> {
 
 /** The picked file's header, or undefined, with the refusal said, for any other file. */
 async function readDump(file: File) {
-  const bytes = new Uint8Array(await file.slice(0, HEADER_SIZE).arrayBuffer())
-  const check = checkBlack2(bytes)
+  const { bytes, check } = await dumpHeader(file)
   if (check.ok) return { header: check.header, bytes }
   const refusal = await dumpRefusal(file, check.reason, live !== undefined)
   // Live play keeps it: the build files may arrive after it (#241).
@@ -253,17 +260,23 @@ async function startReplay(file: File, { header, bytes }: Dump): Promise<boolean
   return true
 }
 
+/** Readies live play with the dump in `file`. In the battle room the kept file comes here too. */
+async function joinWith(file: File): Promise<void> {
+  const dump = await readDump(file)
+  if (dump === undefined) return
+  facts = await readFacts(file, dump.header, dump.bytes)
+  if (input) input.disabled = true
+  room?.picked(file)
+  live?.picked(() => {
+    emulator.start(file)
+  })
+}
+
 async function onPick(picker: HTMLInputElement): Promise<void> {
   const file = picker.files?.[0]
   if (!file) return
   if (live !== undefined) {
-    const dump = await readDump(file)
-    if (dump === undefined) return
-    facts = await readFacts(file, dump.header, dump.bytes)
-    picker.disabled = true
-    live.picked(() => {
-      emulator.start(file)
-    })
+    await joinWith(file)
     return
   }
   let dump: Dump | undefined
@@ -283,13 +296,17 @@ history.scrollRestoration = 'manual'
 
 if (live !== undefined && panel !== undefined) {
   controls.hide()
-  void panel.start(live, live.load())
+  void panel.start(live, live.load(), room?.ready)
+  room?.takeKept((file) => guardPick(() => joinWith(file), say))
 } else {
   controls.show()
 }
 
-// The loop holds the page's thread for two seconds, so it runs once, before a dump is picked.
-setTimeout(() => {
-  calibration = calibrate()
-  show('#device', calibrationLine(calibration))
-}, 0)
+// The loop holds the page's thread for two seconds, so it runs once, before a dump is picked. In
+// Showdown's battle room that can be Showdown's thread too, and nothing there shows the figure.
+if (room === undefined) {
+  setTimeout(() => {
+    calibration = calibrate()
+    show('#device', calibrationLine(calibration))
+  }, 0)
+}

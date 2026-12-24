@@ -1,0 +1,29 @@
+---
+status: accepted, 24.12.2026 (wave 11 gate, `wave11-cut` b, #247); extends ADR 0010 and 0011, which hold for the live page in a tab of its own
+---
+
+# The game stands in the battle room, in a frame of our live page
+
+The add-on puts our live page into a frame over the scene of the battle the player plays, in the same tab, after the player's press of "Play in Black 2" in that room. The frame hangs on the page's body and follows the scene's place. The add-on reads Showdown's own nodes and never changes them. The Showdown tab and the frame talk through a message port, which the add-on hands to our page's origin alone. The port carries the relay's values with their version and rules. The press in the room stands for the press of "Join my battle": nothing of the battle reaches the frame before it. The live page in a second tab stays, and keeps the script manager's storage.
+
+The add-on calls one more function of Showdown's client: it turns the client's own battle sound off while the game shows, and gives it back as the player's setting has it.
+
+## Considered options
+
+- **A frame inside Showdown's scene.** The new client moves the scene when its layout changes, and a frame that moves loads anew, which ends the game. Measured in both clients on 24.12.2026.
+- **The manager's storage for both ways.** Two players of one browser share it, so the game of one could show the other's side.
+- **A canvas fed from the second tab.** Our pages' opener policy leaves no channel for the frames.
+- **An extension of our own that adds isolation headers to Showdown's pages.** It changes another site's page, and ADR 0010's reasons against an extension hold.
+- **A frame of our page on the body, with a port.** Chosen.
+
+## Consequences
+
+- A frame in a page without the isolation headers gets no shared memory in Firefox. Black 2 runs there on its core without threads. Emerald needs a way of its own before it can stand in the room.
+- The page takes a port from its parent window of any origin. A foreign page that frames it can feed it a battle, read the picks and, on the site you kept the game file for, start the game with that file, but it cannot read the file.
+- A reload of the Showdown tab ends the game, since Black 2 joins a battle at turn 1 alone. The battle goes on in Showdown's view.
+- The button shows up to turn 1. A tab that joined late or as a guest does not know the turn, so it shows the button, and our page says why it cannot play.
+- The frame keeps the player's game file in the browser (IndexedDB), so a battle after the first starts at the press. The file stays on the player's device, as ADR 0002 has it. The browser keeps it per site around the frame, so each address of Showdown asks once, and "Forget the game file" deletes it. The live page in a tab of its own and the replay pages keep nothing.
+- The frame belongs to one room. It hides in any other room while the game runs on, and it goes when that room closes or the player presses the button in another battle. A frame whose page has not joined also goes once the tab follows another battle, since its join would take that one.
+- The page server writes the live page's addresses into the add-on, so the player installs the add-on from the server whose page it frames.
+- Showdown has to allow frames in its page, which its client's source does today.
+- The change check watches the names of the room, the scene, the list of rooms and the sound.

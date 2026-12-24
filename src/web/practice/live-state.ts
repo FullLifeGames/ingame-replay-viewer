@@ -8,10 +8,11 @@ import { answerTo } from '../../live/answer'
 import type { PlayerPick } from '../../live/answer'
 import { NO_BATTLE, receive } from '../../live/battle'
 import type { LiveBattle } from '../../live/battle'
+import { ownStands } from '../../live/own-pick'
 import { goesOn } from '../../live/relay'
 import type { BattleValue, SentValue } from '../../live/relay'
 import type { Addon } from '../addon/page'
-import { SAID, STATE_SAID } from './live-said'
+import { OWN_LINE, SAID, STATE_SAID } from './live-said'
 
 /** How long the page waits for the Showdown tab's answer to a press. */
 export const ANSWER_WAIT_MS = 10_000
@@ -38,6 +39,8 @@ export interface LivePage {
   readonly pressed?: Pressed | undefined
   /** The Showdown tab's last answer when the open request came: a later one was to another press. */
   readonly heard?: number | undefined
+  /** The request that a pick among Showdown's own buttons answers (#247). */
+  readonly own?: number | undefined
 }
 
 const JOINED: LivePage = { joined: true, played: '', battle: NO_BATTLE }
@@ -88,7 +91,8 @@ export function follow(
   if (!goesOn(page.played, battle.log)) return stay(SAID.apart)
   const sentence = endedIn(battle.log)
   const ended = sentence !== undefined
-  const next: LivePage = { joined: true, played: battle.log, battle, sentence, ended }
+  const { own } = value
+  const next: LivePage = { joined: true, played: battle.log, battle, sentence, ended, own }
   return { page: carried(page, next, sent), leave: ended }
 }
 
@@ -171,11 +175,12 @@ export function answerOf(
   return isSilent(pressed, sent, now) ? SAID.noAnswer : undefined
 }
 
-/** The line under the buttons: the answer to the last press, the wait for the other player, or
- * the lead to pick in the Showdown tab. */
+/** The line under the buttons: the answer to the last press, a pick made on Showdown, the wait for
+ * the other player, or the lead to pick in the Showdown tab. */
 export function answerLine(page: LivePage, sent: SentValue | undefined, now: number): string {
   const answer = answerOf(page, sent, now)
   if (answer !== undefined) return answer
+  if (ownStands(page.own, page.battle.request?.rqid, page.pressed?.rqid)) return OWN_LINE
   const kind = page.battle.request?.requestType
   if (kind === 'wait') return SAID.reasons.wait
   return kind === 'team' ? SAID.leadInShowdown : ''

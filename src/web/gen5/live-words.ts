@@ -18,6 +18,7 @@ export {
   LATE_LINE,
   LIVE_ENDED,
   LIVE_WAITING,
+  OWN_LINE,
   SENT_LINE,
   showdownLine,
 } from '../practice/live-said.ts'

@@ -19,7 +19,15 @@ export default defineConfig({
     video: 'off',
     trace: 'off',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // Showdown's battle room alone (#247): the player's browser is Firefox.
+    {
+      name: 'firefox',
+      testMatch: /live-room[^/]*\.spec\.ts$/,
+      use: { ...devices['Desktop Firefox'] },
+    },
+  ],
   webServer: {
     command: `npm run dev -- --port ${String(PORT)} --strictPort`,
     url: BASE_URL,

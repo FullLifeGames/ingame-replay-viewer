@@ -1,0 +1,135 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { RELAY_KEYS, RELAY_VERSION } from '../../live/relay'
+import { hearWords, PORT_MS, sayWord, TO_PAGE } from '../live/room-port'
+import { portStore } from './port-store'
+import { frameLink } from './room-link'
+import { portsQuiet } from './testing'
+
+const WANTED = { version: RELAY_VERSION, at: 1 }
+const open: MessagePort[] = []
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+})
+
+// An open port keeps vitest's worker alive.
+afterEach(() => {
+  vi.useRealTimers()
+  for (const port of open.splice(0)) port.close()
+})
+
+/** The add-on's side of a frame, and the ports it handed out. */
+function link() {
+  const store = portStore('showdown')
+  const handed: MessagePort[] = []
+  const heard = { answered: vi.fn(), silent: vi.fn(), back: vi.fn(), closed: vi.fn() }
+  const made = frameLink({
+    store,
+    hand: (port) => {
+      handed.push(port)
+      open.push(port)
+    },
+    heard,
+  })
+  return { store, handed, heard, made }
+}
+
+/** Our page in the frame: it takes the last port, as `in-room.ts` does. */
+function pageOn(handed: readonly MessagePort[]) {
+  const port = handed.at(-1)
+  if (port === undefined) throw new Error('no port came')
+  const store = portStore('page')
+  const words: string[] = []
+  hearWords(port, TO_PAGE, (word) => words.push(word))
+  store.connect(port)
+  return { port, store, words }
+}
+
+describe('the port to the frame', () => {
+  it('goes out at each load of the frame, with what the store holds', async () => {
+    const { store, handed, heard, made } = link()
+    expect(handed).toHaveLength(0)
+    store.set(RELAY_KEYS.wanted, WANTED)
+    made.loaded()
+    const first = pageOn(handed)
+    await portsQuiet()
+    expect(first.store.get(RELAY_KEYS.wanted)).toEqual(WANTED)
+    expect(heard.answered).toHaveBeenCalledTimes(1)
+    made.loaded()
+    const second = pageOn(handed)
+    await portsQuiet()
+    expect(handed).toHaveLength(2)
+    expect(second.store.get(RELAY_KEYS.wanted)).toEqual(WANTED)
+    expect(heard.answered).toHaveBeenCalledTimes(2)
+  })
+
+  it('carries the words both ways', async () => {
+    const { handed, heard, made } = link()
+    // Before the page answers nobody hears a word.
+    made.say('hidden')
+    made.loaded()
+    made.say('focus')
+    const page = pageOn(handed)
+    await portsQuiet()
+    made.say('shown')
+    sayWord(page.port, 'back')
+    sayWord(page.port, 'close')
+    await portsQuiet()
+    expect(page.words).toEqual(['shown'])
+    expect(heard.back).toHaveBeenCalledOnce()
+    expect(heard.closed).toHaveBeenCalledOnce()
+  })
+})
+
+describe('a frame that stays silent', () => {
+  // Scene: the page server is down, so the frame shows the browser's error page or never loads.
+  it('is told once after its time, with a load or without one', () => {
+    const never = link()
+    vi.advanceTimersByTime(PORT_MS - 1)
+    expect(never.heard.silent).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(never.heard.silent).toHaveBeenCalledOnce()
+
+    const mute = link()
+    vi.advanceTimersByTime(PORT_MS / 2)
+    mute.made.loaded()
+    vi.advanceTimersByTime(PORT_MS - 1)
+    expect(mute.heard.silent).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(mute.heard.silent).toHaveBeenCalledOnce()
+  })
+
+  it('is not told once the page answered', async () => {
+    const { handed, heard, made } = link()
+    made.loaded()
+    pageOn(handed)
+    await portsQuiet()
+    vi.advanceTimersByTime(2 * PORT_MS)
+    expect(heard.silent).not.toHaveBeenCalled()
+  })
+
+  // Scene: a slow line; the page answers after the sentence stands.
+  it('still answers late', async () => {
+    const { handed, heard, made } = link()
+    made.loaded()
+    vi.advanceTimersByTime(PORT_MS)
+    expect(heard.silent).toHaveBeenCalledOnce()
+    pageOn(handed)
+    await portsQuiet()
+    expect(heard.answered).toHaveBeenCalledOnce()
+  })
+
+  it('is told no more once the frame is taken down', async () => {
+    const { handed, heard, made } = link()
+    made.loaded()
+    const page = pageOn(handed)
+    made.end()
+    sayWord(page.port, 'back')
+    await portsQuiet()
+    vi.advanceTimersByTime(PORT_MS)
+    expect(heard.silent).not.toHaveBeenCalled()
+    expect(heard.answered).not.toHaveBeenCalled()
+    expect(heard.back).not.toHaveBeenCalled()
+  })
+})

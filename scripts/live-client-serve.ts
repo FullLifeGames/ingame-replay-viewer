@@ -8,7 +8,9 @@
 // git, and its request path names no dot segment, no page of the caches and no PHP page. The
 // licences page (scripts/live-client-licences.ts) is built once when the server starts, with the
 // viewer's commit read then, and answers at /licences.html; /source/ answers the two archives it
-// offers and no other name. Nothing is isolated: the client needs it no more than Showdown sends
+// offers and no other name. With `start` it is two addresses on two ports (#247): the second is
+// the friend's window, with a name cookie of its own, and /start on the first opens both
+// (scripts/live-start.ts). Nothing is isolated: the client needs it no more than Showdown sends
 // it. Live play starts it only when the checkout holds the whole build.
 import type { KeyObject } from 'node:crypto'
 import { existsSync, realpathSync } from 'node:fs'
@@ -31,8 +33,10 @@ import { PLAY } from './live-client-edits.ts'
 import { clientLicencesHtml } from './live-client-licences.ts'
 import { CLIENT_ARCHIVES, readClientLicences } from './live-client-licences-read.ts'
 import { CLIENT_OUTPUTS } from './live-client-outputs.ts'
-import { serveLogin } from './live-login.ts'
+import { NAME_COOKIES, serveLogin } from './live-login.ts'
+import { schemeOf } from './live-addon.ts'
 import { listen, pipeUpgrade, proxyRequest } from './live-pipe.ts'
+import { answerStart, type Seat, type StartConfig } from './live-start.ts'
 
 /** Where the client posts its login acts for the local server (scripts/live-client-config.ts). */
 const LOGIN_PATH = `/~~${CLIENT_SERVER_ID}/action.php`
@@ -113,14 +117,17 @@ export interface ClientServerOptions {
   signInKey: KeyObject
   /** Reads the viewer's commit for the licences page; git in the viewer's repository by default. */
   git?: RepoGit
+  /** The two windows of one PC: the friend's port, and what the start page needs. */
+  start?: Omit<StartConfig, 'seat'>
 }
 
-/** What the client server answers from: the checkout's real path, the archives and the licences
- * page. */
+/** What the client server answers from: the checkout's real path, the archives, the licences page
+ * and the start's pages of this address. */
 interface Served {
   checkout: string
   sources: string
   licences: string
+  start?: StartConfig | undefined
 }
 
 type Handler = (req: IncomingMessage, res: ServerResponse) => void
@@ -145,9 +152,26 @@ function fileFor(path: string, cookie: string | undefined, served: Served): stri
     : join(served.checkout, PLAY, 'caches', page)
 }
 
-/** The client's page or file, the licences page or an archive for a GET or a HEAD. */
+/** Sends what the start page's paths answer (scripts/live-start.ts); false for any other path. */
+function sendStart(
+  req: IncomingMessage,
+  res: ServerResponse,
+  path: string,
+  start: StartConfig | undefined,
+): boolean {
+  const { host, cookie } = req.headers
+  const asked = { path, host, cookie, scheme: schemeOf(req) }
+  const answer = start === undefined ? undefined : answerStart(asked, start)
+  if (answer === undefined) return false
+  res.writeHead(answer.status, answer.headers).end(answer.body)
+  return true
+}
+
+/** The client's page or file, the licences page, an archive or a page of the start for a GET or a
+ * HEAD. */
 function sendClient(req: IncomingMessage, res: ServerResponse, served: Served): void {
   const path = decodedPath(req.url ?? '/')
+  if (path !== undefined && sendStart(req, res, path, served.start)) return
   if (path === undefined) {
     sendFile(res, undefined, req.url ?? '', CLIENT_FILES)
   } else if (path === `/${LICENCES_PAGE}`) {
@@ -173,22 +197,49 @@ function clientAnswer(served: Served, login: Handler, proxy: Handler): Handler {
   }
 }
 
+/** One address of the client: the server of `seat`, with that seat's name cookie. */
+function clientServer(options: ClientServerOptions, served: Served, seat: Seat): Server {
+  const start = options.start === undefined ? undefined : { ...options.start, seat }
+  const login = serveLogin(options.signInKey, NAME_COOKIES[seat])
+  const proxy = proxyRequest(options.showdownPort)
+  const server = createServer(clientAnswer({ ...served, start }, login, proxy))
+  server.on('upgrade', pipeUpgrade(options.showdownPort))
+  return server
+}
+
+/** Ends a server and every connection it holds. */
+function closeServer(server: Server): void {
+  server.closeAllConnections()
+  server.close()
+}
+
+/** Starts the second address first, so a taken port leaves neither behind, and ties its end to the
+ * first one's. */
+async function startBoth(options: ClientServerOptions, served: Served): Promise<Server> {
+  const friendPort = options.start?.friendPort ?? 0
+  const friend = await listen(clientServer(options, served, 'friend'), friendPort, options.host)
+  const own = clientServer(options, served, 'own')
+  own.once('close', () => {
+    closeServer(friend)
+  })
+  try {
+    return await listen(own, options.port, options.host)
+  } catch (error) {
+    closeServer(friend)
+    throw error
+  }
+}
+
 /** Starts the client's server; resolves once it listens: on every interface with `host`, else on
- * loopback. Showdown stays on loopback. Builds the licences page first and throws when one of its
- * inputs is missing. */
-export function startClientServer(options: ClientServerOptions): Promise<Server> {
+ * loopback. Showdown stays on loopback. With `start` the friend's address listens too, and it ends
+ * when this one does. Builds the licences page first and throws when one of its inputs is missing. */
+export async function startClientServer(options: ClientServerOptions): Promise<Server> {
   const checkout = realpathSync(options.checkout)
   const { sources, serverCheckout } = options
   const input = readClientLicences({ checkout, serverCheckout, sources }, options.git)
   const served = { checkout, sources, licences: clientLicencesHtml(input) }
-  const answer = clientAnswer(
-    served,
-    serveLogin(options.signInKey),
-    proxyRequest(options.showdownPort),
-  )
-  const server = createServer(answer)
-  server.on('upgrade', pipeUpgrade(options.showdownPort))
-  return listen(server, options.port, options.host)
+  if (options.start !== undefined) return startBoth(options, served)
+  return listen(clientServer(options, served, 'own'), options.port, options.host)
 }
 
 /** What live play says when the client's checkout lacks an output of the build. */

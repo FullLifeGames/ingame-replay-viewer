@@ -28,8 +28,22 @@ export const TOUCH_FRAMES = 10
 /** Wall time between two looks at the page. */
 export const LOOK_MS = 100
 
+/** A point in the browser's window, in CSS pixels. */
+export interface Point {
+  readonly x: number
+  readonly y: number
+}
+
+/** The game's page as the runs read and press it: a tab of its own, or a frame in another page
+ * (#247), where the mouse stays the window's. */
+export interface GamePage extends Pick<Page, 'evaluate' | 'locator' | 'mouse'> {
+  /** In a frame: the window's point `at` as the frame counts it, or the element of the page around
+   * the frame that lies over it, as `tag.class`. */
+  inside?(at: Point): Promise<Point | string>
+}
+
 /** The page's live hook and the emulator's frames, from the run. */
-export const livePage = (page: Page) => ({
+export const livePage = (page: GamePage) => ({
   progress: (): Promise<LiveProgress | undefined> =>
     page.evaluate(() => (globalThis as unknown as Gen5Global).gen5.live?.progress()),
   choices: (): Promise<readonly LiveChoice[]> =>
@@ -59,7 +73,7 @@ const SHOT_MS = 20_000
 
 /** Saves the core's frame as `<name>.png` in `dir`, at the game's own size; logs a frame that the
  * core did not write within `ms`. */
-export async function shot(page: Page, dir: string, name: string, ms = SHOT_MS): Promise<void> {
+export async function shot(page: GamePage, dir: string, name: string, ms = SHOT_MS): Promise<void> {
   let timer: NodeJS.Timeout | undefined
   const late = new Promise<undefined>((resolve) => {
     timer = setTimeout(resolve, ms, undefined)
@@ -72,7 +86,7 @@ export async function shot(page: Page, dir: string, name: string, ms = SHOT_MS):
 }
 
 /** A reader over a copy of main RAM. */
-async function ramOf(page: Page): Promise<{ ram: Uint8Array; read: ReadRam }> {
+async function ramOf(page: GamePage): Promise<{ ram: Uint8Array; read: ReadRam }> {
   const base64 = await hook(page).readBytes(MAIN_RAM_START, MAIN_RAM_SIZE)
   const ram = new Uint8Array(Buffer.from(base64, 'base64'))
   const view = new DataView(ram.buffer, ram.byteOffset, ram.byteLength)
@@ -101,7 +115,7 @@ const speciesOf = (num: number) => baseSpecie(nameOfNumber('species', num) ?? '?
  * request and by mon ID against the backend, the far one by mon ID against the backend. Finds
  * the battle's one server at the first call and keeps it in `at`. */
 export async function partyCheck(
-  page: Page,
+  page: GamePage,
   numbers: Bw2Numbers,
   orders: Orders,
   at: { server?: number },
