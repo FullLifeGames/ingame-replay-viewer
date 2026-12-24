@@ -3,7 +3,8 @@
 //
 // The frame stands on Showdown's scene. Once the battle began, a game of two screens reaches from
 // the scene's top to the room's foot, over Showdown's buttons; before that the buttons stay free for
-// the lead, and a game of one screen never covers them. `Stand` is the user's choice between this
+// the lead, and a game of one screen never covers them: on a scene of full width it takes no more
+// than the strip between the scene and those buttons. `Stand` is the user's choice between this
 // (`over`) and the scene alone (`beside`, the two screens beside each other on it). The frame ends
 // at the window's foot at the latest.
 //
@@ -72,6 +73,9 @@ const unseen = ({ left, top, width, height }: Box): boolean =>
 
 /** The width of Showdown's scene at its own size, which the client scales as a whole. */
 const SCENE_WIDTH = 640
+/** How far a frame of one screen reaches under a scene of that width or more. Showdown puts its
+ * controls 10 px under the scene. */
+const UNDER_SCENE = 8
 /** Where our button stands in that scene: right of the turn number, which reaches to about 200, and
  * left of the foe's HP bar, which begins at about 320. */
 const BUTTON = { left: 200, top: 10 }
@@ -94,19 +98,25 @@ export function buttonPlace({ left, top, width }: Box): {
  * itself, and the scene goes under the client's bar. */
 export const cutAbove = (frame: Box, room: Box): number => Math.max(0, room.top - frame.top)
 
+/** The frame's foot: the scene's, a little lower for one screen, or the room's once a game of two
+ * screens reaches over the buttons. */
+function footOf({ room, begun, screens }: RoomView, scene: Box, stand: Stand): number {
+  const under = screens.count === 1 && scene.width >= SCENE_WIDTH ? UNDER_SCENE : 0
+  const sceneFoot = scene.top + scene.height + under
+  const reaches = stand === 'over' && begun && screens.count === 2
+  return reaches ? Math.max(sceneFoot, room.top + room.height) : sceneFoot
+}
+
 /** The frame's rectangle and the layout of the screens in it, or none where the frame hides. */
 export function placeRoom(
   view: RoomView,
   stand: Stand = 'over',
 ): { frame: Box; layout: Layout } | undefined {
-  const { scene, room, window, bar, begun, screens } = view
+  const { scene, window, bar, screens } = view
   if (scene === undefined || unseen(scene)) return undefined
-  const reaches = stand === 'over' && begun && screens.count === 2
-  const sceneFoot = scene.top + scene.height
-  const foot = reaches ? Math.max(sceneFoot, room.top + room.height) : sceneFoot
   const { left, top } = scene
   const width = Math.min(scene.width, window.width - left)
-  const height = Math.min(foot, window.height) - top
+  const height = Math.min(footOf(view, scene, stand), window.height) - top
   if (width <= 0 || height <= bar) return undefined
   const { layout } = fitScreens({ width, height: height - bar }, screens)
   return { frame: { left, top, width, height }, layout }
