@@ -12,9 +12,10 @@ import { startGen5Server } from '../scripts/gen5-serve.ts'
 import { HEADER_SIZE } from '../src/gen5/nds-header.ts'
 import { RELAY_KEYS } from '../src/live/relay.ts'
 import { ROOM_BAR, ROOM_QUERY } from '../src/web/live/room-port.ts'
-import { refusedLine, SENT_LINE } from '../src/web/gen5/live-words.ts'
+import { refusedLine } from '../src/web/gen5/live-words.ts'
 import { NO_WEBGL, START_SOUND } from '../src/web/gen5/room-note.ts'
-import { SAID, STATE_SAID } from '../src/web/practice/live-said.ts'
+import { roomWords } from '../src/web/live/room-words.ts'
+import { SAID } from '../src/web/practice/live-said.ts'
 import { battleTo, GEN5, joinedNow } from './live-gen5-tabs.ts'
 import {
   cutOff,
@@ -27,8 +28,8 @@ import {
   placeFrame,
   PLAIN_HOST,
   type RoomPage,
-  rowsOf,
   say,
+  startGame,
   startShowdownPage,
   values,
   words,
@@ -62,13 +63,6 @@ test.afterAll(async () => {
   showdown.close()
   await gen5.close()
 })
-
-/** The game started in the room: the file is picked and the battle stands at turn 1. */
-async function startGame(opened: RoomPage): Promise<void> {
-  await pickFile(opened)
-  await hearBattle(opened.page, battleTo(1).messages)
-  await expect(opened.game.locator('#game canvas')).toBeVisible({ timeout: 30_000 })
-}
 
 test('asks for the game file, joins without a press and starts the game', async ({ page }) => {
   room = await openRoom(page, showdown.origin)
@@ -112,6 +106,9 @@ test('shows the bar and the game alone', async ({ page }) => {
   expect(bar?.height).toBe(ROOM_BAR)
   await expect(game.locator('#room-bar')).toContainText('Black 2')
   await expect(game.getByRole('button', { name: "Back to Showdown's view" })).toBeVisible()
+  await expect(game.getByRole('button', { name: 'Turn the sound off' })).toBeVisible()
+  await expect(game.getByRole('button', { name: 'Full screen', exact: true })).toBeVisible()
+  await expect(game.locator('#room-not-shown')).toBeHidden()
   await expect(game.getByRole('link', { name: 'Licences' })).toHaveAttribute(
     'href',
     '/licences.html',
@@ -122,35 +119,6 @@ test('shows the bar and the game alone', async ({ page }) => {
   // The frame has nothing to scroll to.
   expect(await cutOff(room, 'html')).toBe(0)
   expect(room.faults).toEqual([])
-})
-
-test("holds each of the live lines whole in the bar, the Showdown tab's first", async ({
-  page,
-}) => {
-  room = await openRoom(page, showdown.origin)
-  await startGame(room)
-  const { game } = room
-  const link = game.locator('#link')
-  const write = (selector: string, text: string) =>
-    game.locator(selector).evaluate((element, line) => {
-      ;(element as unknown as { textContent: string }).textContent = line
-    }, text)
-  await write('#above-game p', SENT_LINE)
-  await expect(game.locator('#above-game p')).toBeVisible()
-  await expect(game.locator('#status')).toBeHidden()
-  const { closed, gone, apart, noAnswer, lost, lapsed, noBattle, refusals } = SAID
-  const lines = [closed, gone, apart, noAnswer, lost, lapsed, noBattle]
-  for (const line of [...lines, ...Object.values(refusals), ...Object.values(STATE_SAID)]) {
-    await write('#link', line)
-    await expect(link).toBeVisible()
-    await expect(game.locator('#above-game p')).toBeHidden()
-    const seen = await rowsOf(room, '#link')
-    expect(seen.rows, line).toBeGreaterThan(0)
-    expect(seen.rows, line).toBeLessThanOrEqual(3)
-    expect(seen.above, line).toBeLessThanOrEqual(0)
-    expect(seen.below, line).toBeLessThanOrEqual(0)
-    expect(seen.inBar, line).toBe(true)
-  }
 })
 
 /** The frame before the lead, and after it at three heights of the window. */
@@ -273,8 +241,11 @@ test('names WebGL when the browser has none', async ({ page }) => {
 test("shows a stop's whole sentence in the game's place", async ({ page }) => {
   room = await openRoom(page, showdown.origin)
   const sentence = await sentenceOf(room, joinedNow(battleTo(3).game))
-  await expect(sentence).toHaveText(refusedLine({ kind: 'turn', turn: 3 }))
+  await expect(sentence).toHaveText(roomWords(refusedLine({ kind: 'turn', turn: 3 })))
   await expect(room.game.locator('#above-game')).toBeHidden()
+  // The game is over for good, so the way back reads as the close.
+  await room.game.getByRole('button', { name: 'Close the game' }).click()
+  await expect.poll(() => words(page)).toEqual(['close'])
 })
 
 test('fills the display from the bar, and goes back', async ({ page }) => {

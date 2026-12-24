@@ -16,7 +16,7 @@ import { buildLivePages, type Live, LIVE_FOLDERS, startLive } from '../scripts/l
 import { packedTeams } from '../scripts/live-teams.ts'
 import type { Box } from '../src/web/addon/room-place.ts'
 import { ROOM_QUERY } from '../src/web/live/room-port.ts'
-import { drawGame, type RoomPage } from './live-room-page.ts'
+import { drawGame, type FakeGame, type RoomPage } from './live-room-page.ts'
 import { type CLIENT_OBJECT, openTabs, type Tabs } from './live-tabs.ts'
 
 const PORTS = { page: 5186, standIn: 5187, showdown: 5191, client: 5192 }
@@ -162,12 +162,13 @@ export async function atPreview(
   browser: Browser,
   { script }: RoomStack,
   client: Client,
+  drawn: FakeGame = {},
 ): Promise<RoomPlayer> {
   const { origin, origins, sockets } = showdownSetup(client, PAGE)
   // The header says `@noframes`: the add-on never runs in our page's frame.
   const topOnly = `if (window === window.top) {\n${script}\n}`
   const tabs = await openTabs(browser, topOnly, origins, { sockets })
-  await drawGame(tabs.context)
+  await drawGame(tabs.context, drawn)
   let loads = 0
   tabs.context.on('request', (request) => {
     if (request.isNavigationRequest() && request.url() === FRAME_PAGE) loads += 1

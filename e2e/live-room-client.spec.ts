@@ -75,11 +75,13 @@ async function start(player: RoomPlayer): Promise<void> {
 const focus = async (player: RoomPlayer) => (await seen(player)).focus
 const frameOf = async (player: RoomPlayer) => (await seen(player)).frame
 
-/** The game started in the frame: the file, then the lead in Showdown's own buttons. */
-async function play(player: RoomPlayer): Promise<void> {
+/** The game started in the frame: the file, then the lead in Showdown's own buttons. With a game
+ * that fails to start, `drawn` is false: its sentence stands there instead. */
+async function play(player: RoomPlayer, drawn = true): Promise<void> {
   await pickFile(player.inFrame)
   await player.pickLead()
-  await expect(player.game.locator('#game canvas')).toBeVisible({ timeout: 60_000 })
+  const there = player.game.locator(drawn ? '#game canvas' : '#room-note')
+  await expect(there).toBeVisible({ timeout: 60_000 })
 }
 
 /** The button at Team Preview, the press and the lead. */
@@ -276,6 +278,27 @@ for (const client of ['old', 'new'] as const) {
       await onScene(player, true, 'after the second join')
       expect(player.loads()).toBe(before + 1)
     })
+    await forfeit(player)
+    await leave(player)
+  })
+}
+
+// Scene: the game does not start, so it is over for good. The drawn game cannot play a battle to
+// its end, and a failed start brings the same button.
+for (const client of ['old', 'new'] as const) {
+  test(`closes the game in the ${client} client, and no button returns past turn 1`, async ({
+    browser,
+  }) => {
+    const player = await atPreview(browser, stack, client, { fails: true })
+    const { s } = player
+    await expect(button(player)).toHaveText(PLAY)
+    await start(player)
+    await play(player, false)
+    await player.game.getByRole('button', { name: 'Close the game' }).click()
+    await expect(s.locator('#irv-room')).toHaveCount(0)
+    expect((await seen(player)).muted).toBe(false)
+    await playTo(player, '|turn|2')
+    await expect(button(player)).toBeHidden()
     await forfeit(player)
     await leave(player)
   })

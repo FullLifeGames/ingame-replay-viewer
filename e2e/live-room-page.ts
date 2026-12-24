@@ -13,8 +13,10 @@ import { BLACK2 } from '../src/web/addon/room-game.ts'
 import { type Box, placeRoom } from '../src/web/addon/room-place.ts'
 import { ROOM } from '../src/web/addon/testing.ts'
 import { handPort, ROOM_BAR, ROOM_QUERY, type TO_PAGE } from '../src/web/live/room-port.ts'
+import { droppedRow } from '../src/web/not-shown-list.ts'
+import { notShownList } from '../src/web/not-shown-parts.ts'
 import { header } from './gen5-fake-core.ts'
-import { GEN5 } from './live-gen5-tabs.ts'
+import { battleTo, GEN5 } from './live-gen5-tabs.ts'
 
 /** A name that both browsers resolve to this machine and that is no secure context over http. */
 export const PLAIN_HOST = 'showdown.test'
@@ -257,6 +259,23 @@ export const say = (page: Page, word: (typeof TO_PAGE)[number]) =>
   page.evaluate((room) => {
     ;(globalThis as unknown as RoomScope).room.port.postMessage({ room })
   }, word)
+
+/** The game started in the room: the file is picked and the battle stands at turn 1. */
+export async function startGame(opened: RoomPage): Promise<void> {
+  await pickFile(opened)
+  await hearBattle(opened.page, battleTo(1).messages)
+  await expect(opened.game.locator('#game canvas')).toBeVisible({ timeout: 30_000 })
+}
+
+/** Writes the list of what the game does not show into the page, as its live play does: one row for
+ * each of `lines`, the battle log's lines. No game runs here that would bring one. */
+export async function writeList({ page }: RoomPage, lines: readonly string[]): Promise<void> {
+  const rows = lines.map((text, line) => droppedRow({ line, reason: 'chat', text }))
+  const list = JSON.stringify(notShownList(rows))
+  const frame = page.frames().find((each) => each.url().startsWith(GEN5))
+  if (frame === undefined) throw new Error('no frame holds our page')
+  await frame.evaluate(`import('/not-shown-view.ts').then((view) => view.growNotShown(${list}))`)
+}
 
 /** The page's join arrived, then the add-on writes the battle's `messages`. */
 export async function hearBattle(page: Page, messages: readonly string[]): Promise<void> {
