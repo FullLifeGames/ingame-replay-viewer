@@ -1,6 +1,7 @@
 // The change check of live play (#178, D7). The add-on hooks the `receive` of Showdown's own
 // client, calls its `send` and asks it whether it is offline: the old one's `app` and the new one's
-// `PS`, both read from the window. This script reads seven files of the client's public source at a
+// `PS`, both read from the window. In the
+// battle room it finds the scene, asks whether the room is still open and mutes the battle's sound. This script reads twelve files of the client's public source at a
 // ref from GitHub's raw host alone and looks for the names, signatures and build settings the
 // add-on relies on. It prints each anchor found or missing and exits 1 on a missing one. The
 // anchors are names, no copied code. It never asks Showdown's own servers.
@@ -40,6 +41,8 @@ export const CLIENT_FILES: readonly ClientFile[] = [
         text: 'this.socket.readyState !== SockJS.OPEN',
         role: 'the old client’s send keeps a command while its socket is not open',
       },
+      { text: "this.el.id = 'room-' + this.id", role: 'the old client’s ID of a room’s element' },
+      { text: 'delete this.rooms[id]', role: 'the old client takes a closed room out of its list' },
     ],
   },
   {
@@ -53,6 +56,8 @@ export const CLIENT_FILES: readonly ClientFile[] = [
         text: 'this.connection.send(',
         role: 'the new client’s send goes through the object’s connection',
       },
+      { text: 'rooms: { [roomid: string]', role: 'the new client’s list of its rooms' },
+      { text: 'delete this.rooms[', role: 'the new client takes a closed room out of its list' },
     ],
   },
   {
@@ -65,6 +70,33 @@ export const CLIENT_FILES: readonly ClientFile[] = [
         text: 'if (!this.connected) {',
         role: 'the new client’s connection keeps a command while it is down',
       },
+    ],
+  },
+  {
+    path: 'play.pokemonshowdown.com/src/oldclient/client-battle.js',
+    anchors: [{ text: '<div class="battle">', role: 'the scene in the old client’s battle room' }],
+  },
+  {
+    path: 'play.pokemonshowdown.com/src/panels.tsx',
+    anchors: [{ text: 'id={`room-${room.id}`}', role: 'the new client’s ID of a room’s element' }],
+  },
+  {
+    path: 'play.pokemonshowdown.com/src/panel-battle.tsx',
+    anchors: [{ text: '<div class="battle">', role: 'the scene in the new client’s battle room' }],
+  },
+  {
+    path: 'play.pokemonshowdown.com/src/battle-sound.ts',
+    anchors: [
+      { text: 'export const BattleSound', role: 'the object that plays both clients’ sound' },
+      { text: 'setMute(muted: boolean)', role: 'the add-on turns the battle’s sound off by it' },
+      { text: 'muted = false', role: 'whether that sound is off' },
+    ],
+  },
+  {
+    path: 'play.pokemonshowdown.com/src/battle-dex.ts',
+    anchors: [
+      { text: 'export const Dex', role: 'the object that reads the player’s settings' },
+      { text: 'prefs(prop: string)', role: 'the player’s sound setting in both clients' },
     ],
   },
   {

@@ -59,6 +59,13 @@ function addressOf(origin: string, options: LiveRoutesOptions): AddonAddress {
   }
 }
 
+/** The line before the bundle that names our live page at each address, for its frame in Showdown's
+ * battle room (`livePages` in src/web/addon/gm.ts). */
+function pagesLine(addresses: readonly AddonAddress[]): string {
+  const pages = addresses.map(({ pageOrigin }) => `${pageOrigin}${LIVE_PREFIX}`)
+  return `const irvPages = ${JSON.stringify([...new Set(pages)])}\n`
+}
+
 /** The add-on for the address the request names, and each address of `--also`: our page there, the
  * stand-in beside it, Showdown's own client beside them when it runs, and Showdown's battle pages. */
 function sendAddon(req: IncomingMessage, res: ServerResponse, options: LiveRoutesOptions): void {
@@ -67,9 +74,11 @@ function sendAddon(req: IncomingMessage, res: ServerResponse, options: LiveRoute
     sendText(res, 400, 'live: open the add-on under the address of the page server')
     return
   }
+  const own = addressOf(`${schemeOf(req)}://${host}`, options)
+  const also = (options.also ?? []).map((origin) => addressOf(origin, options))
   const header = addonHeader({
-    ...addressOf(`${schemeOf(req)}://${host}`, options),
-    also: (options.also ?? []).map((origin) => addressOf(origin, options)),
+    ...own,
+    also,
     showdown: true,
     builtAt: options.builtAt,
   })
@@ -78,7 +87,7 @@ function sendAddon(req: IncomingMessage, res: ServerResponse, options: LiveRoute
     'Content-Type': 'text/javascript; charset=utf-8',
     'Cache-Control': 'no-store',
   })
-  res.end(`${header}${options.addonCode}`)
+  res.end(`${header}${pagesLine([own, ...also])}${options.addonCode}`)
 }
 
 /** The file for a path under LIVE_PREFIX: the Gen 5 page, the bare page, or one of its assets. */

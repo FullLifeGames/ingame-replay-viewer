@@ -83,6 +83,26 @@ describe('the check of Showdown’s client', () => {
     }
   })
 
+  // The button and the frame in the battle room (src/web/addon/room-*.ts, #247).
+  it('watches the room, its scene, the list of rooms and the sound in both clients', () => {
+    const texts = (path: string) =>
+      (
+        CLIENT_FILES.find((file) => file.path === `play.pokemonshowdown.com/src/${path}`)
+          ?.anchors ?? []
+      )
+        .map(({ text }) => text)
+        .join('\n')
+    expect(texts('oldclient/client.js')).toContain("'room-' + this.id")
+    expect(texts('oldclient/client.js')).toContain('delete this.rooms[')
+    expect(texts('panels.tsx')).toContain('room-${room.id}')
+    expect(texts('client-main.ts')).toContain('delete this.rooms[')
+    for (const path of ['oldclient/client-battle.js', 'panel-battle.tsx']) {
+      expect(texts(path)).toContain('<div class="battle">')
+    }
+    expect(texts('battle-sound.ts')).toContain('setMute(muted')
+    expect(texts('battle-dex.ts')).toContain('prefs(prop')
+  })
+
   it('names the anchor and the file when `receive` is renamed', async () => {
     const OLD = 'play.pokemonshowdown.com/src/oldclient/client.js'
     const renamed = standIn((path, text) =>
@@ -103,6 +123,11 @@ describe('the check of Showdown’s client', () => {
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/src/oldclient/client.js`,
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/src/client-main.ts`,
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/src/client-connection.ts`,
+      `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/src/oldclient/client-battle.js`,
+      `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/src/panels.tsx`,
+      `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/src/panel-battle.tsx`,
+      `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/src/battle-sound.ts`,
+      `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/src/battle-dex.ts`,
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/.htaccess`,
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/index-old.html`,
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/index-new.html`,
@@ -111,7 +136,7 @@ describe('the check of Showdown’s client', () => {
     await expect(rawOnly(fetch)('https://play.pokemonshowdown.com/.htaccess')).rejects.toThrow(
       /raw\.githubusercontent\.com/,
     )
-    expect(asked).toHaveLength(7)
+    expect(asked).toHaveLength(12)
   })
 
   it('counts every anchor of a file it cannot read as missing, with the answer', async () => {

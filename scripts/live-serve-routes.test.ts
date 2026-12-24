@@ -57,6 +57,13 @@ describe('the live routes of the page server', () => {
     ])
   })
 
+  // The add-on's frame in the battle room takes the page's address from this line (#247).
+  it('names the live page’s address in a line before the bundle', async () => {
+    const script = await get(await pageServer(5189), '/live/addon.user.js', '192.0.2.10:5184')
+    const code = script.body.split('// ==/UserScript==\n')[1] ?? ''
+    expect(code).toBe('const irvPages = ["http://192.0.2.10:5184/live/"]\n/* the add-on */')
+  })
+
   it('answers the Gen 5 page at /live/ and the bare page beside it, and no other file', async () => {
     const port = await pageServer()
     const page = await get(port, '/live/')
