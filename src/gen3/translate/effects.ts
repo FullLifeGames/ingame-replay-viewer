@@ -40,7 +40,7 @@ import { drain, isSubstituteCost } from './hp'
 import { bar } from './max-hp'
 import { eatenForConfusion, endsConfusion, itemActed } from './items'
 import { leadsIntoForm } from './lasting-forms'
-import { leadBlock } from './line-pause'
+import { leadBlock, leadStart } from './line-pause'
 import { LINE_WAITS, type LineWait } from './line-wait'
 import { windsActivate } from './primal-weather'
 import { synchronizes } from './synchronize'
@@ -120,6 +120,7 @@ function startLine(event: EventOf<'effectStart'>, ctx: Context): void {
   const mon = ctx.mon(who)
   const said = event.fatigue ? fatigued(event, ctx) : undefined
   if (!event.fatigue) confused(event, ctx)
+  leadStart(event, ctx)
   ctx.print(line, said ?? effectStarted(mon, effect, { source, cause, detail }))
   if (toID(effect.name) === PERISH_ZERO) drain(who, line, ctx)
 }

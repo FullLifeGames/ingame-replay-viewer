@@ -51,7 +51,9 @@ describe('Revival Blessing in live play (#231)', () => {
     expect(chosen.at(-1)).toEqual({ press: 2, choice: `switch 2|${rqid()}` })
     play('switch 2')
     expect(game.lastOps().slice(0, 2)).toEqual(['maxHp', 'print'])
-    expect(JSON.stringify(game.parts.at(-1)?.[1])).toContain('HP was restored')
+    expect(JSON.stringify(game.parts.at(-1)?.[1])).toContain(
+      'was revived and is ready to fight again!',
+    )
     expect(game.lastOps().at(-1)).toBe('choose')
     expect(said.at(-1)).toBe(EMERALD.playing)
   })

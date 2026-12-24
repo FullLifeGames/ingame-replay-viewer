@@ -29,7 +29,9 @@ function revived(before: readonly string[] = []) {
   const script = buildBattleScript(game.live.p1.log, 'p1')
   const { instructions } = translate(script, { nearMaxHp, live: true })
   const ops = instructions.map(({ instruction }) => instruction)
-  const at = ops.findIndex((op) => op.op === 'print' && op.text.includes('HP was restored'))
+  const at = ops.findIndex(
+    (op) => op.op === 'print' && op.text.includes('was revived and is ready'),
+  )
   const burnt = game.live.p1.log.includes('|-status|p1a: Magikarp|brn')
   return { before: ops.slice(Math.max(0, at - 2), at), max: nearMaxHp[0] ?? 0, burnt }
 }

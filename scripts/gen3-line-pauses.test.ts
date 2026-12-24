@@ -17,6 +17,7 @@ import {
   type LinePause,
   RESULT_PAUSES,
   SHIELD_BLOCK,
+  SUBSTITUTE_PAUSE,
   UNPAUSED_LINES,
   WEATHER_PAUSES,
   YAWN_END_BLOCK,
@@ -78,6 +79,17 @@ function drift(source: string, rows: readonly LinePause[]): string[] {
   })
 }
 
+describe('the lines with no pause before them', () => {
+  it("names Shed Tail's line and the revival's (#240)", () => {
+    expect(UNPAUSED_LINES.map(({ print }) => print)).toEqual(
+      expect.arrayContaining([
+        'printstring STRINGID_SHEDITSTAIL',
+        'printstring STRINGID_PKMNREVIVEDREADYTOFIGHT',
+      ]),
+    )
+  })
+})
+
 describe('the pause before a line (the rows, mutated)', () => {
   const source = script('pause B_WAIT_TIME_SHORT', 'printstring X')
   const row: LinePause = { effect: 'e', script: 'Script', print: 'printstring X', wait: 'short' }
@@ -110,6 +122,10 @@ describe.skipIf(!existsSync(SCRIPTS_FILE))('the pause before a line (pinned tree
 
   it('has each row of a move that did nothing pause before its print (#228)', () => {
     expect(drift(source, Object.values(RESULT_PAUSES))).toEqual([])
+  })
+
+  it("has Substitute's own line pause as its row says (#240)", () => {
+    expect(drift(source, [SUBSTITUTE_PAUSE])).toEqual([])
   })
 
   it('pauses behind the pop-up of an immunity to a status, then prints its line (#228)', () => {

@@ -1,4 +1,4 @@
-{"length":41843,"crc32":"104b9069","hpNumbers":true,"background":"water","trainers":{"near":{"name":"NewbiePlsForgiveMe","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"joltylocks","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":230,"maxHp":254,"level":81,"gender":"male","shiny":false,"nickname":"Kingdra"},{"species":260,"maxHp":284,"level":78,"gender":"male","shiny":false,"nickname":"Swampert"},{"species":213,"maxHp":198,"level":98,"gender":"female","shiny":false,"nickname":"Shuckle"},{"species":164,"maxHp":340,"level":94,"gender":"male","shiny":false,"nickname":"Noctowl"},{"species":53,"maxHp":252,"level":87,"gender":"female","shiny":false,"nickname":"Persian"},{"species":181,"maxHp":282,"level":82,"gender":"male","shiny":false,"nickname":"Ampharos"}],"far":[{"species":195,"maxHp":297,"level":84,"gender":"male","shiny":false,"nickname":"Quagsire"},{"species":45,"maxHp":263,"level":84,"gender":"female","shiny":false,"nickname":"Vileplume"},{"species":335,"maxHp":242,"level":78,"gender":"female","shiny":false,"nickname":"Zangoose"},{"species":198,"maxHp":254,"level":90,"gender":"male","shiny":false,"nickname":"Murkrow"},{"species":235,"maxHp":243,"level":89,"gender":"female","shiny":false,"nickname":"Smeargle"},{"species":193,"maxHp":271,"level":93,"gender":"male","shiny":false,"nickname":"Yanma"}]}}
+{"length":41867,"crc32":"8ed3d528","hpNumbers":true,"background":"water","trainers":{"near":{"name":"NewbiePlsForgiveMe","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"joltylocks","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":230,"maxHp":254,"level":81,"gender":"male","shiny":false,"nickname":"Kingdra"},{"species":260,"maxHp":284,"level":78,"gender":"male","shiny":false,"nickname":"Swampert"},{"species":213,"maxHp":198,"level":98,"gender":"female","shiny":false,"nickname":"Shuckle"},{"species":164,"maxHp":340,"level":94,"gender":"male","shiny":false,"nickname":"Noctowl"},{"species":53,"maxHp":252,"level":87,"gender":"female","shiny":false,"nickname":"Persian"},{"species":181,"maxHp":282,"level":82,"gender":"male","shiny":false,"nickname":"Ampharos"}],"far":[{"species":195,"maxHp":297,"level":84,"gender":"male","shiny":false,"nickname":"Quagsire"},{"species":45,"maxHp":263,"level":84,"gender":"female","shiny":false,"nickname":"Vileplume"},{"species":335,"maxHp":242,"level":78,"gender":"female","shiny":false,"nickname":"Zangoose"},{"species":198,"maxHp":254,"level":90,"gender":"male","shiny":false,"nickname":"Murkrow"},{"species":235,"maxHp":243,"level":89,"gender":"female","shiny":false,"nickname":"Smeargle"},{"species":193,"maxHp":271,"level":93,"gender":"male","shiny":false,"nickname":"Yanma"}]}}
 {"line":22,"op":"intro"}
 {"line":22,"op":"print","text":"You are challenged by joltylocks!"}
 {"line":24,"op":"print","text":"joltylocks sent out Quagsire!"}
@@ -221,6 +221,7 @@
 {"line":164,"op":"move","user":"near","target":"near","move":164,"animTurn":0}
 {"line":165,"op":"volatile","side":"near","volatile":"substitute","on":true}
 {"line":166,"op":"hp","side":"near","hp":189}
+{"line":165,"op":"pause","wait":"short","lead":0}
 {"line":165,"op":"print","text":"Persian put in a substitute!"}
 {"line":167,"op":"print","text":"The opposing Smeargle used Spore!"}
 {"line":168,"op":"pause","wait":"short","lead":0}
@@ -317,6 +318,7 @@
 {"line":237,"op":"move","user":"near","target":"near","move":164,"animTurn":0}
 {"line":238,"op":"volatile","side":"near","volatile":"substitute","on":true}
 {"line":239,"op":"hp","side":"near","hp":111}
+{"line":238,"op":"pause","wait":"short","lead":0}
 {"line":238,"op":"print","text":"Persian put in a substitute!"}
 {"line":241,"op":"print","text":"Persian was hurt by its poisoning!"}
 {"line":241,"op":"anim","side":"near","anim":"statusPsn"}
@@ -540,6 +542,7 @@
 {"line":374,"op":"move","user":"far","target":"far","move":164,"animTurn":0}
 {"line":375,"op":"volatile","side":"far","volatile":"substitute","on":true}
 {"line":376,"op":"hp","side":"far","hp":204}
+{"line":375,"op":"pause","wait":"short","lead":0}
 {"line":375,"op":"print","text":"The opposing Yanma put in a substitute!"}
 {"line":377,"op":"print","text":"Swampert used Ice Beam!"}
 {"line":377,"op":"move","user":"near","target":"far","move":58,"animTurn":0}
@@ -560,6 +563,7 @@
 {"line":387,"op":"move","user":"far","target":"far","move":164,"animTurn":0}
 {"line":388,"op":"volatile","side":"far","volatile":"substitute","on":true}
 {"line":389,"op":"hp","side":"far","hp":137}
+{"line":388,"op":"pause","wait":"short","lead":0}
 {"line":388,"op":"print","text":"The opposing Yanma put in a substitute!"}
 {"line":390,"op":"print","text":"Swampert used Ice Beam!"}
 {"line":390,"op":"move","user":"near","target":"far","move":58,"animTurn":0}
@@ -579,6 +583,7 @@
 {"line":399,"op":"move","user":"far","target":"far","move":164,"animTurn":0}
 {"line":400,"op":"volatile","side":"far","volatile":"substitute","on":true}
 {"line":401,"op":"hp","side":"far","hp":70}
+{"line":400,"op":"pause","wait":"short","lead":0}
 {"line":400,"op":"print","text":"The opposing Yanma put in a substitute!"}
 {"line":402,"op":"print","text":"Swampert used Ice Beam!"}
 {"line":402,"op":"move","user":"near","target":"far","move":58,"animTurn":0}
@@ -827,6 +832,7 @@
 {"line":556,"op":"move","user":"far","target":"far","move":164,"animTurn":0}
 {"line":557,"op":"volatile","side":"far","volatile":"substitute","on":true}
 {"line":558,"op":"hp","side":"far","hp":3}
+{"line":557,"op":"pause","wait":"short","lead":0}
 {"line":557,"op":"print","text":"The opposing Yanma put in a substitute!"}
 {"line":559,"op":"print","text":"Kingdra used Ice Beam!"}
 {"line":559,"op":"move","user":"near","target":"far","move":58,"animTurn":0}
