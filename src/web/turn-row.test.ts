@@ -88,6 +88,10 @@ function rowOnPage() {
     disabled = false
     max = ''
     value = ''
+    heard = new Map<string, () => void>()
+    addEventListener(type: string, listener: () => void): void {
+      this.heard.set(type, listener)
+    }
     focus(): void {
       if (!this.disabled) page.activeElement = this
     }
@@ -155,5 +159,37 @@ describe('the turn that the field holds', () => {
 
   it.each(['', ' ', '1.5', '12abc', 'x', 'Infinity'])('reads no turn in %j', (text) => {
     expect(turnOfText(text)).toBeUndefined()
+  })
+})
+
+// Scene: 999 and Go. The browser refuses the number at the field, with its own bubble, and tells the
+// field alone (#242).
+describe('a number that the browser refuses at the field', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const refused = (typed: string, replay: TurnSummary | undefined) => {
+    const view = rowOnPage()
+    const said: string[] = []
+    view.row.sayPastEnd(
+      () => replay,
+      (line) => said.push(line),
+    )
+    view.field.value = typed
+    view.field.heard.get('invalid')?.()
+    return said
+  }
+
+  it('gets the line for a turn past the end', () => {
+    expect(refused('999', summary())).toEqual(['A ends in turn 54, so it has no turn 999.'])
+  })
+
+  it.each(['1.5', '54', ''])('says nothing for %j', (typed) => {
+    expect(refused(typed, summary())).toEqual([])
+  })
+
+  it('says nothing without a replay', () => {
+    expect(refused('999', undefined)).toEqual([])
   })
 })

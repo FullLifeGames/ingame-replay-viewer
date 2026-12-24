@@ -81,7 +81,11 @@ const ram = ramHook(
 )
 const frames = frameHook(manager, ram.ram)
 wrapRuntime(frames.preMainLoop)
-wrapGameManager(window, () => save)
+wrapGameManager(
+  window,
+  () => save,
+  () => player.restart(),
+)
 fixClock(frames.frame)
 const disc = discOption(() => localStorage)
 const buildFiles = () => fetchBuildFiles((url) => fetch(url))

@@ -86,6 +86,11 @@ export class Flip {
     this.sides.clear()
   }
 
+  /** True once `park` was called for the replays in hand. */
+  get kept(): boolean {
+    return this.parked
+  }
+
   /** The state at the park is kept. */
   park(): void {
     this.parked = true

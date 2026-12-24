@@ -49,6 +49,9 @@ async function open(page: Page, core = false): Promise<void> {
 
 const status = (page: Page) => page.getByRole('status').filter({ visible: true })
 const field = (page: Page) => page.getByRole('spinbutton', { name: 'Turn' })
+/** The status line for 999 in the test replay, whose bubble the browser shows at the field. */
+const NO_TURN_999 = /^Gen 5 OU: .+ ends in turn 20, so it has no turn 999\.$/
+
 const go = (page: Page) => page.getByRole('button', { name: 'Go' })
 const previous = (page: Page) => page.getByRole('button', { name: 'Previous turn' })
 const next = (page: Page) => page.getByRole('button', { name: 'Next turn' })
@@ -108,12 +111,12 @@ test('answers a press of Go before the dump', async ({ page }) => {
     /^Picked Gen 5 OU: .+, from turn 12\. Pick your dump to play it\.$/,
   )
   await expect(field(page)).toHaveValue('12')
-  // A turn past the end is answered at the field, and the line stays.
+  // A turn past the end is answered at the field and on the status line.
   await expect(field(page)).toHaveAttribute('max', '20')
   await field(page).fill('999')
   await field(page).press('Enter')
   expect(await pastTheMax(page)).toBe(true)
-  await expect(status(page)).toHaveText(/from turn 12\. Pick your dump to play it\.$/)
+  await expect(status(page)).toHaveText(NO_TURN_999)
 })
 
 test("covers the game on the way to a link's turn, and takes a newer one", async ({ page }) => {
@@ -144,6 +147,7 @@ test("covers the game on the way to a link's turn, and takes a newer one", async
   await field(page).fill('999')
   await go(page).click()
   expect(await pastTheMax(page)).toBe(true)
+  await expect(status(page)).toHaveText(NO_TURN_999)
   await expect(page.locator('#cover-words')).toHaveText('Going to turn 12')
   await field(page).fill('5')
   await go(page).click()

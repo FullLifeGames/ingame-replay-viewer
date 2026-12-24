@@ -1,5 +1,6 @@
 // The game's sound while a jump is on its way (#223): the gain of each of EmulatorJS's audio
-// sources at 0, and each back to what it was after. EmulatorJS's own setVolume would write its
+// sources at 0, and each back to what it was after. A source that the game makes under the cover
+// starts at full gain, so it gets the gain of a source from before (#242). EmulatorJS's own setVolume would write its
 // settings, and a suspended audio context can hold the core, so the gains are set directly. A gain
 // that EmulatorJS writes while the game is silent is the visitor's (the volume slider, Unmute), and
 // it stands afterwards. Its writes of 0 (Mute, the slider at 0) come with `muted`.
@@ -34,17 +35,30 @@ export function gameSound(game: () => SoundGame | undefined): {
   restore: () => void
 } {
   const hushed = new Map<Gain, number>()
+  /** The gain of a source that was there before a cover, or that was written since. */
+  let known: number | undefined
+  /** True until the cover's first silencing: what is there then was there before it. */
+  let first = true
   return {
     hush: () => {
-      for (const gain of gainsOf(game())) {
-        if (!hushed.has(gain) || gain.value !== 0) hushed.set(gain, gain.value)
+      const gains = gainsOf(game())
+      for (const gain of gains) {
+        // A 0 on a source seen already is the page's own.
+        if (!(hushed.has(gain) ? gain.value !== 0 : first)) continue
+        hushed.set(gain, gain.value)
+        if (gain.value !== 0) known = gain.value
+      }
+      for (const gain of gains) {
+        if (!hushed.has(gain)) hushed.set(gain, known ?? gain.value)
         gain.value = 0
       }
+      first = false
     },
     restore: () => {
       const muted = game()?.muted === true
       for (const [gain, before] of hushed) if (gain.value === 0 && !muted) gain.value = before
       hushed.clear()
+      first = true
     },
   }
 }

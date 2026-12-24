@@ -44,6 +44,7 @@ export function turnsView(player: () => Player, say: (text: string) => void) {
       if (line !== undefined) say(line)
     }
   })
+  row.sayPastEnd(() => picked && summary(picked), say)
   row.previousTurn.addEventListener('click', () => player().step(-1))
   row.nextTurn.addEventListener('click', () => player().step(1))
   return {

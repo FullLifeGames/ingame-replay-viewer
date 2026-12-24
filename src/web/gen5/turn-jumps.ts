@@ -48,6 +48,8 @@ export interface JumpHost {
   again: () => boolean
   /** Queues the opening alone in place of a play that has not begun. */
   shorten: () => void
+  /** True once the state at the park is kept. */
+  parked: () => boolean
 }
 
 export class TurnJumps {
@@ -115,6 +117,17 @@ export class TurnJumps {
     if (!this.stands) this.hold(turn, progress)
     else if (turn === 0) this.again()
     else void this.jump(turn)
+    return true
+  }
+
+  /** EmulatorJS's Restart (#242): the replay from its beginning, so an opening runs on. False in a
+   * game without a replay, which EmulatorJS then resets. One that stopped before turn 1 goes by the
+   * park's state, and without that state nothing happens: a reset would put the game at its title
+   * under the replay's panel. */
+  restart(): boolean {
+    if (this.host.loaded() === undefined) return false
+    if (this.stands || this.host.progress()?.phase !== 'failed') this.go(0)
+    else if (this.host.parked()) this.again()
     return true
   }
 

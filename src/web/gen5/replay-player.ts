@@ -130,6 +130,7 @@ class ReplayPlayer {
       shorten: () => {
         this.queuePlay(1)
       },
+      parked: () => this.flip.kept,
     }
   }
 
@@ -326,6 +327,9 @@ export function replayPlayer(deps: PlayerDeps): {
   change: (picked: Change) => boolean
   /** The game runs: says where a press of the load goes. */
   started: () => void
+  /** EmulatorJS's Restart: the replay from its beginning. False in a game without a replay, whose
+   * reset stays EmulatorJS's (turn-jumps.ts). */
+  restart: () => boolean
 } {
   const player = new ReplayPlayer(deps)
   return {
@@ -338,5 +342,6 @@ export function replayPlayer(deps: PlayerDeps): {
     started: () => {
       player.jumps.started()
     },
+    restart: () => player.jumps.restart(),
   }
 }

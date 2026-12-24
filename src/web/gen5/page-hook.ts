@@ -4,6 +4,7 @@ import { figuresLine } from '../../gen5/figures.ts'
 import type { Calibration, Gen5Hook, SaveReport } from '../../gen5/hook.ts'
 import type { PageSettings } from '../../gen5/pacing.ts'
 import { fromBase64, sha256, toBase64 } from './codec.ts'
+import { setSpeed, type SpeedGame } from './jump-speed.ts'
 import type { LiveEmulator } from './live-pointer.ts'
 import { type SaveManager, takeSave } from './save-load.ts'
 import type { Rates } from './speed.ts'
@@ -23,7 +24,7 @@ export interface GameManager extends SaveManager {
   Module: { HEAPU8: Uint8Array; AL?: { currentCtx?: { sources?: object } } }
 }
 
-export interface Emulator extends LiveEmulator {
+export interface Emulator extends LiveEmulator, SpeedGame {
   gameManager?: GameManager
   /** EmulatorJS's own pause and mute. */
   paused?: boolean
@@ -89,8 +90,7 @@ export function pageHook(page: PageParts): Gen5Hook {
     core,
     calibration: page.calibration,
     uncapped: (on) => {
-      manager()?.setFastForwardRatio(0)
-      manager()?.toggleFastForward(on ? 1 : 0)
+      setSpeed(window.EJS_emulator, on)
       pacing.capped = !on
       const box = document.querySelector<HTMLInputElement>('#uncapped')
       if (box) box.checked = on

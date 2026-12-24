@@ -54,6 +54,11 @@ class FakeManager {
     this.FS = module.FS
     this.cfg = this.getRetroArchCfg()
   }
+  /** How often the core was reset. */
+  resets = 0
+  restart(): void {
+    this.resets += 1
+  }
   getRetroArchCfg(): string {
     return 'fastforward_ratio = 3.0\nsavefile_directory = "/data/saves"\n'
   }
@@ -64,12 +69,14 @@ class FakeManager {
   }
 }
 
+const notTaken = () => false
+
 type ManagerClass = new (module: { FS: FakeFs }) => FakeManager
 
 /** EmulatorJS's start: assign the class, build the manager, await the mount, call main. */
 async function start(save: Uint8Array | undefined): Promise<FakeFs> {
   const target: Record<string, unknown> = {}
-  wrapGameManager(target, () => save)
+  wrapGameManager(target, () => save, notTaken)
   target.EJS_GameManager = FakeManager
   const Manager = target.EJS_GameManager as ManagerClass
   const fs = new FakeFs()
@@ -105,7 +112,7 @@ describe('wrapGameManager', () => {
 
   it('makes only the folders that are missing', async () => {
     const target: Record<string, unknown> = {}
-    wrapGameManager(target, () => undefined)
+    wrapGameManager(target, () => undefined, notTaken)
     target.EJS_GameManager = FakeManager
     const Manager = target.EJS_GameManager as ManagerClass
     const fs = new FakeFs()
@@ -127,7 +134,7 @@ describe('wrapGameManager', () => {
 
   it('refuses to start when the core lists no in-memory file system', async () => {
     const target: Record<string, unknown> = {}
-    wrapGameManager(target, () => undefined)
+    wrapGameManager(target, () => undefined, notTaken)
     target.EJS_GameManager = FakeManager
     const Manager = target.EJS_GameManager as ManagerClass
     const fs = new FakeFs()
@@ -143,7 +150,7 @@ describe('wrapGameManager', () => {
 describe('wrapGameManager, the config', () => {
   it('ends the base config with the line that turns the fast-forward notice off, once', () => {
     const target: Record<string, unknown> = {}
-    wrapGameManager(target, () => undefined)
+    wrapGameManager(target, () => undefined, notTaken)
     target.EJS_GameManager = FakeManager
     const Manager = target.EJS_GameManager as ManagerClass
     const { cfg } = new Manager({ FS: new FakeFs() })
@@ -156,6 +163,35 @@ describe('wrapGameManager, the config', () => {
 
   it('names the setting in a constant, with its value false', () => {
     expect(FAST_FORWARD_NOTICE_OFF).toBe('notification_show_fast_forward = false\n')
+  })
+})
+
+// Scene: the visitor presses EmulatorJS's Restart, which would reset the DS to its title.
+describe('wrapGameManager, Restart', () => {
+  const pressed = (took: boolean) => {
+    let asked = 0
+    const target: Record<string, unknown> = {}
+    wrapGameManager(
+      target,
+      () => undefined,
+      () => {
+        asked += 1
+        return took
+      },
+    )
+    target.EJS_GameManager = FakeManager
+    const Manager = target.EJS_GameManager as ManagerClass
+    const game = new Manager({ FS: new FakeFs() })
+    game.restart()
+    return { asked, resets: game.resets }
+  }
+
+  it('leaves the core alone when the page takes the press', () => {
+    expect(pressed(true)).toEqual({ asked: 1, resets: 0 })
+  })
+
+  it('resets the core when the page holds no replay', () => {
+    expect(pressed(false)).toEqual({ asked: 1, resets: 1 })
   })
 })
 

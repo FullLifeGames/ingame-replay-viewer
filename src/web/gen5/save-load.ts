@@ -35,6 +35,7 @@ type ManagerClass = new (...args: never[]) => {
   FS: SaveFs
   mountFileSystems(): Promise<void>
   getRetroArchCfg(): string
+  restart(): void
 }
 
 /**
@@ -66,8 +67,13 @@ function mountSaves(fs: SaveFs, save: Uint8Array | undefined): void {
 }
 
 /** Wraps EmulatorJS's GameManager class as GameManager.js assigns it to `target`; `save` gives the
- * bytes to load, read when the manager mounts its folders. */
-export function wrapGameManager(target: object, save: () => Uint8Array | undefined): void {
+ * bytes to load, read when the manager mounts its folders, and `restart` hears EmulatorJS's
+ * Restart, which resets the core unless the page takes the press (#242). */
+export function wrapGameManager(
+  target: object,
+  save: () => Uint8Array | undefined,
+  restart: () => boolean,
+): void {
   let wrapped: ManagerClass | undefined
   Object.defineProperty(target, 'EJS_GameManager', {
     configurable: true,
@@ -76,6 +82,9 @@ export function wrapGameManager(target: object, save: () => Uint8Array | undefin
       wrapped = class extends base {
         override getRetroArchCfg(): string {
           return `${super.getRetroArchCfg()}${FAST_FORWARD_NOTICE_OFF}`
+        }
+        override restart(): void {
+          if (!restart()) super.restart()
         }
         override mountFileSystems(): Promise<void> {
           return new Promise((resolve) => {
