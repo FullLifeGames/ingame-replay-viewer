@@ -1,0 +1,195 @@
+/* A game's live page in a frame in Showdown's battle room (#247): a bar and the game, nothing else
+ * of the page. room-page.ts sets the class and the bar's height, and the game's own page the place
+ * of its picture. */
+html.in-room,
+html.in-room body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #14181c;
+  color: #e8e8e8;
+}
+html.in-room body {
+  display: flex;
+  flex-direction: column;
+}
+html.in-room body > :not(#room-bar, #stage) {
+  display: none;
+}
+html.in-room #room-bar {
+  flex: none;
+  box-sizing: border-box;
+  height: var(--room-bar);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.5rem;
+  font-size: 13px;
+  white-space: nowrap;
+}
+html.in-room #room-pick button {
+  font: inherit;
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+}
+/* Two in a column each, so the live lines keep their width at Showdown's scene: the name over the
+ * licences, the way back over the list, the sound over full screen. */
+.room-column {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 14px;
+}
+html.in-room #room-bar button {
+  font: inherit;
+  height: 20px;
+  padding: 0 0.5rem;
+  line-height: 18px;
+  cursor: pointer;
+}
+html.in-room #room-bar button[hidden] {
+  display: none;
+}
+/* The game's name: plain until the browser has something to say of its game file, then a button. */
+html.in-room #room-bar #room-name {
+  padding: 0 0.25rem;
+  font-weight: 700;
+}
+html.in-room #room-bar #room-name:disabled {
+  border: 1px solid transparent;
+  background: none;
+  color: inherit;
+  cursor: default;
+}
+/* The panel under it, on the game file the browser keeps. */
+#room-kept:not(.room-open) {
+  display: none;
+}
+html.in-room #room-kept.room-open {
+  position: absolute;
+  top: 0;
+  left: 0.5rem;
+  z-index: 25;
+  box-sizing: border-box;
+  width: min(20rem, calc(100% - 1rem));
+  padding: 0.75rem;
+  border: 1px solid #4a535c;
+  border-radius: 0.5rem;
+  background: #14181c;
+  font-size: 14px;
+}
+html.in-room #room-kept p {
+  margin: 0 0 0.5rem;
+}
+html.in-room #room-kept button {
+  font: inherit;
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+}
+html.in-room #room-kept button[hidden] {
+  display: none;
+}
+html.in-room #room-kept p:has(+ button[hidden]) {
+  margin: 0;
+}
+#room-sound,
+#room-full {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#room-bar svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+#room-sound .muted,
+#room-sound.off .on {
+  display: none;
+}
+#room-sound.off .muted {
+  display: inline;
+}
+html.in-room #room-bar a {
+  color: inherit;
+}
+/* One line shows at a time: the Showdown tab's first, then the stop or the sent pick, then the
+ * game's. The longest take three rows at the width of Showdown's scene. A font's letters may reach
+ * a little under their row: the padding keeps them whole, and three rows with it fill the bar. */
+#room-lines {
+  box-sizing: border-box;
+  padding: 1px 0;
+  flex: 1;
+  min-width: 0;
+  max-height: 100%;
+  overflow: hidden;
+  white-space: normal;
+  font-size: 12px;
+  line-height: 14px;
+}
+#room-lines p {
+  margin: 0;
+  font-weight: inherit;
+}
+html.in-room #room-lines #link:not(:empty) ~ * {
+  display: none;
+}
+html.in-room #stage {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-height: 0;
+}
+html.in-room #beside:not(.room-open) {
+  display: none;
+}
+/* The list of what the game does not show, over the game's place while its button holds it open. */
+html.in-room #beside.room-open {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  box-sizing: border-box;
+  max-height: none;
+  overflow-y: auto;
+  padding: 0 0.75rem;
+  background: #14181c;
+  font-size: 14px;
+}
+/* The prompt for the game file, the sentence on its reading and the note stand over the game's place,
+ * above the emulator's own parts. A note of a stop or a failed start leaves nothing to press under it. */
+html.in-room #room-reading:not([hidden]),
+html.in-room #room-pick:not([hidden]),
+html.in-room #room-note:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  padding: 0 2.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 15px;
+}
+html.in-room #room-note:not([hidden]) {
+  background: rgb(0 0 0 / 60%);
+}
+html.in-room #room-note[data-kind='sound'] {
+  cursor: pointer;
+}
+html.in-room #room-note p {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: #14181c;
+}
+/* The note says it whole, so the bar does not say it cut. */
+html.in-room body:has(#room-note:not([hidden], [data-kind='sound'])) #room-lines #status {
+  display: none;
+}

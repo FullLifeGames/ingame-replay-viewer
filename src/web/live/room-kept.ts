@@ -1,5 +1,5 @@
 // The game file in Showdown's battle room (#247): the browser keeps the picked one
-// (../kept-file.ts), so the next battle starts at the press of "Play in Black 2". This module holds
+// (../kept-file.ts), so the next battle starts at the press of "Play in …". This module holds
 // what the page does with it and what the panel under the bar's name says. The write runs beside the
 // game's start, which does not wait for it. A browser that refuses storage gets no sentence, and the
 // page asks each time. The live page in a tab of its own and the replay pages keep nothing.
@@ -62,7 +62,7 @@ export function roomKept(store: KeptFile, panel: KeptPanel, game: string) {
         else if (written === 'failed') panel.show(notKeptLine(game), false)
       })
     },
-    /** What the page sees of the game: EmulatorJS reported its start, or the game is over, which
+    /** What the page sees of the game: it has started, or it is over, which
      * covers a start that failed. */
     look: (started: boolean, over: boolean): void => {
       if (done || !(started || over)) return

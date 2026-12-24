@@ -1,10 +1,10 @@
 // The game's sound in Showdown's battle room (#247): off while the frame is out of sight, and off
 // while the player turned it off with the bar's button. One rule holds both reasons, so the sound
-// comes back once neither holds, and the player's choice stands after a visit elsewhere. It works
-// the gains as the cover of a jump does (jump-sound.ts), and silences again at each look, so a
-// source that starts or comes back meanwhile stays silent too. Nothing is stored.
+// comes back once neither holds, and the player's choice stands after a visit elsewhere. The game's
+// page brings the way to silence its game. This module silences again at each look, so a source that
+// starts or comes back meanwhile stays silent too. Nothing is stored.
 
-interface Sound {
+export interface Sound {
   hush(): void
   restore(): void
 }

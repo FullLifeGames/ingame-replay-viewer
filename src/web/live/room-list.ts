@@ -1,7 +1,7 @@
-// The list of what Black 2 does not show of the battle (#241), in Showdown's battle room (#247). The
+// The list of what the game does not show of the battle (#241), in Showdown's battle room (#247). The
 // game fills the frame, so the list has no place beside it: a button in the bar names it with its
 // count and opens it over the game's area (room-panel.ts). The button shows once the list has a row.
-// The page writes the list as it does in a tab of its own (not-shown-view.ts), and this module
+// The page writes the list as it does in a tab of its own (../not-shown-view.ts), and this module
 // follows what stands there.
 import { element } from '../practice/elements.ts'
 import type { RoomPanels } from './room-panel.ts'

@@ -1,7 +1,7 @@
 // The buttons of the bar above the game in Showdown's battle room (#247): the way back to
 // Showdown's view, which reads "Close the game" once the game is over (room-note.ts), the game's
 // sound and full screen, and the game's name with its panel on the kept game file (room-kept.ts).
-// in-room.ts wires them; the list's button is room-list.ts's.
+// room-page.ts wires them; the list's button is room-list.ts's.
 import { SHOWDOWNS_VIEW, sayWord } from './room-port.ts'
 import type { Port } from '../addon/port-store.ts'
 import { element } from '../practice/elements.ts'

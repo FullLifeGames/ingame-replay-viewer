@@ -35,7 +35,7 @@ function link() {
   return { store, handed, heard, made }
 }
 
-/** Our page in the frame: it takes the last port, as `in-room.ts` does. */
+/** Our page in the frame: it takes the last port, as `room-page.ts` does. */
 function pageOn(handed: readonly MessagePort[]) {
   const port = handed.at(-1)
   if (port === undefined) throw new Error('no port came')
