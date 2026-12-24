@@ -11,8 +11,8 @@ const win = managerWindow()
 // The Gen 5 page runs its own clock for the game and replaces `Date.now` (fixClock in
 // src/web/gen5/core-runtime.ts). The add-on starts before the page's scripts, so it keeps the
 // browser's clock for the time it writes: the Showdown tab compares that time with its own.
-const pages = livePages()
 const browserNow = Date.now.bind(Date)
+const pages = livePages()
 
 startAddon(win, managerStore(), {
   showdown: {
