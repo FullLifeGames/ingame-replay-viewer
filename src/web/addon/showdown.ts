@@ -4,6 +4,12 @@
 // it does the leave and the join that bring the player's own battle after a guest's join. Past its
 // start it runs on no timer: that another tab is gone it learns from the store or from that tab's
 // lock (`tab-lock.ts`).
+//
+// A tab runs this half twice (`start.ts`): on the manager's store for the live page in a second tab,
+// and on the tab's own store for the page in the battle room. Each has its own relay, ID, lock and
+// wrapper on `receive`; what one of them may do alone in the tab is in `tab-rejoin.ts`. What a half
+// tells of the battle it follows (`followed`) stays inside the tab and writes into no store, so
+// ADR 0011 holds in both: nothing of a battle enters a store before that store holds `irv-wanted`.
 
 import {
   closedBy,
@@ -15,7 +21,7 @@ import {
   pressFor,
 } from '../../live/claim'
 import type { Claim } from '../../live/claim'
-import { missedJoin, rejoinOf, relayed } from '../../live/follow'
+import { followedOf, missedJoin, rejoinOf, relayed } from '../../live/follow'
 import {
   battleValue,
   closing,
@@ -36,8 +42,11 @@ import {
 } from './client'
 import type { Client, ShowdownWindow } from './client'
 import type { Store } from './gm'
-import { holdLock, whenGone } from './tab-lock'
+import { teller } from './followed'
+import type { Followed, Teller } from './followed'
+import { keepLock, whenGone } from './tab-lock'
 import type { TabLocks } from './tab-lock'
+import { noteRejoin, withTabRejoin } from './tab-rejoin'
 
 export interface Clock {
   now(): number
@@ -61,6 +70,7 @@ interface Half {
   readonly locks?: TabLocks | undefined
   locked: boolean
   readonly awaited: Set<string>
+  readonly teller: Teller
 }
 
 /** The time of the press of "Join my battle" that counts for the tab, or none. */
@@ -118,12 +128,16 @@ function write(half: Half, stored = half.store.get(RELAY_KEYS.battle)): void {
  * battle" that counts and took no other battle, as with every command the add-on sends.
  */
 function rejoin(half: Half): void {
+  const { client } = half
+  if (client === undefined) return
+  half.relay = withTabRejoin(client, half.relay)
   const press = wantedAt(half)
   if (press === undefined) return
   if (!mayRejoin(half.store.get(RELAY_KEYS.battle), half.relay, press)) return
   const { relay, commands } = rejoinOf(half.relay)
   half.relay = relay
-  for (const command of commands) half.client?.send(command.text, command.room)
+  if (relay.rejoin === 'sent' && relay.room !== undefined) noteRejoin(client, relay.room)
+  for (const command of commands) client.send(command.text, command.room)
 }
 
 function change(half: Half, relay: Relay): void {
@@ -132,6 +146,7 @@ function change(half: Half, relay: Relay): void {
   half.relay = relay
   write(half)
   rejoin(half)
+  half.teller.tell()
 }
 
 /**
@@ -202,9 +217,11 @@ function hook(half: Half, win: ShowdownWindow): boolean {
   const missed = battleOfClient(client)
   if (missed !== undefined) half.relay = missedJoin(half.relay, missed)
   wrapReceive(client, (text) => {
+    half.relay = withTabRejoin(client, half.relay, text)
     change(half, relayed(half.relay, text))
   })
   rejoin(half)
+  half.teller.tell()
   return true
 }
 
@@ -226,43 +243,20 @@ function look(half: Half, win: ShowdownWindow): void {
   })
 }
 
-/**
- * Holds the tab's lock while its page lives, and says so in its claim once it has it. A page that
- * goes lets the lock go, and one that comes back from the browser's cache takes it again.
- */
-function keepLock(half: Half, win: ShowdownWindow): void {
-  const { locks, tab } = half
-  if (locks === undefined) return
-  const hold = () =>
-    holdLock(locks, tab, () => {
-      half.locked = true
-      write(half)
-    })
-  let letGo: (() => void) | undefined = hold()
-  win.addEventListener('pagehide', () => {
-    half.locked = false
-    letGo?.()
-    letGo = undefined
-  })
-  // The page's first `pageshow` comes while the tab holds its lock already.
-  win.addEventListener('pageshow', () => {
-    letGo ??= hold()
-  })
-}
-
 /** A tab's own ID: two tabs that join at the same time still differ by it. */
 const drawTab = (): string => Math.random().toString(36).slice(2)
 
 /**
  * Starts the Showdown half. After a reload its press count goes on from the stored answer, so a
  * choice it sent before is never sent again. `tab` names the tab in its claim on the battle.
+ * Returns what the half tells of that battle.
  */
 export function startShowdownHalf(
   win: ShowdownWindow,
   store: Store,
   clock: Clock,
   tab = drawTab(),
-): void {
+): Followed {
   const relay = { ...NO_RELAY, press: pressOf(store.get(RELAY_KEYS.sent)) }
   const half: Half = {
     store,
@@ -273,6 +267,7 @@ export function startShowdownHalf(
     locks: win.navigator?.locks,
     locked: false,
     awaited: new Set(),
+    teller: teller(() => followedOf(half.relay)),
   }
   store.listen(RELAY_KEYS.wanted, (value) => {
     onWanted(half, value)
@@ -289,6 +284,10 @@ export function startShowdownHalf(
   win.addEventListener('pageshow', () => {
     change(half, reopened(half.relay))
   })
-  keepLock(half, win)
+  keepLock(half.locks, tab, win, (held) => {
+    half.locked = held
+    if (held) write(half)
+  })
   look(half, win)
+  return half.teller.followed
 }

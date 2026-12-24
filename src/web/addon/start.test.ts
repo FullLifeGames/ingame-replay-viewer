@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { RELAY_KEYS, RELAY_VERSION } from '../../live/relay'
 import { startAddon } from './start'
-import { FakeClock, fakeClient, FakeWindow, sharedStore } from './testing'
+import { FakeClock, fakeClient, FakeWindow, sharedLocks, sharedStore } from './testing'
 
 /** A tab of `win` with the add-on and a press of Join stored; the old client on the window. */
 function started(win: FakeWindow) {
@@ -74,6 +74,19 @@ describe('the add-on’s start', () => {
     const image = () => new FakeWindow({ path: '/sprites/x.png', contentType: 'image/png' })
     expect(started(image()).hooked()).toBe(false)
     expect(writtenWithNoClient(image())).toEqual([])
+  })
+
+  // Scene: the second tab's half and the battle room's, each with its own name and lock.
+  it('starts two Showdown halves in a tab of Showdown', () => {
+    const [showdown, page] = [new FakeWindow(), new FakeWindow({ mark: true })]
+    const locks = sharedLocks()
+    showdown.navigator = { locks: locks.tab() }
+    page.navigator = { locks: locks.tab() }
+    started(page)
+    started(showdown)
+    return Promise.resolve().then(() => {
+      expect(new Set(locks.held()).size).toBe(2)
+    })
   })
 
   it('waits for the document before it chooses', () => {

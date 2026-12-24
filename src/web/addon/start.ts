@@ -1,13 +1,15 @@
 // Which half of the add-on a page runs (#178, ADR 0011). The add-on loads on every page of
 // Showdown's client and on our live page, so the address no longer tells: once the document has
 // loaded, our mark gives the page half; a page of ours without the mark gets nothing; any other web
-// page gets the Showdown half; any other document, such as an image, gets nothing.
+// page gets the Showdown half, twice: for the live page in a second tab, and for the battle room
+// (`room-half.ts`). Any other document, such as an image, gets nothing.
 
 import { LIVE_PAGE_PATH } from '../practice/live-names'
 import type { ShowdownWindow } from './client'
 import type { Store } from './gm'
 import { LIVE_PAGE_MARK, startPageHalf } from './page'
 import type { PageWindow } from './page'
+import { startRoomHalf } from './room-half'
 import { startShowdownHalf } from './showdown'
 import type { Clock } from './showdown'
 
@@ -36,7 +38,9 @@ export function startAddon(win: StartWindow, store: Store, clocks: AddonClocks):
   const start = () => {
     const half = halfOf(win)
     if (half === 'page') startPageHalf(win, store, clocks.page)
-    if (half === 'showdown') startShowdownHalf(win, store, clocks.showdown)
+    if (half !== 'showdown') return
+    startShowdownHalf(win, store, clocks.showdown)
+    startRoomHalf(win, clocks.showdown)
   }
   if (win.document.readyState === 'loading') win.addEventListener('DOMContentLoaded', start)
   else start()
