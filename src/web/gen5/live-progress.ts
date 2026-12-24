@@ -1,10 +1,13 @@
 // Where live play on the Gen 5 page stands (#177), for the page's own hook: the run in hand, and
-// the phase that the hook reports with the open menu and its request.
+// the phase that the hook reports with the open menu and its request. What the player asks of the
+// run in hand stands here too: whether it waits at its menu, and whether the battle moved on.
 import type { Protocol } from '@pkmn/protocol'
 
 import type { Gen5Block } from '../../gen5/backend/replay.ts'
-import type { LiveProgress, RunPlan } from '../../gen5/hook.ts'
+import type { LiveProgress, RunPlan, RunReport } from '../../gen5/hook.ts'
+import { pickStep } from '../../gen5/live-plan.ts'
 import { menuOf } from '../../gen5/live-round.ts'
+import type { LiveBattle } from '../../live/battle.ts'
 
 /** The run in hand: the entry, a round, or a close; a menu's request and the log it stood on,
  * for the entry the battle's as the entry began. */
@@ -16,6 +19,25 @@ export interface Running {
   request?: Protocol.Request | undefined
   log: string
 }
+
+/** `running`, its menu's request replaced by the battle's new one for the same decision: Showdown
+ * sends one after it refused a choice, and the log stays as it was. */
+export function renewed(running: Running, { request, log }: LiveBattle): Running {
+  const asked = running.request
+  if (asked === undefined || request === undefined || log !== running.log) return running
+  if (menuOf(request) === menuOf(asked)) running.request = request
+  return running
+}
+
+/** Whether the run waits for the player's pick at its menu. */
+export function isAtPick({ plan }: Running, report: RunReport): boolean {
+  const at = pickStep(plan)
+  return at !== undefined && report.status === 'running' && report.step >= at
+}
+
+/** Whether the open menu's battle moved on: the Showdown tab answered first. */
+export const isOutrun = ({ request, log }: Running, now: LiveBattle): boolean =>
+  now.log !== log || now.request?.rqid !== request?.rqid
 
 /** What the progress reads of the page's live play. */
 interface Standing {

@@ -11,6 +11,7 @@ import {
 import { MAX_EVS } from '../../gen5/backend/live-spread.ts'
 import type { PlaceReason } from '../../live/answer.ts'
 import { GameTypeRefusal } from '../../script/errors.ts'
+import { LATE_LINE } from '../practice/live-said.ts'
 
 // The lines both games' live pages say.
 export {
@@ -24,6 +25,10 @@ export {
 export const LIVE_LOADING = 'Loading the numbers for live play.'
 export const LIVE_STARTING = 'Your battle is ready. Starting Black 2.'
 export const LIVE_PLAYING = 'Black 2 plays your battle.'
+
+/** The status line while a round plays: the late line while the round prints it (D7). */
+export const playingLine = (print: string | undefined): string =>
+  print === LATE_LINE ? LATE_LINE : LIVE_PLAYING
 
 /** The sentence when the page stops following the battle: what the player does first, then why. */
 export const stopLine = (why: string) =>

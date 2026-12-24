@@ -15,7 +15,7 @@ import type { Protocol } from '@pkmn/protocol'
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import type { Gen5Hook, LiveHook, RunReport } from '../../gen5/hook.ts'
 import { firstPresses } from '../../gen5/live-first.ts'
-import { closeRun, firstCloseRun, holdRun, pickStep, roundRun } from '../../gen5/live-plan.ts'
+import { closeRun, firstCloseRun, holdRun, roundRun } from '../../gen5/live-plan.ts'
 import { forcedPlaces, liveAnswer, menuOf, ppCommands } from '../../gen5/live-round.ts'
 import { answerAt, fillPositions, readPicks } from '../../gen5/menu.ts'
 import type { ReadRam } from '../../gen5/ram-check.ts'
@@ -26,12 +26,13 @@ import type { NotShownList } from '../not-shown-parts.ts'
 import { AboveGame } from './live-above.ts'
 import { LiveFollow } from './live-follow.ts'
 import { type Files, LiveLoad, type LoadDeps } from './live-load.ts'
-import { progressOf, type Running } from './live-progress.ts'
+import { isAtPick, isOutrun, progressOf, renewed, type Running } from './live-progress.ts'
 import {
   errorLine,
   LATE_LINE,
   LIVE_ENDED,
   LIVE_PLAYING,
+  playingLine,
   refusalLine,
   showdownLine,
   stopLine,
@@ -54,9 +55,6 @@ export interface LiveDeps extends LoadDeps {
   /** Each choice as the page hands it out, for the add-on. */
   chose?: (choice: LiveChoice) => void
 }
-
-/** The status line while a round plays: the late line while the round prints it (D7). */
-const playingLine = (print: string | undefined) => (print === LATE_LINE ? LATE_LINE : LIVE_PLAYING)
 
 class LivePlayer {
   readonly battle = new LiveFollow()
@@ -179,20 +177,13 @@ class LivePlayer {
 
   private advance(): void {
     const { files, running } = this
+    const { battle } = this.battle
     if (this.stopped !== undefined || files === undefined) return
     if (!this.begun) this.begin()
     else if (running === undefined) this.round(files)
-    else if (this.atPick(this.renew(running)) && this.outrun(running)) this.close(files, running)
-  }
-
-  /** `running`, its menu's request replaced by a new one for the same decision: Showdown sends
-   * one after it refused a choice, and the log stays as it was. */
-  private renew(running: Running): Running {
-    const { request, log } = this.battle.battle
-    const asked = running.request
-    if (asked === undefined || request === undefined || log !== running.log) return running
-    if (menuOf(request) === menuOf(asked)) running.request = request
-    return running
+    else if (this.atPick(renewed(running, battle)) && isOutrun(running, battle)) {
+      this.close(files, running)
+    }
   }
 
   private begin(): void {
@@ -204,16 +195,8 @@ class LivePlayer {
   }
 
   /** Whether the run waits for the player's pick at its menu. */
-  atPick({ plan }: Running): boolean {
-    const at = pickStep(plan)
-    const report = this.deps.hook.runReport()
-    return at !== undefined && report.status === 'running' && report.step >= at
-  }
-
-  /** Whether the open menu's battle moved on: the Showdown tab answered first. */
-  private outrun({ request, log }: Running): boolean {
-    const now = this.battle.battle
-    return now.log !== log || now.request?.rqid !== request?.rqid
+  atPick(running: Running): boolean {
+    return isAtPick(running, this.deps.hook.runReport())
   }
 
   private close({ numbers }: Files, { request }: Running): void {
@@ -292,7 +275,7 @@ class LivePlayer {
     this.adapter = playerAdapter(numbers, (address) => this.deps.read(address, 4))
     // The line of the start would stay over the first menu (#185).
     this.deps.say(LIVE_PLAYING)
-    if (this.outrun(entry)) {
+    if (isOutrun(entry, this.battle.battle)) {
       const plan = holdRun(numbers, this.adapter, this.battle.style(), firstPresses(entry.request))
       this.queue({ kind: 'close', plan, log: this.battle.battle.log })
       return
