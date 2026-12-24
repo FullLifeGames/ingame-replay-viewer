@@ -26,7 +26,7 @@ In a replay with real HP a Pokémon's maximum can change (#218): a Dynamax doubl
 
 A disguised Zoroark plays by the party slot of the Pokémon it copies. While both are out, the catch-up writes each position's status and HP in turn, and its maximum where the two differ. Once one of them has left or lost the disguise, the ROM gives the slot to the one that stays, so the catch-up has nothing to add for it.
 
-A Dynamax or a Tera that the disguise took goes with Zoroark when the disguise ends. Where the turn's state has one that the Pokémon at a position did not take since it entered, and a disguise of that side ends later, the catch-up plays it on an earlier entry of that Pokémon. So the end of the disguise leaves it on the slot where the whole replay has it.
+A Dynamax or a Tera that the disguise took goes with Zoroark when the disguise ends. A Tera stays behind if Zoroark leaves with the disguise unbroken: once it comes back and the disguise breaks, Zoroark has no Tera mark and the Pokémon it copied keeps it, in the jump as in the whole replay. Where the turn's state has one that the Pokémon at a position did not take since it entered, and a disguise of that side ends later, the catch-up plays it on an earlier entry of that Pokémon. So the end of the disguise leaves it on the slot where the whole replay has it.
 
 ## What does not come back, or looks different
 

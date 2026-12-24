@@ -23,6 +23,15 @@ describe('Shed Tail (#240)', () => {
     ])
   })
 
+  // The ROM brings a doll in with any SWITCH_IN behind a MOVE of Shed Tail by the same position
+  // (Replay_OpSwitchIn), so a failed one must write no MOVE.
+  it.each(['', '|[weak]'])('writes no MOVE when it fails (-fail%s)', (why) => {
+    const { steps } = gen9SceneOf('|turn|2', used, `|-fail|p1a: Dugtrio|move: Shed Tail${why}`)
+    expect(steps.filter((step) => typeof step === 'object' && 'op' in step)).not.toContainEqual(
+      expect.objectContaining({ op: 'move' }),
+    )
+  })
+
   it('pauses, then says the Substitute is up already, when it fails on one', () => {
     const { steps } = gen9SceneOf('|turn|2', used, '|-fail|p1a: Dugtrio|move: Shed Tail')
     expect(steps.slice(-2)).toEqual([pause('short', 0), 'Dugtrio already has a substitute!'])

@@ -26,7 +26,7 @@ interface Mon {
   maxHp: number
   hp: number
   /** It has fainted or been withdrawn. */
-  left: boolean
+  left?: 'faint' | 'withdraw'
 }
 
 interface Maxima {
@@ -49,7 +49,8 @@ function give({ parties, mons }: Maxima, side: BattlerPosition): void {
 /** A slot that `side` shared is the partner's from then on, while that one is out with HP left. */
 function giveToPartner(maxima: Maxima, side: BattlerPosition, slot: number): void {
   const partner = maxima.mons[PARTNER[side]]
-  if (partner?.slot === slot && !partner.left && partner.hp > 0) give(maxima, PARTNER[side])
+  if (partner?.slot === slot && partner.left === undefined && partner.hp > 0)
+    give(maxima, PARTNER[side])
 }
 
 function enter(
@@ -57,7 +58,7 @@ function enter(
   { side, slot, hp }: { side: BattlerPosition; slot: number; hp: number },
 ): void {
   const maxHp = parties[sideOf(side)][slot] ?? 0
-  mons[side] = { slot, maxHp, hp: Math.min(hp, maxHp), left: false }
+  mons[side] = { slot, maxHp, hp: Math.min(hp, maxHp) }
 }
 
 /** A redraw of the healthbox. */
@@ -80,7 +81,7 @@ function illusionOff(
 function leave(maxima: Maxima, side: BattlerPosition, fainted: boolean): void {
   const mon = maxima.mons[side]
   if (mon === undefined) return
-  mon.left = true
+  mon.left = fainted ? 'faint' : 'withdraw'
   if (fainted) mon.hp = 0
   giveToPartner(maxima, side, mon.slot)
 }
@@ -98,7 +99,9 @@ function allySwitch(maxima: Maxima, user: BattlerPosition): void {
 function setMaxHp({ parties, mons }: Maxima, { side, slot, maxHp, hp }: OpOf<'maxHp'>): void {
   parties[sideOf(side)][slot] = maxHp
   const mon = mons[side]
-  if (mon?.slot === slot) Object.assign(mon, { maxHp, hp: Math.min(hp, maxHp) })
+  // After a faint the position keeps its numbers (setMaxHp of the jump).
+  if (mon?.slot === slot && mon.left !== 'faint')
+    Object.assign(mon, { maxHp, hp: Math.min(hp, maxHp) })
 }
 
 function setHp(maxima: Maxima, side: BattlerPosition, hp: number): void {

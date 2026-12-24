@@ -143,6 +143,13 @@ describe('the max HP of an HP change', () => {
     },
   )
 
+  it('leaves a fainted position its maximum when a MAX_HP names its slot', () => {
+    const ops: Instruction[] = [{ op: 'faint', side }, maxHp(side, 1, 500), hp(side, 0)]
+    const stream = streamOf([...shared, ...ops, { op: 'end', outcome: 'tie' }])
+    expect(maximaOf(stream)).toEqual([219])
+    expect(maximaOf(stream)).toEqual(byTheJump(stream))
+  })
+
   it('leaves out an HP at a position no mon has come to', () => {
     expect(hpChanges(streamOf([hp('near', 10), { op: 'end', outcome: 'tie' }]))).toEqual([])
   })
