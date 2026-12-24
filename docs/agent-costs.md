@@ -96,6 +96,6 @@ Against the baseline and wave 9, both builders together:
 - The drop per step is the smaller model's price. At one price a step costs what it did before the trial, with a quarter fewer tokens and more of them written to the cache.
 - The long waits come from the machine's queue, which another project shares: builders lived 109 hours, 82 of them in waits of five minutes or more. A wait past an hour makes the cache's hour lapse, and the hard steps waited longest, 26 of their 33 hours.
 - No usage limit stopped the work.
-- The full check ran on the build machine at each stage's end and at some lanes' ends. CI ran it on every pushed step.
+- The full check ran on the build machine at each stage's end and at some lanes' ends. CI ran it on every pushed step. The trial's plan named its runs per lane step as a figure to compare; nobody kept that count, so the table leaves it out.
 
 The gate of wave 10 (`agent-trial`) asks the user whether the trial stays.

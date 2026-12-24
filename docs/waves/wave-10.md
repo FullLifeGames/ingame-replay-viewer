@@ -26,7 +26,7 @@ Issues of milestone 5 (#215 to #223) and the nine leftovers of wave 9 (#224 to #
 
 - Stage 3's lane b merged late enough that stage 4's lane a took `wave/10-s3b` in before that merge, at 454794b7 (W10-41).
 - Stage 4 lane a's work on own replays (`gen5-own-replays` a) went in front of #222's second step, which then built on top of it (D-W10-54).
-- The stages were cut twice. Stage 4 closed lane a's three issues alone, so that they did not wait about four hours of queue for lane b (D-W10-63). Stage 5 then took #223 beside #227 and #228, and #229 and #230 moved to stage 6 (W10-87). So three branches carry another number than their stage: #222 ran on `wave/10-s5a` in stage 4, and #223 on `wave/10-s6a` and #227 and #228 on `wave/10-s4b` in stage 5.
+- The stages were cut twice. Stage 4 closed lane a's three issues alone, so that they did not wait about four hours of queue for lane b (D-W10-63). Stage 5 then took #223 beside #227 and #228, and #229 and #230 moved to stage 6 (W10-87). So four branches carry another number than their stage: #222 ran on `wave/10-s5a` in stage 4, #223 on `wave/10-s6a` and #227 and #228 on `wave/10-s4b` in stage 5, and #229 and #230 on `wave/10-s5b` in stage 6. Lane b joined them there, and the whole stage ended on that branch (W10-124).
 - Long runs played from copies of a lane's commit, so the worktree stayed free for the next step (W10-88).
 - The merge script refuses a merge beside a red push run. Wave 9's last pull request had merged with one (W10-1).
 
@@ -126,7 +126,7 @@ The user also okayed a disk cleanup in the chat on 22.12.2026. The standing rule
 - **#231:** Revival Blessing opens Emerald's own list for reviving (stream version 17, a third menu value of CHOOSE). The list takes a fainted Pokémon, refuses an able one and closes when the pick falls in the Showdown tab. The revived Pokémon stands in the game's own party with half its HP and no status, in replays and live play, on both sides; before, it stood there at 0 HP.
 - **#231, the live list:** Emerald's live page lists what the battle does not show, in the viewer's words and parts. A row comes with the part of the stream that the game gets, so none runs ahead of the game.
 - **#231, the boxes of a disguise and its copy:** a health box that the game redraws from the shared party slot gets the battler's own HP first, also at a Terastallization and a Dynamax.
-- **#232, trainers:** the generator reads the picture each trainer class draws. 183 of the 294 numbered avatars find a class in Black 2 (181 before; Colress and Harlequin are new). Among the 18 classes that the sources leave without a name, six have a picture of their own: Nate and Rosa with the Wonder Launcher, Hilbert and Hilda, and both with the Wonder Launcher. The user's answer to `trainer-pick` is open, so Hilbert and Hilda keep the stand-in.
+- **#232, trainers:** the generator reads the picture each trainer class draws. 183 of the 294 numbered avatars find a class in Black 2 (181 before; Colress and Harlequin are new). Among the 18 classes that the sources leave without a name, twelve draw the picture of a named class, so the gallery leaves them out. Six have a picture of their own: Nate and Rosa with the Wonder Launcher, Hilbert and Hilda, and both with the Wonder Launcher. The user's answer to `trainer-pick` is open, so Hilbert and Hilda keep the stand-in.
 - **#232, checks and pages:** the page's own pace has a band of one hundredth to each side, a spec holds the two half seconds of lead equal, and a browser test holds the clock's grants back for 1.2 s. The avatar names come from a generated table, which takes 142 KB of script (30 KB packed) off the pages.
 
 ### Issues that stay open
@@ -152,10 +152,10 @@ The plan's review found 7 faults to fix before the filing, 7 more findings and 3
 - S5, #223: the model of the client ends as after the whole replay at each of 1,798 arrivals and in 24 drawn doubles. Runs in Black 2 to turns of several battles, with order and HP equal at each arrival. The integrator walked the turn row and the flip in the game: a jump 0.8 to 6 s, the first change of side about 48 s in a single and 80 to 89 s in a double, each later one 3 to 4 s in a single. Review: 11 wrong, 1 thin spec, 2 unclear, none in a jump of ordinary use. A tester found no fault on the game's screen; jumped turns equal played ones in both HP boxes to the pixel. Two of its ten findings around the game were repaired before the merge.
 - S5, #227 and #228: ROM tests 534 passed, 2 expected failures; module: 21 own streams and 7 test replays equal the reference byte for byte. Jumps into five battles, 57 turns: 52 equal, 4 known, 1 new (Air Lock's pop-up, now listed in `docs/jump.md`). 85 streams unchanged but for pauses and pop-up timing, whose pauses go from 212 to 2,824. Review: 6 wrong, 4 unclear, repaired.
 - S5, the stage: browser 120 passed; check 11,274 passed. Six further specs could not run or timed out in the copy that ran it: five of `scripts/rom-tree.test.ts`, which pass in CI, and the literals spec, which passes alone (14 passed). The user's test server and the Emerald preview run the merged stage.
-- S6, the pages and the add-on (#229, #230): each browser proof fails on the code before its step and passes after it: the closed part and the picker (28 tests, two of them in a repeat with a warm server), a lost last write and a tab offline (six of eight fail before, 26 pass after), a tab that leaves its battle in both of Showdown's clients, a game file that fails to load, the bar of EmulatorJS (12 repeats of the test that had been unsteady), and what #223's tester found (five of seven fail before, 7 pass after). A full practice battle on the local server through Showdown's own client ran in each game: Black 2 with 21 turns and 26 menus in 53 min, a closed, a crashed and a reloaded Showdown tab among its scenes, and Emerald with 73 turns and 82 menus; the parties equal at every menu, no request off the machine. A live double in Black 2 met Me First at both foes and a Ghost's Curse at both, the parties equal at its four menus, and its RUN brought the game's own refusal and the menu again. A free seed without its scene ends with exit 1 by the scene's name, and a killed parent leaves no process of the server after 5 s.
+- S6, the pages and the add-on (#229, #230): each browser proof fails on the code before its step and passes after it: the closed part and the picker (28 tests, two of them in a repeat with a warm server), a lost last write and a tab offline (six of eight fail before, 26 pass after), a tab that leaves its battle in both of Showdown's clients, a game file that fails to load, the bar of EmulatorJS (12 repeats of the test that had been unsteady), and what #223's tester found (five of seven fail before, 7 pass after). A full practice battle on the local server through Showdown's own client ran in each game, with no request off the machine. Black 2's had 21 turns and 26 menus in 53 min, the parties equal at each menu, and a closed, a crashed and a reloaded Showdown tab among its scenes. It ended with exit 1 on one page error: headless Chromium refuses the screen lock that EmulatorJS asks for. The run grants the lock since 1081a98f, and a practice to turn 3 then passed with exit 0; the whole battle was not repeated (W10-125, W10-136). Emerald's had 73 turns and 82 menus, each pick received as the page handed it out, and one winner in the log, on the page and in the module. The Emerald run compares no parties (`docs/gen3-live.md`). A live double in Black 2 met Me First at both foes and a Ghost's Curse at both, the parties equal at its four menus, and its RUN brought the game's own refusal and the menu again. A free seed without its scene ends with exit 1 by the scene's name, and a killed parent leaves no process of the server after 5 s.
 - S6, the reviews of #230 and #229: the first found that two open tabs of one battle could take turns at writing without end (red with 50 writes for 2), the second the same between two tabs without a client, the third that a battle closed and opened again in one tab stayed lost until a reload, a fault as old as live play. Random orders of up to three tabs, about 41,000 and 4,000, end without a loop.
 - S6, #231: ROM tests 549 passed, 2 expected failures; four tests of the new list time out with its mutant. The module of version 17 plays 21 own streams and 7 test replays byte for byte as the reference, and its menus run gives eight picks, the revival's list among them; that run had been red since stage 3 unseen, because its hand-made battle did not mark its HP as real. Three live battles in the module, 42, 41 and 33 menus, had both parties equal to Showdown's requests at all 116; in the first a Pawmot's Revival Blessing opened the list, took the fainted Rillaboom and gave it 170 of 341 HP. The browser test of the live list fails on the page before the step and on a list written anew with each part, and passes on the lane's. Reviews: lane b 4 wrong and 4 unclear, none in the C of the revival; the live list 3 wrong and 5 unclear, no row ahead of the game.
-- S6, #232: on the drawn openings a far Hilbert and a far Hilda stand in Black 2 with their own picture, animation and class word. With the clock's grants held back the page keeps 0.997 of its rate; a lead of 0.4 s gives 0.846 and one of 0.7 s gives 1.065, both red.
+- S6, #232: on the drawn openings a far Hilbert and a far Hilda stand in Black 2 with their own picture, animation and class word. The runner's copy alone held the two ties for it; the tree's table stays empty until `trainer-pick` has its answer (W10-123, W10-132). With the clock's grants held back the page keeps 0.997 of its rate; a lead of 0.4 s gives 0.846 and one of 0.7 s gives 1.065, both red.
 - S6, the stage: a last walk through Black 2's turn row, volume and reload, 10 checks, none failed; a short practice battle and the live double on the final code, no miss. The browser suite had 144 of 146 tests green; one test, played for the first time, closed a battle's room before the add-on had written it, in both of Showdown's clients. It waits now, and its file passed again whole, 18 of 18. The full check ended twice: first ESLint ran out of memory (W10-138), then `npm run check` passed on fc059b4 with 11,072 tests, 488 skipped, lines 97.8 %, branches 94.5 %. The 26 spec files that need the pinned tree or the module ran beside it, 701 passed, 1 skipped.
 
 The agents' costs, read on 24.12.2026 (`docs/agent-costs.md`): a finished building step at about $3.32, against $5.20 in the baseline and $3.55 in wave 9. None of 71 builder runs ended STUCK. At one price a step costs $5.18, as before the trial, so the drop is the smaller model's price.
@@ -304,7 +304,20 @@ Emerald's weathers and cases (W10-38), by recommendation:
 
 ### S6
 
-The plan of #230 and #229 (`s5b/plan.md`) held no open point. The plan of #231 and #232 (W10-82), by recommendation:
+The plan of #230 and #229 (W10-77), by recommendation; its sixth point widens ADR 0011 and went to the user as `addon-own-pick`:
+
+- D-W10-77-1 EmulatorJS's bar stays away in Black 2's live play, and a button of the page opens it; (b) the bar moves elsewhere on the screen, which breaks with each update of EmulatorJS; (c) no bar at all, and no volume with it. Reversal: one listener, one button.
+- D-W10-77-2 Pause, restart, save and load are hidden in live play, since they break the battle's timing or take the game back. Reversal: a list of names.
+- D-W10-77-3 A request with more than four moves shows four and says so in a line; (b) refuse the battle at turn 1, which takes away battles that play. Reversal: one check in `emerald-start.ts`.
+- D-W10-77-4 A recharge turn keeps its menu, with a line; (b) the page answers by itself, and the turn's lines then wait until the other player has picked. Reversal: a change of the stream.
+- D-W10-77-5 A pick made in the Showdown tab leaves the game's menu open, with a line, so a wrong click there can be corrected in the game; (b) close the menu. Reversal: small, the way to close exists.
+- D-W10-77-7 Web Locks tell when a tab closed without its last write; (b) a tab takes over after some seconds of silence, which sends two commands when a tab is slow; (c) the page asks the player, as before. Reversal: one module.
+- D-W10-77-8 The add-on refuses a pick made while the tab is offline; (b) it queues the pick, and no page can tell when it goes out. Reversal: one check.
+- D-W10-77-9 A press holds until its battle ends; (b) a longer time, with the same trap later. Reversal: one condition.
+- D-W10-77-10 A scene that a battle misses fails `wasm:live` for any seed and is a printed line in `live:emerald`. Reversal: a flag.
+- D-W10-77-11 The live double for wave 9's R27 runs, 25 to 30 min, although W10-24 had left it out. Reversal: leave `--targets` out.
+
+The plan of #231 and #232 (W10-82), by recommendation:
 
 - D-W10-82-1, -2 The revival is a third menu value of CHOOSE and ends with the switch's own end value, with no flag byte. Reversal: the next stream version.
 - D-W10-82-3 A pick of an able Pokémon gets the game's own beep and no text of ours, as in the pinned game. Reversal: a few lines of C.
@@ -336,7 +349,8 @@ Criteria that stand other than as written:
 - #226: a line for Torment in a replay. Neither Showdown nor the game has one (W10-24, W10-47).
 - #230: RUN's question in a live double. The game refuses RUN in a trainer battle and has no question there (W10-133).
 - #223: "red first" was met by mutation for most of the jump's modules (W10-87).
-- #232: a source or the user's pick ties an avatar to an unnamed class. No source names them, and the pick is open (`trainer-pick`).
+- #230: Emerald's pages import no type from a Gen 5 file. `src/web/not-shown-list.ts` still takes one from the Gen 5 backend, since it holds the words for both games' fallbacks (W10-99).
+- #232: a gallery with the picture of each unnamed class. It shows the six that have a picture of their own; the other twelve draw a named class's picture and offer nothing new (W10-127).
 
 On the review page at the gate:
 
@@ -351,7 +365,7 @@ The bundles of `w11-fixes`, three issue proposals:
 
 - Emerald's Substitute and Zoroark: the doll after Shed Tail and after an Ally Switch, and the HP boxes of a disguised Zoroark and its copy in a double (R29 to R33).
 - Black 2's live page: the list of what the battle does not show, the game's own words for a Choice item's lock, the moves after Transform and Mimic (R12, R14, R45).
-- The replay pages: another replay in Black 2 without a reload and a shorter opening, EmulatorJS's Restart and fast-forward, a drop box on the Emerald pages, one stylesheet for the list (R42 to R44, R46, R47).
+- The replay pages: another replay in Black 2 without a reload and a shorter opening (R44), the same game file again after a failed start (R42), EmulatorJS's Restart and fast-forward after a jump (R43), a line for a turn past the end and the volume of a sound source made under the cover (R46), one stylesheet for the list (R47), and a drop box on the Emerald pages, which D-W10-57 had left out.
 
 R28, the white doll after a Terastallization, stays a note, since the pinned game draws it the same way.
 
@@ -394,7 +408,7 @@ The add-on and live play:
 - R21. Over plain HTTP the browser has no Web Locks, so a lost last write behaves as before; no test covers the new client reconnecting by itself. The user installs the add-on once more (W10-94).
 - R22. A tab that took over and crashes with its last write lost leaves the tab that left silent; two tabs that left could both write the same "no battle open", and no command goes out (W10-109). A tab that hears the store late can still send a pick after another tab answered (W10-115).
 - R23. The stand-in move of a recharge turn shows one PP too many when it is the move just used, and a recharge request sent again under a new ID opens its menu once more (W10-91).
-- R24. In Emerald the turn's lines wait while the other player still decides (W10-126).
+- R24. In Emerald the turn's lines wait while the other player still decides; showing them needs a part of the stream without a menu (the plan of #231 and #232, section 13).
 - R25. In Emerald a part of the stream that only renews a menu brings no rows; they come with the next part (W10-128).
 - R26. In Emerald's live list a text selection goes when the next part comes, and a status line can outlive its menu by one frame (W10-130).
 - R27. No mutant proves the held-lines assertion of the Baton Pass spec (W10-89).
@@ -432,9 +446,22 @@ Tooling and checks:
 - R49. The mutant's run of the revival's ROM tests is incomplete (523 of 551 reported, one runner hung), with the four tests in question red (W10-129).
 - R50. A replay of the format Super Staff Bros stops the battle script at a move of that format (the plan, P24).
 - R51. In a copy of the lane whose caches are links, five specs of `scripts/rom-tree.test.ts` cannot run, and `scripts/gen5-literals-real.test.ts` can pass its 120 s limit beside another suite (W10-97).
-- R52. The first load of a Gen 5 browser test can take more than its 30 s on a cold dev server (W10-111).
+
+Pictures, lines and pauses:
+
+- R52. Dawn, Lucas, Ethan and Lyra stand in Black 2 as the Youngster, since the game has no picture of them. In a count of 2,230 logs, 485 far avatars found no class, and 292 of them are these four (W10-82).
+- R53. For a revival Emerald has a line of its own, "... was revived and is ready to fight again!"; ours says that HP was restored (the plan of #231 and #232, section 13, gate proposal).
+- R54. Emerald pauses before "put in a substitute!" and behind the pop-ups of Earth Eater, Toxic Debris and Emergency Exit, and Pickpocket's script runs commands of its own behind its pop-up; the stream holds none of these waits. Read in the pinned scripts and in our tables, not measured in the ROM (the plan of #227 and #228, section 9, gate proposal).
 
 Older rests keep their place: #147, #145 and #29 stay parked; #49 waits for phones.
+
+Rests of wave 9 that #230 names and that stay, by their numbers there:
+
+- R1, R28 and R29 are limits, in `docs/gen3-live.md` and `docs/gen5-backend.md`: the foe's nickname stays as Team Preview showed it, a foe's Zoroark beside the Pokémon it poses as stops a live double by name, and the last able Zoroark shows itself. No request tells what the game would need.
+- R13 in part: the live server takes a page build longer to start, since it builds the page it serves.
+- R14 in part: steps 4 and 5 of #194 have no kept red log, and nobody can make one up now.
+- R20 in part: `main.ts` of Emerald's live page has the browser test as its one guard, since it only wires the page.
+- R30: no run has needed the way back out of a party list after a lost input. A spec holds it.
 
 ## Notes
 
