@@ -6,6 +6,7 @@
 import type { Protocol } from '@pkmn/protocol'
 import { Dex } from '@pkmn/dex'
 
+import type { LivePart, LiveStream } from '../../gen3/live'
 import { type GamePick, livePick } from '../../gen3/live-pick'
 import type { Instruction } from '../../gen3/stream/instructions'
 import { answerTo } from '../../live/answer'
@@ -69,6 +70,11 @@ export class EmeraldMenus {
     game.close(number)
   }
 }
+
+/** Whether `part` adds nothing but a CHOOSE equal to the last one. */
+export const asksTheSame = ({ whole }: LiveStream, next: LivePart): boolean =>
+  next.stream.whole.length === whole.length + 1 &&
+  JSON.stringify(next.stream.whole.at(-1)) === JSON.stringify(whole.at(-1))
 
 /** What a menu's end asks of the page: a choice for the Showdown tab, or the menu once more, after
  * `line` when there is one to print. */

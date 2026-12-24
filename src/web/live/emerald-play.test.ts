@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
 import { SAID } from '../practice/live-said'
 import { atFirstMenu, emeraldPage, reopened, ROOM, teams } from './emerald-testing'
+import { emeraldRoomWords } from './emerald-room-words'
 import { BAG_LINE, EMERALD, RUN_LINE } from './emerald-words'
 
 /** Alice's refused switch out of Shadow Tag: the page with her pick handed out, the battle it holds,
@@ -258,5 +259,19 @@ describe('a pick with no answer (#193)', () => {
     live.answered(0, 'kind')
     live.tick()
     expect(game.asked).toEqual(['start'])
+  })
+})
+
+// Scene: the page stands in Showdown's battle room, whose player has no other tab (#248).
+describe('a line that Emerald prints in the battle room', () => {
+  it('says the room’s words, and Showdown’s own as they come', () => {
+    const { game, picks, live, opens } = atFirstMenu(undefined, emeraldRoomWords)
+    picks('run')
+    live.tick()
+    expect(game.parts.at(-1)).toEqual(reopened('To give up, forfeit on Showdown.'))
+    opens(2)
+    picks('bag')
+    live.tick()
+    expect(game.parts.at(-1)).toEqual(reopened(BAG_LINE))
   })
 })

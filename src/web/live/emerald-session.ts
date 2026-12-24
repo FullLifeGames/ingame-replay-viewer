@@ -10,6 +10,7 @@ export interface SessionDeps {
   readonly say: (line: string) => void
   readonly chose: EmeraldDeps['chose']
   readonly notShown: EmeraldDeps['notShown']
+  readonly words?: EmeraldDeps['words']
   /** Starts the game's channel for `built`; a failed run calls `failed`. run-channel.ts does it. */
   readonly open: (built: Built, failed: (failure: RunFailure) => void) => RunHandle
   /** Shows a run's failure. */
@@ -49,6 +50,7 @@ export function newSession(deps: SessionDeps): Session {
     notShown: (rows) => {
       if (!failed) deps.notShown(rows)
     },
+    words: deps.words,
   })
   let channel: RunHandle | undefined
   return {

@@ -12,6 +12,7 @@ import type { LiveChoice } from '../../live/choice'
 import type { NotShownRow } from '../not-shown-list'
 import type { LiveMirror } from '../wasm/live-channel'
 import { emeraldPlayer, type GameChannel } from './emerald-play'
+import type { Words } from './room-words'
 
 const IDLE: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, tera: false }
 
@@ -79,7 +80,7 @@ export const teams = () => ({
 export const ROOM = 'battle-gen9ou-1'
 
 /** The live player with the battle that feeds it and a game that is not ready yet. */
-export function emeraldPage(battle = new Gen9Game(teams(), 'gen9ou')) {
+export function emeraldPage(battle = new Gen9Game(teams(), 'gen9ou'), words?: Words) {
   const said: string[] = []
   const chosen: LiveChoice[] = []
   /** Each list the page got, the newest last. */
@@ -94,6 +95,7 @@ export function emeraldPage(battle = new Gen9Game(teams(), 'gen9ou')) {
     notShown: (rows) => {
       listed.push(rows)
     },
+    words,
   })
   const game = fakeGame()
   let fed = 0
@@ -125,8 +127,8 @@ export function emeraldPage(battle = new Gen9Game(teams(), 'gen9ou')) {
 }
 
 /** The page at its first menu: both leads sent in, the game ready and playing. */
-export function atFirstMenu(battle?: Gen9Game) {
-  const page = emeraldPage(battle)
+export function atFirstMenu(battle?: Gen9Game, words?: Words) {
+  const page = emeraldPage(battle, words)
   page.live.picked(page.game.channel)
   page.play('team 123', 'team 1')
   page.opens(1)

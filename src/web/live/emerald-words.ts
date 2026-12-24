@@ -64,7 +64,8 @@ export const rechargeLine = (name: string) => `${name} must recharge. Any move p
 export const moreMovesLine = (name: string, shown: number, count: number) =>
   `Emerald shows ${String(shown)} of ${name}'s ${String(count)} moves. Pick another one in your Showdown tab.`
 
-const UNKNOWN_REFUSAL = 'Your Showdown tab did not take that pick. Pick again.'
+/** A refusal of the add-on that this page does not know. */
+export const UNKNOWN_REFUSAL = 'Your Showdown tab did not take that pick. Pick again.'
 
 /** What Emerald prints when the add-on refused a pick, or the Showdown tab lost it (`lost`). */
 export function addonLine(refusal: string): string {
