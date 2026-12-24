@@ -5,17 +5,16 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { type Browser, expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
-import { battleRoom, clientFlow } from '../scripts/gen5-live-practice-client.ts'
-import { type RealClient, socketOf } from '../scripts/gen5-live-practice-driver.ts'
+import { clientFlow } from '../scripts/gen5-live-practice-client.ts'
 import { CLIENT_PATHS } from '../scripts/live-client.ts'
 import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
 import { TEAMS_KEY, teamLine } from '../scripts/live-team-line.ts'
-import { type PackedTeam, packedTeams } from '../scripts/live-teams.ts'
-import { PAGE, PORTS, type RoomStack, startRoomStack, stopRoomStack } from './live-room-showdown.ts'
-import { openTabs, type Tabs } from './live-tabs.ts'
+import { packedTeams } from '../scripts/live-teams.ts'
+import { type RoomStack, startRoomStack, stopRoomStack } from './live-room-showdown.ts'
+import { battle, bothWindows, named, onePc } from './live-room-windows.ts'
 
 test.skip(
   !existsSync(join(CLIENT_PATHS.server, 'dist')) || outputFaults(CLIENT_PATHS.client).length > 0,
@@ -23,12 +22,6 @@ test.skip(
 )
 
 test.describe.configure({ timeout: 300_000 })
-
-const HOST = `127.0.0.1:${String(PORTS.client)}`
-const FRIEND_HOST = `127.0.0.1:${String(PORTS.friend)}`
-const YOU = `http://${HOST}`
-const FRIEND = `http://${FRIEND_HOST}`
-const STEP = { timeout: 60_000 }
 
 let stack: RoomStack
 
@@ -41,36 +34,6 @@ test.afterAll(async () => {
   await stopRoomStack(stack)
 })
 
-/** The browser of one PC: the add-on in every window of your port, and nowhere else. */
-async function onePc(browser: Browser, client: RealClient) {
-  const origins = [PAGE, YOU, FRIEND]
-  const sockets = [socketOf(client, HOST), socketOf(client, FRIEND_HOST)]
-  // The header says `@noframes`.
-  const script = `if (window === window.top) {\n${stack.script}\n}`
-  const tabs = await openTabs(browser, script, origins, { sockets })
-  await tabs.everyWindowAt(YOU)
-  const cookies = clientFlow(client).cookies.map((cookie) => ({ ...cookie, url: YOU }))
-  await tabs.context.addCookies(cookies)
-  const errors: string[] = []
-  tabs.context.on('page', (page) => {
-    page.on('pageerror', (error) => errors.push(error.message))
-  })
-  return { tabs, errors }
-}
-
-/** The window the start page's link `words` opens, at the client. */
-async function openWindow(start: Page, words: string, origin: string): Promise<Page> {
-  const opened = start.context().waitForEvent('page')
-  await start.getByRole('link', { name: words, exact: true }).click()
-  const page = await opened
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await page.waitForURL(`${origin}/`, STEP)
-  return page
-}
-
-const named = (page: Page, name: string) =>
-  expect(page.locator('.usernametext').filter({ hasText: name })).toBeVisible(STEP)
-
 const teamsOf = (page: Page) =>
   page.evaluate(
     (key) =>
@@ -79,34 +42,6 @@ const teamsOf = (page: Page) =>
         .split('\n'),
     TEAMS_KEY,
   )
-
-/** The start page, and both windows from its two links, named and with teams. */
-async function bothWindows(tabs: Tabs) {
-  const start = await tabs.context.newPage()
-  await start.goto(`${YOU}/start`)
-  const blue = await openWindow(start, 'Your friend’s window', FRIEND)
-  const red = await openWindow(start, 'Your window', YOU)
-  return { start, red, blue }
-}
-
-/** Red challenges Blue with `team`, Blue accepts, and both pick their first Pokémon. */
-async function battle(client: RealClient, red: Page, blue: Page, team: PackedTeam) {
-  const flow = clientFlow(client)
-  await flow.challenge(red, () => Promise.resolve(), team, 'Blue')
-  const accept =
-    client === 'old'
-      ? '.pm-window-red button[name="acceptChallenge"]'
-      : '#room-dm-red .challenge button[type="submit"]'
-  await blue.locator(accept).first().click(STEP)
-  for (const page of [red, blue]) {
-    await page.waitForURL(battleRoom(team.format), STEP)
-    await page.locator(flow.lead(0)).first().click(STEP)
-  }
-  // The turn comes once both leads are picked.
-  for (const page of [red, blue]) {
-    await expect(page.locator(flow.controls).first()).toBeVisible(STEP)
-  }
-}
 
 /** Takes the name Alice as the client's "Choose name" does, by the login's own act, and leaves one
  * team of the player's own, as the teambuilder saves it. */
@@ -131,7 +66,7 @@ async function change(page: Page, team: string): Promise<void> {
 
 for (const client of ['old', 'new'] as const) {
   test(`plays two windows of the ${client} client from the start page`, async ({ browser }) => {
-    const { tabs, errors } = await onePc(browser, client)
+    const { tabs, errors } = await onePc(stack, browser, client)
     const [team] = packedTeams()
     if (team === undefined) throw new Error('no sample team')
     const { start, red, blue } = await bothWindows(tabs)
