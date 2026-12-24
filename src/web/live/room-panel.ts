@@ -28,6 +28,8 @@ interface Panel {
 export interface RoomPanels {
   /** Gives the keys to the open panel, else to the game. */
   readonly keys: () => void
+  /** Whether a panel is open, so that no key is the game's, wherever the focus went. */
+  readonly open: () => boolean
   /** Wires `button` to `box`, and returns the word that closes it. */
   readonly add: (button: PanelButton, box: PanelBox) => () => void
 }
@@ -56,6 +58,7 @@ export function roomPanels(focusGame: () => void, on: Keys = window): RoomPanels
   )
   return {
     keys,
+    open: () => open !== undefined,
     add: (button, box) => {
       const panel = { button, box }
       box.tabIndex = -1

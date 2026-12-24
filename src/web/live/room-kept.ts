@@ -33,7 +33,8 @@ export function roomKept(store: KeptFile, panel: KeptPanel, game: string) {
   /** The game has started, or no start will come. */
   let done = false
   return {
-    /** Takes the kept file through `use`, the way of a picked one; else `ask`. */
+    /** Takes the kept file through `use`, the way of a picked one; else `ask`. A `use` that rejects
+     * said its reason on the page and has nothing against the file, which then stays. */
     start: async (use: (file: File) => Promise<void>, ask: () => void): Promise<void> => {
       panel.reading(readingLine(game))
       found = await store.read()
@@ -42,7 +43,13 @@ export function roomKept(store: KeptFile, panel: KeptPanel, game: string) {
         ask()
         return
       }
-      await use(found)
+      try {
+        await use(found)
+      } catch {
+        taken = found
+        panel.reading(undefined)
+        panel.show(keptLine(game), done)
+      }
       if (taken === found) return
       // The page could not play it, so it asks as for the first time.
       await store.forget()

@@ -7,7 +7,7 @@ import type { Port } from '../addon/port-store.ts'
 import { element } from '../practice/elements.ts'
 import type { KeptPanel } from './room-kept.ts'
 import type { RoomPanels } from './room-panel.ts'
-import type { RoomSilence } from './room-silence.ts'
+import type { RoomSilence, Sound } from './room-silence.ts'
 
 const PAGE = 'the bar in the battle room'
 const button = (id: string) => element(PAGE, id, HTMLButtonElement)
@@ -44,8 +44,13 @@ export function wayBack(giveKeys: () => void) {
   }
 }
 
-/** The game's own sound, off and on. */
-export function wireSound(silence: RoomSilence, giveKeys: () => void): void {
+/** The game's own sound, off and on. A game without sound has no use for the button: `look` then
+ * turns it off for good, with the reason as its name. */
+export function wireSound(
+  silence: RoomSilence,
+  silent: Sound['silent'],
+  giveKeys: () => void,
+): { look: () => void } {
   const sound = button('room-sound')
   sound.addEventListener('click', () => {
     const off = silence.toggle()
@@ -53,6 +58,15 @@ export function wireSound(silence: RoomSilence, giveKeys: () => void): void {
     name(sound, off ? 'Turn the sound on' : 'Turn the sound off')
     giveKeys()
   })
+  return {
+    look: () => {
+      const reason = silent?.()
+      if (reason === undefined) return
+      sound.disabled = true
+      sound.classList.toggle('off', true)
+      name(sound, reason)
+    },
+  }
 }
 
 /** Full screen for the frame's page alone. Escape leaves it too. */

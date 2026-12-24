@@ -78,6 +78,8 @@ export interface Room {
   readonly picked: (file: File) => void
   /** Takes the kept game file through `use`, the way of a picked one, or shows the prompt. */
   readonly takeKept: (use: (file: File) => Promise<void>) => void
+  /** Whether a panel of the bar is open: it has the keys then. */
+  readonly panelOpen: () => boolean
 }
 
 const PAGE = 'the page in the battle room'
@@ -158,19 +160,21 @@ function portWatch(): { alone: () => boolean; came: () => void } {
   }
 }
 
-/** Keeps the note up to date, and takes a click or a key as the press the sound waits for. Each
- * look tells `over` whether the game is over. */
+/** Keeps the note up to date, and takes a click or a key as the press the sound waits for. `keys`
+ * gives the focus on, but not away from a button, whose own key it was. Each look tells `over`
+ * whether the game is over. */
 function notes(
   game: GameInRoom,
   alone: () => boolean,
+  keys: () => void,
   over: (ended: boolean) => void,
 ): { look: () => void } {
   const note = box('room-note')
-  const wake = () => {
+  const wake = ({ target }: Event) => {
     if (note.dataset.kind !== 'sound') return
     showNote(undefined)
     game.wake()
-    focusGame(game)
+    if (!(target instanceof HTMLButtonElement)) keys()
   }
   note.addEventListener('click', wake)
   window.addEventListener('keydown', wake)
@@ -217,9 +221,9 @@ function bar(game: GameInRoom, silence: RoomSilence) {
   })
   const { keys } = panels
   roomList(panels)
-  wireSound(silence, keys)
+  const sound = wireSound(silence, () => game.sound.silent?.(), keys)
   wireFullScreen(keys)
-  return { panels, back: wayBack(keys) }
+  return { panels, sound, back: wayBack(keys) }
 }
 
 /** Sets the page of `game` up for Showdown's battle room; undefined in a tab of its own. */
@@ -230,14 +234,14 @@ export function roomPage(game: GameInRoom): Room | undefined {
   Object.assign(window, { irvAddon: addonOf(store, browserNow) })
   const watch = portWatch()
   const silence = roomSilence(game.sound)
-  const { panels, back } = bar(game, silence)
+  const { panels, sound, back } = bar(game, silence)
   const { keys } = panels
   const file = gameFile(game, panels)
   const over = (ended: boolean) => {
     back.over(ended)
     file.look(ended)
   }
-  const parts = [game.fit(), notes(game, watch.alone, over), silence] as const
+  const parts = [game.fit(), notes(game, watch.alone, keys, over), silence, sound] as const
   setInterval(() => {
     for (const part of parts) part.look()
   }, LOOK_MS)
@@ -253,5 +257,5 @@ export function roomPage(game: GameInRoom): Room | undefined {
   })
   void port.then(watch.came)
   const { came, picked, takeKept } = file
-  return { ready: Promise.all([port, came]), picked, takeKept }
+  return { ready: Promise.all([port, came]), picked, takeKept, panelOpen: panels.open }
 }

@@ -72,6 +72,17 @@ describe('the kept game file in the battle room', () => {
     expect(seen).toEqual([LOOKING, 'use', 'forget', '(read)', 'ask'])
   })
 
+  // Scene: the page read the file and it is the right one, or could not tell. The game does not
+  // start for another reason, such as a patch that did not load.
+  it('keeps a kept file whose start failed without a word against it', async () => {
+    const { kept, seen } = room(made('IREO'))
+    const failed = () => Promise.reject(new Error('the patch did not load'))
+    await kept.start(failed, () => seen.push('ask'))
+    expect(seen).toEqual([LOOKING, '(read)', STAYS])
+    kept.look(false, true)
+    expect(seen.at(-1)).toBe(`[forget] ${STAYS}`)
+  })
+
   it('writes a picked file and says so once it is written', async () => {
     const { kept, seen } = room()
     kept.picked(made('IREO'))

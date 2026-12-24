@@ -90,6 +90,7 @@ describe('the words of the battle room', () => {
     expect(wordsHere(win)(shared.LATE_LINE)).toBe('You picked on Showdown first.')
     const own = { ...win, parent: undefined as unknown }
     own.parent = own
+    expect(wordsHere(win, () => 'a word of its own')('any line')).toBe('a word of its own')
     expect(wordsHere(own)(shared.LATE_LINE)).toBe(shared.LATE_LINE)
   })
 

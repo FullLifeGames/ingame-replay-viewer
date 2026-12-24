@@ -42,5 +42,7 @@ const IN_ROOM: readonly (readonly [string, string])[] = [
 export const roomWords: Words = (line) =>
   IN_ROOM.reduce((said, [outside, inside]) => said.replaceAll(outside, inside), line)
 
-/** The words of the page in `win`: the room's in its frame, else each line as it stands. */
-export const wordsHere = (win: PageFrame): Words => (isRoomFrame(win) ? roomWords : (line) => line)
+/** The words of the page in `win`: in its frame the room's, or those of its game in `inRoom`, else
+ * each line as it stands. */
+export const wordsHere = (win: PageFrame, inRoom: Words = roomWords): Words =>
+  isRoomFrame(win) ? inRoom : (line) => line

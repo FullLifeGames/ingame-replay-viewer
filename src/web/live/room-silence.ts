@@ -7,6 +7,8 @@
 export interface Sound {
   hush(): void
   restore(): void
+  /** Why the game has no sound at all, once its page knows that. */
+  silent?(): string | undefined
 }
 
 export interface RoomSilence {

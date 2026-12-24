@@ -32,7 +32,12 @@ const file = (name = 'tin.bin') => new File(['tin'], name)
 /** The page of a game called Tin, set up in the room, or in a tab of its own. */
 function tin({ framed = true } = {}) {
   const page = fakePage(framed, ['talk', 'news'])
-  const now = { started: false, note: undefined as Note | undefined, over: false }
+  const now = {
+    started: false,
+    note: undefined as Note | undefined,
+    over: false,
+    silent: undefined as string | undefined,
+  }
   const seen: string[] = []
   const alone: boolean[] = []
   const game: GameInRoom = {
@@ -44,7 +49,11 @@ function tin({ framed = true } = {}) {
     passes: ({ name }) => Promise.resolve(name === 'tin.bin'),
     started: () => now.started,
     focus: () => seen.push('focus'),
-    sound: { hush: () => seen.push('hush'), restore: () => seen.push('restore') },
+    sound: {
+      hush: () => seen.push('hush'),
+      restore: () => seen.push('restore'),
+      silent: () => now.silent,
+    },
     look: (without) => {
       alone.push(without)
       return now
@@ -201,6 +210,29 @@ describe('the note in the game’s place', () => {
     expect(note.hidden).toBe(true)
   })
 
+  // Scene: the player tabs to the sound button and presses Enter while the note asks for a press.
+  it('leaves the focus on a button whose key ends the note', async () => {
+    const { page, now, seen } = inFrame()
+    now.note = { kind: 'sound', text: 'Press for the sound.' }
+    await looks()
+    seen.length = 0
+    page.key('room-sound')
+    expect(seen).toEqual(['wake'])
+  })
+
+  it('leaves the focus with an open panel', async () => {
+    const { page, now, seen, room } = inFrame()
+    expect(room.panelOpen()).toBe(false)
+    page.get('room-name').click()
+    expect(room.panelOpen()).toBe(true)
+    now.note = { kind: 'sound', text: 'Press for the sound.' }
+    await looks()
+    seen.length = 0
+    page.key()
+    expect(seen).toEqual(['wake'])
+    expect(page.focused()).toBe('room-kept')
+  })
+
   it('leaves a stop alone at a key and a click', async () => {
     const { page, now, seen } = inFrame()
     now.note = { kind: 'stopped', text: 'Tin stopped.' }
@@ -245,6 +277,18 @@ describe('the words over the port', () => {
     say('shown')
     say('focus')
     expect(seen).toEqual(['hush', 'restore', 'focus'])
+  })
+
+  it('turn the sound button off for good, with the reason, in a game without sound', async () => {
+    const { page, now } = inFrame()
+    const button = page.get('room-sound')
+    await looks()
+    expect([button.disabled, button.title]).toEqual([false, ''])
+    now.silent = 'Tin has no sound here.'
+    await looks()
+    expect([button.disabled, button.title]).toEqual([true, 'Tin has no sound here.'])
+    expect(button.attributes.get('aria-label')).toBe('Tin has no sound here.')
+    expect(button.classes.has('off')).toBe(true)
   })
 
   it('look at the size twice a second', async () => {

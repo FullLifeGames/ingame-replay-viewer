@@ -50,6 +50,9 @@ html.in-room #room-bar button {
   line-height: 18px;
   cursor: pointer;
 }
+html.in-room #room-bar button:disabled {
+  cursor: default;
+}
 html.in-room #room-bar button[hidden] {
   display: none;
 }

@@ -7,7 +7,8 @@ export const NO_PORT =
   'The add-on did not connect this page to your battle. Reload this page. If that does not help, install the add-on again.'
 
 export interface Note {
-  /** `sound` waits for a click or a key, and the others leave nothing to press. */
-  readonly kind: 'failed' | 'stopped' | 'sound'
+  /** `sound` goes with a click or a key, `busy` with the work it names, and the others leave nothing
+   * to press. */
+  readonly kind: 'failed' | 'stopped' | 'sound' | 'busy'
   readonly text: string
 }

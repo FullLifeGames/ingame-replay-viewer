@@ -13,6 +13,9 @@ class FakeElement extends EventTarget {
   title = ''
   textContent = ''
   tabIndex = 0
+  clientWidth = 0
+  clientHeight = 0
+  readonly style: Record<string, string> = {}
   readonly dataset: Record<string, string> = {}
   readonly attributes = new Map<string, string>()
   readonly classes = new Set<string>()
@@ -42,6 +45,7 @@ class FakeElement extends EventTarget {
   }
   focus() {
     page.focused = this.id
+    Object.assign(document, { activeElement: this })
   }
   click() {
     this.dispatchEvent(new Event('click'))
@@ -125,6 +129,7 @@ export function fakePage(framed: boolean, own: readonly string[]) {
   vi.stubGlobal('document', {
     body,
     activeElement: body,
+    hasFocus: () => true,
     documentElement: Object.assign(root, {
       style: { setProperty: (name: string, value: string) => properties.set(name, value) },
     }),
@@ -134,6 +139,7 @@ export function fakePage(framed: boolean, own: readonly string[]) {
     getElementById: (id: string) => page.elements.get(id) ?? null,
   })
   return {
+    body,
     root,
     properties,
     inserted: page.inserted,
@@ -144,7 +150,11 @@ export function fakePage(framed: boolean, own: readonly string[]) {
       return found
     },
     has: (id: string) => page.elements.has(id),
-    key: () => win.dispatchEvent(new Event('keydown')),
+    /** A key goes down while `on` has the focus, else the body. */
+    key: (on?: string) => {
+      const target = on === undefined ? body : page.elements.get(on)
+      win.dispatchEvent(Object.defineProperty(new Event('keydown'), 'target', { value: target }))
+    },
     /** The add-on hands the page its port. */
     connect: () => {
       const { port, heard, say } = addonPort()
