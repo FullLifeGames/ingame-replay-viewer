@@ -38,21 +38,6 @@
       #link {
         font-weight: 600;
       }
-      /* The box that takes a dropped replay file (#220). */
-      #replay-drop {
-        border: 1px dashed #888;
-        padding: 0.5rem 0.75rem;
-      }
-      /* A file hangs over the box, and the box takes it (#242). */
-      #replay-drop.file-over {
-        border-style: solid;
-        border-color: Highlight;
-        background: color-mix(in srgb, Highlight 15%, transparent);
-      }
-      /* While the box rests, it offers nothing. */
-      #replay-drop:has(input:disabled) span {
-        visibility: hidden;
-      }
       /* A dragged file meets what lies behind a field that is off, which keeps it off the page. */
       input[type='file']:disabled {
         pointer-events: none;
@@ -178,34 +163,9 @@
       #panel-turn {
         min-height: 1lh;
       }
-      /* The counts stand apart from the rows below them: no bullets, and a gap (#133). */
-      #not-shown-counts {
-        list-style: none;
-        padding-left: 0;
-        margin-bottom: 1.5em;
-      }
-      #not-shown-apart-counts {
-        list-style: none;
-        padding-left: 0;
-        margin-bottom: 1.5em;
-      }
-      /* A row of the list wraps anywhere but inside its log line's first field, as on the Gen 3
-         page (#90). */
-      #replay-end,
-      #not-shown-rows li,
-      #not-shown-apart-rows li {
+      /* The end line wraps as the list's rows do (../not-shown.css). */
+      #replay-end {
         overflow-wrap: anywhere;
-      }
-      #not-shown-rows .log-kind,
-      #not-shown-apart-rows .log-kind {
-        white-space: nowrap;
-      }
-      /* The rows that hold nothing to show stand in a closed part under the list (#204). */
-      #not-shown-apart {
-        margin-top: 1em;
-      }
-      #not-shown-apart summary {
-        cursor: pointer;
       }
       /* From 56rem up the list stands beside the game, as high as the game, with a scroll of its
          own; on a narrower screen it stands under the game (#111). */

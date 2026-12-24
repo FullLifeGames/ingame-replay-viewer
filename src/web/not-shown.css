@@ -1,5 +1,6 @@
-/* The "Not shown in the game" list (#229), for a page that links this sheet: Emerald's live page
- * (#231). The viewer's pages hold the same rules in their own <style>. */
+/* The "Not shown in the game" list (#229) of every page that has it, and no second copy (#242):
+ * the viewer, the emulator page and Emerald's live page link this sheet, and Black 2's page takes
+ * it by an import (gen5/not-shown-view.ts). */
 /* The counts stand apart from the rows below them: no bullets, and a gap (#133). */
 #not-shown-counts {
   list-style: none;

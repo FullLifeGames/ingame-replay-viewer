@@ -156,6 +156,19 @@ describe('Previous turn and Next turn', () => {
     expect(played()).toEqual([from(21), from(22), from(24)])
   })
 
+  // Scene: Next turn twice in a row at the last turn but one.
+  it('does nothing past the last turn while a press waits', async () => {
+    const { plays, reach } = await viewer()
+    await plays.play()
+    reach(LAST - 1)
+    const going = plays.step(1)
+    expect(plays.waitingTurn()).toBe(LAST)
+    expect(await plays.step(1)).toBeUndefined()
+    expect(line(await going)).toBe(`Running ${LABEL} from turn ${String(LAST)}.`)
+    expect(played()).toEqual([whole(), from(LAST)])
+    expect(plays.waitingTurn()).toBeUndefined()
+  })
+
   it('goes from turn 1 to the beginning, with the intro', async () => {
     const { plays, reach } = await viewer()
     await plays.jump(1)

@@ -2,6 +2,8 @@
 // the page's replay loader and shows that a file hangs over it, and no drop elsewhere opens the
 // file in place of the page, which would lose the running game, or loads it into the game.
 
+import './replay-drop.css'
+
 const carriesFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') === true
 
 /** Takes the event from the browser; `effect` is what the pointer then promises. */

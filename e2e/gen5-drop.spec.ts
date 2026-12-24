@@ -6,7 +6,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { type CDPSession, expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 import type { ViteDevServer } from 'vite'
 
 import { startGen5Server } from '../scripts/gen5-serve.ts'
@@ -14,6 +14,7 @@ import { REPO_DIR } from '../scripts/rom-paths.ts'
 import { GAME_CODE_OFFSET, HEADER_SIZE } from '../src/gen5/nds-header.ts'
 import { readReplay } from '../src/script/replay.ts'
 import { downloadedFile } from '../src/script/saved-replay-testing.ts'
+import { dragOf } from './drag.ts'
 
 const SAVED = 'gen5ou-2718717830'
 const OFFER = 'You can also drop a saved replay into this box.'
@@ -68,33 +69,6 @@ function savedFile(path: string): string {
   const json = readFileSync(join(REPO_DIR, 'test', 'fixtures', 'replays', `${SAVED}.json`), 'utf8')
   writeFileSync(path, downloadedFile(readReplay(JSON.parse(json))))
   return path
-}
-
-interface Drag {
-  /** Moves the file held from outside the browser over the middle of `selector`. */
-  over: (selector: string) => Promise<void>
-  drop: (selector: string) => Promise<void>
-}
-
-/** A drag of the file or folder at `path` from outside the browser. */
-async function dragOf(page: Page, path: string): Promise<Drag> {
-  const cdp: CDPSession = await page.context().newCDPSession(page)
-  const data = { items: [], files: [path], dragOperationsMask: 1 }
-  let entered = false
-  const send = async (type: 'dragEnter' | 'dragOver' | 'drop', selector: string) => {
-    const at = await page.locator(selector).boundingBox()
-    if (at === null) throw new Error(`${selector} is not on the page`)
-    const point = { x: at.x + at.width / 2, y: at.y + at.height / 2 }
-    await cdp.send('Input.dispatchDragEvent', { type, ...point, data })
-  }
-  return {
-    over: async (selector) => {
-      if (!entered) await send('dragEnter', selector)
-      entered = true
-      await send('dragOver', selector)
-    },
-    drop: (selector) => send('drop', selector),
-  }
 }
 
 test('picks the same game file again after a failed start', async ({ page }, info) => {

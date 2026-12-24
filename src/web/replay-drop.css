@@ -1,0 +1,15 @@
+/* The box that takes a dropped replay file (#220), on the pages that wire it (replay-drop.ts). */
+#replay-drop {
+  border: 1px dashed #888;
+  padding: 0.5rem 0.75rem;
+}
+/* A file hangs over the box, and the box takes it (#242). */
+#replay-drop.file-over {
+  border-style: solid;
+  border-color: Highlight;
+  background: color-mix(in srgb, Highlight 15%, transparent);
+}
+/* While the box rests, it offers nothing. */
+#replay-drop:has(input:disabled) span {
+  visibility: hidden;
+}
