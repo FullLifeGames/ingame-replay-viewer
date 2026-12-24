@@ -16,10 +16,12 @@ const TYPED = 'input[type="number"], input[type="text"], textarea'
 /**
  * EmulatorJS would focus its box at the start and take the focus out of a field. So it starts with
  * `noAutoFocus` set; here the game takes the focus unless a field holds it, and EmulatorJS gets its
- * own focusing back, for a click or a tap into the game and for full screen.
+ * own focusing back, for a click or a tap into the game and for full screen. In a frame that does not
+ * hold the focus, the start leaves it with the page around it, whose chat the player may type in.
  */
 function focusAtStart(emulator: Emulator | undefined): void {
   if (emulator?.config) emulator.config.noAutoFocus = false
+  if (window.top !== window.self && !document.hasFocus()) return
   if (document.activeElement?.matches(TYPED) !== true) emulator?.elements?.parent.focus()
 }
 
