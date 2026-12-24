@@ -145,18 +145,27 @@ function elsewhere(relay: Relay, room: string, body: string): Relay {
 /** The player's battle that a tab follows, as the add-on tells it inside the tab. */
 export interface Followed {
   readonly room: string
-  /** The log holds a turn. A tab that waits for its join holds no log, so this is false. */
-  readonly begun: boolean
+  /** The log's last turn; 0 before the first. A tab that waits for its join holds no log: 0 too. */
+  readonly turn: number
   /** The battle has its win or tie. */
   readonly ended: boolean
 }
 
-const TURN = /^\|turn\|/m
+const TURNS = /^\|turn\|(\d+)/gm
+
+/** The last turn that `messages` name, or 0. */
+function turnOf(messages: readonly string[]): number {
+  for (let at = messages.length - 1; at >= 0; at -= 1) {
+    const last = [...(messages[at] ?? '').matchAll(TURNS)].at(-1)
+    if (last !== undefined) return Number(last[1])
+  }
+  return 0
+}
 
 /** The battle the tab follows: none for one the player only watches, or one gone for the tab. */
 export function followedOf({ room, messages, state, ended, mine }: Relay): Followed | undefined {
   if (room === undefined || !mine || state === 'gone') return undefined
-  return { room, begun: messages.some((message) => TURN.test(message)), ended }
+  return { room, turn: turnOf(messages), ended }
 }
 
 /** The relay of a battle that is gone for the tab: it writes that state and asks no join. */

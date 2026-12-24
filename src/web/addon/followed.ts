@@ -1,5 +1,5 @@
-// What the Showdown half tells inside its tab about the battle it follows: the room, and whether the
-// battle has begun and ended. It goes to the add-on's own code in that tab and into no store.
+// What the Showdown half tells inside its tab about the battle it follows: the room, the
+// turn it stands at and whether it ended. It goes to the add-on's own code in that tab and into no store.
 
 import type { Followed as Battle } from '../../live/follow'
 

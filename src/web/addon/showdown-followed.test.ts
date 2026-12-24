@@ -37,19 +37,29 @@ function tab(rooms?: Record<string, object>) {
 
 // Scene: the add-on's button belongs over the battle the player plays, before any press.
 describe('the battle the Showdown half tells', () => {
-  it('is told once the server asks the player, and begins at its first turn', () => {
+  it('is told once the server asks the player, and tells each turn from the first', () => {
     const { half, told, receive, set } = tab()
     receive(inRoom(PREVIEW))
     expect(half.followed()).toBeUndefined()
     receive(inRoom(MOVE))
-    expect(half.followed()).toEqual({ room: ROOM, begun: false, ended: false })
+    expect(half.followed()).toEqual({ room: ROOM, turn: 0, ended: false })
     receive(inRoom(FIRST_TURN), inRoom(TURN))
     expect(told.mock.calls).toEqual([
-      [{ room: ROOM, begun: false, ended: false }],
-      [{ room: ROOM, begun: true, ended: false }],
+      [{ room: ROOM, turn: 0, ended: false }],
+      [{ room: ROOM, turn: 1, ended: false }],
+      [{ room: ROOM, turn: 2, ended: false }],
     ])
     // Telling the room writes nothing: no press stands (ADR 0011).
     expect(set).not.toHaveBeenCalled()
+  })
+
+  // Scene: a tab that comes late gets the whole log in one message.
+  it('tells the last turn of a log that holds several', () => {
+    const { half, receive } = tab()
+    receive(inRoom(`${JOIN}\n${TURN}`), inRoom(MOVE))
+    expect(half.followed()?.turn).toBe(2)
+    receive(inRoom('|\n|-weather|Sandstorm|[upkeep]'))
+    expect(half.followed()?.turn).toBe(2)
   })
 
   it('is never one the player only watches', () => {
@@ -62,7 +72,7 @@ describe('the battle the Showdown half tells', () => {
   it('says its end, and nothing once the player left the room', () => {
     const { half, told, receive } = tab()
     receive(inRoom(JOIN), inRoom(MOVE), inRoom('|\n|win|Alice'))
-    expect(half.followed()).toEqual({ room: ROOM, begun: true, ended: true })
+    expect(half.followed()).toEqual({ room: ROOM, turn: 1, ended: true })
     receive(inRoom('|deinit'))
     expect(half.followed()).toBeUndefined()
     expect(told).toHaveBeenLastCalledWith(undefined)
@@ -72,13 +82,13 @@ describe('the battle the Showdown half tells', () => {
     const { half, receive } = tab()
     receive(inRoom(JOIN), inRoom(MOVE), inRoom('|\n|win|Alice'))
     receive(inRoom(PREVIEW, OTHER), inRoom(MOVE, OTHER))
-    expect(half.followed()).toEqual({ room: OTHER, begun: false, ended: false })
+    expect(half.followed()).toEqual({ room: OTHER, turn: 0, ended: false })
   })
 
   // Scene: the client joined before the add-on hooked it; the log is not there yet.
   it('is there at the start for a battle whose join the tab never heard', () => {
     const { half } = tab({ [ROOM]: { request: {} } })
-    expect(half.followed()).toEqual({ room: ROOM, begun: false, ended: false })
+    expect(half.followed()).toEqual({ room: ROOM, turn: 0, ended: false })
   })
 
   it('keeps a listener’s error from the client and the other listeners', () => {
