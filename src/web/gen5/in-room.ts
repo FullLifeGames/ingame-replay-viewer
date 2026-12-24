@@ -27,12 +27,12 @@ import { roomWords } from '../live/room-words.ts'
 import { element } from '../practice/elements.ts'
 import { isBlack2 } from './dump-header.ts'
 import { gameSound } from './jump-sound.ts'
-import { wayBack, wireFullScreen, wireKept, wireSound } from './room-bar.ts'
-import { roomKept } from './room-kept.ts'
-import { roomList } from './room-list.ts'
+import { wayBack, wireFullScreen, wireKept, wireSound } from '../live/room-bar.ts'
+import { roomKept } from '../live/room-kept.ts'
+import { roomList } from '../live/room-list.ts'
 import { isOver, type Look, type Note, roomNote } from './room-note.ts'
-import { roomPanels, type RoomPanels } from './room-panel.ts'
-import { type RoomSilence, roomSilence } from './room-silence.ts'
+import { roomPanels, type RoomPanels } from '../live/room-panel.ts'
+import { type RoomSilence, roomSilence } from '../live/room-silence.ts'
 
 // main.ts replaces `Date.now` with the game's clock (fixClock) after its imports ran. The Showdown
 // tab compares the time of the join with its own.

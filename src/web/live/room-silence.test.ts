@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { gameSound, type SoundGame } from './jump-sound'
+import { gameSound, type SoundGame } from '../gen5/jump-sound'
 import { roomSilence } from './room-silence'
 
 /** A game with one sound source at half volume, and the room's rule over it. */

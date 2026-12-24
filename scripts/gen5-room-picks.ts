@@ -5,7 +5,7 @@
 import type { PRNG } from '@pkmn/sim'
 
 import { BLACK2 } from '../src/web/addon/room-game.ts'
-import { keptLine } from '../src/web/gen5/room-kept.ts'
+import { keptLine } from '../src/web/live/room-kept.ts'
 import { roomWords } from '../src/web/live/room-words.ts'
 import { OWN_LINE, SENT_LINE } from '../src/web/practice/live-said.ts'
 import { optionsOf } from './gen5-live-acts.ts'
