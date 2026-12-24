@@ -34,6 +34,7 @@ import { clientLicencesHtml } from './live-client-licences.ts'
 import { CLIENT_ARCHIVES, readClientLicences } from './live-client-licences-read.ts'
 import { CLIENT_OUTPUTS } from './live-client-outputs.ts'
 import { NAME_COOKIES, serveLogin } from './live-login.ts'
+import { schemeOf } from './live-addon.ts'
 import { listen, pipeUpgrade, proxyRequest } from './live-pipe.ts'
 import { answerStart, type Seat, type StartConfig } from './live-start.ts'
 
@@ -159,7 +160,8 @@ function sendStart(
   start: StartConfig | undefined,
 ): boolean {
   const { host, cookie } = req.headers
-  const answer = start === undefined ? undefined : answerStart({ path, host, cookie }, start)
+  const asked = { path, host, cookie, scheme: schemeOf(req) }
+  const answer = start === undefined ? undefined : answerStart(asked, start)
   if (answer === undefined) return false
   res.writeHead(answer.status, answer.headers).end(answer.body)
   return true

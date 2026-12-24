@@ -58,7 +58,12 @@ const options = (port: number, friendPort: number) => ({
     gitCalls += 1
     return args[0] === 'status' ? '' : 'c0ffee'.padEnd(40, '0')
   },
-  start: { friendPort, pagePort: 5184, teamLines: ['gen5ou]A|x'] },
+  start: {
+    friendPort,
+    pagePort: 5184,
+    teamLines: ['gen5ou]A|x'],
+    also: ['https://name.example:8448'],
+  },
 })
 
 const stop = (server: Server) =>
@@ -73,9 +78,17 @@ interface Answer {
   body: string
 }
 
-function ask(port: number, path: string, method = 'GET', { cookie = '', body = '' } = {}) {
+function ask(
+  port: number,
+  path: string,
+  method = 'GET',
+  { cookie = '', body = '', proto = '' } = {},
+) {
   return new Promise<Answer>((resolve, reject) => {
-    const headers = cookie === '' ? {} : { cookie }
+    const headers = {
+      ...(cookie === '' ? {} : { cookie }),
+      ...(proto === '' ? {} : { 'x-forwarded-proto': proto }),
+    }
     const req = request({ host: '127.0.0.1', port, path, method, headers, agent: false }, (res) => {
       let text = ''
       res.setEncoding('utf8')
@@ -153,6 +166,13 @@ describe('the start page at the client’s server', () => {
     expect(other.body).not.toContain('Mallory')
     const named = await ask(own, '/start/you?name=Mallory')
     expect(set(named)).toEqual([`${NAME_COOKIES.own}=Red`])
+  })
+
+  // Scene: a proxy in front of the client's server says the browser came over https (#248).
+  it('takes the scheme of a proxy in front for the add-on’s link', async () => {
+    const secure = await ask(own, '/start', 'GET', { proto: 'https' })
+    expect(secure.body).toContain('href="https://name.example:8448/live/addon.user.js"')
+    expect((await ask(own, '/start')).body).not.toContain('https://name.example:8448')
   })
 
   it('names the friend’s window at the second address', async () => {

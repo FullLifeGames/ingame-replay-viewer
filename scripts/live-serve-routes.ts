@@ -8,7 +8,7 @@ import { ADDON_SCRIPT, LIVE_PAGE_PATH } from '../src/web/practice/live-names.ts'
 import type { LiveRoutes } from './gen5-built.ts'
 import { decodedPath, inFolder, ISOLATION, sendFile } from './gen5-files.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
-import { addonHeader, type AddonAddress, plainHost } from './live-addon.ts'
+import { addonHeader, type AddonAddress, plainHost, schemeOf } from './live-addon.ts'
 import { EMERALD_PREFIX, type EmeraldFolders, emeraldFileFor } from './live-emerald-files.ts'
 
 const LIVE_PREFIX = LIVE_PAGE_PATH
@@ -33,19 +33,14 @@ export interface LiveRoutesOptions {
   emerald?: EmeraldFolders
   /** The other addresses of this server (`--also`), each an origin such as https://name.example. */
   also?: readonly string[]
+  /** Further addresses of Showdown's own client (`--also-client`), each an origin. */
+  alsoClient?: readonly string[]
 }
 
 /** A plain-text answer, uncached. */
 function sendText(res: ServerResponse, status: number, text: string): void {
   res.writeHead(status, { ...ISOLATION, 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' })
   res.end(text)
-}
-
-/** The scheme a request came under: https when a proxy in front says so, else http. */
-function schemeOf(req: IncomingMessage): string {
-  const forwarded = req.headers['x-forwarded-proto']
-  const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim()
-  return first === 'https' ? 'https' : 'http'
 }
 
 /** The stand-in and Showdown's client sit on ports of the same host as `origin`, in plain http. */
@@ -67,7 +62,8 @@ function pagesLine(addresses: readonly AddonAddress[]): string {
 }
 
 /** The add-on for the address the request names, and each address of `--also`: our page there, the
- * stand-in beside it, Showdown's own client beside them when it runs, and Showdown's battle pages. */
+ * stand-in beside it, Showdown's own client beside them when it runs, its further addresses of
+ * `--also-client`, and Showdown's battle pages. */
 function sendAddon(req: IncomingMessage, res: ServerResponse, options: LiveRoutesOptions): void {
   const host = plainHost(req.headers.host)
   if (host === undefined) {
@@ -79,6 +75,7 @@ function sendAddon(req: IncomingMessage, res: ServerResponse, options: LiveRoute
   const header = addonHeader({
     ...own,
     also,
+    clientOrigins: options.alsoClient ?? [],
     showdown: true,
     builtAt: options.builtAt,
   })

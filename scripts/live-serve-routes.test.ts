@@ -10,8 +10,13 @@ import { LIVE_PORTS } from './live-serve.ts'
 
 /** The page server's live routes alone, with Showdown's client on `clientPort` if given and
  * `addonCode` as the add-on's bundle; every other path answers 418. */
-async function pageServer(clientPort?: number, addonCode = '/* the add-on */'): Promise<number> {
+async function pageServer(
+  clientPort?: number,
+  addonCode = '/* the add-on */',
+  also: { also?: string[]; alsoClient?: string[] } = {},
+): Promise<number> {
   const routes = liveRoutes({
+    ...also,
     addonCode,
     builtAt: 0,
     standInPort: 5185,
@@ -28,6 +33,9 @@ async function pageServer(clientPort?: number, addonCode = '/* the add-on */'): 
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   return portOf(server)
 }
+
+const matchesOf = (script: string) =>
+  script.split('\n').filter((line) => line.startsWith('// @match'))
 
 describe('the live routes of the page server', () => {
   // Scene: the start page of the two windows (#247). The add-on runs in your window, start page
@@ -73,6 +81,47 @@ describe('the live routes of the page server', () => {
     const script = await get(await pageServer(5189), '/live/addon.user.js', '192.0.2.10:5184')
     const code = script.body.split('// ==/UserScript==\n')[1] ?? ''
     expect(code).toBe('const irvPages = ["http://192.0.2.10:5184/live/"];\n/* the add-on */')
+  })
+
+  // Scene: the client on the build machine also opened over https, behind a proxy (#248).
+  it('matches each further address of the client, beside the client’s port at each page', async () => {
+    const also = { alsoClient: ['https://name.example:8450'] }
+    const script = await get(
+      await pageServer(5189, '', also),
+      '/live/addon.user.js',
+      '192.0.2.10:5184',
+    )
+    expect(matchesOf(script.body)).toEqual([
+      '// @match       http://192.0.2.10:5184/live/*',
+      '// @match       http://192.0.2.10:5185/*',
+      '// @match       http://192.0.2.10:5189/*',
+      '// @match       https://name.example:8450/*',
+      '// @match       https://play.pokemonshowdown.com/*',
+    ])
+    expect(script.body).toContain('const irvPages = ["http://192.0.2.10:5184/live/"];')
+  })
+
+  // Violentmonkey knows a script by its name and namespace, so a second install replaces the first:
+  // with every address named, each install holds the same addresses.
+  it('is one script with the same addresses from each address that was named', async () => {
+    const port = await pageServer(5189, '', {
+      also: ['http://192.0.2.10:5184', 'https://name.example:8448'],
+      alsoClient: ['https://name.example:8450'],
+    })
+    const plain = await get(port, '/live/addon.user.js', '192.0.2.10:5184')
+    const secure = await get(port, '/live/addon.user.js', {
+      Host: 'name.example:8448',
+      'X-Forwarded-Proto': 'https',
+    })
+    const identity = (body: string) => body.match(/^\/\/ @(?:name|namespace) .*$/gm)
+    expect(identity(secure.body)).toEqual(identity(plain.body))
+    expect(identity(plain.body)).toHaveLength(2)
+    expect(matchesOf(secure.body).sort()).toEqual(matchesOf(plain.body).sort())
+    expect(matchesOf(plain.body)).toContain('// @match       https://name.example:8450/*')
+    const pages = (body: string) => /const irvPages = (.*);/.exec(body)?.[1]
+    expect((JSON.parse(pages(secure.body) ?? '[]') as string[])[0]).toBe(
+      'https://name.example:8448/live/',
+    )
   })
 
   // The bundle opens with a bracket, which a line without its semicolon would call.

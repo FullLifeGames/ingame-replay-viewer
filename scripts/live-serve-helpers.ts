@@ -41,11 +41,12 @@ export interface Answer {
 export function get(
   port: number,
   path: string,
-  host = `127.0.0.1:${String(port)}`,
+  host: string | Record<string, string> = `127.0.0.1:${String(port)}`,
   method = 'GET',
 ): Promise<Answer> {
   return new Promise((resolve, reject) => {
-    const options = { host: '127.0.0.1', port, path, method, headers: { Host: host } }
+    const headers = typeof host === 'string' ? { Host: host } : host
+    const options = { host: '127.0.0.1', port, path, method, headers }
     const asked = request(options, (res) => {
       let body = ''
       res.setEncoding('utf8')

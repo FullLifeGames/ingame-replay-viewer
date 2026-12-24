@@ -76,6 +76,27 @@ describe('the start page', () => {
     expect(body).toContain('Play in Black 2')
   })
 
+  // Scene: the client opened over https behind a proxy, for Emerald's frame (#248). The friend's
+  // window stays on http; the add-on comes from the page server's https address.
+  it('links the add-on at the page server’s https address under an https address', () => {
+    const also = ['http://192.0.2.10:5184', 'https://other.example', 'https://name.example:8448']
+    const secure = (config: StartConfig, scheme: 'http' | 'https', host = 'name.example:8450') =>
+      answerStart({ path: '/start', host, cookie: undefined, scheme }, config)?.body ?? ''
+    const body = secure({ ...CONFIG, also }, 'https')
+    expect(body).toContain('href="/start/you"')
+    expect(body).toContain('href="http://name.example:5188/start/friend"')
+    expect(body).toContain('href="https://name.example:8448/live/addon.user.js"')
+    // No https address of this name: the first one named.
+    expect(secure({ ...CONFIG, also }, 'https', 'third.example')).toContain(
+      'href="https://other.example/live/addon.user.js"',
+    )
+    // None over https at all, or a page over http: the page server's port as before.
+    const plain = 'href="http://name.example:5184/live/addon.user.js"'
+    expect(secure(CONFIG, 'https')).toContain(plain)
+    expect(secure({ ...CONFIG, also: ['http://192.0.2.10:5184'] }, 'https')).toContain(plain)
+    expect(secure({ ...CONFIG, also }, 'http')).toContain(plain)
+  })
+
   it('asks nothing of another host', () => {
     const body = at('/start')?.body ?? ''
     const addresses = [...body.matchAll(/(?:https?:)?\/\/[^\s"'<>)]+/g)].map(([url]) => url)
