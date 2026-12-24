@@ -201,11 +201,12 @@ describe.skipIf(!existsSync(FILE) || !existsSync(WORDS))("the class words on pok
   })
 
   // Scene: a number finds a class of the game, but another trainer's. A name's end after its first
-  // "-" tells one trainer's pictures apart and is no part of a class.
+  // "-" tells one trainer's pictures apart and is no part of a class. A tie by hand goes to a
+  // class without a name, so the table stays out here.
   it('belong to a class that spells the name of its number', () => {
     const { entry } = file()
     const apart = NUMBERS.map(avatarName).filter((name) => {
-      const found = avatarClass(entry, name)
+      const found = avatarClass(entry, name, {})
       return (
         found !== undefined && !plain(classTitle(found)).includes(keyOf(name.replace(/-.*/, '')))
       )
@@ -246,13 +247,20 @@ describe.skipIf(!existsSync(FILE))("the class pictures on pokebw2's own", () => 
     expect(found(avatar) !== undefined).toBe(true)
   })
 
-  it('give two tied avatars two classes of their own', () => {
-    const picks: TrainerPicks = {
-      hilbert: { pair: 2, sex: 'man' },
-      hilda: { pair: 2, sex: 'woman' },
-    }
-    const [man, woman] = [found('hilbert', picks), found('hilda', picks)]
-    expect(man !== undefined && woman !== undefined && man !== woman).toBe(true)
-    expect(found('hilbert') === undefined && found('hilda') === undefined).toBe(true)
+  // Scene: the ties of the tree (#243).
+  it('give each of the six tied avatars a class of its own', () => {
+    const avatars = [
+      'nate-wonderlauncher',
+      'rosa-wonderlauncher',
+      'hilbert',
+      'hilda',
+      'hilbert-wonderlauncher',
+      'hilda-wonderlauncher',
+    ]
+    const classes = avatars.map((avatar) => found(avatar))
+    expect(classes.every((name) => name !== undefined)).toBe(true)
+    expect(new Set(classes).size === avatars.length).toBe(true)
+    // Without the table the two that Showdown gives by default spell no class.
+    expect(found('hilbert', {}) === undefined && found('hilda', {}) === undefined).toBe(true)
   })
 })

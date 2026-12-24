@@ -101,7 +101,7 @@ Every change gets a class before work starts: the integrator proposes it, and th
   - `wave-reviewer`: checks claims against the code.
   - `wave-scout`: finds and counts.
   - `wave-tester`: tries a page in a real browser.
-- Trial (user, 11.12.2026, as in ps-dashboard-2): `wave-builder` runs at effort medium, hard steps go to `wave-builder-opus`, and the builders and the tester keep their prompt cache for an hour (`experimental.cacheTtl`). The booking of wave 10 compares them with the baseline in `docs/agent-costs.md`, and its gate keeps or reverts them.
+- `wave-builder` runs at effort medium, hard steps go to `wave-builder-opus`, and the builders and the tester keep their prompt cache for an hour (`experimental.cacheTtl`). It began as a trial on 11.12.2026, as in ps-dashboard-2, and the user kept it at wave 10's gate on 24.12.2026; `docs/agent-costs.md` holds the figures.
 - Each agent file names its model by its full ID: Opus 5.6 for the planner, the hard-step builder and the tester, Sonnet 5.6 for the builder, the reviewer and the scout (user, 21.12.2026; the scout's model by the integrator, W9-198). A change of model gets a dated entry in `docs/agent-costs.md`.
 - One fresh agent per step. It starts from the wave's brief, the lane's plan and ledger, and `git log`, and writes its step into the ledger before it stops. A follow-up of the same step within 50 minutes (a red CI run, a reviewer's finding) goes to the same agent with SendMessage, whose cache still holds its context.
 - Briefs, plans and ledgers live in `.waves/NN/`, which is gitignored; the booking in `docs/waves/` keeps what lasts.

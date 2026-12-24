@@ -369,9 +369,18 @@ The bundles of `w11-fixes`, three issue proposals:
 
 R28, the white doll after a Terastallization, stays a note, since the pinned game draws it the same way.
 
+The answers of 24.12.2026:
+
+- `wave11-cut` b: more live play. The user added: "The most interesting part would be the integrated play in Showdown". It fits the note of 22.12.2026 to `check-185`: two people play on Showdown, one of them has the add-on, the game starts in Showdown's page for that player, and they play it there.
+- `w11-fixes` a: all three bundles become issues.
+- `agent-trial` a: the trial's roles and efforts stay.
+- `addon-own-pick` a: the add-on may notice a pick made in the Showdown tab.
+- `trainer-pick` a: all six pictures, as Nate, Rosa, Hilbert and Hilda.
+- `check-185-again`, `check-194` and `tryout-public` have no answer yet.
+
 ## The next wave
 
-The answer to `wave11-cut` sets it. Two candidates were looked at on 24.12.2026 (W10-139). The Black 2 hack that milestone 8 names still has no public source, no licence and no build method, so it is no option. The port of Pokémon XD stands at version 0.9.19 with a release nearly each day; its pages name no web build and no way to hand it a battle. Milestone 5 names music too. No issue of the wave covers it, and nobody has said what it should do.
+Wave 11 builds more live play (`wave11-cut` b), and its first subject is the game inside Showdown's own page. Beside it run the three bundles of leftovers and the two answers on the add-on and the trainers. Two other candidates were looked at on 24.12.2026 (W10-139). The Black 2 hack that milestone 8 names still has no public source, no licence and no build method, so it is no option. The port of Pokémon XD stands at version 0.9.19 with a release nearly each day; its pages name no web build and no way to hand it a battle. Milestone 5 names music too. No issue of the wave covers it, and nobody has said what it should do.
 
 ## Rests
 
