@@ -189,8 +189,12 @@ export function immune(who: Mon, effect?: Effect): string {
   return MOVE_TEMPLATES.doesntAffect.render(who)
 }
 
-/** Keyed by the effect's id: a status, `unboost`, or a move such as `move: Substitute`. */
-const ALREADY: Partial<Record<StatusName | 'unboost' | 'substitute', (who: Mon) => string>> = {
+/**
+ * Keyed by the effect's id: a status, `unboost`, or a move such as `move: Substitute`. Shed Tail
+ * fails on a Substitute as Substitute does (`BattleScript_AlreadyHasSubstitute`).
+ */
+type Already = StatusName | 'unboost' | 'substitute' | 'shedtail'
+const ALREADY: Partial<Record<Already, (who: Mon) => string>> = {
   slp: MOVE_TEMPLATES.alreadyAsleep.render,
   psn: MOVE_TEMPLATES.alreadyPoisoned.render,
   tox: MOVE_TEMPLATES.alreadyPoisoned.render,
@@ -198,6 +202,7 @@ const ALREADY: Partial<Record<StatusName | 'unboost' | 'substitute', (who: Mon) 
   brn: MOVE_TEMPLATES.alreadyBurned.render,
   unboost: MOVE_TEMPLATES.statsNotLowered.render,
   substitute: MOVE_TEMPLATES.hasSubstitute.render,
+  shedtail: MOVE_TEMPLATES.hasSubstitute.render,
 }
 
 /**

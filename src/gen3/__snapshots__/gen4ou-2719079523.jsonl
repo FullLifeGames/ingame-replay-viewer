@@ -1,4 +1,4 @@
-{"length":4897,"crc32":"8a7208cd","background":"sidney","trainers":{"near":{"name":"beanstockg","trainerPic":3,"teamSize":6,"revealed":6},"far":{"name":"Model Magneton","trainerPic":53,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":115,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Kangaskhan"},{"species":227,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Skarmory"},{"species":462,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Magnezone"},{"species":1064,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Rotom"},{"species":260,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Swampert"},{"species":142,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Aerodactyl"}],"far":[{"species":380,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Latias"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"},{"species":330,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Flygon"},{"species":462,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Magnezone"},{"species":94,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gengar"},{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"}]}}
+{"length":4905,"crc32":"cf3b1d99","background":"sidney","trainers":{"near":{"name":"beanstockg","trainerPic":3,"teamSize":6,"revealed":6},"far":{"name":"Model Magneton","trainerPic":53,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":115,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Kangaskhan"},{"species":227,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Skarmory"},{"species":462,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Magnezone"},{"species":1064,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Rotom"},{"species":260,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Swampert"},{"species":142,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Aerodactyl"}],"far":[{"species":380,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Latias"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"},{"species":330,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Flygon"},{"species":462,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Magnezone"},{"species":94,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gengar"},{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"}]}}
 {"line":24,"op":"intro"}
 {"line":24,"op":"print","text":"You are challenged by Model Magneton!"}
 {"line":26,"op":"print","text":"Model Magneton sent out Latias!"}
@@ -124,6 +124,7 @@
 {"line":136,"op":"move","user":"far","target":"far","move":164,"animTurn":0}
 {"line":137,"op":"volatile","side":"far","volatile":"substitute","on":true}
 {"line":138,"op":"hp","side":"far","hp":63}
+{"line":137,"op":"pause","wait":"short","lead":0}
 {"line":137,"op":"print","text":"The opposing Gengar put in a substitute!"}
 {"line":139,"op":"print","text":"Magnezone used Hidden Power!"}
 {"line":139,"op":"move","user":"near","target":"far","move":237,"animTurn":0}
@@ -143,6 +144,7 @@
 {"line":154,"op":"move","user":"far","target":"far","move":164,"animTurn":0}
 {"line":155,"op":"volatile","side":"far","volatile":"substitute","on":true}
 {"line":156,"op":"hp","side":"far","hp":38}
+{"line":155,"op":"pause","wait":"short","lead":0}
 {"line":155,"op":"print","text":"The opposing Gengar put in a substitute!"}
 {"line":157,"op":"print","text":"Magnezone used Hidden Power!"}
 {"line":157,"op":"move","user":"near","target":"far","move":237,"animTurn":0}

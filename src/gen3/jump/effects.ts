@@ -6,7 +6,14 @@ import { RIGHT_OF } from '../stream/order'
 import { chargeTurnNumbered } from '../tables/charge'
 import { moveOf } from '../tables/lookup'
 import { HIT_TURN } from '../translate/anim-turn'
-import { type BattleState, type OpOf, placeAt, type PlaceState, slotAt } from './battle-state'
+import {
+  type BattleState,
+  type OpOf,
+  placeAt,
+  type PlaceState,
+  slotAt,
+  type Taken,
+} from './battle-state'
 
 /** The moves whose own effect the ROM reads by number: a stream holds no names. */
 export const MOVES = {
@@ -47,36 +54,82 @@ function enter(
   return place
 }
 
-/** The stages, the substitute and the doll that stay with the position. */
-const kept = ({ stages, substitute, doll }: PlaceState) => ({ stages, substitute, doll })
-
-function switchIn(state: BattleState, entry: OpOf<'switchIn'>): void {
-  const old = placeAt(state, entry.side)
-  const { lastMove } = state
-  const passes = lastMove?.user === entry.side && lastMove.move === MOVES.batonPass
-  const place = enter(state, entry)
-  if (passes) Object.assign(place, kept(old))
-  delete state.lastMove
-}
-
-/** TakeOffDisguise: one battle mon in the game, so all but its slot stays, and the picture is new. */
-function illusionOff(state: BattleState, { side, slot }: OpOf<'illusionOff'>): void {
-  const old = placeAt(state, side)
-  const place = enter(state, { side, slot, hp: old.hp, status: old.status })
-  Object.assign(place, kept(old), { popUp: old.popUp })
-  if (old.hidden !== undefined) place.hidden = old.hidden
-}
-
-/** Replay_OpHp: at most the maximum of the position, whose two numbers the party slot gets. */
-function setHp(state: BattleState, { side, hp }: OpOf<'hp'>): void {
-  const place = placeAt(state, side)
-  place.hp = Math.min(hp, place.maxHp)
-  Object.assign(slotAt(state, side, place.slot), { hp: place.hp, maxHp: place.maxHp })
-}
-
 const partnerOf = (at: BattlerPosition): BattlerPosition => {
   const side = sideOf(at)
   return at === side ? RIGHT_OF[side] : side
+}
+
+/**
+ * Replay_GiveSlotStateOfBattler: the party slot gets the position's maximum, HP and status. An HP
+ * does it, and so does an op that redraws the healthbox, which the game draws from the slot.
+ */
+function giveSlotState(state: BattleState, side: BattlerPosition): void {
+  const { slot, maxHp, hp, status } = placeAt(state, side)
+  Object.assign(slotAt(state, side, slot), { maxHp, hp, status })
+}
+
+/**
+ * Replay_GiveSlotToPartner: a slot that `side` shared is from then on the Pokémon's that stays,
+ * which counts while it is out with HP left (IsBattlerAlive).
+ */
+function giveSlotToPartner(state: BattleState, side: BattlerPosition, slot: number): void {
+  const other = partnerOf(side)
+  const partner = state.places[other]
+  if (partner?.slot === slot && partner.left === undefined && partner.hp > 0) {
+    giveSlotState(state, other)
+  }
+}
+
+/** Replay_GiveGimmick: the party slot gets it, and the position is noted as the one that took it. */
+function giveGimmick(state: BattleState, side: BattlerPosition, gimmick: Taken | undefined): void {
+  const place = placeAt(state, side)
+  const slot = slotAt(state, side, place.slot)
+  if (gimmick === undefined) {
+    delete slot.gimmick
+    delete place.took
+  } else {
+    slot.gimmick = place.took = gimmick
+  }
+}
+
+/** The stages, the substitute and the doll that stay with the position. */
+const kept = ({ stages, substitute, doll }: PlaceState) => ({ stages, substitute, doll })
+
+/** After Baton Pass the stages and the doll stay; after Shed Tail the doll alone. */
+function switchIn(state: BattleState, entry: OpOf<'switchIn'>): void {
+  const old = placeAt(state, entry.side)
+  const { lastMove } = state
+  const by = lastMove?.user === entry.side ? lastMove.move : undefined
+  const place = enter(state, entry)
+  if (by === MOVES.batonPass) Object.assign(place, kept(old))
+  if (by === MOVES.shedTail) Object.assign(place, { doll: old.doll, substitute: true })
+  delete state.lastMove
+}
+
+/**
+ * TakeOffDisguise: one battle mon in the game, so all but its slot stays, and the picture is new. A
+ * gimmick the disguise took goes with it from the copied Pokémon's slot.
+ */
+function illusionOff(state: BattleState, { side, slot }: OpOf<'illusionOff'>): void {
+  const old = placeAt(state, side)
+  const { took } = old
+  const { teraType } = slotAt(state, side, old.slot)
+  if (took === 'tera') delete slotAt(state, side, old.slot).teraType
+  if (took !== undefined) giveGimmick(state, side, undefined)
+  const place = enter(state, { side, slot, hp: old.hp, status: old.status })
+  Object.assign(place, kept(old), { popUp: old.popUp })
+  if (old.hidden !== undefined) place.hidden = old.hidden
+  if (took !== undefined) giveGimmick(state, side, took)
+  if (took === 'tera' && teraType !== undefined) slotAt(state, side, slot).teraType = teraType
+  giveSlotToPartner(state, side, old.slot)
+  giveSlotState(state, side)
+}
+
+/** Replay_OpHp: at most the maximum of the position, whose numbers and status the slot gets. */
+function setHp(state: BattleState, { side, hp }: OpOf<'hp'>): void {
+  const place = placeAt(state, side)
+  place.hp = Math.min(hp, place.maxHp)
+  giveSlotState(state, side)
 }
 
 /** The partner that stands at its position with `side`'s party slot: a disguise beside its model. */
@@ -88,18 +141,18 @@ export function partnerInSlot(
   return partner?.slot === places[side]?.slot ? partner : undefined
 }
 
-/**
- * FAINT, with GiveSlotToPartner: a shared slot takes the HP and the maximum of the Pokémon that
- * stays, which counts while it has HP left (IsBattlerAlive).
- */
 function faint(state: BattleState, { side }: OpOf<'faint'>): void {
   const place = placeAt(state, side)
-  const partner = partnerInSlot(state, side)
   place.left = 'faint'
   place.hp = 0
-  const stays = partner !== undefined && partner.left === undefined && partner.hp > 0
-  const gets = stays ? { hp: partner.hp, maxHp: partner.maxHp } : { hp: 0 }
-  Object.assign(slotAt(state, side, place.slot), gets)
+  slotAt(state, side, place.slot).hp = 0
+  giveSlotToPartner(state, side, place.slot)
+}
+
+function withdraw(state: BattleState, { side }: OpOf<'withdraw'>): void {
+  const place = placeAt(state, side)
+  place.left = 'withdraw'
+  giveSlotToPartner(state, side, place.slot)
 }
 
 function setStatus(state: BattleState, { side, slot, status }: OpOf<'status'>): void {
@@ -133,7 +186,9 @@ function changeForm(state: BattleState, op: OpOf<'formChange'>): void {
   slot.species = place.species = species
   place.look = look
   if (lasting) slot.lasting = { species, look }
-  if (look !== 'none') delete place.copy
+  if (look === 'none') return
+  delete place.copy
+  giveSlotState(state, side)
 }
 
 function megaEvolve(state: BattleState, { side, species }: OpOf<'megaEvolve'>): void {
@@ -141,11 +196,14 @@ function megaEvolve(state: BattleState, { side, species }: OpOf<'megaEvolve'>): 
   const slot = slotAt(state, side, place.slot)
   slot.species = place.species = species
   slot.gimmick = 'mega'
+  giveSlotState(state, side)
 }
 
-/** What stands at `side`, by its party slot. */
-const slotOut = (state: BattleState, side: BattlerPosition) =>
-  slotAt(state, side, placeAt(state, side).slot)
+/** DYNAMAX, DYNAMAX_END and TERA: the gimmick, and then the box is redrawn. */
+function redrawnWith(state: BattleState, side: BattlerPosition, gimmick?: Taken): void {
+  giveGimmick(state, side, gimmick)
+  giveSlotState(state, side)
+}
 
 /** The charge turn that hides, and the hit's turn whose animation shows again. */
 function chargeOrHit(state: BattleState, op: OpOf<'move'>): void {
@@ -162,14 +220,17 @@ function chargeOrHit(state: BattleState, op: OpOf<'move'>): void {
 /**
  * Ally Switch: the two allies change places inside the move's animation
  * (AnimTask_AllySwitchDataSwap). All that a position holds goes with its Pokémon, a hidden picture
- * among it, so a charge that names either position names the other. `lastMove` stays.
+ * among it, so a charge that names either position names the other. `lastMove` stays. Two on one
+ * party slot: it holds the left one's numbers afterwards (Replay_BeforeBattlerReload).
  */
-function allySwitch({ places }: BattleState, user: BattlerPosition): void {
+function allySwitch(state: BattleState, user: BattlerPosition): void {
+  const { places } = state
   const other = partnerOf(user)
   const [one, two] = [places[user], places[other]]
   if (one === undefined || two === undefined) return
   places[user] = two
   places[other] = one
+  if (one.slot === two.slot) giveSlotState(state, sideOf(user))
   const moved = (at: BattlerPosition) => (at === user ? other : at === other ? user : at)
   for (const { hidden } of Object.values(places)) {
     if (hidden === undefined) continue
@@ -199,7 +260,7 @@ export const EFFECTS: { readonly [K in Op]: Effect<K> } = {
   print: (state, { text }) => (state.text = text),
   intro: leavesNothing,
   sendOut: enter,
-  withdraw: (state, { side }) => (placeAt(state, side).left = 'withdraw'),
+  withdraw,
   switchIn,
   move: playMove,
   hit: leavesNothing,
@@ -227,15 +288,20 @@ export const EFFECTS: { readonly [K in Op]: Effect<K> } = {
   formChange: changeForm,
   showMon: (state, { side }) => delete placeAt(state, side).hidden,
   tera: (state, { side, teraType }) => {
-    Object.assign(slotOut(state, side), { gimmick: 'tera', teraType })
+    slotAt(state, side, placeAt(state, side).slot).teraType = teraType
+    redrawnWith(state, side, 'tera')
   },
   moveType: leavesNothing,
   megaEvolve,
   /** The Z-Move's MOVE ends the gimmick, or TURN does (Replay_EndZMoves). */
   zPower: leavesNothing,
   pause: leavesNothing,
-  dynamax: (state, { side }) => (slotOut(state, side).gimmick = 'dynamax'),
-  dynamaxEnd: (state, { side }) => delete slotOut(state, side).gimmick,
+  dynamax: (state, { side }) => {
+    redrawnWith(state, side, 'dynamax')
+  },
+  dynamaxEnd: (state, { side }) => {
+    redrawnWith(state, side)
+  },
   /** The ops it plays at the same time follow it and count for themselves. */
   together: leavesNothing,
   illusionOff,

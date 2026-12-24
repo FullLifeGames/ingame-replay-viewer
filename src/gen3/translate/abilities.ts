@@ -20,6 +20,7 @@ import {
   abilityTraced,
   isFrisk,
 } from '../text/phrases-items'
+import { abilityScript } from './ability-scripts'
 import type { Context, EventOf, PopUp } from './context'
 import { leadsPopUp } from './form-scenes'
 import { changesAsItLeaves } from './lasting-forms'
@@ -100,13 +101,14 @@ function traced(event: EventOf<'ability'>, name: string, source: PokemonRef, ctx
 }
 
 /**
- * An activation of an ability with a line of its own (Hadron Engine in its terrain, Orichalcum
- * Pulse in its sun): the pop-up after its script's pause, and the line; false for any other.
+ * An activation of an ability whose script says its own: a line (Hadron Engine in its terrain,
+ * Orichalcum Pulse in its sun) after the pop-up and its script's pause, or one of
+ * `ability-scripts.ts`; false for any other.
  */
 export function abilityActivate(event: EventOf<'effectActivate'>, ctx: Context): boolean {
   const { who, effect, line } = event
   if (effect.kind !== 'ability' || who === undefined) return false
-  if (paradoxActivate(event, ctx)) return true
+  if (paradoxActivate(event, ctx) || abilityScript(event, ctx)) return true
   const text = abilityActed(ctx.mon(who), effect.name)
   if (text === undefined) return false
   const up = showPopUp(ctx, event, who, effect.name)

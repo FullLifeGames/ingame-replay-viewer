@@ -1,6 +1,6 @@
 // The hand-made battles of `npm run wasm:jump` with real HP (#218), with the near box's numbers and
 // on a floor other than the Frontier's (#219). Their ops stand as src/gen3/translate/ writes them: a
-// MAX_HP ahead of the op that shows it, and after a disguise the one that gives a shared slot back.
+// MAX_HP ahead of the op that shows it.
 import type { BattlerPosition } from '../src/gen3/stream/format.ts'
 import type { Background, Instruction, Stream, StreamMon } from '../src/gen3/stream/instructions.ts'
 import { speciesOf } from '../src/gen3/tables/lookup.ts'
@@ -18,12 +18,17 @@ import {
 } from './wasm-jump-hand.ts'
 import { monOf } from './rom-shot-mon.ts'
 
-const real = (name: string, gender: StreamMon['gender'], maxHp: number): StreamMon => ({
+export const real = (name: string, gender: StreamMon['gender'], maxHp: number): StreamMon => ({
   ...monOf(name, gender),
   maxHp,
 })
 
-const maxHp = (side: BattlerPosition, slot: number, max: number, now: number): Instruction => ({
+export const maxHp = (
+  side: BattlerPosition,
+  slot: number,
+  max: number,
+  now: number,
+): Instruction => ({
   op: 'maxHp',
   side,
   slot,
@@ -39,14 +44,14 @@ const dynamaxStart = (side: BattlerPosition, slot: number, max: number): Instruc
   hp(side, max),
 ]
 
-const dynamaxEnd = (side: BattlerPosition, slot: number, max: number, now: number) =>
+export const dynamaxEnd = (side: BattlerPosition, slot: number, max: number, now: number) =>
   [
     { op: 'flushTextBox' },
     maxHp(side, slot, max, now),
     { op: 'dynamaxEnd', side },
   ] as const satisfies readonly Instruction[]
 
-const withNumbers = ({ stream, known }: HandBattle, background: Background): HandBattle => ({
+export const withNumbers = ({ stream, known }: HandBattle, background: Background): HandBattle => ({
   stream: { ...stream, hpNumbers: true, background } satisfies Stream,
   known,
 })
@@ -110,10 +115,6 @@ export const singleHp = (): HandBattle =>
  * After Latios at the left and Cradily at the right: they change places, take damage there, and
  * change again with a Substitute and with one of them dug in.
  */
-// The game's move animation puts the doll back for the position that used the move, and after an
-// Ally Switch the other ally stands there.
-const NO_DOLL = 'the whole replay draws no doll for a Substitute that used Ally Switch'
-
 const ALLY_SWITCHES: readonly Scene[] = [
   { ops: [move('near', 'near', 'Ally Switch')], line: 'Latios and Cradily switched places!' },
   { ops: [hp('near', 150), hp('nearRight', 250)], line: 'Both were hit!' },
@@ -128,12 +129,10 @@ const ALLY_SWITCHES: readonly Scene[] = [
   {
     ops: [move('near', 'far', 'Dig'), move('nearRight', 'nearRight', 'Ally Switch')],
     line: 'Latios burrowed its way under the ground!',
-    known: NO_DOLL,
   },
   {
     ops: [move('nearRight', 'far', 'Dig', 1), hp('far', 40)],
     line: 'Tyranitar was hit!',
-    known: NO_DOLL,
   },
 ]
 
@@ -167,16 +166,16 @@ export const doubleHp = (): HandBattle => {
         { ops: disguisedIn(219), line: 'Go! Latios!' },
         { ops: [hp('near', 290), hp('nearRight', 120)], line: 'Both were hit!' },
         {
-          ops: [{ op: 'illusionOff', side: 'nearRight', slot: 2 }, maxHp('near', 1, 301, 290)],
+          ops: [{ op: 'illusionOff', side: 'nearRight', slot: 2 }],
           line: 'The illusion wore off!',
         },
-        // Out again under the disguise, and gone again with the slot holding its numbers.
+        // Out again under the disguise, and gone again: the ROM gives the slot to the one that stays.
         {
           ops: [...disguisedIn(200), hp('nearRight', 120), { op: 'withdraw', side: 'nearRight' }],
           line: 'Ann withdrew Latios!',
         },
         {
-          ops: [maxHp('near', 1, 301, 290), hp('near', 200), enter('switchIn', 'nearRight', 0, 97)],
+          ops: [hp('near', 200), enter('switchIn', 'nearRight', 0, 97)],
           line: 'Go! Cradily!',
         },
         ...ALLY_SWITCHES,

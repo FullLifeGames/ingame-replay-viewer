@@ -112,6 +112,11 @@ u32 Replay_GetTrainerPic(u32 battler, u32 fallback);
 // every other battle keeps its own.
 u32 Replay_GetForcedEnvironment(void);
 
+// Called at the start of ReloadBattlerSprites (patch 0006), which draws a battler's sprite and
+// healthbox again from its party slot in Ally Switch's animation: while a replay is loaded, a slot
+// that both allies share gets the battler's own numbers first. Does nothing in any other battle.
+void Replay_BeforeBattlerReload(u32 battler);
+
 // Called by UpdateHpTextInHealthbox (patch 0002): TRUE while a replay is loaded whose
 // header does not set REPLAY_STREAM_FLAG_HP_NUMBERS, so the near side's healthbox shows its HP bar
 // without numbers, as the far side's does.

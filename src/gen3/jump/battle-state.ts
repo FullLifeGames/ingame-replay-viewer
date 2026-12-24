@@ -13,6 +13,9 @@ type Look = OpOf<'formChange'>['look']
 /** The state a party slot's Pokémon shows in place of "Lv", which stays with the slot. */
 type Gimmick = 'mega' | 'tera' | 'dynamax'
 
+/** A Dynamax or a Tera, which a Pokémon takes in battle: `takenGimmicks` in the ROM. */
+export type Taken = Exclude<Gimmick, 'mega'>
+
 /** A form that FORM_CHANGE set, with the look it came with. */
 export interface Form {
   readonly species: number
@@ -64,6 +67,8 @@ export interface PlaceState {
   status: Status
   /** The battle's species, which a copy leaves alone. */
   species: number
+  /** The gimmick the Pokémon took since it entered, which goes with it when its disguise ends. */
+  took?: Taken
   /** The look of the last FORM_CHANGE since the Pokémon entered. */
   look?: Look
   stages: Partial<Record<Stat, number>>

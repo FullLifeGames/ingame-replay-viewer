@@ -50,6 +50,7 @@ struct ReplayState
     u16 wait;
     u16 printWait; // the frames the next PRINT waits after its text: B_WAIT_TIME_LONG or a PRINT_WAIT's
     u16 lastingForms[NUM_BATTLE_SIDES][PARTY_SIZE]; // the lasting form of each party slot, or SPECIES_NONE
+    u8 takenGimmicks[MAX_BATTLERS_COUNT]; // the Dynamax or the Tera each battler took since it entered, or GIMMICK_NONE
     u8 step;
     u8 lastOp; // the op that ended last, REPLAY_OP_END (0) before the first
     u8 end; // enum ReplayEnd
@@ -424,11 +425,33 @@ void Replay_PutMonOnField(u32 battler, u32 slot, u32 hp, u32 status)
     SetMonData(mon, MON_DATA_HP, &hp);
     SetMonData(mon, MON_DATA_STATUS, &status1);
     PokemonToBattleMon(mon, &gBattleMons[battler]);
+    sReplay.takenGimmicks[battler] = GIMMICK_NONE;
 }
 
 void Replay_KeepForm(u32 battler, u32 species)
 {
     sReplay.lastingForms[GetBattlerSide(battler)][gBattlerPartyIndexes[battler]] = species;
+}
+
+// The game keeps the gimmick with the party slot, and a disguised Zoroark plays by the slot of the
+// mon it copies. So the battler that took it is noted beside it, for the end of a disguise
+// (TakeOffDisguise in replay_ops_switch.c).
+void Replay_GiveGimmick(u32 battler, u32 gimmick)
+{
+    SetActiveGimmick(battler, gimmick);
+    sReplay.takenGimmicks[battler] = gimmick;
+}
+
+u32 Replay_GetTakenGimmick(u32 battler)
+{
+    return sReplay.takenGimmicks[battler];
+}
+
+void Replay_SwapTakenGimmicks(u32 battler1, u32 battler2)
+{
+    u32 temp;
+
+    SWAP(sReplay.takenGimmicks[battler1], sReplay.takenGimmicks[battler2], temp);
 }
 
 // The text is broken into the text box's lines with scroll prompts as

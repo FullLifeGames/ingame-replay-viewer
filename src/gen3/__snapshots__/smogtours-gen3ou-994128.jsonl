@@ -1,4 +1,4 @@
-{"length":14477,"crc32":"15102958","background":"phoebe","trainers":{"near":{"name":"Bugsileus","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Christos","trainerPic":5,"teamSize":6,"revealed":5}},"parties":{"near":[{"species":234,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Stantler"},{"species":230,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Kingdra"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":130,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gyarados"},{"species":379,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Registeel"},{"species":51,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Dugtrio"}],"far":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":260,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Swampert"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"},null]}}
+{"length":14501,"crc32":"f915e832","background":"phoebe","trainers":{"near":{"name":"Bugsileus","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Christos","trainerPic":5,"teamSize":6,"revealed":5}},"parties":{"near":[{"species":234,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Stantler"},{"species":230,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Kingdra"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":130,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gyarados"},{"species":379,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Registeel"},{"species":51,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Dugtrio"}],"far":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":260,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Swampert"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"},null]}}
 {"line":23,"op":"intro"}
 {"line":23,"op":"print","text":"You are challenged by Christos!"}
 {"line":25,"op":"print","text":"Christos sent out Tyranitar!"}
@@ -173,6 +173,7 @@
 {"line":128,"op":"move","user":"near","target":"near","move":164,"animTurn":0}
 {"line":129,"op":"volatile","side":"near","volatile":"substitute","on":true}
 {"line":130,"op":"hp","side":"near","hp":76}
+{"line":129,"op":"pause","wait":"short","lead":0}
 {"line":129,"op":"print","text":"Blissey put in a substitute!"}
 {"line":132,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":132,"op":"pause","wait":"none","lead":0}
@@ -456,6 +457,7 @@
 {"line":302,"op":"move","user":"near","target":"near","move":164,"animTurn":0}
 {"line":303,"op":"volatile","side":"near","volatile":"substitute","on":true}
 {"line":304,"op":"hp","side":"near","hp":69}
+{"line":303,"op":"pause","wait":"short","lead":0}
 {"line":303,"op":"print","text":"Blissey put in a substitute!"}
 {"line":306,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":306,"op":"pause","wait":"none","lead":0}
@@ -586,6 +588,7 @@
 {"line":388,"op":"move","user":"near","target":"near","move":164,"animTurn":0}
 {"line":389,"op":"volatile","side":"near","volatile":"substitute","on":true}
 {"line":390,"op":"hp","side":"near","hp":50}
+{"line":389,"op":"pause","wait":"short","lead":0}
 {"line":389,"op":"print","text":"Blissey put in a substitute!"}
 {"line":392,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":392,"op":"pause","wait":"none","lead":0}
@@ -920,6 +923,7 @@
 {"line":636,"op":"move","user":"near","target":"near","move":164,"animTurn":0}
 {"line":637,"op":"volatile","side":"near","volatile":"substitute","on":true}
 {"line":638,"op":"hp","side":"near","hp":50}
+{"line":637,"op":"pause","wait":"short","lead":0}
 {"line":637,"op":"print","text":"Blissey put in a substitute!"}
 {"line":639,"op":"print","text":"The opposing Blissey used Thunder Wave!"}
 {"line":640,"op":"pause","wait":"short","lead":0}
@@ -973,6 +977,7 @@
 {"line":670,"op":"move","user":"near","target":"near","move":164,"animTurn":0}
 {"line":671,"op":"volatile","side":"near","volatile":"substitute","on":true}
 {"line":672,"op":"hp","side":"near","hp":44}
+{"line":671,"op":"pause","wait":"short","lead":0}
 {"line":671,"op":"print","text":"Blissey put in a substitute!"}
 {"line":674,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":674,"op":"pause","wait":"none","lead":0}
@@ -1131,6 +1136,7 @@
 {"line":772,"op":"move","user":"near","target":"near","move":164,"animTurn":0}
 {"line":773,"op":"volatile","side":"near","volatile":"substitute","on":true}
 {"line":774,"op":"hp","side":"near","hp":37}
+{"line":773,"op":"pause","wait":"short","lead":0}
 {"line":773,"op":"print","text":"Blissey put in a substitute!"}
 {"line":776,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":776,"op":"pause","wait":"none","lead":0}

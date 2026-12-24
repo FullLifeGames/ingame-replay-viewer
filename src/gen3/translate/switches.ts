@@ -11,13 +11,14 @@ import { fainted } from '../text/phrases'
 import { draggedOut, sentOut, withdrawn } from '../text/phrases-field'
 import type { PokemonRef } from '../../script/types'
 import type { Context, EventOf } from './context'
+import { exitedBefore } from './ability-scripts'
 import { dynamaxOverOnFaint, dynamaxOverOnSwitch } from './dynamax'
 import { pursuedBefore, takeDown } from './effects'
 import { gasOverOnFaint, gasOverOnSwitch } from './gas'
 import { afterFaint } from './hits'
 import { ejectedBefore } from './items'
 import { endIntro, isLead } from './intro'
-import { bringIn, giveSlotBack, newMax } from './max-hp'
+import { bringIn, newMax } from './max-hp'
 import { primalOverOnSwitch } from './primal-weather'
 
 type SwitchInEvent = EventOf<'switchIn'>
@@ -53,12 +54,12 @@ export function replace(event: EventOf<'replace'>, ctx: Context): void {
   ctx.enter(who, line)
   newMax(event, ctx)
   ctx.emit(line, { op: 'illusionOff', side, slot: who.index })
-  giveSlotBack(side, line, ctx)
 }
 
 /**
  * The Pokémon a switch replaces goes back; only a switch of the trainer's own choice says so,
- * and not again after a Pursuit's activation said it, nor after an item switched it out.
+ * and not again after a Pursuit's activation said it, nor after an item or Emergency Exit switched
+ * it out.
  */
 function withdraw({ replaces, dragged, cause, line }: SwitchInEvent, ctx: Context): void {
   if (replaces === undefined) return
@@ -68,14 +69,16 @@ function withdraw({ replaces, dragged, cause, line }: SwitchInEvent, ctx: Contex
   }
   dynamaxOverOnSwitch(replaces, ctx)
   ctx.emit(line, { op: 'withdraw', side })
-  giveSlotBack(side, line, ctx)
   gasOverOnSwitch(replaces, ctx)
   primalOverOnSwitch(ctx)
 }
 
-/** Whether `who` went back before its switch: a Pursuit's line, or its item's (`ejectedBefore`). */
+/**
+ * Whether `who` went back before its switch: a Pursuit's line, its item's (`ejectedBefore`) or its
+ * ability's (`exitedBefore`).
+ */
 const calledBack = (who: PokemonRef, ctx: Context) =>
-  pursuedBefore(who, ctx) || ejectedBefore(who, ctx)
+  pursuedBefore(who, ctx) || ejectedBefore(who, ctx) || exitedBefore(who, ctx)
 
 export function faint({ who, line }: EventOf<'faint'>, ctx: Context): void {
   takeDown(who, line, ctx)

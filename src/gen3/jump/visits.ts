@@ -114,6 +114,19 @@ function slotMarks(side: BattlerPosition, slot: SlotState, show: Show): Instruct
 const settledSpecies = ({ gimmick, species, lasting, base }: SlotState) =>
   gimmick === 'mega' ? species : (lasting?.species ?? base)
 
+const isTaken = ({ op }: Instruction) => op === 'tera' || op === 'dynamax'
+
+/**
+ * The visits that leave a position as it is at the turn. Where a disguise on the side ends later, a
+ * Tera or a Dynamax that the Pokémon there did not take itself goes on an earlier visit: played on
+ * the visit that stays, it would count as its own and leave its slot with it (TakeOffDisguise).
+ */
+function takenApart(place: PlaceState, stays: Visit, ends: boolean): Visit[] {
+  if (!ends || place.took !== undefined || !stays.marks.some(isTaken)) return [stays]
+  const earlier = { entry: stays.entry, marks: stays.marks.filter(isTaken) }
+  return [earlier, { entry: stays.entry, marks: stays.marks.filter((one) => !isTaken(one)) }]
+}
+
 /**
  * The visit that stays. The Pokémon that left a place empty enters at full HP: at its last HP a
  * near one would start the low-HP beep, which FAINT leaves on.
@@ -165,6 +178,13 @@ export function visitsOf(
       own.push(...own.splice(0, 1))
     }
   }
-  for (const one of placed) visits.get(one.side)?.push(lastVisit(one, placed, again))
+  const endings = new Set(
+    rest.flatMap((one) => (one.op === 'illusionOff' ? [sideOf(one.side)] : [])),
+  )
+  for (const one of placed) {
+    const stays = lastVisit(one, placed, again)
+    const ends = isOut(one) && endings.has(sideOf(one.side))
+    visits.get(one.side)?.push(...takenApart(one.place, stays, ends))
+  }
   return visits
 }

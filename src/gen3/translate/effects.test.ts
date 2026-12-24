@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { noStateDetail } from '../../script/details'
 import { NEXT } from '../../script/testing'
 import { moveOf } from '../tables/lookup'
-import { plain, sceneOf, shield, streamOfLog } from '../testing'
+import { pause, plain, sceneOf, shield, streamOfLog } from '../testing'
 
 const any = expect.any(Number) as number
 const fallbacksOf = (...lines: string[]) =>
@@ -28,6 +28,7 @@ describe('Substitute (X12)', () => {
       { op: 'move', user: 'near', target: 'near', move: any, animTurn: 0 },
       substitute(true),
       { op: 'hp', side: 'near', hp: 75 },
+      pause('short', 0),
       'Dugtrio put in a substitute!',
       'The opposing Tyranitar used Rock Slide!',
       { op: 'move', user: 'far', target: 'near', move: any, animTurn: 0 },

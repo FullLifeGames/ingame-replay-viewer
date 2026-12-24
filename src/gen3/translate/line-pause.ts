@@ -1,4 +1,4 @@
-// The short pause before a block line (#198): the pinned expansion's scripts of the three terrains'
+// The short pause before a block line (#198) and before Substitute's own line (#240): the pinned expansion's scripts of the three terrains'
 // blocks stand `pause B_WAIT_TIME_SHORT` right before the line they print
 // (`BattleScript_ElectricTerrainPrevents`, `BattleScript_MistyTerrainPrevents`,
 // `BattleScript_MoveUsedPsychicTerrainPrevents`; Yawn's end says its block through
@@ -13,6 +13,7 @@
 import { toID } from '@pkmn/dex'
 
 import type { Anim, Wait } from '../stream/instructions'
+import { byShedTail } from '../text/phrases-effects'
 import { isProtecting } from '../text/phrases-turn'
 import type { Context, EventOf } from './context'
 
@@ -188,6 +189,15 @@ export const RESULT_PAUSES = {
 } as const satisfies Readonly<Record<string, LinePause>>
 
 /**
+ * Substitute's line as it starts: `BattleScript_EffectSubstitute` falls through to the script that
+ * says too little HP, so both lines pause alike. Shed Tail has its own script and line.
+ */
+export const SUBSTITUTE_PAUSE: LinePause = {
+  ...RESULT_PAUSES.substituteWeak,
+  effect: 'substitute',
+}
+
+/**
  * The status checks of these abilities open the pop-up and then go to the script that pauses before
  * "It doesn't affect" (`CanSetNonVolatileStatus`), so the pause stands behind the pop-up. `effect`
  * and `print` are that script's, `through`.
@@ -207,7 +217,8 @@ export const YAWN_END_BLOCK = {
 
 /**
  * The lines whose script prints them with no pause before: the crash of a missed High Jump Kick,
- * and a move that its own condition keeps from a target (`unhit.ts`).
+ * a move that its own condition keeps from a target (`unhit.ts`), Shed Tail's line and a
+ * revival's (#240).
  */
 export const UNPAUSED_LINES = [
   { script: 'BattleScript_RecoilIfMiss', print: 'printstring STRINGID_PKMNCRASHED' },
@@ -215,7 +226,18 @@ export const UNPAUSED_LINES = [
     script: 'BattleScript_ItDoesntAffectScrTarget',
     print: 'printstring STRINGID_ITDOESNTAFFECTSCR',
   },
+  { script: 'BattleScript_EffectShedTail', print: 'printstring STRINGID_SHEDITSTAIL' },
+  {
+    script: 'BattleScript_EffectRevivalBlessing',
+    print: 'printstring STRINGID_PKMNREVIVEDREADYTOFIGHT',
+  },
 ] as const
+
+/** Writes the pause before the line of a Substitute that starts, unless Shed Tail started it. */
+export function leadStart({ effect, cause, line }: EventOf<'effectStart'>, ctx: Context): void {
+  if (toID(effect.name) !== SUBSTITUTE_PAUSE.effect || byShedTail(cause)) return
+  ctx.emit(line, { op: 'pause', wait: SUBSTITUTE_PAUSE.wait, lead: 0 })
+}
 
 /** Writes what the script of a block plays before its line: a pause, and the shield of Protect. */
 export function leadBlock({ who, effect, line }: EventOf<'block'>, ctx: Context): void {

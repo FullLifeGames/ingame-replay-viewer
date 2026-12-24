@@ -4,6 +4,7 @@
 #include "sprite.h"
 #include "test/replay_test.h"
 #include "constants/battle.h"
+#include "constants/battle_anim.h"
 #include "constants/moves.h"
 #include "constants/pokemon.h"
 #include "constants/species.h"
@@ -137,5 +138,106 @@ REPLAY_TEST("The other side's switch right after a Baton Pass resets its stages"
     {
         EXPECT_EQ(farMon->species, SPECIES_SNORLAX);
         EXPECT_EQ(farMon->statStages[STAT_ATK], DEFAULT_STAT_STAGE);
+    }
+}
+
+// Shed Tail (#240): BattleScript_EffectShedTail makes the substitute, and its switchinanim keeps the
+// doll for the mon that comes in. SwitchInClearSetData gives that mon the substitute and resets the
+// stages. MOVE Shed Tail puts its user behind the doll (TrySetBehindSubstituteSpriteBit).
+static void ShedTailToStarmie(void)
+{
+    StartSkarmoryVsWobbuffet();
+    ReplayStream_Stat(REPLAY_SIDE_NEAR, REPLAY_STAT_SPE, 2, REPLAY_ARROWS_NONE);
+    ReplayStream_Move(REPLAY_SIDE_NEAR, REPLAY_SIDE_NEAR, MOVE_SHED_TAIL);
+    ReplayStream_Hp(REPLAY_SIDE_NEAR, 50);
+    ReplayStream_Volatile(REPLAY_SIDE_NEAR, REPLAY_VOLATILE_SUBSTITUTE, TRUE);
+    ReplayStream_Withdraw(REPLAY_SIDE_NEAR);
+    ReplayStream_SwitchIn(REPLAY_SIDE_NEAR, 1, 100, REPLAY_STATUS_NONE);
+}
+
+static bool32 IsBehindDoll(u32 side)
+{
+    return gBattleSpritesDataPtr->battlerData[GetBattlerAtPosition(side)].behindSubstitute;
+}
+
+REPLAY_TEST("After Shed Tail the mon that comes in stands behind the doll with reset stages")
+{
+    STREAM
+    {
+        ShedTailToStarmie();
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SHED_TAIL, nearMon);
+        ANIMATION(ANIM_TYPE_SPECIAL, B_ANIM_MON_TO_SUBSTITUTE, nearMon);
+    }
+    THEN
+    {
+        EXPECT_EQ(nearMon->species, SPECIES_STARMIE);
+        EXPECT(IsBehindDoll(REPLAY_SIDE_NEAR));
+        EXPECT(nearMon->volatiles.substitute);
+        EXPECT_EQ(nearMon->statStages[STAT_SPEED], DEFAULT_STAT_STAGE);
+    }
+}
+
+REPLAY_TEST("The doll that Shed Tail left goes when the substitute fades")
+{
+    STREAM
+    {
+        ShedTailToStarmie();
+        ReplayStream_Turn(2);
+        ReplayStream_Anim(REPLAY_SIDE_NEAR, REPLAY_ANIM_SUBSTITUTE_FADE);
+        ReplayStream_Volatile(REPLAY_SIDE_NEAR, REPLAY_VOLATILE_SUBSTITUTE, FALSE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_SPECIAL, B_ANIM_MON_TO_SUBSTITUTE, nearMon);
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_SUBSTITUTE_FADE, nearMon);
+    }
+    THEN
+    {
+        EXPECT(!IsBehindDoll(REPLAY_SIDE_NEAR));
+        EXPECT(!nearMon->volatiles.substitute);
+    }
+}
+
+REPLAY_TEST("A switch on the turn after a Shed Tail brings no doll")
+{
+    STREAM
+    {
+        ShedTailToStarmie();
+        ReplayStream_Turn(2);
+        ReplayStream_Withdraw(REPLAY_SIDE_NEAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_NEAR, 2, 100, REPLAY_STATUS_NONE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(nearMon->species, SPECIES_GENGAR);
+        EXPECT(!IsBehindDoll(REPLAY_SIDE_NEAR));
+        EXPECT(!nearMon->volatiles.substitute);
+    }
+}
+
+// The far side's switch comes between Shed Tail and its user's own.
+REPLAY_TEST("The other side's switch right after a Shed Tail brings no doll")
+{
+    STREAM
+    {
+        StartSkarmoryVsWobbuffet();
+        ReplayStream_Move(REPLAY_SIDE_NEAR, REPLAY_SIDE_NEAR, MOVE_SHED_TAIL);
+        ReplayStream_Volatile(REPLAY_SIDE_NEAR, REPLAY_VOLATILE_SUBSTITUTE, TRUE);
+        ReplayStream_Withdraw(REPLAY_SIDE_FAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 100, REPLAY_STATUS_NONE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(farMon->species, SPECIES_SNORLAX);
+        EXPECT(!IsBehindDoll(REPLAY_SIDE_FAR));
+        EXPECT(!farMon->volatiles.substitute);
+        EXPECT(IsBehindDoll(REPLAY_SIDE_NEAR));
     }
 }

@@ -109,6 +109,7 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   'stats.heightened': withValue('B_BUFF1', 'Attack', FAR),
   'stats.wontRise': withValue('B_BUFF1', 'Speed', FAR),
   'stats.wontFall': withValue('B_BUFF1', nb('Sp. Def'), FAR),
+  'hp.revived': withValue('B_BUFF1', nb('Iron Valiant')),
   'hp.trapped': withValue('B_BUFF1', nb('Fire Spin'), FAR),
   'hp.item': withValue('B_LAST_ITEM', nb('Shell Bell'), FAR),
   'hp.ability': {

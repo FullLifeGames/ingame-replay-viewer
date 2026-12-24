@@ -13,6 +13,7 @@ import {
   nameAtStart,
   nameInside,
   ownerAtStart,
+  speciesName,
 } from './names'
 import { GMAX_HURT_BY } from './phrases-gmax'
 import { ownPhrase, type Phrase, tagged } from './template'
@@ -80,6 +81,10 @@ export const HP_TEMPLATES = {
     'STRINGID_PKMNWISHCAMETRUE',
     (wisher: Mon) => `${ownerAtStart(wisher)} wish came true!`,
   ),
+  // `BattleScript_EffectRevivalBlessing`, with the species as B_BUFF1: no nickname, no side (#240).
+  revived: tagged('STRINGID_PKMNREVIVEDREADYTOFIGHT', (species: string) => {
+    return `${species} was revived and is ready to fight again!`
+  }),
   sharedPain: tagged('STRINGID_SHAREDPAIN', () => 'The battlers shared their pain!'),
   // `BattleScript_RecoilIfMiss`, before the bar, as High Jump Kick or Jump Kick misses (#171).
   crashed: tagged('STRINGID_PKMNCRASHED', (who: Mon) => {
@@ -144,6 +149,9 @@ export function healed(who: Mon, cause: Effect | undefined, source: Mon | undefi
   if (cause?.name === 'drain' && source !== undefined) return HP_TEMPLATES.drained.render(source)
   return HP_TEMPLATES.regained.render(who)
 }
+
+/** The line of a revival, which names the revived Pokémon by its species. */
+export const revived = (species: string) => HP_TEMPLATES.revived.render(speciesName(species))
 
 export const wishCameTrue = (wisher: Mon) => HP_TEMPLATES.wish.render(wisher)
 

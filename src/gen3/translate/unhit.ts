@@ -97,6 +97,7 @@ const ALREADY: Readonly<Partial<Record<string, LinePause>>> = {
   psn: RESULT_PAUSES.alreadyPoisoned,
   tox: RESULT_PAUSES.alreadyPoisoned,
   substitute: RESULT_PAUSES.hasSubstitute,
+  shedtail: RESULT_PAUSES.hasSubstitute,
 }
 
 /** The pause before a failure's line: none where an ability caused it or keeps a stat. */

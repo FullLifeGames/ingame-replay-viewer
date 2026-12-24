@@ -12,11 +12,13 @@ import { openAt } from './index'
 import { apply, readState } from './state'
 
 /** An empty place shows nothing but itself; an entry sets everything else again. */
-function placeShows(place: PlaceState) {
+function placeShows(place: PlaceState, disguiseEnds: boolean) {
   if (place.left !== undefined) return { slot: place.slot, left: place.left }
   const moved = Object.entries(place.stages).filter(([, sum]) => sum !== 0)
   const shown = { ...place, copy: place.copy?.species, stages: Object.fromEntries(moved) }
   delete shown.look
+  // Who took a gimmick shows only when a disguise on that side ends.
+  if (!disguiseEnds) delete shown.took
   return shown
 }
 
@@ -29,15 +31,17 @@ const marksOf = ({ lasting, gimmick, teraType, species }: SlotState) => ({
 })
 
 /**
- * What the state shows, now or once `rest` plays. Four things are left out, since nothing shows
+ * What the state shows, now or once `rest` plays. Five things are left out, since nothing shows
  * them: the HP of a benched Pokémon, whose next entry brings its own; the form and the gimmick of a
- * benched Pokémon that never enters again; the slot a copy came from; the look that brought a form.
+ * benched Pokémon that never enters again; the slot a copy came from; the look that brought a form;
+ * who took a gimmick, where no disguise of the side ends.
  */
 export function whatShows(
   { parties, places, ...field }: BattleState,
   rest: readonly Instruction[],
 ) {
   const again = returning(rest)
+  const ends = new Set(rest.flatMap((one) => (one.op === 'illusionOff' ? [sideOf(one.side)] : [])))
   const isOut = (side: Side, slot: number) =>
     Object.entries(places).some(
       ([at, place]) =>
@@ -54,7 +58,10 @@ export function whatShows(
   return {
     ...field,
     places: Object.fromEntries(
-      Object.entries(places).map(([at, place]) => [at, placeShows(place)]),
+      Object.entries(places).map(([at, place]) => [
+        at,
+        placeShows(place, ends.has(sideOf(at as BattlerPosition))),
+      ]),
     ),
     near: parties.near.map(slotShows('near')),
     far: parties.far.map(slotShows('far')),

@@ -1,4 +1,4 @@
-{"length":5338,"crc32":"4be7d03d","hpNumbers":true,"background":"mountain","trainers":{"near":{"name":"PacificOceanBlue","trainerPic":1,"teamSize":6,"revealed":5},"far":{"name":"8eu3jr","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":635,"maxHp":272,"level":78,"gender":"female","shiny":false,"nickname":"Hydreigon"},{"species":110,"maxHp":263,"level":90,"gender":"female","shiny":false,"nickname":"Weezing"},{"species":344,"maxHp":243,"level":86,"gender":"none","shiny":false,"nickname":"Claydol"},{"species":573,"maxHp":254,"level":81,"gender":"female","shiny":false,"nickname":"Cinccino"},{"species":317,"maxHp":333,"level":92,"gender":"female","shiny":false,"nickname":"Swalot"},null],"far":[{"species":478,"maxHp":240,"level":79,"gender":"female","shiny":false,"nickname":"Froslass"},{"species":584,"maxHp":268,"level":88,"gender":"female","shiny":false,"nickname":"Vanilluxe"},{"species":369,"maxHp":312,"level":86,"gender":"female","shiny":false,"nickname":"Relicanth"},{"species":145,"maxHp":265,"level":77,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":547,"maxHp":249,"level":88,"gender":"male","shiny":false,"nickname":"Whimsicott"},{"species":99,"maxHp":243,"level":89,"gender":"male","shiny":false,"nickname":"Kingler"}]}}
+{"length":5346,"crc32":"4c1f1a24","hpNumbers":true,"background":"mountain","trainers":{"near":{"name":"PacificOceanBlue","trainerPic":1,"teamSize":6,"revealed":5},"far":{"name":"8eu3jr","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":635,"maxHp":272,"level":78,"gender":"female","shiny":false,"nickname":"Hydreigon"},{"species":110,"maxHp":263,"level":90,"gender":"female","shiny":false,"nickname":"Weezing"},{"species":344,"maxHp":243,"level":86,"gender":"none","shiny":false,"nickname":"Claydol"},{"species":573,"maxHp":254,"level":81,"gender":"female","shiny":false,"nickname":"Cinccino"},{"species":317,"maxHp":333,"level":92,"gender":"female","shiny":false,"nickname":"Swalot"},null],"far":[{"species":478,"maxHp":240,"level":79,"gender":"female","shiny":false,"nickname":"Froslass"},{"species":584,"maxHp":268,"level":88,"gender":"female","shiny":false,"nickname":"Vanilluxe"},{"species":369,"maxHp":312,"level":86,"gender":"female","shiny":false,"nickname":"Relicanth"},{"species":145,"maxHp":265,"level":77,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":547,"maxHp":249,"level":88,"gender":"male","shiny":false,"nickname":"Whimsicott"},{"species":99,"maxHp":243,"level":89,"gender":"male","shiny":false,"nickname":"Kingler"}]}}
 {"line":16,"op":"intro"}
 {"line":16,"op":"print","text":"You are challenged by 8eu3jr!"}
 {"line":18,"op":"print","text":"8eu3jr sent out Froslass!"}
@@ -103,6 +103,7 @@
 {"line":91,"op":"move","user":"far","target":"far","move":164,"animTurn":0}
 {"line":92,"op":"volatile","side":"far","volatile":"substitute","on":true}
 {"line":93,"op":"hp","side":"far","hp":98}
+{"line":92,"op":"pause","wait":"short","lead":0}
 {"line":92,"op":"print","text":"The opposing Zapdos put in a substitute!"}
 {"line":95,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":95,"op":"pause","wait":"none","lead":0}
@@ -305,6 +306,7 @@
 {"line":238,"op":"move","user":"far","target":"far","move":164,"animTurn":0}
 {"line":239,"op":"volatile","side":"far","volatile":"substitute","on":true}
 {"line":240,"op":"hp","side":"far","hp":199}
+{"line":239,"op":"pause","wait":"short","lead":0}
 {"line":239,"op":"print","text":"The opposing Zapdos put in a substitute!"}
 {"line":241,"op":"print","text":"Claydol used Ice Beam!"}
 {"line":241,"op":"move","user":"near","target":"far","move":58,"animTurn":0}

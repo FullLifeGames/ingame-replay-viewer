@@ -1,0 +1,27 @@
+Ally Switch's animation draws both allies again from their party slots, the healthbox with them
+(ReloadBattlerSprites). A replay plays a disguised Zoroark by the slot of the mon it copies, and with
+both out the slot holds the numbers of whichever changed last, so both boxes showed the same ones
+(#240). Replay_BeforeBattlerReload (src/replay_ops_damage.c) gives a shared slot the numbers of the
+battler that is about to be drawn. It does nothing while no replay is loaded, so every other battle,
+the expansion's own tests among them, draws as before.
+
+diff --git a/src/battle_anim_effects_1.c b/src/battle_anim_effects_1.c
+index d7483fa..62e158f 100644
+--- a/src/battle_anim_effects_1.c
++++ b/src/battle_anim_effects_1.c
+@@ -11,6 +11,7 @@
+ #include "math_util.h"
+ #include "palette.h"
+ #include "random.h"
++#include "replay_interpreter.h"
+ #include "reshow_battle_screen.h"
+ #include "scanline_effect.h"
+ #include "sound.h"
+@@ -6606,6 +6607,7 @@ static inline void SwapStructData(void *s1, void *s2, void *data, u32 size)
+ static void ReloadBattlerSprites(enum BattlerId battler, struct Pokemon *party)
+ {
+     struct Pokemon *mon = &party[gBattlerPartyIndexes[battler]];
++    Replay_BeforeBattlerReload(battler);
+     BattleLoadMonSpriteGfx(mon, battler);
+     CreateBattlerSprite(battler);
+     UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], mon, HEALTHBOX_ALL);

@@ -1,4 +1,4 @@
-{"length":25696,"crc32":"55c5ff46","background":"sidney","trainers":{"near":{"name":"Mindnight","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"KeshBa45","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":245,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Suicune"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"},{"species":6,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Charizard"},{"species":91,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Cloyster"},{"species":135,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Jolteon"},{"species":248,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tyranitar"}],"far":[{"species":373,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Salamence"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":251,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celebi"},{"species":227,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Skarmory"},{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"}]}}
+{"length":25736,"crc32":"8dd6e1ee","background":"sidney","trainers":{"near":{"name":"Mindnight","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"KeshBa45","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":245,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Suicune"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"},{"species":6,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Charizard"},{"species":91,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Cloyster"},{"species":135,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Jolteon"},{"species":248,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tyranitar"}],"far":[{"species":373,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Salamence"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":251,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celebi"},{"species":227,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Skarmory"},{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"}]}}
 {"line":23,"op":"intro"}
 {"line":23,"op":"print","text":"You are challenged by KeshBa45!"}
 {"line":25,"op":"print","text":"KeshBa45 sent out Salamence!"}
@@ -26,6 +26,7 @@
 {"line":44,"op":"move","user":"near","target":"near","move":164,"animTurn":0}
 {"line":45,"op":"volatile","side":"near","volatile":"substitute","on":true}
 {"line":46,"op":"hp","side":"near","hp":75}
+{"line":45,"op":"pause","wait":"short","lead":0}
 {"line":45,"op":"print","text":"Suicune put in a substitute!"}
 {"line":47,"op":"print","text":"The opposing Blissey used Seismic Toss!"}
 {"line":47,"op":"move","user":"far","target":"near","move":69,"animTurn":0}
@@ -128,6 +129,7 @@
 {"line":118,"op":"move","user":"near","target":"near","move":164,"animTurn":0}
 {"line":119,"op":"volatile","side":"near","volatile":"substitute","on":true}
 {"line":120,"op":"hp","side":"near","hp":76}
+{"line":119,"op":"pause","wait":"short","lead":0}
 {"line":119,"op":"print","text":"Charizard put in a substitute!"}
 {"line":122,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":122,"op":"pause","wait":"none","lead":0}
@@ -1051,6 +1053,7 @@
 {"line":719,"op":"move","user":"near","target":"near","move":164,"animTurn":0}
 {"line":720,"op":"volatile","side":"near","volatile":"substitute","on":true}
 {"line":721,"op":"hp","side":"near","hp":26}
+{"line":720,"op":"pause","wait":"short","lead":0}
 {"line":720,"op":"print","text":"Suicune put in a substitute!"}
 {"line":722,"op":"print","text":"The opposing Celebi couldn't move because it's paralyzed!"}
 {"line":722,"op":"anim","side":"far","anim":"statusPrz"}
@@ -1356,6 +1359,7 @@
 {"line":950,"op":"move","user":"near","target":"near","move":164,"animTurn":0}
 {"line":951,"op":"volatile","side":"near","volatile":"substitute","on":true}
 {"line":952,"op":"hp","side":"near","hp":57}
+{"line":951,"op":"pause","wait":"short","lead":0}
 {"line":951,"op":"print","text":"Suicune put in a substitute!"}
 {"line":953,"op":"print","text":"The opposing Blissey used Seismic Toss!"}
 {"line":953,"op":"move","user":"far","target":"near","move":69,"animTurn":0}
@@ -1462,6 +1466,7 @@
 {"line":1029,"op":"move","user":"near","target":"near","move":164,"animTurn":0}
 {"line":1030,"op":"volatile","side":"near","volatile":"substitute","on":true}
 {"line":1031,"op":"hp","side":"near","hp":57}
+{"line":1030,"op":"pause","wait":"short","lead":0}
 {"line":1030,"op":"print","text":"Suicune put in a substitute!"}
 {"line":1032,"op":"print","text":"The opposing Blissey used Ice Beam!"}
 {"line":1032,"op":"move","user":"far","target":"near","move":58,"animTurn":0}
@@ -1529,6 +1534,7 @@
 {"line":1072,"op":"move","user":"near","target":"near","move":164,"animTurn":0}
 {"line":1073,"op":"volatile","side":"near","volatile":"substitute","on":true}
 {"line":1074,"op":"hp","side":"near","hp":56}
+{"line":1073,"op":"pause","wait":"short","lead":0}
 {"line":1073,"op":"print","text":"Suicune put in a substitute!"}
 {"line":1075,"op":"print","text":"The opposing Blissey used Seismic Toss!"}
 {"line":1075,"op":"move","user":"far","target":"near","move":69,"animTurn":0}
@@ -1563,6 +1569,7 @@
 {"line":1094,"op":"move","user":"near","target":"near","move":164,"animTurn":0}
 {"line":1095,"op":"volatile","side":"near","volatile":"substitute","on":true}
 {"line":1096,"op":"hp","side":"near","hp":44}
+{"line":1095,"op":"pause","wait":"short","lead":0}
 {"line":1095,"op":"print","text":"Suicune put in a substitute!"}
 {"line":1097,"op":"print","text":"The opposing Blissey used Seismic Toss!"}
 {"line":1097,"op":"move","user":"far","target":"near","move":69,"animTurn":0}
@@ -1597,6 +1604,7 @@
 {"line":1116,"op":"move","user":"near","target":"near","move":164,"animTurn":0}
 {"line":1117,"op":"volatile","side":"near","volatile":"substitute","on":true}
 {"line":1118,"op":"hp","side":"near","hp":31}
+{"line":1117,"op":"pause","wait":"short","lead":0}
 {"line":1117,"op":"print","text":"Suicune put in a substitute!"}
 {"line":1119,"op":"print","text":"The opposing Blissey used Seismic Toss!"}
 {"line":1119,"op":"move","user":"far","target":"near","move":69,"animTurn":0}
@@ -1631,6 +1639,7 @@
 {"line":1138,"op":"move","user":"near","target":"near","move":164,"animTurn":0}
 {"line":1139,"op":"volatile","side":"near","volatile":"substitute","on":true}
 {"line":1140,"op":"hp","side":"near","hp":19}
+{"line":1139,"op":"pause","wait":"short","lead":0}
 {"line":1139,"op":"print","text":"Suicune put in a substitute!"}
 {"line":1141,"op":"print","text":"The opposing Blissey used Seismic Toss!"}
 {"line":1141,"op":"move","user":"far","target":"near","move":69,"animTurn":0}
@@ -1672,6 +1681,7 @@
 {"line":1161,"op":"move","user":"near","target":"near","move":164,"animTurn":0}
 {"line":1162,"op":"volatile","side":"near","volatile":"substitute","on":true}
 {"line":1163,"op":"hp","side":"near","hp":6}
+{"line":1162,"op":"pause","wait":"short","lead":0}
 {"line":1162,"op":"print","text":"Suicune put in a substitute!"}
 {"line":1165,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1165,"op":"pause","wait":"none","lead":0}

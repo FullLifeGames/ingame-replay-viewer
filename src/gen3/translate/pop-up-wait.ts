@@ -7,8 +7,8 @@
 // `scripts/gen3-pop-up-waits.test.ts` holds each row to the pinned tree: its pause, and its
 // abilities against the C that sends a Pokémon down the script, and its lead against the commands
 // the script runs between its pause and its pop-up. Every other pop-up opens at once.
-// A row whose event opens no pop-up yet (Sturdy's endure, Magic Bounce, Emergency Exit) waits for
-// the step that opens one.
+// A row whose event opens no pop-up yet (Sturdy's endure, Magic Bounce) waits for the step that
+// opens one.
 import { toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'

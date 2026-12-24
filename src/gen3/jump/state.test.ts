@@ -172,14 +172,13 @@ describe('the substitute', () => {
     expect(passed.places.near).toMatchObject({ slot: 1, substitute: true, doll: true })
   })
 
-  it("goes with Shed Tail's user, as the ROM passes it on with Baton Pass alone", () => {
-    const shed = move('Shed Tail', 'near', 'near')
-    const up = [shed, substitute(true)]
+  it("passes to Shed Tail's newcomer, without the stages", () => {
+    const raised = { op: 'stat', side: 'near', stat: 'atk', stages: 2, arrows: 'none' } as const
+    const up = [raised, move('Shed Tail', 'near', 'near'), substitute(true)]
     expect(after(...up).places.near).toMatchObject({ substitute: true, doll: true })
-    expect(after(...up, ...switchTo('near', 1)).places.near).toMatchObject({
-      substitute: false,
-      doll: false,
-    })
+    const next = after(...up, ...switchTo('near', 1)).places.near
+    expect(next).toMatchObject({ slot: 1, substitute: true, doll: true })
+    expect(next?.stages).toEqual({})
   })
 
   it('has no doll without its MOVE', () => {

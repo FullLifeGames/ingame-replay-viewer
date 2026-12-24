@@ -31,6 +31,8 @@ export const start =
 
 export const EFFECT_TEMPLATES = {
   substitute: tagged('STRINGID_PKMNMADESUBSTITUTE', start('put in a substitute!')),
+  // `BattleScript_EffectShedTail`, after the user's bar (#240).
+  shedTail: tagged('STRINGID_SHEDITSTAIL', start('shed its tail to create a decoy!')),
   // `battle_move_resolution.c`'s Stockpile line, with the count as B_BUFF1.
   stockpiled: tagged('STRINGID_PKMNSTOCKPILED', (who: Mon, count: string) => {
     return `${nameAtStart(who)} stockpiled ${count}!`
@@ -154,6 +156,7 @@ const E = EFFECT_TEMPLATES
 
 const STARTS: Readonly<Record<string, Line>> = {
   substitute: E.substitute.render,
+  shedtail: E.shedTail.render,
   leechseed: E.seeded.render,
   confusion: E.confused.render,
   focusenergy: E.pumped.render,
@@ -210,6 +213,15 @@ function startText(who: Mon, id: string, source: Mon | undefined): string | unde
   return STARTS[id]?.(who) ?? screenRaised(who.side, id)
 }
 
+/** Whether `cause` is Shed Tail, whose Substitute the game says in the move's own words. */
+export const byShedTail = (cause: Effect | undefined) => toID(cause?.name) === 'shedtail'
+
+/** The id of the start line: Shed Tail's Substitute takes that move's line. */
+const startId = (effect: Effect, cause: Effect | undefined) => {
+  const id = toID(effect.name)
+  return id === 'substitute' && byShedTail(cause) ? 'shedtail' : id
+}
+
 /** The start lines that read the effect's detail or its cause, by the effect's id. */
 const STARTS_READING: Readonly<Record<string, (who: Mon, by: Started) => string | undefined>> = {
   disable: (who, { detail }) => detail && E.disabled.render(who, moveName(detail)),
@@ -236,7 +248,7 @@ function ownStart(who: Mon, effect: Effect, detail: string | undefined, game?: s
  * goes unseen.
  */
 export function effectStarted(who: Mon, effect: Effect, by: Started = {}): Phrase {
-  const id = toID(effect.name)
+  const id = startId(effect, by.cause)
   const reading = STARTS_READING[id]
   const game = reading === undefined ? startText(who, id, by.source) : reading(who, by)
   if (game === undefined) return ownStart(who, effect, by.detail)

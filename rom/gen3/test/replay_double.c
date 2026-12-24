@@ -201,6 +201,90 @@ REPLAY_TEST("Double: Ally Switch swaps the two allies, and the next ops reach th
     }
 }
 
+// Ally Switch and the dolls (#240). The controller swaps the user's doll away before the animation and
+// back after it, but it looks at the user's old position then, where the ally stands. MOVE puts the
+// user's doll back at the position the user went to.
+static void MakeSubstitute(u32 position)
+{
+    ReplayStream_Move(position, position, MOVE_SUBSTITUTE);
+    ReplayStream_Volatile(position, REPLAY_VOLATILE_SUBSTITUTE, TRUE);
+}
+
+static bool32 StandsBehindDoll(u32 position)
+{
+    const struct BattleSpriteInfo *sprite = &gBattleSpritesDataPtr->battlerData[position];
+
+    return sprite->behindSubstitute && !sprite->flag_x8;
+}
+
+REPLAY_TEST("Double: the doll of Ally Switch's user comes back where its user went")
+{
+    STREAM
+    {
+        StartDouble();
+        MakeSubstitute(REPLAY_POSITION_NEAR);
+        ReplayStream_Move(REPLAY_POSITION_NEAR, REPLAY_POSITION_NEAR, MOVE_ALLY_SWITCH);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_ALLY_SWITCH, &gBattleMons[REPLAY_POSITION_NEAR]);
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_SWAP_TO_SUBSTITUTE, &gBattleMons[REPLAY_POSITION_NEAR_RIGHT]);
+    }
+    THEN
+    {
+        EXPECT_EQ(gBattlerPartyIndexes[REPLAY_POSITION_NEAR_RIGHT], 0);
+        EXPECT(StandsBehindDoll(REPLAY_POSITION_NEAR_RIGHT));
+        EXPECT(gBattleMons[REPLAY_POSITION_NEAR_RIGHT].volatiles.substitute);
+        EXPECT(!gBattleSpritesDataPtr->battlerData[REPLAY_POSITION_NEAR].behindSubstitute);
+        EXPECT(!gBattleSpritesDataPtr->battlerData[REPLAY_POSITION_NEAR].flag_x8);
+    }
+}
+
+REPLAY_TEST("Double: both dolls stand behind an Ally Switch of the far right mon")
+{
+    STREAM
+    {
+        StartDouble();
+        MakeSubstitute(REPLAY_POSITION_FAR);
+        MakeSubstitute(REPLAY_POSITION_FAR_RIGHT);
+        ReplayStream_Move(REPLAY_POSITION_FAR_RIGHT, REPLAY_POSITION_FAR_RIGHT, MOVE_ALLY_SWITCH);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_ALLY_SWITCH, &gBattleMons[REPLAY_POSITION_FAR_RIGHT]);
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_SWAP_TO_SUBSTITUTE, &gBattleMons[REPLAY_POSITION_FAR]);
+    }
+    THEN
+    {
+        EXPECT(StandsBehindDoll(REPLAY_POSITION_FAR));
+        EXPECT(StandsBehindDoll(REPLAY_POSITION_FAR_RIGHT));
+    }
+}
+
+// The controller itself puts the ally's doll up at the user's old position.
+REPLAY_TEST("Double: the doll of the ally goes along with Ally Switch, with no swap of ours")
+{
+    STREAM
+    {
+        StartDouble();
+        MakeSubstitute(REPLAY_POSITION_NEAR_RIGHT);
+        ReplayStream_Move(REPLAY_POSITION_NEAR, REPLAY_POSITION_NEAR, MOVE_ALLY_SWITCH);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_ALLY_SWITCH, &gBattleMons[REPLAY_POSITION_NEAR]);
+        NOT ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_SWAP_TO_SUBSTITUTE, &gBattleMons[REPLAY_POSITION_NEAR_RIGHT]);
+    }
+    THEN
+    {
+        EXPECT(StandsBehindDoll(REPLAY_POSITION_NEAR));
+        EXPECT(!gBattleSpritesDataPtr->battlerData[REPLAY_POSITION_NEAR_RIGHT].behindSubstitute);
+    }
+}
+
 // A disguised Zoroark beside the mon it copies: the stream plays the disguise by the copied mon's
 // party slot, so both battlers have one slot, which holds one HP.
 REPLAY_TEST("Double: each bar of two mons with one party slot starts from its own HP")

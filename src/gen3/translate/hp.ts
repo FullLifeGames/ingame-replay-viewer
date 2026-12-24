@@ -17,7 +17,15 @@ import type { Effect, PokemonRef } from '../../script/types'
 import type { Anim } from '../stream/instructions'
 import { Gen3Error, logLineOf } from '../errors'
 import { moveOf } from '../tables/lookup'
-import { healed, hpSet, hurt, isGrassyHeal, isTrapping, wishCameTrue } from '../text/phrases-hp'
+import {
+  healed,
+  hpSet,
+  hurt,
+  isGrassyHeal,
+  isTrapping,
+  revived,
+  wishCameTrue,
+} from '../text/phrases-hp'
 import { type Context, type EventOf, type PrintText, sameMon } from './context'
 import { waitsForSwitch } from './dynamax'
 import { hit, hitLines } from './hits'
@@ -124,7 +132,7 @@ export function heal(event: HealEvent, ctx: Context): void {
   }
   const text = healed(ctx.mon(who), cause, event.source && ctx.mon(event.source))
   if (ctx.active.find(who) === undefined) {
-    benchHeal(event, text, ctx)
+    benchHeal(event, ctx)
   } else if (wisher !== undefined) {
     play(['wishHeal', 'say', 'bar'], event, ctx, wishCameTrue(ctx.mon(wisher)))
     ctx.print(event.line, text)
@@ -168,7 +176,7 @@ const isRevival = (cause: Effect | undefined) => isRevivalBlessing(cause?.name)
  * Any other heal of one off the field is a state the backend does not know and fails by its log
  * line (#197).
  */
-function benchHeal(event: HealEvent, text: PrintText, ctx: Context): void {
+function benchHeal(event: HealEvent, ctx: Context): void {
   const { who, line } = event
   if (!isRevival(event.cause) && !faintedBefore(who, ctx)) {
     const at = logLineOf(line, who, ctx.revealed(who))
@@ -179,7 +187,7 @@ function benchHeal(event: HealEvent, text: PrintText, ctx: Context): void {
   const hp = scaleHp(event.hp, max)
   ctx.emit(line, { op: 'maxHp', side, slot: who.index, maxHp: max, hp })
   if (statusAtFaint(ctx, who) !== 'none') clearStatus(who, line, ctx)
-  ctx.print(line, text)
+  ctx.print(line, revived(ctx.revealed(who).species))
 }
 
 /** Whether the heal's HP shows no status while its Pokémon had one; no move is named. */

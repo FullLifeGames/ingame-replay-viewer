@@ -24,7 +24,9 @@ The game plays the catch-up as fast as it can. The worker hands on no frame and 
 
 In a replay with real HP a Pokémon's maximum can change (#218): a Dynamax doubles it, Zygarde's Complete Forme and Terapagos's Stellar Form raise it, and a Zoroark plays with its own while it wears another's picture. The catch-up writes one MAX_HP for every party slot whose maximum differs from the team table's, the benched ones included, before the entries, since an entry copies the maximum and cuts the HP at it. A Dynamax that runs comes back with its mark and its numbers.
 
-A disguised Zoroark plays by the party slot of the Pokémon it copies. Where the two have different maxima, the catch-up writes each position's maximum and HP in turn. A position whose partner has left, while the slot still holds the partner's numbers, gets its own with a MAX_HP and an HP. A second MAX_HP, which names the side's other position, then gives the slot its numbers back.
+A disguised Zoroark plays by the party slot of the Pokémon it copies. While both are out, the catch-up writes each position's status and HP in turn, and its maximum where the two differ. Once one of them has left or lost the disguise, the ROM gives the slot to the one that stays, so the catch-up has nothing to add for it.
+
+A Dynamax or a Tera that the disguise took goes with Zoroark when the disguise ends. A Tera stays behind if Zoroark leaves with the disguise unbroken: once it comes back and the disguise breaks, Zoroark has no Tera mark and the Pokémon it copied keeps it, in the jump as in the whole replay. Where the turn's state has one that the Pokémon at a position did not take since it entered, and a disguise of that side ends later, the catch-up plays it on an earlier entry of that Pokémon. So the end of the disguise leaves it on the slot where the whole replay has it.
 
 ## What does not come back, or looks different
 
@@ -38,15 +40,14 @@ A disguised Zoroark plays by the party slot of the Pokémon it copies. Where the
 - The cry of a long Mega Evolution can outlast the wait of 128 frames. None did in the 108 turns below.
 - In `gen8randombattle-2720945002` at turns 12 and 13 the jump shows Carbink 1 pixel to the right of the whole replay, which an animation of turn 11 leaves there.
 - In `gen3randombattle-2717609379` at turns 17 to 20 the near sprite, Persian or its doll, stands a pixel or two off the place the whole replay leaves it at, after an animation of turn 16.
-- A Pokémon behind its Substitute that uses Ally Switch stands at its new place without its doll in the whole replay, until its next move. The game's move animation swaps the doll back for the position that used the move, where the other ally stands by then. The jump shows the doll.
 
 ## Comparing a jump with the whole replay
 
-`npm run wasm:jump -- <battle>[:<turn>,<turn>...]...` plays a battle whole in the WebAssembly build and then, in a fresh module for each turn, the stream that opens there (`scripts/wasm-jump.ts`). It needs the outputs of `npm run wasm:build`. A battle is the ID of a test replay, or one of six hand-made battles that hold what no test replay has at the start of a turn: `hand` and `hand-double`; `hand-hp` and `hand-hp-double`, which have real HP and play on a floor other than the Frontier's; and `looks` and `looks-single`, with strong winds and the lasting forms. Without turns it takes every turn.
+`npm run wasm:jump -- <battle>[:<turn>,<turn>...]...` plays a battle whole in the WebAssembly build and then, in a fresh module for each turn, the stream that opens there (`scripts/wasm-jump.ts`). It needs the outputs of `npm run wasm:build`. A battle is the ID of a test replay, or one of seven hand-made battles that hold what no test replay has at the start of a turn: `hand` and `hand-double`; `hand-hp` and `hand-hp-double`, which have real HP and play on a floor other than the Frontier's; `hand-doll`, with Shed Tail, two dolls and a disguise that Dynamaxes and Terastallizes; and `looks` and `looks-single`, with strong winds and the lasting forms. Without turns it takes every turn.
 
 A turn passes when its first frame and the first frame of the next turn are equal to the pixel, when each instruction takes about as many frames, when the party's values that show are equal and when the catch-up leaves no cry or sound effect behind. The pictures of a turn that fails go to `build/wasm/jump/`, outside the repository.
 
-The tool lists the differences it knows: those of the hand-made battles in `scripts/wasm-jump-hand.ts` and `scripts/wasm-jump-hand-hp.ts` and those of the test replays in `KNOWN_IN_REPLAYS` in `scripts/wasm-jump-plan.ts`. A listed turn does not fail the run while it differs, and fails it once it is equal, so the list stays true.
+The tool lists the differences it knows: those of the hand-made battles in `scripts/wasm-jump-hand.ts`, `scripts/wasm-jump-hand-hp.ts` and `scripts/wasm-jump-hand-doll.ts` and those of the test replays in `KNOWN_IN_REPLAYS` in `scripts/wasm-jump-plan.ts`. A listed turn does not fail the run while it differs, and fails it once it is equal, so the list stays true.
 
 The unit specs compare the state of the battle instead: `every-turn.test.ts` opens every turn of every Emerald test replay from both sides.
 
