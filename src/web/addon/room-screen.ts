@@ -29,6 +29,7 @@ function viewButton(document: Document): (button: ViewButton | undefined) => voi
     if (element.textContent !== button.text) element.textContent = button.text
     element.style.left = `${String(button.left)}px`
     element.style.top = `${String(button.top)}px`
+    element.style.transform = `scale(${String(button.scale)})`
     if (!element.isConnected) document.body.append(element)
   }
 }

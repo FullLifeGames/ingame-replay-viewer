@@ -21,7 +21,7 @@ import { addonOf } from './page'
 import type { RoomHalf } from './room-half'
 import { roomGame } from './room-game'
 import type { RoomGame } from './room-game'
-import { cutAbove, placeRoom } from './room-place'
+import { buttonPlace, cutAbove, placeRoom } from './room-place'
 import type { Box, Size } from './room-place'
 import type { ShowdownSound } from './room-sound'
 
@@ -48,6 +48,8 @@ export interface ViewButton {
   readonly text: string
   readonly left: number
   readonly top: number
+  /** How much it shrinks with the scene. */
+  readonly scale: number
   press(): void
 }
 
@@ -179,24 +181,29 @@ function drop(view: View, held: Held): void {
   addonOf(view.parts.half.store, view.parts.now).leave()
 }
 
-/** The frame's part of a look; the place the button back to the game takes, if it shows. */
+/** The frame's part of a look; the scene that takes the button back to the game, if it shows. */
 function followFrame(view: View, held: Held): Box | undefined {
   const { battle, parts } = view
   if (battle?.room === held.room && battle.turn > 0) held.begun = true
   const sight = parts.sight(held.room)
   const at = sight && placeOf(view, sight, held.game, held.begun)
-  if (sight !== undefined && at !== undefined && !held.off) {
+  if (sight === undefined || at === undefined) {
+    hide(view, held)
+    return undefined
+  }
+  if (!held.off) {
     show(view, held, at, sight.focused)
     return undefined
   }
   hide(view, held)
-  return held.off ? at?.frame : undefined
+  return sight.scene
 }
 
-/** The place of the button that starts the game in the followed battle's room, if it shows. */
-function offerPlace(view: View, offer: ReturnType<typeof offered>): Box | undefined {
+/** The scene that takes the button that starts the game in the followed battle's room, if it shows:
+ * where the frame would show too. */
+function offerScene(view: View, offer: ReturnType<typeof offered>): Box | undefined {
   const sight = offer && view.parts.sight(offer.room)
-  return sight && placeOf(view, sight, offer.game, false)?.frame
+  return sight && placeOf(view, sight, offer.game, false) && sight.scene
 }
 
 /** One look at the page: the frame and the button, each where it belongs now. */
@@ -205,19 +212,19 @@ function look(view: View): void {
   const { held, parts } = view
   const back = held && followFrame(view, held)
   const offer = offered(view)
-  const start = offerPlace(view, offer)
+  const start = offerScene(view, offer)
   if (offer !== undefined && start !== undefined) {
     const press = () => {
       begin(view, offer.room, offer.game)
     }
-    parts.button({ text: `Play in ${offer.game.name}`, left: start.left, top: start.top, press })
+    parts.button({ text: `Play in ${offer.game.name}`, ...buttonPlace(start), press })
   } else if (held !== undefined && back !== undefined) {
     const press = () => {
       held.off = false
       held.keys = true
       look(view)
     }
-    parts.button({ text: `Back to ${held.game.name}`, left: back.left, top: back.top, press })
+    parts.button({ text: `Back to ${held.game.name}`, ...buttonPlace(back), press })
   } else parts.button(undefined)
 }
 

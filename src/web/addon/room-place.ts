@@ -70,6 +70,26 @@ export function fitScreens(area: Size, { count, width, height }: Screens): Fit {
 const unseen = ({ left, top, width, height }: Box): boolean =>
   width <= 0 || height <= 0 || left + width <= 0 || top + height <= 0
 
+/** The width of Showdown's scene at its own size, which the client scales as a whole. */
+const SCENE_WIDTH = 640
+/** Where our button stands in that scene: right of the turn number, which reaches to about 200, and
+ * left of the foe's HP bar, which begins at about 320. */
+const BUTTON = { left: 200, top: 10 }
+
+/** The place of the add-on's button over `scene`, and how much it shrinks with it. */
+export function buttonPlace({ left, top, width }: Box): {
+  left: number
+  top: number
+  scale: number
+} {
+  const times = width / SCENE_WIDTH
+  return {
+    left: left + BUTTON.left * times,
+    top: top + BUTTON.top * times,
+    scale: Math.min(1, times),
+  }
+}
+
 /** How much of the frame, from its top, lies above the room: a room of the new client scrolls in
  * itself, and the scene goes under the client's bar. */
 export const cutAbove = (frame: Box, room: Box): number => Math.max(0, room.top - frame.top)

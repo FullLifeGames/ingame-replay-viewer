@@ -3,8 +3,8 @@
 // of one width is always there, so the game keeps its size when the keys come and go.
 export const ROOM_CSS = `
 #irv-play {
-  position: fixed; z-index: 14; margin: 10px; padding: 7px 14px;
-  font: 600 14px system-ui, sans-serif; color: #fff; cursor: pointer;
+  position: fixed; z-index: 14; margin: 0; padding: 6px 10px; transform-origin: top left;
+  white-space: nowrap; font: 600 13px system-ui, sans-serif; color: #fff; cursor: pointer;
   background: #2f6fd6; border: 1px solid #1d4d9b; border-radius: 6px;
 }
 #irv-play:hover { background: #2660be; }

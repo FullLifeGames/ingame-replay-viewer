@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { cutAbove, fitScreens, placeRoom } from './room-place'
+import { buttonPlace, cutAbove, fitScreens, placeRoom } from './room-place'
 import type { Box, RoomView, Screens } from './room-place'
 
 const BOTH: Screens = { count: 2, width: 256, height: 192 }
@@ -113,5 +113,24 @@ describe('the screens inside the frame', () => {
     expect([picture.left, picture.top, picture.width, picture.height].map(Math.round)).toEqual([
       74, 0, 492, 328,
     ])
+  })
+})
+
+// Scene: Showdown's turn number stands at the scene's top left and reaches to about 200 of its 640,
+// and the foe's HP bar begins at about 320 (measured on the pictures of 24.12.2026).
+describe('the button over the scene', () => {
+  it('stands right of the turn number and leaves the foe’s HP bar free', () => {
+    expect(buttonPlace(box(0, 56, 640, 360))).toEqual({ left: 200, top: 66, scale: 1 })
+  })
+
+  it.each([
+    [480, { left: 162, top: 97.5, scale: 0.75 }],
+    [320, { left: 112, top: 95, scale: 0.5 }],
+  ])('moves and shrinks with a scene %i px wide', (width, place) => {
+    expect(buttonPlace(box(12, 90, width, (width * 9) / 16))).toEqual(place)
+  })
+
+  it('grows no larger than at the scene’s own size', () => {
+    expect(buttonPlace(box(0, 0, 1280, 720))).toEqual({ left: 400, top: 20, scale: 1 })
   })
 })
