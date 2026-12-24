@@ -68,7 +68,7 @@ test('asks for the game file, joins without a press and starts the game', async 
   room = await openRoom(page, showdown.origin)
   const { game } = room
   await expect(game.locator('#room-pick p').first()).toHaveText(
-    'To play this battle here, pick your Black 2 (USA) game file, which never leaves this browser.',
+    'To play this battle here, pick your Black 2 (USA) game file, which stays in this browser.',
   )
   await expect(game.locator('#room-pick #status')).toHaveText(
     'Waiting for your battle to reach turn 1.',
