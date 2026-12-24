@@ -9,10 +9,13 @@
 // names and size comment. So is a second (#137): a typedef enum is a word, as MWCC gives an enum
 // an int. A typedef of a function pointer is a pointer, as is one written as the member itself
 // (`BOOL (*mainProc)(...)`, #223), a typedef of a scalar is that scalar, `const` changes nothing,
-// and an array's length may be a define or an enum member of the source. Members of any other
-// shape (unions, anonymous structs, unknown types) throw, unless the layout stops before them: a
-// member's offset depends only on the members before it. One struct inside a union is laid out by
-// its body text alone (memberLayout, #109).
+// and an array's length may be a define or an enum member of the source. A union or a struct that
+// is written as the member itself is laid out in place (#241): a union's members share one place,
+// and it takes its largest member's size and alignment; without a name, their fields join the
+// struct around them. Members of any other shape (an array of one, a struct by its tag, an unknown
+// type) throw, unless the layout stops before them: a member's offset depends only on the members
+// before it. One struct inside a union is also laid out by its body text alone (memberLayout,
+// #109).
 import type { FieldLayout, StructLayout } from '../src/gen5/bw2-numbers.ts'
 import { closingBrace, defineValue, enumAround, literal, stripComments } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
@@ -44,6 +47,8 @@ const MEMBER = /^(?:const\s+)?(\w+)\s*(\*+)?\s*(\w+)\s*((?:\[[^\]]+\]\s*)*)(?::\
 /** A function pointer written as the member itself, `R (*name)(...)`; no array of them. */
 const FUNCTION_POINTER = /^(?:const\s+)?\w+\s*\**\s*\(\s*\*\s*(\w+)\s*\)\s*\([^()]*\)$/
 const UNNAMED_BITS = /^(\w+)\s*:\s*(\d+)$/
+/** A union or struct written as the member itself, `union { ... } name` or without the name. */
+const NESTED = /^(union|struct)\s*\{(.*)\}\s*(\w*)$/
 
 /** The body of `struct name { ... }` or `typedef struct [tag] { ... } name;`. */
 function structBody(code: string, name: string): string {
@@ -74,11 +79,14 @@ function placeBits(cursor: Cursor, name: string, type: string, bits: number): vo
   cursor.align = Math.max(cursor.align, size)
 }
 
+/** Places `count` elements of `unit`; without a `name` (an anonymous union or struct) its fields
+ * join the cursor's own. */
 function placeWhole(cursor: Cursor, name: string, unit: StructLayout, count: number): void {
   const offset = Math.ceil(Math.ceil(cursor.bit / 8) / unit.align) * unit.align
-  cursor.fields[name] = { offset, size: unit.size * count }
+  if (name !== '') cursor.fields[name] = { offset, size: unit.size * count }
+  const prefix = name === '' ? '' : `${name}.`
   for (const [path, field] of Object.entries(unit.fields)) {
-    cursor.fields[`${name}.${path}`] = { ...field, offset: offset + field.offset }
+    cursor.fields[`${prefix}${path}`] = { ...field, offset: offset + field.offset }
   }
   cursor.bit = (offset + unit.size * count) * 8
   cursor.align = Math.max(cursor.align, unit.align)
@@ -127,13 +135,37 @@ function lengthOf(code: string, dimensions: string): number {
 /** The member as the reader places it: a function pointer as a plain pointer of its name. */
 const placeable = (member: string) => member.replace(FUNCTION_POINTER, 'void *$1')
 
-/** Places one member; returns its name, or '' for an unnamed bitfield. */
+/** A union's layout: each member at its start, its size the largest one's, padded to the largest
+ * alignment. */
+function unionOf(code: string, members: readonly string[]): StructLayout {
+  const units = members.map((member) => placeAll(code, [member]))
+  const align = Math.max(...units.map((unit) => unit.align))
+  const size = Math.ceil(Math.max(...units.map((unit) => unit.size)) / align) * align
+  const fields = Object.fromEntries(units.flatMap((unit) => Object.entries(unit.fields)))
+  return { size, align, fields }
+}
+
+/** Places a union or struct written as the member itself; returns its name, or ''. */
+function placeNested(
+  cursor: Cursor,
+  code: string,
+  [, kind, body = '', name = '']: string[],
+): string {
+  const members = splitMembers(body)
+  const unit = kind === 'union' ? unionOf(code, members) : placeAll(code, members)
+  placeWhole(cursor, name, unit, 1)
+  return name
+}
+
+/** Places one member; returns its name, or '' for an unnamed one. */
 function placeMember(cursor: Cursor, code: string, member: string): string {
   const unnamed = UNNAMED_BITS.exec(member)
   if (unnamed !== null) {
     placeBits(cursor, '', unnamed[1] ?? '', Number(unnamed[2]))
     return ''
   }
+  const nested = NESTED.exec(member)
+  if (nested !== null) return placeNested(cursor, code, nested)
   if (/[{}]|\bunion\b|\bstruct\b/.test(member)) {
     throw bw2Error('a union or a nested struct cannot be laid out')
   }
@@ -145,17 +177,28 @@ function placeMember(cursor: Cursor, code: string, member: string): string {
   return name
 }
 
-/** The members of a struct's body text, each with its white space as single blanks. */
-const splitMembers = (body: string) =>
-  body
-    .split(';')
-    .map((member) => member.trim().replace(/\s+/g, ' '))
+/** The members of a struct's body text, each with its white space as single blanks and a function
+ * pointer as `placeable` gives it; a `;` inside braces ends no member. */
+function splitMembers(body: string): string[] {
+  const members: string[] = []
+  let depth = 0
+  let from = 0
+  for (const { 0: mark, index } of body.matchAll(/[{};]/g)) {
+    if (mark !== ';') depth += mark === '{' ? 1 : -1
+    else if (depth === 0) {
+      members.push(body.slice(from, index))
+      from = index + 1
+    }
+  }
+  return [...members, body.slice(from)]
+    .map((member) => placeable(member.trim().replace(/\s+/g, ' ')))
     .filter((member) => member !== '')
+}
 
 const membersOf = (code: string, name: string) => splitMembers(structBody(code, name))
 
 function layoutOf(code: string, name: string, upTo?: string): StructLayout {
-  const members = membersOf(code, name).map(placeable)
+  const members = membersOf(code, name)
   if (upTo !== undefined && !members.some((member) => MEMBER.exec(member)?.[3] === upTo)) {
     throw bw2Error(`the struct ${name} has no member ${upTo}`)
   }
@@ -180,9 +223,9 @@ export function structLayout(source: string, name: string, upTo?: string): Struc
 }
 
 /** The layout of a struct's body text `body` (the members between its braces), such as one
- * struct inside a union, which `structLayout` refuses; types and defines come from `source`. */
+ * struct inside a union; types and defines come from `source`. */
 export function memberLayout(source: string, body: string): StructLayout {
-  return placeAll(stripComments(source), splitMembers(stripComments(body)).map(placeable))
+  return placeAll(stripComments(source), splitMembers(stripComments(body)))
 }
 
 /** The layout of the struct `name`, up to and with `upTo` if given; throws naming the struct and

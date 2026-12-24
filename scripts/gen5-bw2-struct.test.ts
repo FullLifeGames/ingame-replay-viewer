@@ -81,9 +81,13 @@ describe('structLayout', () => {
     expect(() => structLayout(SOURCE, 'Absent')).toThrow(/Absent/)
   })
 
-  it('throws on a member it cannot read, such as a union', () => {
-    const odd = SOURCE.replace('u8 end;', 'union { u8 x; u16 y; } end;')
-    expect(() => structLayout(odd, 'Street')).toThrow(
+  it('throws on a member it cannot read, such as an array of unions or a struct by its tag', () => {
+    const array = SOURCE.replace('u8 end;', 'union { u8 x; u16 y; } end[2];')
+    expect(() => structLayout(array, 'Street')).toThrow(
+      'a union or a nested struct cannot be laid out',
+    )
+    const tagged = SOURCE.replace('u8 end;', 'struct Lane end;')
+    expect(() => structLayout(tagged, 'Street')).toThrow(
       'a union or a nested struct cannot be laid out',
     )
     const pointer = SOURCE.replace('u8 end;', 'void (*end[2])(int);')
@@ -268,9 +272,78 @@ describe('memberLayout', () => {
     })
   })
 
-  it('still refuses a union inside the body', () => {
-    expect(() => memberLayout(SOURCE, 'union { u32 raw; } inner;')).toThrow(
-      'a union or a nested struct cannot be laid out',
-    )
+  it('lays out a union inside the body', () => {
+    expect(memberLayout(SOURCE, 'u8 first; union { u32 raw; } inner;').fields).toEqual({
+      first: { offset: 0, size: 1 },
+      inner: { offset: 4, size: 4 },
+      'inner.raw': { offset: 4, size: 4 },
+    })
+  })
+})
+
+// Invented structs in the shape of a move slot and a condition (#241): anonymous unions that hold
+// an anonymous struct beside a whole word, and a named union of structs of bit-fields.
+const UNION_SOURCE = `
+struct Ticket {
+    u8 gate;
+    union {
+        struct {
+            u8 row;
+            u8 seat;
+            u8 aisle;
+        };
+        u16 block;
+    };
+    u8 stamp;
+};
+
+struct Stub {
+    u16 serial;
+    union {
+        u32 whole;
+        struct {
+            u32 price : 7;
+            u32 day : 4;
+        } sale;
+        struct {
+            u32 price : 7;
+            u32 hall : 9;
+        } show;
+    } code;
+    Ticket ticket[2];
+    u8 end;
+};
+`
+
+// Scene: the page writes a move and its PP into a Pokemon's slot, and a condition's value by the
+// bit-fields of its union (#241).
+describe('structLayout on unions', () => {
+  it("gives a union its largest member's size and alignment, its members one place", () => {
+    expect(structLayout(UNION_SOURCE, 'Ticket')).toEqual({
+      size: 8,
+      align: 2,
+      fields: {
+        gate: { offset: 0, size: 1 },
+        row: { offset: 2, size: 1 },
+        seat: { offset: 3, size: 1 },
+        aisle: { offset: 4, size: 1 },
+        block: { offset: 2, size: 2 },
+        stamp: { offset: 6, size: 1 },
+      },
+    })
+  })
+
+  it('keeps the bits of the bit-fields in a named union, under dotted paths', () => {
+    const stub = structLayout(UNION_SOURCE, 'Stub')
+    expect(stub.fields.code).toEqual({ offset: 4, size: 4 })
+    expect(stub.fields['code.whole']).toEqual({ offset: 4, size: 4 })
+    expect(stub.fields['code.sale']).toEqual({ offset: 4, size: 4 })
+    expect(stub.fields['code.sale.price']).toEqual({ offset: 4, size: 4, bit: 0, bits: 7 })
+    expect(stub.fields['code.sale.day']).toEqual({ offset: 4, size: 4, bit: 7, bits: 4 })
+    expect(stub.fields['code.show.hall']).toEqual({ offset: 4, size: 4, bit: 7, bits: 9 })
+    expect(stub.fields['ticket.block']).toEqual({ offset: 10, size: 2 })
+    expect(stub.fields.ticket).toEqual({ offset: 8, size: 16 })
+    expect(stub.fields.end).toEqual({ offset: 24, size: 1 })
+    expect(stub.size).toBe(28)
   })
 })

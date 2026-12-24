@@ -110,7 +110,7 @@ export interface MonIds {
 }
 
 /** The battle's structs that lead from the server to the Pokémon, some laid out only up to the
- * member the spike reads (`upTo`), and the server's step while it waits for the actions. */
+ * last member we read (`upTo`), and the server's step while it waits for the actions. */
 export interface BattleNumbers {
   /** BtlServer, up to its poke container. */
   server: StructLayout
@@ -122,6 +122,12 @@ export interface BattleNumbers {
   party: StructLayout
   /** BattleMonCore up to the mon ID; it is BattleMon's first member, so its offsets are hers. */
   monCore: StructLayout
+  /** BattleMon up to its move count (#241): the move slots at `moves`, each a BattleMoveWork, and
+   * `moveCount`, the moves its menu shows. A slot holds its true move (`truth`), the one in use
+   * (`surface`) and `linked`, set while the two are one, so that PP changes go to both. */
+  mon: StructLayout
+  /** BattleMoveWork, one move slot, whole: its size is the slots' stride. */
+  moveWork: StructLayout
   /** BTL_SERVER_ACTION_SEQ_WAIT_SELECT. */
   waitSelectSeq: number
   /** The single battle's setup. */
@@ -342,8 +348,9 @@ export interface GrowthNumbers {
  * conditions carries (#202), 20 since they hold the effects and turns of the rooms and Gravity
  * (#202), 21 since the backgrounds hold the mixes on five more grounds (#204), 22 since the effects
  * hold the values of the conditions that the menu bars (#226), 23 since the game's own skip joined
- * (#223); the files before the text box carry none. */
-export const BW2_NUMBERS_VERSION = 24
+ * (#223), 24 since the trainer pictures did (#232), 25 since the battle's Pokémon holds its move slots and
+ * the effects the Choice lock's condition (#241); the files before the text box carry none. */
+export const BW2_NUMBERS_VERSION = 25
 
 /** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */
 export interface AdapterNumbers {

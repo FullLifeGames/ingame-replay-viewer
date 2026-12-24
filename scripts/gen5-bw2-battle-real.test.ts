@@ -21,6 +21,7 @@ import { stageRelations } from './gen5-bw2-stage.ts'
 import { skipRelations } from './gen5-bw2-skip.ts'
 import { monIdRule } from './gen5-bw2-mon-ids.ts'
 import { listedReader } from './gen5-bw2-source.ts'
+import { structLayout } from './gen5-bw2-struct.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
 const FILE = GEN5_PATHS.bw2Json
@@ -98,6 +99,28 @@ describe.skipIf(!existsSync(FILE))(
       const flags = layouts.BtlSetup?.fields.flags
       const inside = flags !== undefined && flags.bit === undefined && bit < 8 * flags.size
       expect(inside, 'inside BtlSetup.flags').toBe(true)
+    })
+
+    // Scene: the page writes a copied move into the Pokémon in place (#241), at an offset that
+    // the unions before it decide. Some of BattleMon's members are named after their place, so the
+    // names stay out of the log too.
+    it('lay out BattleMon with each member named after a hex place at that place', () => {
+      const { pokeparamH } = readSources(listedReader(GEN5_PATHS.pokebw2))
+      const { fields } = structLayout(pokeparamH, 'BattleMon')
+      const named = Object.entries(fields).flatMap(([name, { offset }]) => {
+        const place = /^padding([0-9A-F]{2,3})$/.exec(name)?.[1]
+        return place === undefined ? [] : [offset === Number.parseInt(place, 16)]
+      })
+      expect(named.length > 0, 'members named after a place').toBe(true)
+      expect(named.every(Boolean), 'each stands at the place its name gives').toBe(true)
+    })
+
+    it('hold whole move slots before the move count', () => {
+      const { mon, moveWork } = real().battle
+      const { moves, moveCount } = mon.fields
+      if (moves === undefined || moveCount === undefined) throw new Error('mon lacks a member')
+      expect(moves.size % moveWork.size === 0, 'whole slots').toBe(true)
+      expect(moveCount.offset >= moves.offset + moves.size, 'the count after them').toBe(true)
     })
 
     // Scene: a replay's names are mostly ASCII, and each of those characters must not turn to "?".

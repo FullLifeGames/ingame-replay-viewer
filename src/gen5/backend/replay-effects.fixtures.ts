@@ -33,6 +33,7 @@ export const REPLAY_EFFECTS: EffectNumbers = {
     torment: 0x7d10,
     disable: { base: 0x6030, acted: 0x1000, perMove: 9 },
     healBlock: 0x6e40,
+    choiceLock: { base: 0x7e30, perMove: 13 },
     imprison: { effect: 0x35, base: 0x8a00, perMon: 0x4c0 },
     leechSeedEffect: 0x6fb,
     bindEffects: {
