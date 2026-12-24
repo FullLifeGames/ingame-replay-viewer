@@ -38,6 +38,7 @@ vi.mock('../turn-row', async (original) => ({
     typedTurn: () => ({ text: row.field, turn: row.field === '' ? undefined : Number(row.field) }),
     takeTurn: () => undefined,
     turnLine: () => undefined,
+    sayPastEnd: () => undefined,
   }),
 }))
 

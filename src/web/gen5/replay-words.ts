@@ -69,6 +69,9 @@ export function stoppedLine(
   return `The replay stopped at ${block.name} (${logLines(block.lines)}): ${failed}`
 }
 
+/** Beside the closed choice, once a replay failed before the run could take another one (#242). */
+export const STRANDED_NOTE = 'To watch another replay, reload the page.'
+
 export const entryFailedLine = (failed: string) => `Black 2 did not reach the battle: ${failed}`
 
 export const LOADING_LINK = loadingLine('the replay link')

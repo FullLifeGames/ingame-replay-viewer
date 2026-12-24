@@ -179,6 +179,16 @@ function launcher(page: Pressing, presses: Presses) {
   }
 }
 
+/**
+ * The turn that Previous turn (-1) or Next turn (1) goes to: from a press that waits, else from the
+ * run's turn. Undefined past the end that the waiting press already goes to.
+ */
+function stepTurn(run: NamedRun, waiting: number | undefined, by: 1 | -1): number | undefined {
+  const turn = Math.max(0, (waiting ?? turnNow(run)) + by)
+  const last = run.summary?.lastTurn ?? turn
+  return waiting !== undefined && Math.min(turn, last) === waiting ? undefined : turn
+}
+
 /** The summary of the replay a press plays, where its pick is on hand. */
 function onHand({ view, choice }: Pressing, stream?: ListedPick | Promise<unknown>) {
   if (stream === undefined) return choice.picking() ? undefined : view.shownReplay()
@@ -245,9 +255,12 @@ export function createPlays(page: Pressing) {
       if (run === undefined || stepsRest(run, view.shownReplay(), choice.picking())) {
         return Promise.resolve(undefined)
       }
-      const turn = Math.max(0, (presses.waiting?.turn ?? turnNow(run)) + by)
+      const turn = stepTurn(run, presses.waiting?.turn, by)
+      if (turn === undefined) return Promise.resolve(undefined)
       return play(run.pick, dumps.forRestart(true), { turn, stays: true })
     },
+    /** The turn of the newest press while it waits, from which the steps count. */
+    waitingTurn: (): number | undefined => presses.waiting?.turn,
     /**
      * The stream that ran last, from its start; the picked replay when none ran yet, with the
      * newest pick, as Start. A wrong file picked since a run leaves the dump that passed to it, as

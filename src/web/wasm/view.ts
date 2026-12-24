@@ -138,6 +138,7 @@ export function findWasmView() {
     ...findTeamsReplayView(),
     dump: element('dump', HTMLInputElement),
     replayFile: element('replay-file', HTMLInputElement),
+    replayDrop: element('replay-drop', HTMLParagraphElement),
     start: element('start', HTMLButtonElement),
     restart: element('restart', HTMLButtonElement),
     ...findPause(),

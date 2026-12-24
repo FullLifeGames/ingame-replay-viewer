@@ -65,6 +65,10 @@ const fakeCover = (did: string[], words: string[]): PlayerDeps['cover'] => ({
     words.push(said)
     return Promise.resolve()
   },
+  blank: (said) => {
+    did.push('blank')
+    words.push(said)
+  },
   lift: () => {
     did.push('lift')
   },

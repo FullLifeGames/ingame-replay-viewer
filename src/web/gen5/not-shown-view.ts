@@ -1,6 +1,8 @@
 // What stands beside the game on the Gen 5 page (#111): `#beside` with the panel (#220), the end
 // line and the list of what Black 2 does not show (not-shown.ts), which the pages' own view writes
-// (src/web/not-shown-view.ts, #229).
+// (src/web/not-shown-view.ts, #229). The list's rules are the pages' one sheet, taken by an import
+// since this page's Vite root ends at src/web/gen5 (#242).
+import '../not-shown.css'
 import type { NotShownList } from '../not-shown-parts.ts'
 import { showList } from '../not-shown-view.ts'
 import type { PanelLines } from './panel.ts'

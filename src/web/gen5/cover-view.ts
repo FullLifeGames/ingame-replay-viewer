@@ -3,6 +3,7 @@
 // DOM to run this in.
 import type { CoverPage } from './cover.ts'
 import { gameSound } from './jump-sound.ts'
+import { setSpeed } from './jump-speed.ts'
 import type { Emulator } from './page-hook.ts'
 
 export interface CoverViewParts {
@@ -48,13 +49,11 @@ export function coverView({ emulator, picture, capped }: CoverViewParts): CoverP
     },
     rush: () => {
       sound.hush()
-      const game = emulator()?.gameManager
-      game?.setFastForwardRatio(0)
-      game?.toggleFastForward(1)
+      setSpeed(emulator(), true)
     },
     calm: () => {
       sound.restore()
-      emulator()?.gameManager?.toggleFastForward(capped() ? 0 : 1)
+      setSpeed(emulator(), !capped())
     },
     resume: () => {
       const game = emulator()

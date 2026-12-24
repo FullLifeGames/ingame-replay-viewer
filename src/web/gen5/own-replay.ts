@@ -9,7 +9,13 @@ import { fillLine } from '../fill-line.ts'
 import { replayLabel } from '../label.ts'
 import { messageOf } from '../message.ts'
 import { FILE_WORDS, fileTooLargeValues, linkFailureLine, LINK_WORDS } from '../replay-lines.ts'
-import { FileSizeError, fileSource, linkSource, SessionError } from '../replay-source.ts'
+import {
+  FileReadError,
+  FileSizeError,
+  fileSource,
+  linkSource,
+  SessionError,
+} from '../replay-source.ts'
 import type { Sourced } from '../replay-source.ts'
 import { ReplayError } from '../../script/replay.ts'
 import { replayOfJson } from './replay-load.ts'
@@ -33,6 +39,9 @@ export interface OwnDeps {
   taken: () => void
   /** True while a load is on its way, so the page marks the replay shown as the one before. */
   busy: (on: boolean) => void
+  /** True in a run that takes another replay (#242): the run's own line follows a pick, and none
+   * waits for a dump. */
+  running: () => boolean
 }
 
 export interface OwnReplay {
@@ -68,6 +77,7 @@ function failureLine(error: unknown, { name, unreadable }: Asked): string {
   const cause = error instanceof SessionError ? error.cause : error
   if (cause instanceof NotAReplayError) return NOT_A_REPLAY
   if (cause instanceof ReplayError) return unreadable
+  if (cause instanceof FileReadError) return FILE_WORDS.fileUnread
   if (cause instanceof FileSizeError) {
     return fillLine(FILE_WORDS.fileTooLarge, fileTooLargeValues(cause))
   }
@@ -124,7 +134,7 @@ class Own implements OwnReplay {
   drop = () => {
     this.asked += 1
     this.end(true)
-    if (this.said) this.deps.say(WAITING)
+    if (this.said && !this.deps.running()) this.deps.say(WAITING)
     this.said = false
   }
 
@@ -171,8 +181,9 @@ class Own implements OwnReplay {
     const label = replayLabel(replay.id, replay)
     this.deps.taken()
     const shown = await this.deps.pick(choiceOf(sourced, replay.id, label))
-    // A replay that did not build has its line from the pick already.
-    if (shown && mine === this.asked) this.say(loadedLine(label, sourced.turn, lastTurn))
+    // A replay that did not build has its line from the pick already, and in a run every one.
+    if (shown && mine === this.asked && !this.deps.running())
+      this.say(loadedLine(label, sourced.turn, lastTurn))
     return shown
   }
 }

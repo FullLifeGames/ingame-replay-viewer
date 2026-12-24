@@ -43,7 +43,11 @@ function drawLoop(
   view: WasmView,
   runs: Runs<NamedRun>,
   choice: ReplayChoice,
-  changeSpeed: (speed: Speed) => void,
+  page: {
+    readonly changeSpeed: (speed: Speed) => void
+    /** The turn of a press that waits (plays.ts). */
+    readonly waitingTurn: () => number | undefined
+  },
 ): void {
   const context = view.canvas.getContext('2d')
   const image = new ImageData(FRAME_WIDTH, FRAME_HEIGHT)
@@ -53,7 +57,8 @@ function drawLoop(
     // Before the run check, so a pick shows its names before the first Start.
     view.panel(panelText(view.shownReplay(), run && panelRun(run)))
     view.showPause(pauseButton(run))
-    view.restSteps(stepsRest(run, view.shownReplay(), choice.picking()), stepsAt(run))
+    const steps = stepsAt(run, page.waitingTurn())
+    view.restSteps(stepsRest(run, view.shownReplay(), choice.picking()), steps)
     if (run === undefined) return
     // A jump on its way to its turn: nothing is granted, and the last picture stays (#217). The
     // progress of the run it replaced goes; one that failed on the way says where.
@@ -71,7 +76,7 @@ function drawLoop(
       // The draw loop looks at the current run only, so a later Start never gets this line.
       view.status(endedLine(run.label, run.silence))
       if (speed !== run.clock.speed) {
-        changeSpeed(speed)
+        page.changeSpeed(speed)
         view.showSpeed(speed)
       }
     }
@@ -117,8 +122,8 @@ function createViewer(view: WasmView) {
     if (run === undefined) return
     changeRunSpeed(run.control, run.clock, speed, performance.now())
   }
-  drawLoop(view, runs, choice, changeSpeed)
   const plays = createPlays({ view, runs, audio, choice, dumps })
+  drawLoop(view, runs, choice, { changeSpeed, waitingTurn: plays.waitingTurn })
 
   return {
     // The build starts at the pick, so a Start during the read waits for it too. A run that
@@ -231,6 +236,8 @@ function playField(
 
 /** The turn row (#217): Enter and Go play from the field, the steps keep the focus. */
 function wireTurns(viewer: Viewer, view: WasmView): void {
+  // Go past the end: the browser answers at the field, and the status line says why (#242).
+  view.sayPastEnd(view.shownReplay, view.status)
   view.turnForm.addEventListener('submit', (event) => {
     event.preventDefault()
     // Enter in the field submits too, so the focused element is the one the press came from.

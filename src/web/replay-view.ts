@@ -11,6 +11,7 @@ import { element } from './page-element'
 import { reportLink } from './report-link'
 import { notShownList } from './not-shown-parts'
 import { showList } from './not-shown-view'
+import { wireDrop } from './replay-drop'
 import {
   loadedFrom,
   pickedFrom,
@@ -175,18 +176,29 @@ export function wireReplays(chooser: ReplayChooser, view: StatusView): void {
   pick(FIRST_REPLAY)
 }
 
+/** The "Replay file" input and the box around it, which takes a dropped file (#242). */
+interface FileParts {
+  readonly replayFile: HTMLInputElement
+  readonly replayDrop: HTMLElement
+}
+
 /**
- * Reads the file picked in "Replay file" (#56) as a Load reads a link. The input forgets the file
- * at once, so the same file picked again fires a change; the file stays in the tab.
+ * Reads the file picked in "Replay file" (#56), or dropped on its box, as a Load reads a link. The
+ * input forgets the file at once, so the same file picked again fires a change; the file stays in
+ * the tab.
  */
 export function wireReplayFile(
   chooser: Pick<ReplayChoice, 'loadFile'> & PickFlow,
-  view: StatusView & { readonly replayFile: HTMLInputElement },
+  view: StatusView & FileParts,
 ): void {
+  const read = (file: File): void => {
+    void showPick(view, chooser.loadFile(file), chooser, loadedFrom(view))
+  }
   view.replayFile.addEventListener('change', () => {
     const file = view.replayFile.files?.[0]
     if (file === undefined) return
     view.replayFile.value = ''
-    void showPick(view, chooser.loadFile(file), chooser, loadedFrom(view))
+    read(file)
   })
+  wireDrop(view.replayDrop, () => !view.replayFile.disabled, read)
 }

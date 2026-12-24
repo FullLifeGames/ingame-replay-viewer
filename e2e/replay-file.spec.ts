@@ -3,8 +3,10 @@
 // file stays in the tab, so the link's request to Showdown is the only one that leaves the page,
 // and a route answers it from the fixture. On a phone-wide screen, the longest replay ID the
 // reader takes wraps in the status line, its detail and the summary, which names the replay by its
-// label (#90).
-import { readFileSync } from 'node:fs'
+// label (#90). The box around the file field takes a dropped file as the field takes a picked one,
+// and no drop beside it opens the file in place of the page (#242). With DROP_PICTURES set to a
+// folder, the drop spec writes a picture of the page there, at 1280 px with a file over the box.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { expect, type Page, test } from '@playwright/test'
@@ -14,6 +16,7 @@ import { readReplay } from '../src/script/replay.ts'
 import { LONGEST_REPLAY_ID } from '../src/script/replay-id.ts'
 import { downloadedFile, jsonFile, rawLog, replayPage } from '../src/script/saved-replay-testing.ts'
 import { replayLabel } from '../src/web/label.ts'
+import { dragOf } from './drag.ts'
 import { labelOf, notShownList, scrollWidth } from './page-text.ts'
 import { guardRequests } from './requests.ts'
 import { loadReplay, routeShowdown, showdownUrl } from './showdown.ts'
@@ -24,6 +27,8 @@ const FILE_LINE =
   'This file holds no Showdown replay. The viewer reads a replay saved with "Download replay", ' +
   "a saved replay page, a battle log, or a replay's JSON file."
 const OTHER = 'smogtours-gen3ou-994086'
+const UNREAD = 'The page could not read this file. Pick or drop one replay file, not a folder.'
+const PICTURES = process.env.DROP_PICTURES
 const FIRST_LABEL = labelOf(FIRST)
 const REPLAY = readReplay(
   JSON.parse(readFileSync(join(REPO_DIR, 'test', 'fixtures', 'replays', `${FIRST}.json`), 'utf8')),
@@ -118,6 +123,67 @@ test('a file of no kind the viewer reads gets its line and leaves the list on th
   await expect(status).toHaveText(`Picked ${FIRST_LABEL}. Press Start to play it.`)
   await expect(page.locator('#replay-file')).toHaveValue('')
   expect(notSameOriginGets).toEqual([])
+})
+
+test.describe('a file dragged onto the page', () => {
+  test.use({ viewport: { width: 1280, height: 800 } })
+
+  test('is read as a picked one from the box, which shows that it hangs there', async ({
+    page,
+    baseURL,
+  }, info) => {
+    const notSameOriginGets = await guardRequests(page, baseURL)
+    await page.goto('/')
+    const status = page.getByRole('status')
+    const summary = page.locator('#replay-summary')
+    await expect(summary).toHaveText(FIRST_LABEL)
+    await page.locator('#test-replay').selectOption(OTHER)
+    await expect(summary).toHaveText(labelOf(OTHER))
+
+    const saved = info.outputPath('saved.html')
+    writeFileSync(saved, DOWNLOADED.text)
+    const box = page.locator('#replay-drop')
+    await expect(box).toHaveCSS('border-top-style', 'dashed')
+    const drag = await dragOf(page, saved)
+    await drag.over('#replay-drop')
+    await expect(box).toHaveClass(/\bfile-over\b/)
+    await expect(box).toHaveCSS('border-top-style', 'solid')
+    if (PICTURES !== undefined) {
+      mkdirSync(PICTURES, { recursive: true })
+      await page.screenshot({ path: join(PICTURES, 'viewer-drop.png') })
+    }
+    await drag.drop('#replay-drop')
+    await expect(box).not.toHaveClass(/\bfile-over\b/)
+    await expect(status).toHaveText(`Picked ${FIRST_LABEL}. Press Start to play it.`)
+    await expect(summary).toHaveText(FIRST_LABEL)
+
+    const folder = info.outputPath('a-folder')
+    mkdirSync(folder)
+    writeFileSync(join(folder, 'saved.html'), DOWNLOADED.text)
+    const dragged = await dragOf(page, folder)
+    await dragged.over('#replay-drop')
+    await dragged.drop('#replay-drop')
+    await expect(status).toHaveText(UNREAD)
+    await expect(summary).toHaveText(FIRST_LABEL)
+    expect(notSameOriginGets).toEqual([])
+  })
+
+  test('beside the box leaves the page as it is', async ({ page }, info) => {
+    await page.goto('/')
+    await expect(page.locator('#replay-summary')).toHaveText(FIRST_LABEL)
+    // The window hears the drag last: by then the page has claimed it, or the browser opens it.
+    await page.evaluate(
+      `window.addEventListener('dragover', (event) => { window.claimed = event.defaultPrevented })`,
+    )
+    const saved = info.outputPath('saved.html')
+    writeFileSync(saved, DOWNLOADED.text)
+    const drag = await dragOf(page, saved)
+    await drag.over('h1')
+    await expect.poll(() => page.evaluate<boolean>('window.claimed')).toBe(true)
+    await drag.drop('h1')
+    await expect(page.locator('#replay-summary')).toHaveText(FIRST_LABEL)
+    expect(await page.evaluate<boolean>('window.claimed')).toBe(true)
+  })
 })
 
 test.describe('on a phone-wide screen', () => {

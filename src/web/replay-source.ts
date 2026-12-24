@@ -135,9 +135,23 @@ const KIND_NAMES: Readonly<Record<SavedKind, string>> = {
 }
 const NO_KIND = 'a file of no known kind'
 
+/** A picked file whose bytes the page could not read: a folder, or a file gone since the pick. */
+export class FileReadError extends Error {
+  override name = 'FileReadError'
+}
+
+/** Reads from a picked file; a read that fails is a `FileReadError`, with the browser's words. */
+export async function readPicked<T>(read: () => Promise<T>): Promise<T> {
+  try {
+    return await read()
+  } catch (error) {
+    throw new FileReadError(messageOf(error), { cause: error })
+  }
+}
+
 async function readFile(file: SavedFile): Promise<string> {
   if (file.size > LARGEST_FILE) throw new FileSizeError(file.name, file.size)
-  return file.text()
+  return readPicked(() => file.text())
 }
 
 /** A saved replay file; its JSON is the replay the reader made of it. */

@@ -151,6 +151,12 @@ test('the turn row rests, and a link or a press names its turn', async ({ page, 
   )
   await expect(field(page)).toHaveValue('')
 
+  // Go past the end: the browser answers at the field, and the status line says it too (#242).
+  await field(page).fill('999')
+  await button(page, 'Go').click()
+  await expect(line).toHaveText(`${label} ends in turn 54, so it has no turn 999.`)
+  await expect(field(page)).toHaveValue('999')
+
   // Start takes no turn that is not whole, and no negative one: the browser answers at the field.
   const said = await line.innerText()
   for (const text of ['1.5', '-3']) {
@@ -229,12 +235,13 @@ async function jumpInPause(page: Page): Promise<void> {
 /** A turn past the end, and a flip that keeps its turn and its pause. */
 async function pastTheEndAndFlip(page: Page): Promise<void> {
   const before = await read(page)
-  const said = await page.getByRole('status').innerText()
   await expect(field(page)).toHaveAttribute('max', '54')
   await field(page).fill('99')
   await button(page, 'Go').click()
-  // The browser answers at the field, and nothing else changes.
-  await expect(page.getByRole('status')).toHaveText(said)
+  // The browser answers at the field, the status line says why, and the game plays on.
+  await expect(page.getByRole('status')).toHaveText(
+    `${labelOf(ID)} ends in turn 54, so it has no turn 99.`,
+  )
   await expect(field(page)).toHaveValue('99')
   await waitFor(page, (run) => run.frame > before.frame + 30, 30_000, 100)
   expect((await read(page)).runs.started).toBe(before.runs.started)

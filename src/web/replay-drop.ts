@@ -1,6 +1,8 @@
-// Files dragged onto the Gen 5 page (#220). The drop zone hands a dropped file to the page's
-// replay loader, and no drop elsewhere opens the file in place of the page, which would lose the
-// running game, or loads it into the game. The e2e covers it, since Node specs have no DOM.
+// Files dragged onto a page with a replay's drop box (#220, #242). The box hands a dropped file to
+// the page's replay loader and shows that a file hangs over it, and no drop elsewhere opens the
+// file in place of the page, which would lose the running game, or loads it into the game.
+
+import './replay-drop.css'
 
 const carriesFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') === true
 
@@ -34,12 +36,33 @@ export function guardGame(game: HTMLElement | null): void {
   }
 }
 
+/** The class of the box while a file hangs over it and it takes one. */
+const OVER = 'file-over'
+
+function markOver(zone: HTMLElement, open: () => boolean): void {
+  const mark = (event: DragEvent) => {
+    if (carriesFiles(event)) zone.classList.toggle(OVER, open())
+  }
+  const unmark = () => {
+    zone.classList.remove(OVER)
+  }
+  zone.addEventListener('dragenter', mark)
+  zone.addEventListener('dragover', mark)
+  // A move onto a child of the box fires a leave too.
+  zone.addEventListener('dragleave', (event) => {
+    if (!zone.contains(event.relatedTarget as Node | null)) unmark()
+  })
+  zone.addEventListener('drop', unmark)
+  zone.addEventListener('dragend', unmark)
+}
+
 /** Hands the first file dropped on `zone` to `take` while `open` says so. */
 export function wireDrop(
   zone: HTMLElement | null,
   open: () => boolean,
   take: (file: File) => void,
 ): void {
+  if (zone) markOver(zone, open)
   zone?.addEventListener('dragover', (event) => {
     if (carriesFiles(event)) claim(event, open() ? 'copy' : 'none')
   })
