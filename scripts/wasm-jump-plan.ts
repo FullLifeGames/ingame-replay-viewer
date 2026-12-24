@@ -17,6 +17,7 @@ import { buildBattleScript } from '../src/script/build.ts'
 import { readReplay } from '../src/script/replay.ts'
 import { REPLAY_DIR, replayFile } from './rom-shot-replays.ts'
 import { PARTY_VALUES, type TurnPlan, type Watched } from './wasm-jump-compare.ts'
+import { doll } from './wasm-jump-hand-doll.ts'
 import { doubleHp, singleHp } from './wasm-jump-hand-hp.ts'
 import { double, type HandBattle, single } from './wasm-jump-hand.ts'
 import { looksBytes } from './wasm-looks-hand.ts'
@@ -89,6 +90,7 @@ const HAND_BATTLES: Readonly<Record<string, () => HandBattle>> = {
   'hand-double': double,
   'hand-hp': singleHp,
   'hand-hp-double': doubleHp,
+  'hand-doll': doll,
 }
 
 const handBattle = (name: string): HandBattle | undefined => HAND_BATTLES[name]?.()
