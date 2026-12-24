@@ -9,6 +9,7 @@ import {
   PRACTICE_PORTS,
   showdownSetup,
   showdownTab,
+  socketOf,
 } from './gen5-live-practice-driver'
 import { teamLine } from './live-team-line'
 import { packedTeams } from './live-teams'
@@ -91,6 +92,23 @@ describe('showdownSetup', () => {
     const allowed = (url: string) => socketAllowed(setup.sockets, url)
     expect(allowed('ws://127.0.0.1:5192/showdown/websocket')).toBe(true)
     expect(allowed('ws://127.0.0.1:5192/showdown/482/a1b2c3d4/websocket')).toBe(false)
+  })
+})
+
+// Scene: the player's window of Showdown came over https (#248), so its client dials `wss`.
+describe('socketOf', () => {
+  it('names the secure socket of each client where asked, at the same host and port', () => {
+    const host = '127.0.0.1:5195'
+    const own = 'wss://127.0.0.1:5195/showdown/websocket'
+    const sockjs = 'wss://127.0.0.1:5195/showdown/482/a1b2c3d4/websocket'
+    expect(socketAllowed([socketOf('new', host, 'wss')], own)).toBe(true)
+    expect(socketAllowed([socketOf('old', host, 'wss')], sockjs)).toBe(true)
+    for (const url of [own, sockjs]) {
+      const plain = url.replace(/^wss/, 'ws')
+      expect(
+        socketAllowed([socketOf('new', host, 'wss'), socketOf('old', host, 'wss')], plain),
+      ).toBe(false)
+    }
   })
 })
 

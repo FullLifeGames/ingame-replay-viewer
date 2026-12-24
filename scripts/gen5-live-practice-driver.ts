@@ -44,12 +44,17 @@ export interface ShowdownSetup {
   readonly header: { readonly practiceOrigin?: string; readonly clientOrigin?: string }
 }
 
-/** The socket each Showdown tab opens: the stand-in's and the new client's plain socket, and the
- * old client's SockJS socket, whose path holds a server and a session of its own. */
-export function socketOf(choice: ClientChoice, host: string): SocketEntry {
-  if (choice !== 'old') return `ws://${host}${SHOWDOWN_SOCKET}`
+/** The socket each Showdown tab opens: the stand-in's and the new client's own socket, and the
+ * old client's SockJS socket, whose path holds a server and a session of its own. `wss` for a tab
+ * that came over https (#248). */
+export function socketOf(
+  choice: ClientChoice,
+  host: string,
+  scheme: 'ws' | 'wss' = 'ws',
+): SocketEntry {
+  if (choice !== 'old') return `${scheme}://${host}${SHOWDOWN_SOCKET}`
   const escaped = host.replaceAll('.', '\\.')
-  return new RegExp(`^ws://${escaped}/showdown/[^/.]+/[^/.]+/websocket$`)
+  return new RegExp(`^${scheme}://${escaped}/showdown/[^/.]+/[^/.]+/websocket$`)
 }
 
 /** The origins, sockets and match of `choice`, beside the game's page at `page` and the page's own
