@@ -64,6 +64,7 @@ describe('the words of the battle room', () => {
 
   it('says Showdown for the page and Showdown’s view for where the player goes on', () => {
     expect(roomWords(shared.LATE_LINE)).toBe('You picked on Showdown first.')
+    expect(roomWords(shared.OWN_LINE)).toBe('You picked on Showdown. A pick here replaces it.')
     expect(roomWords(shared.SAID.lost)).toBe('Showdown missed that pick. Pick again in the game.')
     expect(roomWords(said.stopLine('the run failed'))).toBe(
       "Black 2 stopped following this battle. Your picks here no longer reach Showdown. Finish it in Showdown's view. Reason: the run failed.",

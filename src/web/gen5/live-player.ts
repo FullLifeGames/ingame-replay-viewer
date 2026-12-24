@@ -13,20 +13,19 @@
 import type { Protocol } from '@pkmn/protocol'
 
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
-import type { Gen5Hook, LiveHook, RunReport } from '../../gen5/hook.ts'
+import type { LiveHook, RunReport } from '../../gen5/hook.ts'
 import { firstPresses } from '../../gen5/live-first.ts'
 import { closeRun, firstCloseRun, holdRun, pickStep, roundRun } from '../../gen5/live-plan.ts'
 import { forcedPlaces, liveAnswer, menuOf, ppCommands } from '../../gen5/live-round.ts'
 import { answerAt, fillPositions, readPicks } from '../../gen5/menu.ts'
-import type { ReadRam } from '../../gen5/ram-check.ts'
 import { playerAdapter } from '../../gen5/replay-run.ts'
 import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveChoice } from '../../live/choice.ts'
-import type { NotShownList } from '../not-shown-parts.ts'
-import type { Words } from '../live/room-words.ts'
+import { ownStands } from '../../live/own-pick.ts'
 import { AboveGame } from './live-above.ts'
+import { boxed, type LiveDeps, playingLine } from './live-deps.ts'
 import { LiveFollow } from './live-follow.ts'
-import { type Files, LiveLoad, type LoadDeps } from './live-load.ts'
+import { type Files, LiveLoad } from './live-load.ts'
 import { progressOf, type Running } from './live-progress.ts'
 import {
   errorLine,
@@ -39,31 +38,7 @@ import {
 } from './live-words.ts'
 import { LiveList } from './live-rows.ts'
 
-export interface LiveDeps extends LoadDeps {
-  hook: Pick<Gen5Hook, 'queueRun' | 'runReport'> & {
-    onRunEnd: (listener: (report: RunReport) => void) => void
-    /** Hears each `until` step of the run in hand as it begins: the pick's wait among them. */
-    onUntil: (listener: (report: RunReport) => void) => void
-  }
-  read: ReadRam
-  /** Writes the line directly above the game; '' takes it off. */
-  above: (line: string) => void
-  /** Writes the list of what Black 2 leaves out beside the game, which grows (#241). */
-  notShown: (list: NotShownList) => void
-  /** Pauses the game, or keeps one that has not started paused. */
-  halt: () => void
-  /** Each choice as the page hands it out, for the add-on. */
-  chose?: (choice: LiveChoice) => void
-  /** The words of a line that the game's text box prints, in Showdown's battle room (#247). */
-  words?: Words
-}
-
-/** The status line while a round plays: the late line while the round prints it (D7). */
-const playingLine = (print: string | undefined) => (print === LATE_LINE ? LATE_LINE : LIVE_PLAYING)
-
-/** The line `print` as the text box says it where the page stands. */
-const boxed = (print: string | undefined, words: Words | undefined) =>
-  print === undefined || words === undefined ? print : words(print)
+export type { LiveDeps }
 
 class LivePlayer {
   readonly battle = new LiveFollow()
@@ -74,6 +49,8 @@ class LivePlayer {
   running: Running | undefined
   private print: string | undefined
   private answeredRqid: number | undefined
+  /** The request that a pick among Showdown's own buttons answers. */
+  private ownRqid: number | undefined
   private adapter = 0
   private actions: number | undefined
   private readonly loading: LiveLoad
@@ -84,7 +61,9 @@ class LivePlayer {
   constructor(deps: LiveDeps) {
     this.deps = deps
     this.loading = new LiveLoad(deps)
-    this.above = new AboveGame(deps.above)
+    this.above = new AboveGame(deps.above, () =>
+      ownStands(this.ownRqid, this.battle.battle.request?.rqid, this.answeredRqid),
+    )
     this.list = new LiveList(deps.notShown)
     deps.hook.onRunEnd((report) => {
       this.onRunEnd(report)
@@ -135,6 +114,12 @@ class LivePlayer {
     if (this.stopped !== undefined) return
     this.battle.rejoin(room, battle)
     this.follow()
+  }
+
+  /** The request that a pick on Showdown answers, or none; the open menu stays as it is. */
+  own(request: number | undefined): void {
+    this.ownRqid = request
+    this.above.own()
   }
 
   /** Builds again where the last message changed the log or settled it, then takes the next step. */
@@ -350,6 +335,7 @@ export function livePlayer(deps: LiveDeps): LiveHook & {
   picked: (launch: () => void) => void
   refused: (sentence: string) => void
   rejoin: (room: string, battle: LiveBattle) => void
+  own: (request: number | undefined) => void
 } {
   const player = new LivePlayer(deps)
   return {
@@ -368,6 +354,9 @@ export function livePlayer(deps: LiveDeps): LiveHook & {
     },
     answered: (press: number, refusal?: string) => {
       player.answered(press, refusal)
+    },
+    own: (request: number | undefined) => {
+      player.own(request)
     },
     progress: () => progressOf(player),
     choices: () => [...player.choices],

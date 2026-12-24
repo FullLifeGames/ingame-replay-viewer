@@ -10,7 +10,7 @@
 // there is no add-on (the page makes `window.irvAddon` itself), that the player closed the Showdown
 // tab (the frame goes with it), the lines of the bare live page alone (the lead, and why a press
 // gave no choice), the older add-on's `reload` state, and the replay file picked as the dump.
-import { LATE_LINE, SAID } from '../practice/live-said'
+import { LATE_LINE, OWN_LINE, SAID } from '../practice/live-said'
 import { isRoomFrame, type PageFrame } from './room-port'
 
 export type Words = (line: string) => string
@@ -25,6 +25,7 @@ const IN_ROOM: readonly (readonly [string, string])[] = [
   [SAID.lapsed, "The game got no battle. Go on in Showdown's view."],
   [SAID.noAnswer, "Showdown has not answered your pick. Pick in Showdown's view."],
   [SAID.lost, 'Showdown missed that pick. Pick again in the game.'],
+  [OWN_LINE, 'You picked on Showdown. A pick here replaces it.'],
   [SAID.leadInShowdown, "Pick your lead in Showdown's view."],
   [SAID.refusals.repeat, 'Showdown has that pick already.'],
   [SAID.refusals.room, 'Showdown follows another battle.'],
