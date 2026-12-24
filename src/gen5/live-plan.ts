@@ -51,8 +51,9 @@ const firstCloseKeys = (style: BattleStyle, first: readonly number[]): Button[] 
     : [...DOUBLE_BACK_KEYS, ...first.flatMap(eachKeys)]
 
 /** What a round plays: a line of ours first, the new blocks, then for a menu the Choice locks
- * (live-locks.ts), the PP of the Pokémon in place, a block per move, the writes of the moves they copied (live-moves.ts), and the
- * menu itself, a party list with the battle positions it fills (`fillPositions`). */
+ * (live-locks.ts), the PP of the Pokémon in place, a block per move, the writes of the moves they
+ * copied (live-moves.ts), and the menu itself, a party list with the battle positions it fills
+ * (`fillPositions`). */
 export interface Round {
   readonly print?: string | undefined
   readonly blocks: readonly Parameters<typeof blockSteps>[1][]

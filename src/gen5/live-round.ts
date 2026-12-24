@@ -55,8 +55,9 @@ export function menuOf(request: Protocol.Request): Menu | undefined {
 }
 
 /** The player's party in the game's order now: each member's base species, its index in the
- * script's team and the slot it held at the start, after every send-in of the player's side in `script`, the true log's
- * (../live/true-log.ts), and its places whose locked move the game may bar. */
+ * script's team and the slot it held at the start, after every send-in of the player's side in
+ * `script`, the true log's (../live/true-log.ts), and its places whose locked move the game may
+ * bar. */
 export function nearParty(
   script: BattleScript,
   start: Pick<LiveStart, 'parties' | 'members'>,
