@@ -1,0 +1,116 @@
+/* Black 2's live page in a frame in Showdown's battle room (#247): a bar and the game, nothing else
+ * of the page. in-room.ts sets the class, the bar's height and the place of #screen. */
+html.in-room,
+html.in-room body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #14181c;
+  color: #e8e8e8;
+}
+html.in-room body {
+  display: flex;
+  flex-direction: column;
+}
+html.in-room body > :not(#room-bar, #stage) {
+  display: none;
+}
+html.in-room #room-bar {
+  flex: none;
+  box-sizing: border-box;
+  height: var(--room-bar);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.5rem;
+  font-size: 13px;
+  white-space: nowrap;
+}
+html.in-room #room-bar button,
+html.in-room #room-pick button {
+  font: inherit;
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+}
+html.in-room #room-bar a {
+  color: inherit;
+}
+/* One line shows at a time: the Showdown tab's first, then the stop or the sent pick, then the
+ * game's. The longest take three rows at the width of Showdown's scene. */
+#room-lines {
+  flex: 1;
+  min-width: 0;
+  max-height: 100%;
+  overflow: hidden;
+  white-space: normal;
+  font-size: 12px;
+  line-height: 14px;
+}
+#room-lines p {
+  margin: 0;
+  font-weight: inherit;
+}
+html.in-room #room-lines #above-game {
+  display: block;
+  position: static;
+  height: auto;
+  margin: 0;
+}
+html.in-room #room-lines #above-game p {
+  background: none;
+  overflow: visible;
+}
+html.in-room #room-lines #link:not(:empty) ~ *,
+html.in-room #room-lines #above-game:has(p:not(:empty)) ~ * {
+  display: none;
+}
+html.in-room #stage {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-height: 0;
+}
+html.in-room #screen {
+  position: absolute;
+}
+html.in-room #game {
+  height: 100%;
+  aspect-ratio: auto;
+}
+html.in-room #beside,
+html.in-room #emulator-menu {
+  display: none;
+}
+/* The prompt for the game file and the note stand over the game's place, above EmulatorJS's own
+ * parts. A note of a stop or a failed start leaves nothing to press under it. */
+html.in-room #room-pick:not([hidden]),
+html.in-room #room-note:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  padding: 0 2.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 15px;
+}
+html.in-room #room-note:not([hidden]) {
+  background: rgb(0 0 0 / 60%);
+}
+html.in-room #room-note[data-kind='sound'] {
+  cursor: pointer;
+}
+html.in-room #room-note p {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: #14181c;
+}
+/* The note says it whole, so the bar does not say it cut. */
+html.in-room body:has(#room-note:not([hidden], [data-kind='sound'])) #above-game,
+html.in-room body:has(#room-note:not([hidden], [data-kind='sound'])) #room-lines #status {
+  display: none;
+}

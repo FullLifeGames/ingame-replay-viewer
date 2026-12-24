@@ -18,7 +18,8 @@
 // panel's turn row jumps to a turn while the game is covered (turns-view.ts, #223). At /live/ or
 // with `?live=1` the page plays a running battle instead (live-player.ts, #177): the live panel
 // joins it to the player's Showdown tab through the add-on (live-panel.ts, #178), and the emulator
-// starts once the dump is picked and the battle reached turn 1.
+// starts once the dump is picked and the battle reached turn 1. In a frame in Showdown's battle room
+// the page shows a bar and the game alone (in-room.ts, #247).
 import type { Calibration } from '../../gen5/hook.ts'
 import { nearClientAt } from '../../gen5/jump-run.ts'
 import { MAIN_RAM_SIZE, MAIN_RAM_START, type MainRamFacts } from '../../gen5/main-ram.ts'
@@ -35,6 +36,7 @@ import { emulatorStart } from './emulator-start.ts'
 import { fixClock, wrapRuntime } from './core-runtime.ts'
 import { frameHook, readWidth } from './frame-hook.ts'
 import { heldStart } from './held-start.ts'
+import { inRoom } from './in-room.ts'
 import { livePanel } from './live-panel.ts'
 import { livePlayer } from './live-player.ts'
 import { notShownList } from '../not-shown-parts.ts'
@@ -175,6 +177,7 @@ const emulator = emulatorStart(settings, gameStarted, isLive)
 const aboveGame = document.querySelector<HTMLElement>('#above-game')
 if (aboveGame) aboveGame.hidden = !isLive
 const panel = isLive ? livePanel() : undefined
+const room = isLive ? inRoom() : undefined
 const live =
   panel &&
   livePlayer({
@@ -259,6 +262,7 @@ async function onPick(picker: HTMLInputElement): Promise<void> {
     if (dump === undefined) return
     facts = await readFacts(file, dump.header, dump.bytes)
     picker.disabled = true
+    room?.picked()
     live.picked(() => {
       emulator.start(file)
     })
@@ -281,13 +285,16 @@ history.scrollRestoration = 'manual'
 
 if (live !== undefined && panel !== undefined) {
   controls.hide()
-  void panel.start(live, live.load())
+  void panel.start(live, live.load(), room?.ready)
 } else {
   controls.show()
 }
 
-// The loop holds the page's thread for two seconds, so it runs once, before a dump is picked.
-setTimeout(() => {
-  calibration = calibrate()
-  show('#device', calibrationLine(calibration))
-}, 0)
+// The loop holds the page's thread for two seconds, so it runs once, before a dump is picked. In
+// Showdown's battle room that can be Showdown's thread too, and nothing there shows the figure.
+if (room === undefined) {
+  setTimeout(() => {
+    calibration = calibrate()
+    show('#device', calibrationLine(calibration))
+  }, 0)
+}

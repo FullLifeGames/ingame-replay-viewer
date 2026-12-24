@@ -17,7 +17,7 @@ export interface RoomGame {
   readonly screens: Screens
 }
 
-const BLACK2: RoomGame = { name: 'Black 2', screens: { count: 2, width: 256, height: 192 } }
+export const BLACK2: RoomGame = { name: 'Black 2', screens: { count: 2, width: 256, height: 192 } }
 
 /** The words in a format's ID that say the Gen 5 page does not play it. */
 const NOT_PLAYED = /random|challengecup|hackmonscup|factory|triples|rotation|freeforall|multi/

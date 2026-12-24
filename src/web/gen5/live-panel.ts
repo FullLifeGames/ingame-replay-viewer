@@ -1,6 +1,8 @@
 // The live panel on the Gen 5 page (#178): the steps, Join my battle, and the line for the Showdown
 // tab (`#link`, D3). It waits for the add-on (addon-link.ts) and for the build files, then joins
 // the game to the add-on (src/web/live/join.ts). Without the add-on it offers the script to install.
+// In Showdown's battle room (in-room.ts, #247) the press on Showdown's page was the join's, so the
+// panel joins by itself.
 import type { LiveChoice } from '../../live/choice.ts'
 import { whenAddon } from '../practice/addon-link.ts'
 import { element } from '../practice/elements.ts'
@@ -11,8 +13,13 @@ import { type JoinDeps, type JoinedGame, joinGame } from '../live/join.ts'
 export interface LivePanel {
   /** Hands the game's pick to the add-on once the panel has joined them. */
   readonly chose: (choice: LiveChoice) => void
-  /** Shows the panel. Join opens once the add-on is there and `ready` resolved true. */
-  readonly start: (live: JoinDeps['live'], ready: Promise<boolean>) => Promise<void>
+  /** Shows the panel. Join opens once the add-on is there and `ready` resolved true; with `room`,
+   * the page then joins by itself as soon as `room` resolves. */
+  readonly start: (
+    live: JoinDeps['live'],
+    ready: Promise<boolean>,
+    room?: Promise<unknown>,
+  ) => Promise<void>
 }
 
 const PAGE = 'the Gen 5 page'
@@ -33,7 +40,7 @@ export function livePanel(): LivePanel {
     chose: (choice) => {
       game?.chose(choice)
     },
-    start: async (live, ready) => {
+    start: async (live, ready, room) => {
       const view = viewOf()
       view.section.hidden = false
       const say = (line: string) => {
@@ -57,6 +64,9 @@ export function livePanel(): LivePanel {
         joined.join()
       })
       view.join.disabled = false
+      if (room === undefined) return
+      await room
+      joined.join()
     },
   }
 }

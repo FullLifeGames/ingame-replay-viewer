@@ -184,6 +184,15 @@
     </style>
   </head>
   <body>
+    <!-- In Showdown's battle room (in-room.ts, #247) the page shows this bar and the game alone. The
+         page moves the live lines into it. -->
+    <header id="room-bar" hidden>
+      <strong>Black 2</strong>
+      <div id="room-lines"></div>
+      <button id="room-back" type="button" disabled>Back to Showdown's view</button>
+      <button id="room-full" type="button">Full screen</button>
+      <a href="/licences.html" target="_blank" title="Licences and source code">Licences</a>
+    </header>
     <h1>Gen 5 spike</h1>
     <section id="live" hidden>
       <ol id="live-steps">
@@ -263,6 +272,14 @@
         <div id="cover" hidden><p id="cover-words" aria-hidden="true"></p></div>
         <button id="emulator-menu" type="button" hidden>Sound and full screen</button>
       </div>
+      <div id="room-pick" hidden>
+        <p>
+          To play this battle here, pick your Black 2 (USA) game file, which never leaves this
+          browser.
+        </p>
+        <button id="room-file" type="button">Pick your game file</button>
+      </div>
+      <div id="room-note" hidden><p role="status"></p></div>
       <section id="beside" hidden>
         <div id="panel">
           <div id="panel-lines">
