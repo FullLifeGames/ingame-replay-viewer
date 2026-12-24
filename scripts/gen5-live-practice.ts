@@ -60,6 +60,7 @@ import { countCanvasPresses } from './gen5-live-practice-touch.ts'
 import { openingWatch, playShort } from './gen5-live-practice-turns.ts'
 import {
   endFaults,
+  ENDED,
   openingLine,
   secureFault,
   summary,
@@ -82,7 +83,6 @@ import type * as LiveTeams from './live-teams.ts'
 /** The page's frames of the battle's last blocks: one every END_EVERY, END_SHOTS at most. */
 const END_EVERY = 90
 const END_SHOTS = 40
-const ENDED = /won\.$|tie\.$/
 /** The longest wait for a menu (waitMenu's own 15 min and a margin), and for one menu's act. */
 const MENU_LIMIT_MS = 16 * 60_000
 const ACT_MS = 10 * 60_000

@@ -111,7 +111,8 @@ export async function within<T>(promise: Promise<T>, ms: number, what: string): 
 }
 
 /** The line for the Showdown tab on the Gen 5 page. */
-export const linkLine = async (p: Page) => (await p.locator('#link').textContent()) ?? ''
+export const linkLine = async (p: Pick<Page, 'locator'>) =>
+  (await p.locator('#link').textContent()) ?? ''
 
 /** The whole page's frame at a phone's width, then at the run's: both lines and the game. The
  * dump's picker is masked, since it shows the file's name. */
