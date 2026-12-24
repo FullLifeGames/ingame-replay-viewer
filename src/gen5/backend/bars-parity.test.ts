@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   type BarBattle,
+  COPIED,
   emptyTally,
   FollowedBars,
   LOCKED,
@@ -57,8 +58,8 @@ const doubles = [
 const BARS = ['Torment', 'Disable', 'Heal Block', 'Imprison', 'Gravity', 'Encore', 'Taunt']
 
 describe.each([
-  ['singles', singles, [...BARS, LOCKED]],
-  ['doubles', doubles, [...BARS, LOCKED, ONE_OF_TWO_LEFT, SWAPPED]],
+  ['singles', singles, [...BARS, LOCKED, COPIED]],
+  ['doubles', doubles, [...BARS, LOCKED, ONE_OF_TWO_LEFT, SWAPPED, COPIED]],
 ])('the moves barred in %s', (_, battles, scenes) => {
   // Each battle throws where a later build changes a block that played, and where Showdown refuses
   // the game's Struggle.

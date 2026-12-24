@@ -25,6 +25,7 @@ function setup() {
       onUntil: () => undefined,
     },
     read: () => 0,
+    mainRam: () => new Uint8Array(),
     say: (text) => {
       said.push(text)
     },

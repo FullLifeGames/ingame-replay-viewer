@@ -24,13 +24,14 @@ export const BATTLE: BattleNumbers = {
     fields: { server: { offset: 0x10, size: 4 } },
   },
   pokeCon: {
-    size: 0x90,
+    size: 0x158,
     align: 4,
     fields: {
       forServer: { offset: 0x00, size: 4 },
       parties: { offset: 0x0c, size: 0x80 },
       'parties.mons': { offset: 0x10, size: 0x18 },
       mainModule: { offset: 0x8c, size: 4 },
+      mons: { offset: 0x90, size: 0xc8 },
     },
   },
   party: {

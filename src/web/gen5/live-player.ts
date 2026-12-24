@@ -15,8 +15,9 @@ import type { Protocol } from '@pkmn/protocol'
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import type { Gen5Hook, LiveHook, RunReport } from '../../gen5/hook.ts'
 import { firstPresses } from '../../gen5/live-first.ts'
+import { menuMoves } from '../../gen5/live-moves.ts'
 import { closeRun, firstCloseRun, holdRun, roundRun } from '../../gen5/live-plan.ts'
-import { forcedPlaces, liveAnswer, menuOf, ppCommands } from '../../gen5/live-round.ts'
+import { forcedPlaces, liveAnswer, menuOf } from '../../gen5/live-round.ts'
 import { answerAt, fillPositions, readPicks } from '../../gen5/menu.ts'
 import type { ReadRam } from '../../gen5/ram-check.ts'
 import { playerAdapter } from '../../gen5/replay-run.ts'
@@ -37,6 +38,7 @@ import {
   showdownLine,
   stopLine,
 } from './live-words.ts'
+import { LiveMons } from './live-mons.ts'
 import { LiveList } from './live-rows.ts'
 
 export interface LiveDeps extends LoadDeps {
@@ -46,6 +48,8 @@ export interface LiveDeps extends LoadDeps {
     onUntil: (listener: (report: RunReport) => void) => void
   }
   read: ReadRam
+  /** A copy of all of main RAM, in which the page finds the battle (#241). */
+  mainRam: () => Uint8Array
   /** Writes the line directly above the game; '' takes it off. */
   above: (line: string) => void
   /** Writes the list of what Black 2 leaves out beside the game, which grows (#241). */
@@ -70,6 +74,7 @@ class LivePlayer {
   private readonly loading: LiveLoad
   private readonly above: AboveGame
   private readonly list: LiveList
+  private readonly mons: LiveMons
   private readonly deps: LiveDeps
 
   constructor(deps: LiveDeps) {
@@ -77,6 +82,7 @@ class LivePlayer {
     this.loading = new LiveLoad(deps)
     this.above = new AboveGame(deps.above)
     this.list = new LiveList(deps.notShown)
+    this.mons = new LiveMons(deps.read, deps.mainRam)
     deps.hook.onRunEnd((report) => {
       this.onRunEnd(report)
     })
@@ -217,10 +223,10 @@ class LivePlayer {
       this.checkEnd()
       return
     }
-    const pp =
-      menu === 'turn' && request ? ppCommands(request, this.battle.frontMonIds(numbers)) : []
-    const fill = this.fill(numbers, request)
-    const plan = roundRun(numbers, this.adapter, { print: this.print, blocks, pp, menu, fill })
+    const { pp, copies } = menuMoves(menu && request, this.battle.fronts(numbers))
+    const moves = this.mons.writes(numbers, copies)
+    const round = { print: this.print, blocks, pp, moves, menu, fill: this.fill(numbers, request) }
+    const plan = roundRun(numbers, this.adapter, round)
     this.queue({ kind: 'round', plan, blocks, request: menu && request, log })
     this.deps.say(playingLine(this.print))
     this.print = undefined
@@ -275,13 +281,15 @@ class LivePlayer {
     this.adapter = playerAdapter(numbers, (address) => this.deps.read(address, 4))
     // The line of the start would stay over the first menu (#185).
     this.deps.say(LIVE_PLAYING)
+    const { request, log, copies = [] } = entry
+    const moves = this.mons.writes(numbers, copies)
     if (isOutrun(entry, this.battle.battle)) {
-      const plan = holdRun(numbers, this.adapter, this.battle.style(), firstPresses(entry.request))
+      const closed = { moves, movedOn: this.battle.style(), first: firstPresses(request) }
+      const plan = holdRun(numbers, this.adapter, closed)
       this.queue({ kind: 'close', plan, log: this.battle.battle.log })
       return
     }
-    const { request, log } = entry
-    this.queue({ kind: 'round', plan: holdRun(numbers, this.adapter), request, log })
+    this.queue({ kind: 'round', plan: holdRun(numbers, this.adapter, { moves }), request, log })
   }
 
   /** Reads the player's picks and hands out their answer, or prints why they have none and opens the

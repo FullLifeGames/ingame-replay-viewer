@@ -63,6 +63,9 @@ export const OUR_PARTS: OurParts = {
       'backend/live-spread.ts noSpread String(level)',
       'backend/live-spread.ts noSpread String(value)',
       'backend/live-spread.ts noSpread who',
+      'live-moves.ts frontsOf name',
+      'live-moves.ts moveWrites species',
+      'live-moves.ts shownSlots id',
     ],
   "a replay's version, and the pokebw2 commit a replay or the numbers are of": [
     'jump-run.ts jumpRun numbers.pokebw2.commit',

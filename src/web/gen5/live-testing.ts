@@ -3,12 +3,14 @@
 // which keeps its invented numbers under the typed-literal check.
 import { LIVE_TEAMS, LiveGame, type setOf } from '../../gen5/backend/live-testing'
 import { REPLAY_NUMBERS } from '../../gen5/backend/replay.fixtures'
+import { BATTLE } from '../../gen5/battle-mons.fixtures'
 import type { Bw2Numbers, Bw2Symbol } from '../../gen5/bw2-numbers'
 import { ENTRY, ROUTINE } from '../../gen5/direct-entry.fixtures'
 import type { RunPlan, RunReport } from '../../gen5/hook'
 import type { LiveChoice } from '../../live/choice'
 import { MENU_NUMBERS } from '../../gen5/menu.fixtures'
 import { pkmFormat } from '../../gen5/pkm-members'
+import { battleWords, memoryOf, SERVER_STEP } from './live-battle-testing'
 import { type LiveDeps, livePlayer } from './live-player'
 import type { NotShownList } from '../not-shown-parts'
 
@@ -26,7 +28,7 @@ export function liveNumbers(symbols: Record<string, Bw2Symbol>): Bw2Numbers {
   return {
     ...REPLAY_NUMBERS,
     ...MENU_NUMBERS,
-    battle: { ...REPLAY_NUMBERS.battle, ...MENU_NUMBERS.battle },
+    battle: { ...BATTLE, ...REPLAY_NUMBERS.battle, ...MENU_NUMBERS.battle },
     serverCommands: { ...REPLAY_NUMBERS.serverCommands, ...MENU_NUMBERS.serverCommands },
     commandFormats: { ...REPLAY_NUMBERS.commandFormats, ...MENU_NUMBERS.commandFormats },
     entry: {
@@ -36,7 +38,7 @@ export function liveNumbers(symbols: Record<string, Bw2Symbol>): Bw2Numbers {
         PokeParty: PARTY && { ...PARTY, fields: { ...PARTY.fields, pkms } },
       },
     },
-    symbols,
+    symbols: { ...symbols, BattleServer_ProcSelectAction: SERVER_STEP },
   } as unknown as Bw2Numbers
 }
 
@@ -121,10 +123,10 @@ export function livePage(
   const chosen: LiveChoice[] = []
   const listed: NotShownList[] = []
   const lines = pageLines()
-  const ram = new Map<number, number>([[adapters, adapter]])
+  const ram = new Map<number, number>([[adapters, adapter], ...battleWords(numbers)])
   const live = livePlayer({
     hook,
-    read: (address) => ram.get(address) ?? 0,
+    ...memoryOf(ram),
     say: (text) => {
       said.push(text)
     },

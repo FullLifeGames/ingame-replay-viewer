@@ -5,6 +5,8 @@
 // build waits for the request that follows it, or for the battle's end. The blocks a build adds
 // wait until a round takes them; a played or waiting block that a later build changes throws by
 // name (newBlocks).
+import type { Protocol } from '@pkmn/protocol'
+
 import {
   buildLiveReplay,
   type LiveStart,
@@ -13,7 +15,9 @@ import {
 } from '../../gen5/backend/live-replay.ts'
 import { unshownFoes } from '../../gen5/backend/live-party.ts'
 import type { Gen5Block, Gen5Replay, ReplayNumbers } from '../../gen5/backend/replay.ts'
-import { clientOf, frontCount, monIdOf, setupOf } from '../../gen5/backend/slots.ts'
+import { withOwnMoves } from '../../gen5/backend/own-moves.ts'
+import { setupOf } from '../../gen5/backend/slots.ts'
+import { type Front, frontsOf } from '../../gen5/live-moves.ts'
 import { liveReady, nearParty, type NearSide } from '../../gen5/live-round.ts'
 import { hasEnded, type LiveBattle, NO_BATTLE, receive } from '../../live/battle.ts'
 import type { NotShownRow } from '../not-shown-list.ts'
@@ -30,7 +34,10 @@ export class LiveFollow {
   /** The replay of the latest build, once the start is fixed. */
   replay: Gen5Replay | undefined
   private room = ''
-  private start: LiveStart | undefined
+  /** Team Preview's request, which lists each Pokémon's own moves (own-moves.ts). */
+  private preview: Protocol.Request | undefined
+  /** Both parties and their order, fixed once the battle is ready. */
+  start: LiveStart | undefined
   private script: BattleScript | undefined
   private truth: Truth | undefined
   /** The log of the latest build. */
@@ -41,14 +48,19 @@ export class LiveFollow {
   /** Keeps one message of the server. */
   receive(room: string, text: string): void {
     this.room = room
-    this.battle = receive(this.battle, text)
+    this.keep(receive(this.battle, text))
   }
 
   /** Takes the battle a reloaded Showdown tab sent again in place of the one kept. Who came in so
    * far stays settled. */
   rejoin(room: string, battle: LiveBattle): void {
     this.room = room
+    this.keep(battle)
+  }
+
+  private keep(battle: LiveBattle): void {
     this.battle = battle
+    if (battle.request?.requestType === 'team') this.preview = battle.request
   }
 
   /** Fixes the start once the battle is ready, then builds again whenever the log changed and it
@@ -67,7 +79,7 @@ export class LiveFollow {
     const { log: named, poses } = trueLog(truth, log)
     const script = buildBattleScript(named, player)
     if (request?.requestType === 'move') {
-      this.start ??= liveStart(script, request, numbers, this.room)
+      this.start ??= liveStart(script, withOwnMoves(request, this.preview), numbers, this.room)
     }
     if (this.start === undefined) return
     this.builds += 1
@@ -103,11 +115,11 @@ export class LiveFollow {
     return { held, lockBars, setup: setupOf(battle, this.style() === 'double') }
   }
 
-  /** The mon IDs of the player's Pokémon in place now, the left one first. */
-  frontMonIds(numbers: Pick<ReplayNumbers, 'battle'>): number[] {
-    const { setup } = this.side(numbers)
-    const fronts = this.near().slots.slice(0, frontCount(setup))
-    return fronts.map((slot) => monIdOf(numbers.battle.monIds, clientOf(setup, 'near'), slot))
+  /** The player's Pokémon in place now with the moves its party holds, the left one first. */
+  fronts({ battle }: Pick<ReplayNumbers, 'battle'>): Front[] {
+    const { start } = this
+    if (start === undefined) return []
+    return frontsOf(battle, start, this.near().slots, this.style() === 'double')
   }
 
   /** The list's rows of the latest build, in the log's own text (live-rows.ts). */

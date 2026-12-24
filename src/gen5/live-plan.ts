@@ -1,10 +1,10 @@
 // The runs of live play in Black 2 (#177), each queued from the next frame: the hold of the server
 // once the direct entry stands at the battle's first menu, which belongs to the game; a round of
-// new blocks, the PP of the Pokémon in place and the menu the request asks for; and the close of a menu the
-// Showdown tab answered first. A person decides at the menu, so its wait has no limit (D8). The
-// first menu's client is unknown until an answer points at it, so the page closes that menu by
-// keys (D6) and later ones through cmdLimitTime (menu.ts). Pure: no Node, no DOM; every number
-// comes from build/gen5/bw2.json.
+// new blocks, the PP and the copied moves of the Pokémon in place and the menu the request asks for;
+// and the close of a menu the Showdown tab answered first. A person decides at the menu, so its wait
+// has no limit (D8). The first menu's client is unknown until an answer points at it, so the page
+// closes that menu by keys (D6) and later ones through cmdLimitTime (menu.ts). Pure: no Node, no
+// DOM; every number comes from build/gen5/bw2.json.
 import { holdWrites } from './adapter.ts'
 import type { Gen5Replay } from './backend/replay.ts'
 import type { Bw2Numbers } from './bw2-numbers.ts'
@@ -20,6 +20,7 @@ import {
 } from './live-grid.ts'
 import { closeMenu, type Menu, openMenu, refusalBlocks, reopenable } from './menu.ts'
 import { answered, type BlockSetup, blockSteps } from './replay-plan.ts'
+import type { MemoryWrite } from './ram-write.ts'
 import type { ServerCommand } from './server-cmd.ts'
 
 /** Whether each side has one Pokémon in place or two. */
@@ -50,12 +51,13 @@ const firstCloseKeys = (style: BattleStyle, first: readonly number[]): Button[] 
     : [...DOUBLE_BACK_KEYS, ...first.flatMap(eachKeys)]
 
 /** What a round plays: a line of ours first, the new blocks, then for a menu the PP of the
- * Pokémon in place, a block per move, and the menu itself, a party list with the battle positions it
- * fills (`fillPositions`). */
+ * Pokémon in place, a block per move, the writes of the moves they copied (live-moves.ts), and the
+ * menu itself, a party list with the battle positions it fills (`fillPositions`). */
 export interface Round {
   readonly print?: string | undefined
   readonly blocks: readonly Parameters<typeof blockSteps>[1][]
   readonly pp?: readonly (readonly ServerCommand[])[] | undefined
+  readonly moves?: readonly MemoryWrite[] | undefined
   readonly menu?: Menu | undefined
   readonly fill?: readonly number[] | undefined
 }
@@ -93,19 +95,32 @@ export function pickStep(plan: RunPlan): number | undefined {
   return at === -1 ? undefined : at
 }
 
-/** The run once the entry ended: the hold at once, then the wait for the pick at the battle's
- * first menu, or that menu's close by keys in a battle of style `movedOn` that moved on while the
- * entry ran: the Showdown tab answered, or the battle ended. */
+/** The write of the copied moves of the Pokémon in place, before their menu reads them; none where
+ * they hold their own. */
+const movesStep = (writes: readonly MemoryWrite[] = []): MacroStep[] =>
+  writes.length === 0 ? [] : [{ kind: 'write', name: 'moves', writes }]
+
+/** What the hold finds at the battle's first menu: the writes of the moves copied by then, as by a
+ * leading Imposter, and for a battle that moved on while the entry ran its style, with the presses
+ * that close a double's menu (`firstPresses`). */
+export interface FirstMenu {
+  readonly moves?: readonly MemoryWrite[]
+  readonly movedOn?: BattleStyle
+  readonly first?: readonly number[]
+}
+
+/** The run once the entry ended: the hold at once, the copied moves, then the wait for the pick at
+ * the battle's first menu, or that menu's close by keys in a battle that moved on while the entry
+ * ran: the Showdown tab answered, or the battle ended. */
 export function holdRun(
   numbers: Bw2Numbers,
   adapter: number,
-  movedOn?: BattleStyle,
-  first?: readonly number[],
+  { moves, movedOn, first }: FirstMenu = {},
 ): RunPlan {
   const setup = setupOf(numbers, adapter)
   const hold: MacroStep = { kind: 'write', name: 'hold', writes: holdWrites(numbers, adapter) }
   const then = movedOn ? firstCloseRun(numbers, adapter, movedOn, first).steps : pickSteps(setup)
-  return planOf([hold, ...then])
+  return planOf([hold, ...movesStep(moves), ...then])
 }
 
 /** The steps of a line of ours in the game's text box. Its fallbacks go unreported: the page's
@@ -115,11 +130,11 @@ function printSteps(numbers: Bw2Numbers, setup: BlockSetup, print: string): Macr
   return blocks.flatMap((block) => blockSteps(setup, block, numbers.textBox))
 }
 
-/** A round: the line of ours, the blocks, and for a menu the PP and the menu's command,
- * then the wait for the pick. */
+/** A round: the line of ours, the blocks, and for a menu the PP, the copied moves and the menu's
+ * command, then the wait for the pick. */
 export function roundRun(numbers: Bw2Numbers, adapter: number, round: Round): RunPlan {
   const setup = setupOf(numbers, adapter)
-  const { print, blocks, pp, menu, fill } = round
+  const { print, blocks, pp, moves, menu, fill } = round
   const steps = [
     ...(print === undefined ? [] : printSteps(numbers, setup, print)),
     ...blocks.flatMap((block) => blockSteps(setup, block, numbers.textBox)),
@@ -128,6 +143,7 @@ export function roundRun(numbers: Bw2Numbers, adapter: number, round: Round): Ru
     for (const [i, commands] of (pp ?? []).entries()) {
       steps.push(...blockSteps(setup, { name: `pp${String(i + 1)}`, commands }))
     }
+    steps.push(...movesStep(moves))
     const open = openMenu(numbers, adapter, { menu, fill })
     steps.push({ kind: 'write', name: `menu-${menu}`, writes: open }, ...pickSteps(setup))
   }

@@ -1,6 +1,5 @@
 // One round of live play in Black 2 (#177): when the battle is ready, which of the player's menus a
-// request opens, what the player's picks in that menu answer, and the PP of the Pokémon in place
-// before a turn's menu. A double's menu asks for both of them (#199). The game's party order is the
+// request opens, and what the player's picks in that menu answer. A double's menu asks for both of them (#199). The game's party order is the
 // request's (D10): both swap the incoming Pokémon to the place it fills, so the page follows each
 // send-in of the player's side from the start's order and checks the pick's slot against the
 // request by base species. Pure: no Node, no DOM.
@@ -19,8 +18,7 @@ import { isSeal } from './backend/seals.ts'
 import { stands } from './backend/used-moves.ts'
 import type { BattleSetup } from './bw2-numbers.ts'
 import { askedTarget } from './live-targets.ts'
-import { type Menu, type MenuPick, setPp } from './menu.ts'
-import type { ServerCommand } from './server-cmd.ts'
+import type { Menu, MenuPick } from './menu.ts'
 
 /** The move that the game picks by itself where its menu bars every move. */
 const STRUGGLE = gen5Move('Struggle')
@@ -226,25 +224,4 @@ export function liveAnswer(
     all.push(asked)
   }
   return answerAll(request, all)
-}
-
-/** The PP of the Pokémon `monId` at the player's `place`. */
-function ppAt(request: Protocol.MoveRequest, monId: number, place: number): ServerCommand[][] {
-  const member = request.side.pokemon[place]
-  if (member === undefined || member.fainted) return []
-  const known = member.moves.map(moveNum)
-  return (request.active[place]?.moves ?? []).flatMap((shown) => {
-    if (!('maxpp' in shown)) return []
-    const move = known.indexOf(moveNum(shown.id))
-    return move === -1 ? [] : [setPp({ monId, move }, shown)]
-  })
-}
-
-/** The commands that set the PP of the player's Pokémon in place to the request's, a list per move,
- * each move by its place in the Pokémon's own list, which the game holds in the same order.
- * `monIds` names the Pokémon from the left. A move with no PP in the list, as a locked one, keeps
- * what it holds, and so does a fainted Pokémon. */
-export function ppCommands(request: Protocol.Request, monIds: readonly number[]) {
-  if (request.requestType !== 'move') return []
-  return monIds.flatMap((monId, place) => ppAt(request, monId, place))
 }

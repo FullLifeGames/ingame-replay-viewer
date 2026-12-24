@@ -9,8 +9,10 @@ import { setupOf } from './backend/slots'
 import { liveStart } from './backend/live-replay'
 import { type LiveGame, setOf, startedBattle } from './backend/live-testing'
 import { gen5Move } from './backend/names'
+import { maxPp } from './backend/party-mon'
 import { REPLAY_NUMBERS } from './backend/replay.fixtures'
-import { forcedPlaces, liveAnswer, menuOf, nearParty, ppCommands } from './live-round'
+import { forcedPlaces, liveAnswer, menuOf, nearParty } from './live-round'
+import { type Front, menuMoves } from './live-moves'
 import type { MenuPick } from './menu'
 import { MENU_NUMBERS } from './menu.fixtures'
 
@@ -31,6 +33,11 @@ const TEAM = [
   bulky('Gyarados', 'Earthquake'),
 ]
 const HELD = TEAM.map(({ species }) => species)
+/** The two leads, by mon IDs of their own. */
+const FRONTS = TEAM.slice(0, 2).map(({ species, moves }, i): Front => ({
+  ...{ monId: 7 + i, species },
+  held: moves.map((name) => ({ move: gen5Move(name), maxPp: maxPp(name, 3) })),
+}))
 
 const move = (name: string, target?: number): MenuPick => ({
   kind: 'move',
@@ -89,7 +96,7 @@ describe('a turn of a double', () => {
   it('opens one menu and sets the PP of both', () => {
     expect(menuOf(request)).toBe('turn')
     expect(forcedPlaces(request)).toEqual([])
-    const commands = ppCommands(request, [7, 8]).flat()
+    const commands = menuMoves(request, FRONTS).pp.flat()
     const mons = commands.map(({ args }) => args[0])
     expect(mons.filter((mon) => mon === 7)).toHaveLength(8)
     expect(mons.filter((mon) => mon === 8)).toHaveLength(8)
@@ -138,7 +145,7 @@ describe('the forced send-ins of a double', () => {
     expect(answer(game, [NONE, move('Roost')], ['Dragonite', 'Skarmory', 'Togekiss'])).toBe(
       'pass, move 1',
     )
-    expect(ppCommands(requestOf(game), [7, 8]).flat()).not.toContainEqual(
+    expect(menuMoves(requestOf(game), FRONTS).pp.flat()).not.toContainEqual(
       expect.objectContaining({ args: expect.arrayContaining([7]) as number[] }),
     )
   })

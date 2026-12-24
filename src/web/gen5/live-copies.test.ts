@@ -1,0 +1,186 @@
+// The moves that Black 2's menu shows for a Pokémon that copied some (#241): by Imposter, by
+// Transform and by Mimic, beside what @pkmn/sim holds. Every number of the game is invented.
+import { describe, expect, it } from 'vitest'
+
+import { setOf } from '../../gen5/backend/live-testing'
+import { gen5Move, nameOfNumber } from '../../gen5/backend/names'
+import { REPLAY_NUMBERS as NUMBERS } from '../../gen5/backend/replay.fixtures'
+import { CopyBattle } from './live-copies-testing'
+
+const EVS = { hp: 252, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }
+const bulky = (species: string, moves: readonly string[], ability = 'Natural Cure') =>
+  setOf(species, moves, { ability, evs: EVS })
+
+const DITTO = setOf('Ditto', ['Transform'], { ability: 'Imposter', evs: EVS })
+const MEW = bulky('Mew', ['Transform', 'Splash', 'Memento', 'Soft-Boiled'])
+const BLISSEY = bulky('Blissey', ['Mimic', 'Splash', 'Soft-Boiled', 'Seismic Toss'])
+const STARMIE = bulky('Starmie', ['Recover', 'Surf', 'Splash', 'Outrage'])
+const UNOWN = bulky('Unown', ['Hidden Power'])
+const FOES = [STARMIE, UNOWN]
+
+const names = (moves: readonly { move: number }[]) =>
+  moves.map(({ move }) => nameOfNumber('move', move))
+const COPY = ['Recover', 'Surf', 'Splash', 'Outrage'].map((name) => ({
+  move: gen5Move(name),
+  ...{ pp: 5, maxPp: 5 },
+}))
+
+describe('the menu of a Pokémon with Imposter', () => {
+  // Scene: Ditto leads and copies Starmie before turn 1. The party holds Ditto's own move.
+  it('shows the foe’s four moves at 5 of 5 as Ditto leads', () => {
+    const battle = new CopyBattle({ p1: [DITTO, MEW], p2: FOES }, NUMBERS)
+    expect(battle.follow.start?.teams.parties.near[0]).toMatchObject({
+      species: 'Ditto',
+      moves: ['Transform'],
+    })
+    expect(battle.shown()).toEqual(COPY)
+    expect(battle.menu.copies[0]?.count).toBe(4)
+  })
+
+  // Scene: Ditto comes in by a switch, uses a copied move, leaves and comes back.
+  it('shows them after a switch, with their own PP, and copies anew after its return', () => {
+    const battle = new CopyBattle({ p1: [MEW, DITTO], p2: FOES }, NUMBERS)
+    expect(names(battle.shown())).toEqual(['Transform', 'Splash', 'Memento', 'Soft-Boiled'])
+    battle.turn('switch 2', 'move 3')
+    expect(battle.shown()).toEqual(COPY)
+    battle.turn('move 2', 'move 3')
+    expect(battle.shown()).toEqual(battle.held())
+    expect(battle.shown()[1]).toMatchObject({ pp: 4 })
+    battle.turn('switch 2', 'move 3')
+    expect(battle.shown()).toEqual(battle.held())
+    battle.turn('switch 2', 'move 3')
+    expect(battle.shown()).toEqual(COPY)
+  })
+
+  // Scene: Mew faints by Memento, and the player sends Ditto in.
+  it('shows them after a faint', () => {
+    const battle = new CopyBattle({ p1: [MEW, DITTO], p2: FOES }, NUMBERS)
+    battle.shown()
+    battle.turn('move 3', 'move 3').turn('switch 2')
+    expect(battle.shown()).toEqual(COPY)
+  })
+
+  // Scene: Unown knows one move, and Mew's Transform copies it into a list of four.
+  it('shows one move of a foe that knows one', () => {
+    const lead = new CopyBattle({ p1: [DITTO, MEW], p2: [UNOWN, STARMIE] }, NUMBERS)
+    const one = [{ move: gen5Move('Hidden Power'), pp: 5, maxPp: 5 }]
+    expect(lead.shown()).toEqual(one)
+    expect(lead.menu.copies[0]?.count).toBe(1)
+    const own = new CopyBattle({ p1: [MEW, DITTO], p2: [UNOWN, STARMIE] }, NUMBERS)
+    own.turn('move 1')
+    expect(own.shown()).toEqual(one)
+    expect(own.menu.copies[0]?.slots.map(({ move }) => move)).toEqual([
+      ...[gen5Move('Hidden Power'), 0, 0, 0],
+    ])
+  })
+})
+
+describe('the menu after Transform and Mimic', () => {
+  // Scene: Mew uses Transform, plays a copied move, leaves and returns with its own moves.
+  it('shows the copy until Mew leaves, then its own moves with their PP', () => {
+    const battle = new CopyBattle({ p1: [MEW, BLISSEY], p2: FOES }, NUMBERS)
+    battle.turn('move 1', 'move 3')
+    expect(battle.shown()).toEqual(COPY)
+    battle.turn('move 3', 'move 3')
+    expect(battle.shown()).toEqual(battle.held())
+    battle.turn('switch 2', 'move 3')
+    expect(names(battle.shown())).toEqual(BLISSEY.moves)
+    battle.turn('switch 2', 'move 3')
+    expect(names(battle.shown())).toEqual(MEW.moves)
+    expect(battle.shown()).toEqual(battle.held())
+    expect(battle.shown()[0]).toMatchObject({ pp: 15, maxPp: 16 })
+    expect(battle.menu.copies).toEqual([])
+  })
+
+  // Scene: Blissey mimics Starmie's Recover, which stands in Mimic's slot at its base PP.
+  it('writes the one slot of Mimic and sets the PP of the three others', () => {
+    const battle = new CopyBattle({ p1: [BLISSEY, MEW], p2: FOES }, NUMBERS)
+    battle.turn('move 2', 'move 1').turn('move 1', 'move 1')
+    expect(battle.shown()).toEqual(battle.held())
+    expect(battle.shown()[0]).toEqual({ move: gen5Move('Recover'), pp: 10, maxPp: 10 })
+    expect(battle.menu.copies.map(({ slots }) => slots.length)).toEqual([1])
+    expect(battle.menu.commands).toBe(3)
+    battle.turn('switch 2', 'move 3')
+    battle.shown()
+    battle.turn('switch 2', 'move 3')
+    expect(names(battle.shown())).toEqual(BLISSEY.moves)
+    expect(battle.shown()).toEqual(battle.held())
+  })
+
+  // Scene: Ditto is locked into the Outrage it copied; the request lists that move alone, with no
+  // PP. The menu keeps the moves that the one before it wrote.
+  it('writes nothing for a lock with no PP', () => {
+    const battle = new CopyBattle({ p1: [DITTO, MEW], p2: FOES }, NUMBERS)
+    battle.shown()
+    battle.turn('move 4', 'move 1')
+    expect(battle.shown()).toEqual(COPY)
+    expect(battle.menu.copies).toEqual([])
+    expect(battle.pick('Outrage').choice).toBe('move 1')
+  })
+})
+
+// Scene: in a double Mew stands on the left and Ditto on the right, and each copies a foe.
+describe('the menus of a double', () => {
+  const DOUBLE = 'gen5doublescustomgame'
+
+  it.each([
+    ['left', [DITTO, BLISSEY, MEW], 0],
+    ['right', [BLISSEY, DITTO, MEW], 1],
+  ])('show the copy at the %s place alone', (_, near, place) => {
+    const battle = new CopyBattle({ p1: near, p2: FOES }, NUMBERS, DOUBLE)
+    const menus = [battle.shown(0), battle.shown(1)]
+    expect(menus).toEqual([battle.held(0), battle.held(1)])
+    expect(names(menus[1 - place] ?? [])).toEqual(BLISSEY.moves)
+    expect(menus[place]?.[0]).toMatchObject({ pp: 5 })
+    expect(battle.menu.copies).toHaveLength(1)
+  })
+})
+
+describe('a seal on a Ditto that copied its foe', () => {
+  const sealer = (...moves: string[]) => bulky('Starmie', moves, 'Prankster')
+  /** Ditto came in for Mew and copied the foe of `moves`. */
+  const ditto = (...moves: string[]) =>
+    new CopyBattle({ p1: [MEW, DITTO], p2: [sealer(...moves), UNOWN] }, NUMBERS).turn(
+      'switch 2',
+      'move 3',
+    )
+
+  // Scene: the foe seals Ditto; the menu bars the copied moves that Showdown bars, and a free one
+  // goes out as the move picked.
+  it('bars the copied status moves under Taunt', () => {
+    const battle = ditto('Taunt', 'Surf', 'Splash', 'Psychic')
+    battle.shown()
+    battle.turn('move 2', 'move 1')
+    expect(battle.pick('Splash')).toEqual({ bar: 'Taunt', choice: 'disabled' })
+    expect(battle.pick('Psychic')).toEqual({ bar: undefined, choice: 'move 4' })
+  })
+
+  it('bars every move but the encored one', () => {
+    const battle = ditto('Encore', 'Surf', 'Splash', 'Psychic')
+    battle.shown()
+    battle.turn('move 3', 'move 3')
+    battle.shown()
+    battle.turn('move 3', 'move 1')
+    expect(battle.pick('Psychic')).toEqual({ bar: 'Encore', choice: 'disabled' })
+    expect(battle.pick('Splash')).toEqual({ bar: undefined, choice: 'move 3' })
+  })
+
+  it('bars the disabled move', () => {
+    const battle = ditto('Disable', 'Surf', 'Splash', 'Psychic')
+    battle.shown()
+    battle.turn('move 3', 'move 3')
+    battle.shown()
+    battle.turn('move 2', 'move 1')
+    const [barred, free] = ['Splash', 'Psychic'].map((move) => battle.pick(move))
+    expect(barred).toEqual({ bar: 'Disable', choice: 'disabled' })
+    expect(free).toEqual({ bar: undefined, choice: 'move 4' })
+  })
+
+  it('bars the move used last under Torment', () => {
+    const battle = ditto('Torment', 'Surf', 'Splash', 'Psychic')
+    battle.shown()
+    battle.turn('move 3', 'move 1')
+    expect(battle.pick('Splash')).toEqual({ bar: 'Torment', choice: 'disabled' })
+    expect(battle.pick('Surf')).toEqual({ bar: undefined, choice: 'move 2' })
+  })
+})

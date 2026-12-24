@@ -5,6 +5,7 @@ import type { Protocol } from '@pkmn/protocol'
 
 import type { Gen5Block } from '../../gen5/backend/replay.ts'
 import type { LiveProgress, RunPlan, RunReport } from '../../gen5/hook.ts'
+import type { CopiedMoves } from '../../gen5/live-moves.ts'
 import { pickStep } from '../../gen5/live-plan.ts'
 import { menuOf } from '../../gen5/live-round.ts'
 import type { LiveBattle } from '../../live/battle.ts'
@@ -17,6 +18,8 @@ export interface Running {
   /** The log's blocks a round plays. */
   blocks?: readonly Gen5Block[]
   request?: Protocol.Request | undefined
+  /** The moves that the Pokémon in place had copied as the entry began (#241). */
+  copies?: readonly CopiedMoves[]
   log: string
 }
 

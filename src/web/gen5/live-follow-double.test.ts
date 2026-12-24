@@ -58,6 +58,21 @@ describe('a whole double', () => {
     expect(playedWhole([4], withZoroark)).toContain('disguise')
   })
 
+  // Scene: a Ditto with Imposter and a Mew with Transform and Mimic stand on the player's side, in
+  // place from the start or on the bench, and the menu shows what each holds at every turn.
+  it('plays with a Ditto and a Mew that copy moves', { timeout: 120_000 }, () => {
+    const ditto = setOf('Ditto', ['Transform'], { ability: 'Imposter', item: 'Choice Scarf' })
+    const mew = setOf('Mew', ['Transform', 'Mimic', 'Psychic', 'U-turn'], {
+      ability: 'Synchronize',
+    })
+    const leading = teams(([, , ...rest]) => [ditto, mew, ...rest])
+    const benched = teams(([first, second, , , ...rest]) =>
+      first && second ? [first, second, mew, ditto, ...rest] : [],
+    )
+    expect(playedWhole([1, 2, 3], leading)).toContain('copied moves')
+    expect(playedWhole([4, 5, 6], benched)).toContain('copied moves')
+  })
+
   it('plays with two alike', { timeout: 60_000 }, () => {
     const withTwo = teams(([first, second, third, ...rest]) =>
       first && second && third ? [second, first, { ...first, moves: third.moves }, ...rest] : [],
