@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { WAIT } from '../src/gen3/stream/format.ts'
+import { EXIT_PAUSE, TOXIC_DEBRIS_PAUSE } from '../src/gen3/translate/ability-scripts.ts'
 import {
   BEHIND_POP_UP,
   LINE_PAUSES,
@@ -126,6 +127,25 @@ describe.skipIf(!existsSync(SCRIPTS_FILE))('the pause before a line (pinned tree
 
   it("has Substitute's own line pause as its row says (#240)", () => {
     expect(drift(source, [SUBSTITUTE_PAUSE])).toEqual([])
+  })
+
+  it("pauses behind Toxic Debris's pop-up, lays the spikes and prints their line (#240)", () => {
+    const { script: label, wait } = TOXIC_DEBRIS_PAUSE
+    expect(commandsOf(source, label)?.slice(0, 4)).toEqual([
+      'call BattleScript_AbilityPopUp',
+      `pause B_WAIT_TIME_${wait.toUpperCase()}`,
+      'settoxicspikes BattleScript_ToxicDebrisRet',
+      'printstring STRINGID_POISONSPIKESSCATTERED',
+    ])
+  })
+
+  it("pauses behind Emergency Exit's pop-up, then slides the holder off (#240)", () => {
+    const { script: label, wait } = EXIT_PAUSE
+    expect(commandsOf(source, label)?.slice(1, 4)).toEqual([
+      'call BattleScript_AbilityPopUpScripting',
+      `pause B_WAIT_TIME_${wait.toUpperCase()}`,
+      'playanimation BS_SCRIPTING, B_ANIM_SLIDE_OFFSCREEN',
+    ])
   })
 
   it('pauses behind the pop-up of an immunity to a status, then prints its line (#228)', () => {

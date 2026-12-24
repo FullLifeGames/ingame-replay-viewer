@@ -11,6 +11,7 @@ import { fainted } from '../text/phrases'
 import { draggedOut, sentOut, withdrawn } from '../text/phrases-field'
 import type { PokemonRef } from '../../script/types'
 import type { Context, EventOf } from './context'
+import { exitedBefore } from './ability-scripts'
 import { dynamaxOverOnFaint, dynamaxOverOnSwitch } from './dynamax'
 import { pursuedBefore, takeDown } from './effects'
 import { gasOverOnFaint, gasOverOnSwitch } from './gas'
@@ -58,7 +59,8 @@ export function replace(event: EventOf<'replace'>, ctx: Context): void {
 
 /**
  * The Pokémon a switch replaces goes back; only a switch of the trainer's own choice says so,
- * and not again after a Pursuit's activation said it, nor after an item switched it out.
+ * and not again after a Pursuit's activation said it, nor after an item or Emergency Exit switched
+ * it out.
  */
 function withdraw({ replaces, dragged, cause, line }: SwitchInEvent, ctx: Context): void {
   if (replaces === undefined) return
@@ -73,9 +75,12 @@ function withdraw({ replaces, dragged, cause, line }: SwitchInEvent, ctx: Contex
   primalOverOnSwitch(ctx)
 }
 
-/** Whether `who` went back before its switch: a Pursuit's line, or its item's (`ejectedBefore`). */
+/**
+ * Whether `who` went back before its switch: a Pursuit's line, its item's (`ejectedBefore`) or its
+ * ability's (`exitedBefore`).
+ */
 const calledBack = (who: PokemonRef, ctx: Context) =>
-  pursuedBefore(who, ctx) || ejectedBefore(who, ctx)
+  pursuedBefore(who, ctx) || ejectedBefore(who, ctx) || exitedBefore(who, ctx)
 
 export function faint({ who, line }: EventOf<'faint'>, ctx: Context): void {
   takeDown(who, line, ctx)
