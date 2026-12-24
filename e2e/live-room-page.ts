@@ -5,7 +5,7 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
-import { expect, type FrameLocator, type Page } from '@playwright/test'
+import { type BrowserContext, expect, type FrameLocator, type Page } from '@playwright/test'
 
 import type { BattleValue } from '../src/live/relay.ts'
 import { RELAY_KEYS, RELAY_VERSION } from '../src/live/relay.ts'
@@ -167,6 +167,18 @@ function installFake(options: FakeGame): void {
   }
 }
 
+/** Puts the drawn game in EmulatorJS's place for every document that `target` opens. */
+export async function drawGame(target: Page | BrowserContext, options: FakeGame = {}) {
+  await target.route('**/emulatorjs/data/loader.js', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/javascript',
+      body: LOADER,
+    }),
+  )
+  await target.addInitScript(installFake, options)
+}
+
 export interface RoomPage {
   readonly page: Page
   /** Our live page inside the frame. */
@@ -189,14 +201,7 @@ export async function openRoom(
       faults.push(request.url())
     }
   })
-  await page.route('**/emulatorjs/data/loader.js', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'text/javascript',
-      body: LOADER,
-    }),
-  )
-  await page.addInitScript(installFake, options)
+  await drawGame(page, options)
   await page.setViewportSize({ width: WIDTH, height: 900 })
   await page.goto(`${origin}/battle-gen5ou-1`)
   await placeFrame(page, 900, false)

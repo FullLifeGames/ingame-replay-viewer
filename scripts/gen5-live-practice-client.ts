@@ -11,7 +11,7 @@ import { toID } from '@pkmn/dex'
 
 import type { Tabs } from '../e2e/live-tabs.ts'
 import { PRACTICE_FOE } from '../src/web/practice/live-names.ts'
-import type { BattleFound, RealClient, ShowdownTab } from './gen5-live-practice-driver.ts'
+import type { RealClient, ShowdownTab } from './gen5-live-practice-driver.ts'
 import { NEW_CLIENT_COOKIE } from './live-client-config.ts'
 import { closeTab, crashTab, tabShot } from './gen5-live-practice-tabs.ts'
 import { log } from './gen5-page.ts'
@@ -248,6 +248,28 @@ function numberedFrames() {
   }
 }
 
+/** The tab at Team Preview, before the player's lead. */
+export interface BattlePreview {
+  readonly s: Page
+  readonly room: string
+  /** Picks the lead; resolves once the tab is asked for its first turn. */
+  readonly pickLead: () => Promise<void>
+}
+
+/** From the open client to its battle's Team Preview; gives the battle's room. */
+async function atPreview(
+  s: Page,
+  { flow, lead, team, frame }: { flow: ClientFlow; lead: string; team: PackedTeam; frame: Frame },
+): Promise<string> {
+  await takeName(s)
+  await frame('client-named')
+  await flow.challenge(s, frame, team)
+  await s.waitForURL(battleRoom(team.format), { timeout: BATTLE_MS })
+  await s.locator(lead).first().waitFor({ timeout: BATTLE_MS })
+  await frame('client-lead')
+  return new URL(s.url()).pathname.slice(1)
+}
+
 /** The driver of the client `kind` at `origin`, with `team` in its storage; it leads with the
  * member at `place` of the team. */
 export function clientTab(
@@ -255,7 +277,7 @@ export function clientTab(
   origin: string,
   team: PackedTeam,
   place = 0,
-): ShowdownTab {
+): ShowdownTab & { preview(tabs: Tabs, folder: string): Promise<BattlePreview> } {
   const flow = FLOWS[kind]
   const lead = flow.lead(place)
   const line = teamLine(team)
@@ -264,23 +286,18 @@ export function clientTab(
     await s.locator(flow.controls).first().waitFor({ timeout: BATTLE_MS })
     await frame(s, name)
   }
-  const battleIn = async (s: Page): Promise<BattleFound> => {
-    await takeName(s)
-    await frame(s, 'client-named')
-    await flow.challenge(s, (name) => frame(s, name), team)
-    await s.waitForURL(battleRoom(team.format), { timeout: BATTLE_MS })
-    await s.locator(lead).first().waitFor({ timeout: BATTLE_MS })
-    await frame(s, 'client-lead')
-    await s.locator(lead).first().click()
-    await inBattle(s, 'client-joined')
-    return { s, room: new URL(s.url()).pathname.slice(1) }
-  }
-  const findBattle = async (tabs: Tabs, folder: string): Promise<BattleFound> => {
+  /** Opens the tab and brings it to Team Preview, with a frame and the refused requests at a fault. */
+  const preview = async (tabs: Tabs, folder: string): Promise<BattlePreview> => {
     into(folder)
     await tabs.context.addCookies(flow.cookies.map((cookie) => ({ ...cookie, url: origin })))
     const s = await openTab(tabs, `${origin}/`, line)
     try {
-      return await battleIn(s)
+      const room = await atPreview(s, { flow, lead, team, frame: (name) => frame(s, name) })
+      const pickLead = async () => {
+        await s.locator(lead).first().click()
+        await inBattle(s, 'client-joined')
+      }
+      return { s, room, pickLead }
     } catch (error) {
       await frame(s, 'client-fault').catch(() => undefined)
       log(`the client's tab at the fault: ${s.url()}; aborted ${JSON.stringify(tabs.aborted)}`)
@@ -289,7 +306,17 @@ export function clientTab(
   }
   return {
     kind,
-    findBattle,
+    preview,
+    findBattle: async (tabs, folder) => {
+      const { s, room, pickLead } = await preview(tabs, folder)
+      try {
+        await pickLead()
+      } catch (error) {
+        await frame(s, 'client-fault').catch(() => undefined)
+        throw error
+      }
+      return { s, room }
+    },
     reload: async (tabs, s) => {
       await tabs.reload(s)
       await inBattle(s, 'client-reloaded')
