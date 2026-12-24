@@ -1,7 +1,8 @@
 // The Gen 5 spike page (#72): the visitor picks a Black 2 (USA) dump, the page checks its header
 // and starts EmulatorJS's melonDS core on it from the fetched packages under /emulatorjs/. The dump
 // stays in the browser as a Blob URL; EmulatorJS's databases are off, so it never lands in
-// IndexedDB. The address picks the core build and vsync (src/gen5/pacing.ts); vsync is off unless
+// IndexedDB. The frame in Showdown's battle room alone keeps it there, for the next battle
+// (room-kept.ts, #247). The address picks the core build and vsync (src/gen5/pacing.ts); vsync is off unless
 // it says `?vsync=1`; over plain HTTP the core is the plain one. The game's clock is fixed and runs
 // with the emulated frames, and a macro can play from boot or from a state (frame-hook.ts).
 // EmulatorJS unpacks the core in the page's own worker, which window.EJS_paths names for its 7z
@@ -259,18 +260,23 @@ async function startReplay(file: File, { header, bytes }: Dump): Promise<boolean
   return true
 }
 
+/** Readies live play with the dump in `file`. In the battle room the kept file comes here too. */
+async function joinWith(file: File): Promise<void> {
+  const dump = await readDump(file)
+  if (dump === undefined) return
+  facts = await readFacts(file, dump.header, dump.bytes)
+  if (input) input.disabled = true
+  room?.picked(file)
+  live?.picked(() => {
+    emulator.start(file)
+  })
+}
+
 async function onPick(picker: HTMLInputElement): Promise<void> {
   const file = picker.files?.[0]
   if (!file) return
   if (live !== undefined) {
-    const dump = await readDump(file)
-    if (dump === undefined) return
-    facts = await readFacts(file, dump.header, dump.bytes)
-    picker.disabled = true
-    room?.picked()
-    live.picked(() => {
-      emulator.start(file)
-    })
+    await joinWith(file)
     return
   }
   let dump: Dump | undefined
@@ -291,6 +297,7 @@ history.scrollRestoration = 'manual'
 if (live !== undefined && panel !== undefined) {
   controls.hide()
   void panel.start(live, live.load(), room?.ready)
+  room?.takeKept((file) => guardPick(() => joinWith(file), say))
 } else {
   controls.show()
 }

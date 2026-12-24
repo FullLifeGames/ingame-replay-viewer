@@ -39,6 +39,7 @@ import { hook } from './gen5-moment-follow.ts'
 import { pageTouch, pressLine } from './gen5-live-practice-touch.ts'
 import { log, logSave } from './gen5-page.ts'
 import { logStorage } from './gen5-requests.ts'
+import { KEPT_DATABASE } from '../src/web/kept-name.ts'
 
 /** The page's width on a phone, for the frames of its lines. */
 const PHONE = { width: 390, height: 844 }
@@ -284,12 +285,13 @@ export async function fault(ctx: PracticeCtx, error: unknown): Promise<void> {
   await within(pageShot(ctx, 'fault'), LOOK_LIMIT_MS, 'the fault frame').catch(() => undefined)
 }
 
-/** The save and the storage at the end, within LOOK_LIMIT_MS. */
+/** The save and the storage at the end, within LOOK_LIMIT_MS. The one database that may stay is the
+ * one of the battle room's game file (#247); this run plays in a tab of its own, which writes none. */
 export async function saveAndStorage(ctx: PracticeCtx): Promise<void> {
   const check = async () => {
     await logSave(ctx.p, 'at the end')
-    return logStorage(ctx.p)
+    return logStorage(ctx.p, [KEPT_DATABASE])
   }
   const clean = await within(check(), LOOK_LIMIT_MS, 'the storage check').catch(() => false)
-  if (!clean) miss(ctx, 'the save folder is in IndexedDB, or the page did not answer')
+  if (!clean) miss(ctx, 'IndexedDB holds more than may stay, or the page did not answer')
 }

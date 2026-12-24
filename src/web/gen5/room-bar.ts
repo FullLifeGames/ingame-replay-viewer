@@ -1,9 +1,12 @@
 // The buttons of the bar above the game in Showdown's battle room (#247): the way back to
 // Showdown's view, which reads "Close the game" once the game is over (room-note.ts), the game's
-// sound and full screen. in-room.ts wires them; the list's button is room-list.ts's.
+// sound and full screen, and the game's name with its panel on the kept game file (room-kept.ts).
+// in-room.ts wires them; the list's button is room-list.ts's.
 import { sayWord } from '../live/room-port.ts'
 import type { Port } from '../addon/port-store.ts'
 import { element } from '../practice/elements.ts'
+import type { KeptPanel } from './room-kept.ts'
+import type { RoomPanels } from './room-panel.ts'
 import type { RoomSilence } from './room-silence.ts'
 
 const PAGE = 'the bar in the battle room'
@@ -65,4 +68,25 @@ export function wireFullScreen(giveKeys: () => void): void {
   document.addEventListener('fullscreenchange', () => {
     name(full, document.fullscreenElement === null ? 'Full screen' : 'Leave full screen')
   })
+}
+
+/** The panel under the game's name. The name is a button once there is something to say, and
+ * `forget` answers "Forget the game file". */
+export function wireKept(panels: RoomPanels, forget: () => void): KeptPanel {
+  const opener = button('room-name')
+  const box = element(PAGE, 'room-kept', HTMLElement)
+  const line = element(PAGE, 'room-kept-line', HTMLElement)
+  const press = button('room-forget')
+  panels.add(opener, box)
+  press.addEventListener('click', () => {
+    forget()
+    panels.keys()
+  })
+  return {
+    show: (sentence, forgettable) => {
+      line.textContent = sentence
+      press.hidden = !forgettable
+      opener.disabled = false
+    },
+  }
 }

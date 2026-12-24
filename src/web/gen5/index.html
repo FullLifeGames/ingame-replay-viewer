@@ -188,7 +188,15 @@
          page moves the live lines into it. -->
     <header id="room-bar" hidden>
       <div class="room-column">
-        <strong>Black 2</strong>
+        <button
+          id="room-name"
+          type="button"
+          aria-controls="room-kept"
+          aria-expanded="false"
+          disabled
+        >
+          Black 2
+        </button>
         <a href="/licences.html" target="_blank" title="Licences and source code">Licences</a>
       </div>
       <div id="room-lines"></div>
@@ -303,12 +311,15 @@
       </div>
       <div id="room-pick" hidden>
         <p>
-          To play this battle here, pick your Black 2 (USA) game file, which never leaves this
-          browser.
+          To play this battle here, pick your Black 2 (USA) game file, which stays in this browser.
         </p>
         <button id="room-file" type="button">Pick your game file</button>
       </div>
       <div id="room-note" hidden><p role="status"></p></div>
+      <section id="room-kept" aria-label="The game file">
+        <p id="room-kept-line" role="status"></p>
+        <button id="room-forget" type="button">Forget the game file</button>
+      </section>
       <section id="beside" hidden>
         <div id="panel">
           <div id="panel-lines">

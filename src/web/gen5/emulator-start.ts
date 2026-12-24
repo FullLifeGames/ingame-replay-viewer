@@ -1,6 +1,6 @@
 // EmulatorJS's start on the picked dump, its controls in live play (#230), and the pause of a game
 // that live play stopped following (#185). The dump stays in the browser as a Blob URL, and
-// EmulatorJS's databases are off.
+// EmulatorJS's databases are off. What the battle room keeps of the file is room-kept.ts's (#247).
 import { emulatorOptions, type PageSettings } from '../../gen5/pacing.ts'
 import { CONTENT_NAME } from '../../gen5/save-file.ts'
 import { emulatorPaths } from '../../gen5/unpacker.ts'

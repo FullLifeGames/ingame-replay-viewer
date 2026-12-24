@@ -2,7 +2,8 @@
 // (../live/room-port.ts), and the page makes `window.irvAddon` from it, so the rest of the page joins
 // and plays as in a tab of its own. It shows a bar and the game alone (in-room.css): the live lines,
 // the way back to Showdown's view, the list of what the game does not show (room-list.ts), the sound
-// and full screen (room-bar.ts). Both screens show whole at every size of the
+// and full screen (room-bar.ts). The browser keeps the picked game file for the next battle
+// (room-kept.ts). Both screens show whole at every size of the
 // frame, stacked or beside each other, whichever is larger (../addon/room-place.ts). The browser may
 // keep no Web Locks, no `crypto.subtle` and no wake lock here: a frame in a page over plain http is
 // no secure context. Nothing in this module needs one.
@@ -12,6 +13,7 @@ import { addonOf } from '../addon/page.ts'
 import { portStore, type PortStore } from '../addon/port-store.ts'
 import { BLACK2 } from '../addon/room-game.ts'
 import { fitScreens, type Layout } from '../addon/room-place.ts'
+import { indexedBox, keptFile } from '../kept-file.ts'
 import {
   hearWords,
   isRoomFrame,
@@ -24,9 +26,11 @@ import {
 import { roomWords } from '../live/room-words.ts'
 import { element } from '../practice/elements.ts'
 import { gameSound } from './jump-sound.ts'
-import { wayBack, wireFullScreen, wireSound } from './room-bar.ts'
+import { wayBack, wireFullScreen, wireKept, wireSound } from './room-bar.ts'
+import { isBlack2, roomKept } from './room-kept.ts'
 import { roomList } from './room-list.ts'
 import { isOver, type Look, type Note, roomNote } from './room-note.ts'
+import { roomPanels, type RoomPanels } from './room-panel.ts'
 import { type RoomSilence, roomSilence } from './room-silence.ts'
 
 // main.ts replaces `Date.now` with the game's clock (fixClock) after its imports ran. The Showdown
@@ -42,8 +46,10 @@ const LAYOUTS: Readonly<Record<Layout, string>> = { stacked: 'Top/Bottom', side:
 export interface Room {
   /** Resolves once the add-on's port and the game file are there: the page joins then. */
   readonly ready: Promise<unknown>
-  /** The game file is picked: the game takes the prompt's place. */
-  readonly picked: () => void
+  /** The page plays with `file`: the game takes the prompt's place, and the browser keeps it. */
+  readonly picked: (file: File) => void
+  /** Takes the kept game file through `use`, the way of a picked one, or shows the prompt. */
+  readonly takeKept: (use: (file: File) => Promise<void>) => void
 }
 
 const PAGE = 'the Gen 5 page in the battle room'
@@ -56,19 +62,43 @@ function focusGame(): void {
   else window.EJS_emulator?.elements?.parent.focus()
 }
 
-/** Asks for the game file in the game's place. The status line stands there until the pick, so a
- * wrong file's sentence does too. A kept game file enters here (#247, step 6): with one at hand, it
- * goes the way of a pick from the field and this prompt stays away. */
-function askForFile(): () => void {
+/** The prompt for the game file in the game's place. The status line stands there with it, so a
+ * wrong file's sentence does too; else it stands in the bar. */
+function filePrompt() {
   const status = box('status')
-  box('room-pick').append(status)
-  box('room-pick').hidden = false
   button('room-file').addEventListener('click', () => {
     element(PAGE, 'dump', HTMLInputElement).click()
   })
-  return () => {
-    box('room-lines').append(status)
-    box('room-pick').hidden = true
+  return {
+    ask: () => {
+      box('room-pick').append(status)
+      box('room-pick').hidden = false
+    },
+    taken: () => {
+      box('room-lines').append(status)
+      box('room-pick').hidden = true
+    },
+  }
+}
+
+/** The room's file: the kept one, or the one picked at the prompt. `came` resolves with it. */
+function gameFile(panels: RoomPanels) {
+  const prompt = filePrompt()
+  const panel = wireKept(panels, () => void kept.forget())
+  const store = keptFile(indexedBox(), 'black2', isBlack2)
+  const kept = roomKept(store, panel, BLACK2.name)
+  let arrived: () => void = () => undefined
+  const came = new Promise<void>((resolve) => {
+    arrived = resolve
+  })
+  return {
+    came,
+    picked: (file: File) => {
+      prompt.taken()
+      kept.picked(file)
+      arrived()
+    },
+    takeKept: (use: (file: File) => Promise<void>) => void kept.start(use, prompt.ask),
   }
 }
 
@@ -199,12 +229,14 @@ function connected(
   })
 }
 
-/** The bar's buttons; `keys` gives the keys to the open list, else to the game. */
+/** The bar's buttons; `keys` gives the keys to the open panel, else to the game. */
 function bar(silence: RoomSilence) {
-  const { keys } = roomList(focusGame)
+  const panels = roomPanels(focusGame)
+  const { keys } = panels
+  roomList(panels)
   wireSound(silence, keys)
   wireFullScreen(keys)
-  return { keys, back: wayBack(keys) }
+  return { panels, back: wayBack(keys) }
 }
 
 /** Sets the page up for Showdown's battle room; undefined in a tab of its own. */
@@ -213,10 +245,11 @@ export function inRoom(): Room | undefined {
   showBar()
   const store = portStore('page')
   Object.assign(window, { irvAddon: addonOf(store, browserNow) })
-  const takeFile = askForFile()
   const watch = portWatch()
   const silence = roomSilence(gameSound(() => window.EJS_emulator))
-  const { keys, back } = bar(silence)
+  const { panels, back } = bar(silence)
+  const { keys } = panels
+  const file = gameFile(panels)
   const parts = [fitGame(), notes(watch.alone, back.over), silence] as const
   setInterval(() => {
     for (const part of parts) part.look()
@@ -232,12 +265,6 @@ export function inRoom(): Room | undefined {
     } else silence.away(word === 'hidden')
   })
   void port.then(watch.came)
-  let picked: () => void = () => undefined
-  const file = new Promise<void>((resolve) => {
-    picked = () => {
-      takeFile()
-      resolve()
-    }
-  })
-  return { ready: Promise.all([port, file]), picked }
+  const { came, picked, takeKept } = file
+  return { ready: Promise.all([port, came]), picked, takeKept }
 }
