@@ -25,6 +25,10 @@ const PLAIN_SITES: Readonly<Record<string, [string, string]>> = {
     "q('getassertion', { userid, challstr: c });",
     "q('getassertion', { userid, name, challstr: c });",
   ],
+  E9: [
+    "p = i.protocol; q = serverInfo.protocol === 'https' ? '' : `:${serverInfo.port}`;",
+    'p = i.protocol; q = `:${serverInfo.port}`;',
+  ],
   E7: [
     'if (!res) {\n\tPS.user.initializing = false;\n\treturn;\n}',
     'if (!res) {\n\tPS.user.initializing = false; PS.user.update(null);\n\treturn;\n}',
