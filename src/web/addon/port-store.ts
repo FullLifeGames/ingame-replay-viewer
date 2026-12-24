@@ -18,7 +18,7 @@ import type { Store } from './gm'
 type End = 'showdown' | 'page'
 
 /** The parts of a `MessagePort` the store uses. */
-interface Port {
+export interface Port {
   addEventListener(type: 'message', listener: (event: { readonly data: unknown }) => void): void
   removeEventListener(type: 'message', listener: (event: { readonly data: unknown }) => void): void
   postMessage(message: unknown): void
