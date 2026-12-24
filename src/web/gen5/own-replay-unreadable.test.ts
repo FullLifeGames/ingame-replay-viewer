@@ -36,6 +36,7 @@ function setup() {
       page.taken += 1
     },
     busy: () => undefined,
+    running: () => false,
   })
   return { own, page }
 }

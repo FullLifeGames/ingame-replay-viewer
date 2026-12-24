@@ -4,8 +4,9 @@
 // anew and the page jumps to the turn the run was in or was going to (turn-jumps.ts). A side whose
 // turn 1 has stood stays in memory with that state, and a press back to it is a jump with no
 // opening. With no turn to go to, the other side's opening plays in sight. Of two presses the newer
-// one wins, and a build that fails leaves the running side. The files, the pick and the player come
-// in as parameters.
+// one wins, and a build that fails leaves the running side. Another replay takes the run by the same
+// road (#242): its entry from the parked state, in sight, and no state of the replay before stays in
+// use. The files, the pick and the player come in as parameters.
 import type { ReplayProgress, RunPlan } from '../../gen5/hook.ts'
 import { entryRun } from '../../gen5/replay-run.ts'
 import type { RoutineBuild } from '../../gen5/routine-order.ts'
@@ -55,6 +56,9 @@ function turnOf(progress: ReplayProgress, lastTurn: number): number | undefined 
   return progress.phase === 'ended' ? lastTurn : progress.turn
 }
 
+/** A replay picked during a run, as the page's pick has built it (replay-pick.ts). */
+export type Change = Pick<Held, 'choice' | 'near'> & { loaded: LoadedReplay }
+
 export class Flip {
   /** True once the state at the park is kept. */
   private parked = false
@@ -85,6 +89,23 @@ export class Flip {
   /** The state at the park is kept. */
   park(): void {
     this.parked = true
+  }
+
+  /** Another replay takes the run (#242); false before the state at the park is kept. Its entry
+   * builds first, so one that throws leaves the run. The kept sides are the old replay's, so none is
+   * gone back to, and a press whose side still builds counts for nothing. */
+  change({ choice, near, loaded }: Change): boolean {
+    const held = this.host.loaded()
+    if (!this.parked || held === undefined) return false
+    const { numbers, routine, every } = held
+    const disc = this.host.disc()
+    const { plan } = entryRun(loaded.replay, numbers, routine, { disc })
+    this.presses += 1
+    this.wanted = undefined
+    this.sides.clear()
+    this.enter({ ...loaded, choice, numbers, routine, every, near, disc }, plan, undefined)
+    this.host.say(goingLine(choice.label, 0))
+    return true
   }
 
   async press(): Promise<void> {
@@ -158,11 +179,16 @@ export class Flip {
     const progress = this.host.progress()
     if (progress === undefined) return
     const turn = turnOf(progress, loaded.lastTurn)
+    this.enter(loaded, entry, turn)
+    this.host.turned(loaded.near, loaded)
+    this.host.say(goingLine(loaded.choice.label, turn ?? 0))
+  }
+
+  /** The entry's part after the park plays, to go on to `turn` under the cover, or in sight. */
+  private enter(loaded: Held, entry: RunPlan, turn: number | undefined): void {
     this.host.jumps.turnOver(turn)
     const next = { ...this.progressOf(loaded), stands: false, going: turn }
     this.host.take({ loaded, entry }, { ...next, phase: 'entry' })
     this.host.enter()
-    this.host.turned(loaded.near, loaded)
-    this.host.say(goingLine(loaded.choice.label, turn ?? 0))
   }
 }

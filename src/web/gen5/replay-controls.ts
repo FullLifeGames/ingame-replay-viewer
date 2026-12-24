@@ -1,15 +1,17 @@
 // The Gen 5 page's elements that choose its replay: the picker of test replays (#111), the button
 // "Watch from the other side" (#220), the form "Replay link or ID" and the field "Replay file" with
 // its drop zone (own-replay.ts, replay-drop.ts), wired to the page's pick (replay-pick.ts). While a
-// start runs they are off, and a line says how to get another replay. The button comes back once
-// the run can change sides (#223). The e2e covers them, since Node specs have no DOM.
+// start runs they are off, and a line says how to get another replay. Once the run holds the state
+// at the park they all come back but the picker's "None" (#223, #242): a pick then changes the
+// replay that runs. The e2e covers them, since Node specs have no DOM.
 import { fetchJson } from '../fetch.ts'
 import { nearChoice } from './near-choice.ts'
 import { ownReplay } from './own-replay.ts'
 import { guardPick } from './pick-guard.ts'
 import { guardGame, wireDrop } from '../replay-drop.ts'
 import { type PickDeps, replayPick, type ReplayPick } from './replay-pick.ts'
-import { GEN5_REPLAYS, replayOptions } from './replays.ts'
+import type { ReplayChoice } from './replay-player.ts'
+import { entryOf, GEN5_REPLAYS, replayOptions } from './replays.ts'
 
 export interface ReplayControls extends Pick<ReplayPick, 'choice' | 'near' | 'open' | 'turned'> {
   /** False when the link or file waited for brought no replay (own-replay.ts). */
@@ -52,6 +54,29 @@ function disable({ picker, input, load, file, note }: Elements, off: boolean): v
   }
 }
 
+/** The run takes another replay from here on, and none is no replay to change to. */
+function openInRun(page: Elements): void {
+  disable(page, false)
+  const none = page.picker?.options[0]
+  if (none) none.disabled = true
+}
+
+function hideChoice({ picker, form, zone }: Elements): void {
+  if (picker?.parentElement) picker.parentElement.hidden = true
+  if (form) form.hidden = true
+  if (zone) zone.hidden = true
+}
+
+/** In a run the picker names the replay that runs, also after a pick that brought none. */
+function namesRunning(picker: HTMLSelectElement | null, side: ReplayPick) {
+  return async (choice: ReplayChoice | undefined): Promise<boolean> => {
+    const shown = await side.pick(choice)
+    const held = side.choice()
+    if (picker && side.running() && held) picker.selectedIndex = entryOf(held)
+    return shown
+  }
+}
+
 /** Marks the replay shown as the one before while a link, a file or a build is on its way. */
 function busyMarks(beside: HTMLElement | null) {
   const busy = { load: false, build: false }
@@ -75,7 +100,7 @@ function wireFiles({ file, zone }: Elements, take: (file: File) => void): void {
 }
 
 export function replayControls(
-  deps: Pick<PickDeps, 'buildFiles' | 'say' | 'show' | 'inRun'>,
+  deps: Pick<PickDeps, 'buildFiles' | 'say' | 'show' | 'inRun' | 'change' | 'changed'>,
 ): ReplayControls {
   const page = elements()
   const { picker, flip, form, input } = page
@@ -90,19 +115,22 @@ export function replayControls(
     },
     busy: marks.build,
   })
+  const pick = namesRunning(picker, side)
   const own = ownReplay({
     fetchJson,
     say,
-    pick: side.pick,
+    pick,
     busy: marks.load,
+    running: side.running,
     taken: () => {
-      if (picker) picker.selectedIndex = -1
+      // In a run the picker follows once the replay took the run.
+      if (picker && !side.running()) picker.selectedIndex = -1
     },
   })
   const show = () => {
     own.drop()
     const choice = GEN5_REPLAYS.find(({ id }) => id === picker?.value)
-    void guardPick(() => side.pick(choice), say)
+    void guardPick(() => pick(choice), say)
   }
   picker?.addEventListener('change', show)
   flip?.addEventListener('click', () => void guardPick(() => side.flip(), say))
@@ -115,7 +143,10 @@ export function replayControls(
   return {
     choice: side.choice,
     near: side.near,
-    open: side.open,
+    open: () => {
+      side.open()
+      openInRun(page)
+    },
     turned: side.turned,
     settled: own.settled,
     show,
@@ -125,9 +156,7 @@ export function replayControls(
       else side.unlock()
     },
     hide: () => {
-      if (picker?.parentElement) picker.parentElement.hidden = true
-      if (form) form.hidden = true
-      if (page.zone) page.zone.hidden = true
+      hideChoice(page)
     },
   }
 }

@@ -76,7 +76,20 @@ Where the page does not find the battle client in the game's memory, it jumps no
 
 A first press of "Watch from the other side" builds the replay from the other player's side, loads the parked state and plays that side's opening under the cover, then jumps to the turn the run was in or was going to. From then on the page holds the state of turn 1 for both sides, and a press back to a side that has stood is a jump. Before turn 1 has stood, the other side's opening plays in sight.
 
+The opening is most of that first wait. The game's own skip would shorten it, but you would watch a black screen (read in pokebw2's source, #242; no run has tried it). With the skip on, the game sets all Pokémon and HP boxes up at once and leaves the opening before the step that fades the screen in from black. In a recorded battle the game fades in when the skip ends, and a replay of ours is no recorded battle. pokebw2 gives the fade no layout by name, so the page has no field to start one by a write. The page plays the whole opening.
+
 A state is 7 MB, and the page keeps a copy of the game's 4 MB of main memory beside it, by which it checks each load. So each side that has stood costs about 11 MB of the visitor's memory, and so does the parked state. None of it goes into the browser's storage, and it goes with the page.
+
+### Another replay
+
+You can play another replay without a reload (#242). Once the page holds the parked state, the picker, the link form, the file field and its drop box open again, and a pick plays at once. The page builds the new replay, loads the parked state and plays the new opening in sight. The parked state holds nothing of the replay before, since the page writes the parties, the names and the background after it. A link's turn goes under the cover, as at the first start.
+
+- Until the new replay is built, the old one runs on, with its panel, its list and its side button. Of two picks the newer one plays.
+- A link or a file that brings no replay changes nothing, and the status line says why. The picker names the replay that runs.
+- The states of turn 1 belong to the old replay, so the page drops both sides at the pick. The first change of side in the new replay plays an opening again.
+- A side you pressed stays for the next replay. A link's `?p2` holds for that link alone.
+
+A game that you started with "None" or with `?save=` has no parked state. There the choice stays closed, and a line asks you to reload the page.
 
 ### What does not come back, or looks different
 

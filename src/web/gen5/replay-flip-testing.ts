@@ -1,5 +1,5 @@
-// What the specs of "Watch from the other side" during a run share (#223): the pick and the player
-// as main.ts joins them, and the page at its moments.
+// What the specs of a change during a run share, "Watch from the other side" (#223) and another
+// replay (#242): the pick and the player as main.ts joins them, and the page at its moments.
 import JSON_OF from '../../../test/fixtures/replays/gen5ou-2718717830.json'
 import { ROUTINE } from '../../gen5/direct-entry.fixtures'
 import { PARK } from '../../gen5/direct-takeover'
@@ -60,6 +60,12 @@ export async function started(choice = CHOICE, more: Partial<PlayerDeps> = {}) {
     },
     busy: () => undefined,
     inRun: () => page.player.flip(),
+    change: (picked) => page.player.change(picked),
+    // As turns-view.ts takes a link's turn out of its field.
+    changed: () => {
+      const turn = pick.choice()?.turn ?? 0
+      if (turn > 0) page.player.go(turn)
+    },
   })
   await pick.pick(choice)
   pick.lock()

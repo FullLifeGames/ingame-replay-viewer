@@ -13,7 +13,8 @@
 // or saved file (replay-controls.ts, own-replay.ts, #220). From the pick to the end line a panel
 // beside the game names both players and the turn, and a list shows what Black 2 does not show of
 // it; a button picks the near side, before the start (replay-pick.ts, #220) and, from the state at
-// the park, during the run (replay-flip.ts, #223). A reload opens at the top, at the picker. The
+// the park, during the run (replay-flip.ts, #223). From there on the visitor can also pick another
+// replay, which plays without a reload (#242). A reload opens at the top, at the picker. The
 // panel's turn row jumps to a turn while the game is covered (turns-view.ts, #223). At /live/ or
 // with `?live=1` the page plays a running battle instead (live-player.ts, #177): the live panel
 // joins it to the player's Showdown tab through the add-on (live-panel.ts, #178), and the emulator
@@ -132,6 +133,11 @@ const controls = replayControls({
   buildFiles,
   say,
   inRun: () => player.flip(),
+  change: (next) => player.change(next),
+  // A link's turn goes from the field under the cover, as at the first start.
+  changed: () => {
+    turns.started()
+  },
   show: (next) => {
     picked = next
     turns.picked(next)

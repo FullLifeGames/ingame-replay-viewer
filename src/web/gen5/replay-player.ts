@@ -17,7 +17,7 @@ import type { Player } from '../../script/types.ts'
 import type { Cover } from './cover.ts'
 import type { DiscChoice } from './disc-option.ts'
 import { Follow } from './replay-follow.ts'
-import { Flip, type FlipHost, type Held } from './replay-flip.ts'
+import { type Change, Flip, type FlipHost, type Held } from './replay-flip.ts'
 import { type LoadedReplay, loadReplay } from './replay-load.ts'
 import { addressOf, blockIndex, type Loaded } from './replay-play.ts'
 import {
@@ -321,6 +321,9 @@ export function replayPlayer(deps: PlayerDeps): {
   /** "Watch from the other side" in the run (replay-flip.ts); nothing before the park's state
    * is kept. */
   flip: () => Promise<void>
+  /** Another replay takes the run (#242); false before the park's state is kept and in a game
+   * without a replay, such as the live page's. */
+  change: (picked: Change) => boolean
   /** The game runs: says where a press of the load goes. */
   started: () => void
 } {
@@ -331,6 +334,7 @@ export function replayPlayer(deps: PlayerDeps): {
     go: (turn) => player.jumps.go(turn),
     step: (by) => player.jumps.step(by),
     flip: () => player.flip.press(),
+    change: (picked) => player.flip.change(picked),
     started: () => {
       player.jumps.started()
     },
