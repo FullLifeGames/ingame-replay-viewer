@@ -104,6 +104,8 @@ export interface FakeGame {
   held?: boolean
   /** EmulatorJS gives up, and the browser has no WebGL. */
   fails?: boolean
+  /** EmulatorJS still loads: it reports no start until the frame's `fake.start()`. */
+  loads?: boolean
 }
 
 /** The game in EmulatorJS's place, as its loader starts it. The canvas fills its box and shows the
@@ -151,7 +153,8 @@ window.EJS_emulator = {
     },
   },
 }
-if (!options.fails) { box.append(canvas); window.EJS_onGameStart() }
+fake.start = () => { box.append(canvas); window.EJS_onGameStart() }
+if (!options.fails && !options.loads) fake.start()
 `
 
 /** Runs in each document before its own scripts. */

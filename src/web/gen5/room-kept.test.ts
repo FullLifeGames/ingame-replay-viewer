@@ -63,7 +63,7 @@ describe('the kept game file in the battle room', () => {
     const { seen, start } = room(made('IREO'))
     await start()
     await settled()
-    expect(seen).toEqual([LOOKING, 'use', '(read)', `[forget] ${STAYS}`])
+    expect(seen).toEqual([LOOKING, 'use', '(read)', STAYS])
   })
 
   it('forgets a kept file that the page does not take, and asks', async () => {
@@ -110,6 +110,59 @@ describe('the kept game file in the battle room', () => {
     expect(seen[1]).toBe(
       '[forget] This browser did not delete the file. Clear its data for this page to delete it.',
     )
+  })
+})
+
+// Firefox takes a deleted file's bytes away from a start that has not read them yet.
+describe('"Forget the game file" while a start waits for the kept file', () => {
+  const taken = async () => {
+    const held = room(made('IREO'))
+    await held.start()
+    held.seen.length = 0
+    return held
+  }
+
+  it('is not offered before the game has started', async () => {
+    const { kept, seen } = await taken()
+    kept.look(false, false)
+    expect(seen).toEqual([])
+  })
+
+  it('is offered once the game has started, and said once', async () => {
+    const { kept, seen } = await taken()
+    kept.look(true, false)
+    kept.look(true, false)
+    expect(seen).toEqual([`[forget] ${STAYS}`])
+  })
+
+  it('is offered once the start has failed or no start will come', async () => {
+    const { kept, seen } = await taken()
+    kept.look(false, true)
+    expect(seen).toEqual([`[forget] ${STAYS}`])
+  })
+
+  it('is offered at once where no start would come before the file was read', async () => {
+    const { kept, seen, start } = room(made('IREO'))
+    kept.look(false, true)
+    await start()
+    expect(seen).toEqual([LOOKING, 'use', '(read)', `[forget] ${STAYS}`])
+  })
+
+  it('leaves the sentence after "Forget" at the looks that follow', async () => {
+    const { kept, seen } = await taken()
+    kept.look(true, false)
+    await kept.forget()
+    kept.look(true, true)
+    expect(seen.at(-1)).toBe('The next battle asks for your Black 2 game file again.')
+  })
+
+  it('does not hold back the button of a picked file', async () => {
+    const { kept, seen } = room()
+    kept.picked(made('IREO'))
+    await settled()
+    kept.look(false, false)
+    kept.look(true, false)
+    expect(seen).toEqual(['(read)', 'write', `[forget] ${STAYS}`])
   })
 })
 

@@ -3,6 +3,10 @@
 // what the page does with it and what the panel under the bar's name says. The write runs beside the
 // game's start, which does not wait for it. A browser that refuses storage gets no sentence, and the
 // page asks each time. The live page in a tab of its own and the replay pages keep nothing.
+//
+// A start from the kept file reads it late, after Team Preview and the core's load. Firefox takes
+// the bytes of a deleted row away from that start, which then fails. So the panel does not offer
+// "Forget the game file" until no start waits for the kept file.
 import type { KeptFile } from '../kept-name.ts'
 import { dumpHeader } from './dump-header.ts'
 
@@ -32,6 +36,8 @@ export async function isBlack2(file: File): Promise<boolean> {
 export function roomKept(store: KeptFile, panel: KeptPanel, game: string) {
   let found: File | undefined
   let taken: File | undefined
+  /** The game has started, or no start will come. */
+  let done = false
   return {
     /** Takes the kept file through `use`, the way of a picked one; else `ask`. */
     start: async (use: (file: File) => Promise<void>, ask: () => void): Promise<void> => {
@@ -54,13 +60,20 @@ export function roomKept(store: KeptFile, panel: KeptPanel, game: string) {
       taken = file
       panel.reading(undefined)
       if (file === found) {
-        panel.show(keptLine(game), true)
+        panel.show(keptLine(game), done)
         return
       }
       void store.write(file).then((written) => {
         if (written === 'kept') panel.show(keptLine(game), true)
         else if (written === 'failed') panel.show(notKeptLine(game), false)
       })
+    },
+    /** What the page sees of the game: EmulatorJS reported its start, or the game is over, which
+     * covers a start that failed. */
+    look: (started: boolean, over: boolean): void => {
+      if (done || !(started || over)) return
+      done = true
+      if (taken !== undefined && taken === found) panel.show(keptLine(game), true)
     },
     forget: async (): Promise<void> => {
       if (await store.forget()) panel.show(forgottenLine(game), false)

@@ -99,6 +99,9 @@ function gameFile(panels: RoomPanels) {
       arrived()
     },
     takeKept: (use: (file: File) => Promise<void>) => void kept.start(use, prompt.ask),
+    look: (over: boolean) => {
+      kept.look(window.gen5.started(), over)
+    },
   }
 }
 
@@ -250,7 +253,11 @@ export function inRoom(): Room | undefined {
   const { panels, back } = bar(silence)
   const { keys } = panels
   const file = gameFile(panels)
-  const parts = [fitGame(), notes(watch.alone, back.over), silence] as const
+  const over = (ended: boolean) => {
+    back.over(ended)
+    file.look(ended)
+  }
+  const parts = [fitGame(), notes(watch.alone, over), silence] as const
   setInterval(() => {
     for (const part of parts) part.look()
   }, LOOK_MS)
