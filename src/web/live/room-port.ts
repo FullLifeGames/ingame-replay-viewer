@@ -18,6 +18,10 @@ export const ROOM_QUERY = 'in=showdown'
 /** The height of the bar that the page shows above the game there, in CSS pixels. */
 export const ROOM_BAR = 44
 
+/** The way back to Showdown's view, on the page's button and under the add-on's sentence in the
+ * frame's place. */
+export const SHOWDOWNS_VIEW = "Back to Showdown's view"
+
 /** How long each end waits for the other before it says so to the player. */
 export const PORT_MS = 10_000
 

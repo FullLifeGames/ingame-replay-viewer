@@ -4,7 +4,7 @@
 // it running. Until our page took its port (room-link.ts) the box holds a sentence in the frame's
 // place, so the player sees neither a half-loaded page nor the browser's error page.
 
-import { handPort } from '../live/room-port'
+import { handPort, SHOWDOWNS_VIEW } from '../live/room-port'
 import type { PortStore } from './port-store'
 import { frameLink } from './room-link'
 import type { FrameLink } from './room-link'
@@ -12,8 +12,6 @@ import type { FrameHeard, FramePlace, ViewFrame } from './room-view'
 
 /** What the page in the frame may use: its sound, full screen, a gamepad and a screen that stays on. */
 const ALLOW = 'autoplay; fullscreen; gamepad; screen-wake-lock'
-
-const BACK = "Back to Showdown's view"
 
 /** Our page is known over http alone, and Showdown's page came over https. */
 export const NO_PAGE =
@@ -43,7 +41,7 @@ function placeWords(document: Document, back: () => void) {
   }
   let again: (() => void) | undefined
   const retry = button('Try again', () => again?.())
-  const leave = button(BACK, back)
+  const leave = button(SHOWDOWNS_VIEW, back)
   panel.append(line, retry, leave)
   return {
     panel,

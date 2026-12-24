@@ -2,7 +2,7 @@
 // Showdown's view, which reads "Close the game" once the game is over (room-note.ts), the game's
 // sound and full screen, and the game's name with its panel on the kept game file (room-kept.ts).
 // in-room.ts wires them; the list's button is room-list.ts's.
-import { sayWord } from '../live/room-port.ts'
+import { SHOWDOWNS_VIEW, sayWord } from '../live/room-port.ts'
 import type { Port } from '../addon/port-store.ts'
 import { element } from '../practice/elements.ts'
 import type { KeptPanel } from './room-kept.ts'
@@ -12,7 +12,6 @@ import type { RoomSilence } from './room-silence.ts'
 const PAGE = 'the bar in the battle room'
 const button = (id: string) => element(PAGE, id, HTMLButtonElement)
 
-const BACK = "Back to Showdown's view"
 const CLOSE = 'Close the game'
 
 /** The button's name and its tooltip, for one that shows an icon. */
@@ -26,10 +25,11 @@ function name(target: HTMLButtonElement, text: string): void {
 export function wayBack(giveKeys: () => void) {
   const back = button('room-back')
   let ended = false
+  back.textContent = SHOWDOWNS_VIEW
   return {
     over: (now: boolean) => {
       ended = now
-      const text = now ? CLOSE : BACK
+      const text = now ? CLOSE : SHOWDOWNS_VIEW
       if (back.textContent !== text) back.textContent = text
     },
     /** The port is there: the button works from now on. */
