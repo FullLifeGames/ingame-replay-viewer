@@ -12,28 +12,23 @@ import { CLIENT_PATHS } from '../scripts/live-client.ts'
 import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
 import { pickFile } from './live-room-page.ts'
+import { goBack, goHome, seen } from './live-room-seen.ts'
 import {
   atPreview,
   button,
   closePopup,
   closeRoom,
   forfeit,
-  FRAME_PAGE,
-  goBack,
-  goHome,
   onScene,
   openPopup,
   playTo,
   popupAbove,
   type RoomPlayer,
-  type RoomStack,
-  seen,
   setLayout,
-  startRoomStack,
-  stopRoomStack,
   toPanel,
   watchKeys,
 } from './live-room-showdown.ts'
+import { FRAME_PAGE, type RoomStack, startRoomStack, stopRoomStack } from './live-room-stack.ts'
 
 const FRAMES = process.env.LIVE_ROOM_FRAMES
 const PLAY = 'Play in Black 2'

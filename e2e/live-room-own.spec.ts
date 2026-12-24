@@ -10,27 +10,16 @@ import { join } from 'node:path'
 import { expect, type FrameLocator, type Page, test } from '@playwright/test'
 
 import { clientFlow } from '../scripts/gen5-live-practice-client.ts'
-import type { RealClient } from '../scripts/gen5-live-practice-driver.ts'
 import { CLIENT_PATHS } from '../scripts/live-client.ts'
 import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
 import { packedTeams } from '../scripts/live-teams.ts'
 import { drawGame, pickFile } from './live-room-page.ts'
-import { type RoomStack, startRoomStack, stopRoomStack } from './live-room-showdown.ts'
-import { battle, bothWindows, onePc } from './live-room-windows.ts'
+import { type RoomStack, startRoomStack, stopRoomStack } from './live-room-stack.ts'
+import { battle, bothWindows, onePc, SHOWDOWN_BUTTONS } from './live-room-windows.ts'
 
 const OWN = 'You picked on Showdown. A pick here replaces it.'
 const SHOWDOWNS_VIEW = "Back to Showdown's view"
-const BUTTONS: Record<RealClient, { readonly move: string; readonly cancel: string }> = {
-  old: {
-    move: '.battle-controls button[name="chooseMove"]',
-    cancel: '.battle-controls button[name="undoChoice"]',
-  },
-  new: {
-    move: '.battle-controls button.movebutton[data-cmd^="/move "]',
-    cancel: '.battle-controls button[data-cmd="/cancel"]',
-  },
-}
 const STEP = { timeout: 60_000 }
 
 test.skip(
@@ -99,11 +88,11 @@ for (const client of ['old', 'new'] as const) {
     const own = () =>
       game.locator('html').evaluate(() => (globalThis as unknown as Scope).irvAddon.battle()?.own)
     const rqid = await requestOf(red, room)
-    const { move, cancel } = BUTTONS[client]
+    const { moves, cancel } = SHOWDOWN_BUTTONS[client]
 
     await test.step('a click on a move brings the line into the frame', async () => {
       await expect(line).toHaveText('')
-      await inShowdown(red, game, move)
+      await inShowdown(red, game, moves)
       await expect(line).toHaveText(OWN, STEP)
       expect(await own()).toBe(rqid)
     })
@@ -115,7 +104,7 @@ for (const client of ['old', 'new'] as const) {
     })
 
     await test.step('a pick from the page replaces the one made on Showdown', async () => {
-      await inShowdown(red, game, move)
+      await inShowdown(red, game, moves)
       await expect(line).toHaveText(OWN, STEP)
       await game.locator('html').evaluate((_, id) => {
         ;(globalThis as unknown as Scope).irvAddon.choose(`move 1|${String(id)}`)

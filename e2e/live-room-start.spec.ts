@@ -13,7 +13,7 @@ import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
 import { TEAMS_KEY, teamLine } from '../scripts/live-team-line.ts'
 import { packedTeams } from '../scripts/live-teams.ts'
-import { type RoomStack, startRoomStack, stopRoomStack } from './live-room-showdown.ts'
+import { type RoomStack, startRoomStack, stopRoomStack } from './live-room-stack.ts'
 import { battle, bothWindows, named, onePc } from './live-room-windows.ts'
 
 test.skip(

@@ -9,7 +9,7 @@
 // view", and `close` when the player presses "Close the game", which stands there once the game
 // played the battle to its end or stopped. Each end calls `hearWords` before the store's `connect`,
 // which starts the port.
-import { isRecord } from '../../live/relay'
+import { isRecord } from '../../live/relay.ts'
 import type { Port } from '../addon/port-store'
 
 /** The query of the live page in the battle room. */

@@ -1,0 +1,95 @@
+// What the player sees of the game in Showdown's battle room (#247), read from Showdown's page: the
+// scene, the room and the frame by their rectangles, who has the keys, and whether the frame stands
+// where it belongs; and the ways out of the room and back. The specs of the room and the run with the
+// real game (scripts/gen5-room-run.ts) share it.
+import type { Page } from '@playwright/test'
+
+import type { Box, Size } from '../src/web/addon/room-place.ts'
+
+/** A window of Showdown and the battle room it plays in. */
+export interface RoomWindow {
+  readonly s: Page
+  readonly room: string
+}
+
+/** What the player sees now: the rectangles by the page, and what lies under the frame's middle. */
+export interface Seen {
+  readonly scene: Box | undefined
+  readonly room: Box | undefined
+  readonly frame: Box | undefined
+  readonly focus: 'game' | 'room' | 'elsewhere'
+  /** The line around the frame shows. */
+  readonly line: boolean
+  readonly muted: boolean
+  /** The window's own size. */
+  readonly window: Size
+}
+
+/** The parts of the DOM that `seenIn` reads; the e2e compiles without its types. */
+interface SeenElement {
+  readonly className: string
+  getBoundingClientRect(): Box
+  getClientRects(): { readonly length: number }
+  querySelector(selector: string): SeenElement | null
+  contains(other: unknown): boolean
+}
+interface SeenScope {
+  document: {
+    activeElement: SeenElement | null
+    querySelector(selector: string): SeenElement | null
+  }
+  getComputedStyle(element: unknown): { visibility: string }
+  BattleSound: { muted: boolean }
+  innerWidth: number
+  innerHeight: number
+}
+
+/** Runs in Showdown's page. */
+function seenIn(room: string): Seen {
+  const scope = globalThis as unknown as SeenScope
+  const { document } = scope
+  const boxOf = (element: SeenElement | null | undefined): Box | undefined => {
+    if (!element || element.getClientRects().length === 0) return undefined
+    const { left, top, width, height } = element.getBoundingClientRect()
+    return { left, top, width, height }
+  }
+  const element = document.querySelector(`#room-${room}`)
+  const frame = document.querySelector('#irv-room')
+  const shows = frame !== null && scope.getComputedStyle(frame).visibility === 'visible'
+  const active = document.activeElement
+  const game = active !== null && active === document.querySelector('#irv-room iframe')
+  return {
+    scene: boxOf(element?.querySelector('.battle')),
+    room: boxOf(element),
+    frame: shows ? boxOf(frame) : undefined,
+    focus: game ? 'game' : element?.contains(active) === true ? 'room' : 'elsewhere',
+    line: frame?.className === 'irv-keys',
+    muted: scope.BattleSound.muted,
+    window: { width: scope.innerWidth, height: scope.innerHeight },
+  }
+}
+
+export const seen = ({ s, room }: RoomWindow): Promise<Seen> => s.evaluate(seenIn, room)
+
+/** Where the frame stands wrong, or none: it stands on the scene, before the lead on it alone, else
+ * down to the room's foot. */
+export function frameFault({ scene, room, frame, window }: Seen, begun: boolean) {
+  if (scene === undefined || room === undefined || frame === undefined) return 'out of sight'
+  const sceneFoot = scene.top + scene.height
+  const foot = begun ? Math.max(sceneFoot, room.top + room.height) : sceneFoot
+  const wanted = [
+    scene.left,
+    scene.top,
+    Math.min(scene.width, window.width - scene.left),
+    Math.min(foot, window.height) - scene.top,
+  ]
+  const got = [frame.left, frame.top, frame.width, frame.height]
+  const off = got.map((value, at) => Math.abs(value - (wanted[at] ?? 0)))
+  return Math.max(...off) <= 1 ? undefined : `${got.join(' ')}, not ${wanted.join(' ')}`
+}
+
+const HOME = 'a.roomtab[href="/"], .maintabbar a[href="/"]'
+
+export const goHome = ({ s }: Pick<RoomWindow, 's'>) => s.locator(HOME).first().click()
+export const goBack = ({ s, room }: RoomWindow) =>
+  s.locator(`a.roomtab[href="/${room}"]`).first().click()
