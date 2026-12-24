@@ -3,8 +3,8 @@
 // `PS`, both read from the window. In the battle room it finds the scene, asks whether the room is
 // still open and mutes the battle's sound. This script reads twelve files of the client's public
 // source at a ref from GitHub's raw host alone and looks for the names, signatures and build
-// settings the add-on relies on. It prints each anchor found or missing and exits 1 on a missing one. The
-// anchors are names, no copied code. It never asks Showdown's own servers.
+// settings the add-on relies on. It prints each anchor found or missing and exits 1 on a missing
+// one. The anchors are names, no copied code. It never asks Showdown's own servers.
 //
 //   node scripts/live-client-check.ts [--ref <ref>]      (master by default)
 //
