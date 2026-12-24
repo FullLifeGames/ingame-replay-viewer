@@ -310,7 +310,7 @@ The plan of #230 and #229 (W10-77), by recommendation; its sixth point widens AD
 - D-W10-77-2 Pause, restart, save and load are hidden in live play, since they break the battle's timing or take the game back. Reversal: a list of names.
 - D-W10-77-3 A request with more than four moves shows four and says so in a line; (b) refuse the battle at turn 1, which takes away battles that play. Reversal: one check in `emerald-start.ts`.
 - D-W10-77-4 A recharge turn keeps its menu, with a line; (b) the page answers by itself, and the turn's lines then wait until the other player has picked. Reversal: a change of the stream.
-- D-W10-77-5 A pick made in the Showdown tab leaves the game's menu open, with a line, so a wrong click there can be corrected in the game; (b) close the menu. Reversal: small, the way to close exists.
+- D-W10-77-5 A pick made in the Showdown tab leaves the game's menu open, so a wrong click there can be corrected in the game; (b) close the menu. The line that would say so is not built, since the page learns of the tab's pick only with a yes to `addon-own-pick`. Reversal: small, the way to close exists.
 - D-W10-77-7 Web Locks tell when a tab closed without its last write; (b) a tab takes over after some seconds of silence, which sends two commands when a tab is slow; (c) the page asks the player, as before. Reversal: one module.
 - D-W10-77-8 The add-on refuses a pick made while the tab is offline; (b) it queues the pick, and no page can tell when it goes out. Reversal: one check.
 - D-W10-77-9 A press holds until its battle ends; (b) a longer time, with the same trap later. Reversal: one condition.
@@ -363,7 +363,7 @@ On the review page at the gate:
 
 The bundles of `w11-fixes`, three issue proposals:
 
-- Emerald's Substitute and Zoroark: the doll after Shed Tail and after an Ally Switch, and the HP boxes of a disguised Zoroark and its copy in a double (R29 to R33).
+- Emerald's Substitute, Zoroark and pop-ups: the doll after Shed Tail and after an Ally Switch, the HP boxes of a disguised Zoroark and its copy in a double (R29 to R33), the pop-ups of Toxic Debris and Emergency Exit, the pause before a Substitute's line and the game's own words for a revival (R53, R54).
 - Black 2's live page: the list of what the battle does not show, the game's own words for a Choice item's lock, the moves after Transform and Mimic (R12, R14, R45).
 - The replay pages: another replay in Black 2 without a reload and a shorter opening (R44), the same game file again after a failed start (R42), EmulatorJS's Restart and fast-forward after a jump (R43), a line for a turn past the end and the volume of a sound source made under the cover (R46), one stylesheet for the list (R47), and a drop box on the Emerald pages, which D-W10-57 had left out.
 
@@ -451,15 +451,17 @@ Pictures, lines and pauses:
 
 - R52. Dawn, Lucas, Ethan and Lyra stand in Black 2 as the Youngster, since the game has no picture of them. In a count of 2,230 logs, 485 far avatars found no class, and 292 of them are these four (W10-82).
 - R53. For a revival Emerald has a line of its own, "... was revived and is ready to fight again!"; ours says that HP was restored (the plan of #231 and #232, section 13, gate proposal).
-- R54. Emerald pauses before "put in a substitute!" and behind the pop-ups of Earth Eater, Toxic Debris and Emergency Exit, and Pickpocket's script runs commands of its own behind its pop-up; the stream holds none of these waits. Read in the pinned scripts and in our tables, not measured in the ROM (the plan of #227 and #228, section 9, gate proposal).
+- R54. The stream opens no pop-up for Toxic Debris and for Emergency Exit, where Emerald opens one and pauses behind it. Emerald also pauses before "put in a substitute!", which the stream leaves out. Read in the pinned scripts and tried in the translator, not measured in the ROM (the plan of #227 and #228, section 9, gate proposal).
 
 Older rests keep their place: #147, #145 and #29 stay parked; #49 waits for phones.
 
 Rests of wave 9 that #230 names and that stay, by their numbers there:
 
-- R1, R28 and R29 are limits, in `docs/gen3-live.md` and `docs/gen5-backend.md`: the foe's nickname stays as Team Preview showed it, a foe's Zoroark beside the Pokémon it poses as stops a live double by name, and the last able Zoroark shows itself. No request tells what the game would need.
+- R1 is a limit of both games, in `docs/gen3-live.md` and `docs/gen5-backend.md`: the foe's nickname stays as Team Preview gives it, since no later request updates it.
+- R28 and R29 are limits of Black 2, in `docs/gen5-backend.md`: a foe's Zoroark beside the Pokémon it poses as stops a live double by name, since no request tells the far side's truth. The last able Zoroark shows itself where Showdown's log names another Pokémon, since the game has a rule of its own for that disguise.
+- R9 waits for `addon-own-pick`: while the other player decides, a pick in the game replaces the one already made in the Showdown tab, and the page does not say that the tab had picked.
 - R13 in part: the live server takes a page build longer to start, since it builds the page it serves.
-- R14 in part: steps 4 and 5 of #194 have no kept red log, and nobody can make one up now.
+- R14 in part: some of the work in steps 4 and 5 of #194 has no kept red log, and nobody can make one up now.
 - R20 in part: `main.ts` of Emerald's live page has the browser test as its one guard, since it only wires the page.
 - R30: no run has needed the way back out of a party list after a lost input. A spec holds it.
 
