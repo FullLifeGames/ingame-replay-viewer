@@ -40,6 +40,9 @@ const innerSize = (page: Page): Promise<Size> =>
 
 /** Sizes the browser's own window so that the page gets `size`; no emulation. */
 const setWindow: SetSize = async (page, size) => {
+  // A window that a link has just opened stands at about:blank, and its move to the client ends a
+  // script that runs in it.
+  await page.waitForURL(/^https?:/)
   const session = await page.context().newCDPSession(page)
   try {
     const { windowId } = await session.send('Browser.getWindowForTarget')
