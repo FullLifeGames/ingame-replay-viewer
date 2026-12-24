@@ -325,7 +325,7 @@ The browser tab in which the player logs in and plays on Showdown as always, bes
 _Avoid_: Showdown window, client tab
 
 **Add-on**:
-Our user script for Violentmonkey (`src/web/addon/`). In the Showdown tab it hooks the client's own `receive` and calls its `send`; on the live page it hands the page the battle and takes the game's picks. It sends no choice without a press in the game.
+Our user script for Violentmonkey (`src/web/addon/`). In the Showdown tab it hooks the client's own `receive` and calls its `send`; on the live page it hands the page the battle and takes the game's picks. It also wraps that `send`, to notice a pick among Showdown's own buttons. It sends no choice without a press in the game.
 _Avoid_: extension, plugin
 
 **Battle room**:
