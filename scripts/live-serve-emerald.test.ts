@@ -182,7 +182,7 @@ describe('the add-on’s addresses', () => {
     // The battle room's frame takes our page at the address of the page it stands in (#247).
     const script = (await get(port, '/live/addon.user.js', FIRST)).body
     expect(script).toContain(
-      'const irvPages = ["http://192.0.2.10:5184/live/","https://emerald.example/live/"]\n',
+      'const irvPages = ["http://192.0.2.10:5184/live/","https://emerald.example/live/"];\n',
     )
     expect(here).toEqual([
       'http://192.0.2.10:5184/live/*',

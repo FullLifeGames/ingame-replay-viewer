@@ -63,7 +63,7 @@ function addressOf(origin: string, options: LiveRoutesOptions): AddonAddress {
  * battle room (`livePages` in src/web/addon/gm.ts). */
 function pagesLine(addresses: readonly AddonAddress[]): string {
   const pages = addresses.map(({ pageOrigin }) => `${pageOrigin}${LIVE_PREFIX}`)
-  return `const irvPages = ${JSON.stringify([...new Set(pages)])}\n`
+  return `const irvPages = ${JSON.stringify([...new Set(pages)])};\n`
 }
 
 /** The add-on for the address the request names, and each address of `--also`: our page there, the
