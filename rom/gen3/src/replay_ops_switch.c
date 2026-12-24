@@ -1,6 +1,7 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_controllers.h"
+#include "battle_gimmick.h"
 #include "battle_main.h"
 #include "move.h"
 #include "replay_interpreter.h"
@@ -34,11 +35,16 @@ void Replay_KeepIllusionOff(u32 battler)
     gBattleStruct->illusion[battler].state = ILLUSION_OFF;
 }
 
-// WITHDRAW: the mon goes back into its ball.
+// WITHDRAW: the mon goes back into its ball. A party slot it shared is the partner's from then on.
 bool32 Replay_OpWithdraw(const volatile u8 *operands, u32 step)
 {
+    u32 battler = Replay_GetBattler(operands[0]);
+
     if (step != 0)
+    {
+        Replay_GiveSlotToPartner(battler, gBattlerPartyIndexes[battler]);
         return TRUE;
+    }
     Replay_ReturnMonToBall(operands[0]);
     return FALSE;
 }
@@ -46,15 +52,19 @@ bool32 Replay_OpWithdraw(const volatile u8 *operands, u32 step)
 // SWITCH_IN: the party mon takes the field, the engine clears what a mon that enters loses
 // (SwitchInClearSetData: stat stages, volatiles, notOnField after a faint), and the ball releases
 // it. After Baton Pass the stages and the substitute stay, as Cmd_switchindataupdate and
-// switchinanim keep them; SwitchInClearSetData carries the volatiles over from the old copy.
-// Baton Pass counts only for the switch of its user, and only once: the engine clears gCurrentMove
+// switchinanim keep them; SwitchInClearSetData carries the volatiles over from the old copy. After
+// Shed Tail the substitute stays and the stages go (BattleScript_EffectShedTail, #240):
+// SwitchInClearSetData gives the mon the substitute, and switchinanim keeps the doll.
+// Either move counts only for the switch of its user, and only once: the engine clears gCurrentMove
 // when the action ends (HandleAction_ActionFinished), and so does this op, before
-// SwitchInClearSetData reads it for any other switch and after it for the Baton Pass one.
+// SwitchInClearSetData reads it for any other switch and after it for theirs.
 bool32 Replay_OpSwitchIn(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
     u32 slot = operands[1];
-    bool32 batonPass = (battler == gBattlerAttacker && GetMoveEffect(gCurrentMove) == EFFECT_BATON_PASS);
+    bool32 isUser = (battler == gBattlerAttacker);
+    bool32 batonPass = (isUser && GetMoveEffect(gCurrentMove) == EFFECT_BATON_PASS);
+    bool32 keepsDoll = (batonPass || (isUser && GetMoveEffect(gCurrentMove) == EFFECT_SHED_TAIL));
     struct BattlePokemon old;
 
     if (step != 0)
@@ -63,12 +73,12 @@ bool32 Replay_OpSwitchIn(const volatile u8 *operands, u32 step)
     Replay_PutMonOnField(battler, slot, Replay_ReadU16(operands + 2), operands[4]);
     if (batonPass)
         memcpy(gBattleMons[battler].statStages, old.statStages, sizeof(old.statStages));
-    else
+    if (!keepsDoll)
         gCurrentMove = MOVE_NONE;
     SwitchInClearSetData(battler, &old.volatiles);
     gCurrentMove = MOVE_NONE;
     Replay_KeepIllusionOff(battler);
-    BtlController_EmitSwitchInAnim(battler, B_COMM_TO_CONTROLLER, slot, FALSE, batonPass);
+    BtlController_EmitSwitchInAnim(battler, B_COMM_TO_CONTROLLER, slot, FALSE, keepsDoll);
     MarkBattlerForControllerExec(battler);
     return FALSE;
 }
@@ -76,16 +86,29 @@ bool32 Replay_OpSwitchIn(const volatile u8 *operands, u32 step)
 // The real mon behind a disguise takes the position from its party slot, as Replay_PutMonOnField
 // puts a mon there. It keeps the HP, the status, the stat stages and the volatiles of the
 // disguise: in the game the two are one battle mon, and the battle log's client copies HP and
-// status over too.
+// status over too. A Dynamax or a Tera that it took in the disguise goes with it from the copied
+// mon's slot, the Tera with its type: Showdown keeps a disguise through both. One that the copied mon
+// took itself, beside it or on an earlier visit, stays with that slot. A slot that both shared is the
+// partner's from then on.
 static void TakeOffDisguise(u32 battler, u32 slot)
 {
     struct BattlePokemon disguise = gBattleMons[battler];
+    u32 copiedSlot = gBattlerPartyIndexes[battler];
+    u32 gimmick = Replay_GetTakenGimmick(battler);
+    u32 teraType = GetMonData(GetBattlerMon(battler), MON_DATA_TERA_TYPE);
 
+    if (gimmick != GIMMICK_NONE)
+        Replay_GiveGimmick(battler, GIMMICK_NONE);
     Replay_PutMonOnField(battler, slot, disguise.hp, REPLAY_STATUS_NONE);
     SetMonData(GetBattlerMon(battler), MON_DATA_STATUS, &disguise.status1);
     gBattleMons[battler].status1 = disguise.status1;
     memcpy(gBattleMons[battler].statStages, disguise.statStages, sizeof(disguise.statStages));
     gBattleMons[battler].volatiles = disguise.volatiles;
+    if (gimmick != GIMMICK_NONE)
+        Replay_GiveGimmick(battler, gimmick);
+    if (gimmick == GIMMICK_TERA)
+        SetMonData(GetBattlerMon(battler), MON_DATA_TERA_TYPE, &teraType);
+    Replay_GiveSlotToPartner(battler, copiedSlot);
 }
 
 // The animations of BattleScript_IllusionOff: the morph, with a substitute swapped away before it

@@ -41,7 +41,7 @@ bool32 Replay_OpDynamax(const volatile u8 *operands, u32 step)
     switch (step)
     {
     case 0:
-        SetActiveGimmick(battler, GIMMICK_DYNAMAX);
+        Replay_GiveGimmick(battler, GIMMICK_DYNAMAX);
         LoadIndicatorSpritesGfx();
         BtlController_EmitReturnMonToBall(battler, B_COMM_TO_CONTROLLER, FALSE);
         MarkBattlerForControllerExec(battler);
@@ -52,7 +52,7 @@ bool32 Replay_OpDynamax(const volatile u8 *operands, u32 step)
         MarkBattlerForControllerExec(battler);
         return FALSE;
     case 2:
-        Replay_GiveSlotHpOfBattler(battler); // SwitchInAnim draws the box from the slot
+        Replay_GiveSlotStateOfBattler(battler); // SwitchInAnim draws the box from the slot
         BtlController_EmitSwitchInAnim(battler, B_COMM_TO_CONTROLLER, gBattlerPartyIndexes[battler], TRUE, TRUE);
         MarkBattlerForControllerExec(battler);
         return FALSE;
@@ -79,7 +79,7 @@ bool32 Replay_OpDynamaxEnd(const volatile u8 *operands, u32 step)
     if (step == REPLAY_REDRAW_STEPS)
         return TRUE;
     if (step == 0)
-        SetActiveGimmick(battler, GIMMICK_NONE);
+        Replay_GiveGimmick(battler, GIMMICK_NONE);
     if (!Replay_RedrawHealthbox(battler, step))
         return FALSE;
     BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, B_ANIM_FORM_CHANGE, 0);

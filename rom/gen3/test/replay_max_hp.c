@@ -6,6 +6,7 @@
 #include "test/replay_test.h"
 #include "constants/battle.h"
 #include "constants/battle_anim.h"
+#include "constants/moves.h"
 #include "constants/pokemon.h"
 #include "constants/songs.h"
 #include "constants/species.h"
@@ -406,6 +407,174 @@ REPLAY_TEST("Double: DYNAMAX of the mon beside its disguise redraws its own HP")
         ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
     }
     THEN { ExpectBar(REPLAY_POSITION_NEAR, 290, LATIOS_HP); }
+}
+
+// Ally Switch's animation draws both boxes again from the slot (ReloadBattlerSprites), the right mon's
+// first, so the slot holds the left mon's numbers after it (#240).
+REPLAY_TEST("Double: Ally Switch beside a disguise shows each its own HP where it went")
+{
+    STREAM
+    {
+        HurtBoth();
+        ReplayStream_Move(REPLAY_POSITION_NEAR, REPLAY_POSITION_NEAR, MOVE_ALLY_SWITCH);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        ExpectBar(REPLAY_POSITION_NEAR, 100, ZOROARK_HP);
+        ExpectBar(REPLAY_POSITION_NEAR_RIGHT, 290, LATIOS_HP);
+        EXPECT_EQ(GetMonData(PartyMon(REPLAY_SIDE_NEAR, 0), MON_DATA_MAX_HP), ZOROARK_HP);
+        EXPECT_EQ(GetMonData(PartyMon(REPLAY_SIDE_NEAR, 0), MON_DATA_HP), 100);
+    }
+}
+
+REPLAY_TEST("Double: a disguise's own Ally Switch shows each its own HP where it went")
+{
+    STREAM
+    {
+        HurtBoth();
+        ReplayStream_Hp(REPLAY_POSITION_NEAR, 280);
+        ReplayStream_Move(REPLAY_POSITION_NEAR_RIGHT, REPLAY_POSITION_NEAR_RIGHT, MOVE_ALLY_SWITCH);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        ExpectBar(REPLAY_POSITION_NEAR, 100, ZOROARK_HP);
+        ExpectBar(REPLAY_POSITION_NEAR_RIGHT, 280, LATIOS_HP);
+        EXPECT_EQ(GetMonData(PartyMon(REPLAY_SIDE_NEAR, 0), MON_DATA_MAX_HP), ZOROARK_HP);
+    }
+}
+
+// The shared slot holds the status of whichever mon took one last, as it does the HP (#240). Latios is
+// burned with 290 of 301 and the disguise paralyzed with 100 of 219; once one of them is gone, the
+// slot holds all three of the one that stays. The slot 2 mon is the Zoroark of ILLUSION_OFF.
+static void BurnLatios(void)
+{
+    ReplayStream_Hp(REPLAY_POSITION_NEAR, 290);
+    ReplayStream_Status(REPLAY_POSITION_NEAR, 0, REPLAY_STATUS_BRN);
+}
+
+static void ParalyzeDisguise(void)
+{
+    ReplayStream_Hp(REPLAY_POSITION_NEAR_RIGHT, 100);
+    ReplayStream_Status(REPLAY_POSITION_NEAR_RIGHT, 0, REPLAY_STATUS_PAR);
+}
+
+static void StartWithZoroark(void)
+{
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 2, SPECIES_ZOROARK, ZOROARK_HP);
+    StartLatiosBesideItsDisguise();
+}
+
+static void ExpectSlot(u32 slot, u32 hp, u32 maxHp, u32 status1)
+{
+    struct Pokemon *mon = PartyMon(REPLAY_SIDE_NEAR, slot);
+
+    EXPECT_EQ(GetMonData(mon, MON_DATA_HP), hp);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_MAX_HP), maxHp);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_STATUS), status1);
+}
+
+REPLAY_TEST("Double: a disguise that goes back into its ball leaves its slot to the mon beside it")
+{
+    STREAM
+    {
+        StartWithZoroark();
+        BurnLatios();
+        ParalyzeDisguise();
+        ReplayStream_Withdraw(REPLAY_POSITION_NEAR_RIGHT);
+        ReplayStream_SwitchIn(REPLAY_POSITION_NEAR_RIGHT, 1, CRADILY_HP, REPLAY_STATUS_NONE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        ExpectSlot(0, 290, LATIOS_HP, STATUS1_BURN);
+    }
+}
+
+REPLAY_TEST("Double: a mon that goes back into its ball leaves its slot to the disguise beside it")
+{
+    STREAM
+    {
+        StartWithZoroark();
+        ParalyzeDisguise();
+        BurnLatios();
+        ReplayStream_Withdraw(REPLAY_POSITION_NEAR);
+        ReplayStream_SwitchIn(REPLAY_POSITION_NEAR, 1, CRADILY_HP, REPLAY_STATUS_NONE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        ExpectSlot(0, 100, ZOROARK_HP, STATUS1_PARALYSIS);
+    }
+}
+
+REPLAY_TEST("Double: a disguise that faints leaves its slot and its status to the mon beside it")
+{
+    STREAM
+    {
+        StartWithZoroark();
+        BurnLatios();
+        ParalyzeDisguise();
+        ReplayStream_Hp(REPLAY_POSITION_NEAR_RIGHT, 0);
+        ReplayStream_Faint(REPLAY_POSITION_NEAR_RIGHT);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        ExpectSlot(0, 290, LATIOS_HP, STATUS1_BURN);
+    }
+}
+
+REPLAY_TEST("Double: a mon that faints leaves its slot and its status to the disguise beside it")
+{
+    STREAM
+    {
+        StartWithZoroark();
+        ParalyzeDisguise();
+        BurnLatios();
+        ReplayStream_Hp(REPLAY_POSITION_NEAR, 0);
+        ReplayStream_Faint(REPLAY_POSITION_NEAR);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        ExpectSlot(0, 100, ZOROARK_HP, STATUS1_PARALYSIS);
+    }
+}
+
+REPLAY_TEST("Double: ILLUSION_OFF leaves the slot to the mon beside it and takes the status along")
+{
+    STREAM
+    {
+        StartWithZoroark();
+        BurnLatios();
+        ParalyzeDisguise();
+        ReplayStream_IllusionOff(REPLAY_POSITION_NEAR_RIGHT, 2);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        ExpectSlot(0, 290, LATIOS_HP, STATUS1_BURN);
+        ExpectSlot(2, 100, ZOROARK_HP, STATUS1_PARALYSIS);
+        ExpectBar(REPLAY_POSITION_NEAR_RIGHT, 100, ZOROARK_HP);
+    }
+}
+
+REPLAY_TEST("Double: a redraw of the mon beside its disguise reads its own status")
+{
+    STREAM
+    {
+        StartWithZoroark();
+        BurnLatios();
+        ParalyzeDisguise();
+        ReplayStream_FormChange(REPLAY_POSITION_NEAR, SPECIES_LATIOS_MEGA);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        ExpectSlot(0, 290, LATIOS_HP, STATUS1_BURN);
+    }
 }
 
 // The log writes no end of the Dynamax for a mon that faints under it: the backend writes the old

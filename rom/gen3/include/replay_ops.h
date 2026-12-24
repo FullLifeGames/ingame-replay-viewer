@@ -20,9 +20,13 @@ u32 Replay_GetBattler(u32 position);
 #endif
 bool32 Replay_RedrawHealthbox(u32 battler, u32 step);
 
-// The battler's party slot gets the max HP and HP of its battle mon. A disguised Zoroark and the mon
-// it copies share a slot in a double, so whatever draws a healthbox from the slot calls this first.
-void Replay_GiveSlotHpOfBattler(u32 battler);
+// The battler's party slot gets the max HP, HP and status of its battle mon. A disguised Zoroark and
+// the mon it copies share a slot in a double, so whatever draws a healthbox from the slot calls this
+// first.
+void Replay_GiveSlotStateOfBattler(u32 battler);
+
+// The party slot that the battler left goes to its partner, if the partner stands on it (as above).
+void Replay_GiveSlotToPartner(u32 battler, u32 slot);
 
 // Waits this many frames before the op's next step.
 void Replay_Wait(u32 frames);
@@ -35,6 +39,14 @@ void Replay_PutMonOnField(u32 battler, u32 slot, u32 hp, u32 status);
 // The battler's party slot keeps species as its lasting form (FORM_CHANGE's lasting mark, #171)
 // until the replay ends: Replay_PutMonOnField brings the mon back in it.
 void Replay_KeepForm(u32 battler, u32 species);
+
+// The battler takes a Dynamax or a Tera, or loses it (GIMMICK_NONE): its party slot gets it as its
+// gimmick, and the battler is noted as the one that took it, until the next mon enters there.
+void Replay_GiveGimmick(u32 battler, u32 gimmick);
+// The gimmick the battler took since it entered, or GIMMICK_NONE.
+u32 Replay_GetTakenGimmick(u32 battler);
+// Ally Switch: the notes go with the two battlers.
+void Replay_SwapTakenGimmicks(u32 battler1, u32 battler2);
 
 // The status1 of a REPLAY_STATUS_*.
 u32 Replay_GetStatus1(u32 status);

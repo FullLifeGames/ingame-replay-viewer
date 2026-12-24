@@ -1,5 +1,7 @@
 #include "global.h"
 #include "battle.h"
+#include "battle_gimmick.h"
+#include "battle_interface.h"
 #include "battle_util.h"
 #include "pokemon.h"
 #include "sprite.h"
@@ -8,6 +10,8 @@
 #include "constants/battle.h"
 #include "constants/battle_anim.h"
 #include "constants/moves.h"
+#include "constants/pokemon.h"
+#include "constants/rgb.h"
 #include "constants/species.h"
 
 // Illusion (#98, #146): the stream plays the battle log's disguise by its party slot, and the
@@ -275,5 +279,181 @@ REPLAY_TEST("The healthboxes show the real mons after ILLUSION_OFF")
             EXPECT(!gSprites[gHealthboxSpriteIds[GetBattlerAtPosition(side)]].invisible);
             EXPECT(ReplayTest_IsHealthboxCurrent(side));
         }
+    }
+}
+
+// A Dynamax or a Tera that Zoroark takes in its disguise (#240). Showdown ends a disguise at neither.
+// The game keeps the gimmick with the party slot, and the disguise plays by the copied mon's, so
+// ILLUSION_OFF moves it to Zoroark's: Latios in slot 0 is left with none and Zoroark in slot 1 has it.
+static u32 SlotGimmick(u32 side, u32 slot)
+{
+    return gBattleStruct->gimmick.activeGimmick[GetBattlerTrainer(GetBattlerAtPosition(side))][slot];
+}
+
+REPLAY_TEST("ILLUSION_OFF moves the Dynamax of the disguise to the real mon's party slot")
+{
+    STREAM
+    {
+        StartZoroarkAsLatios();
+        ReplayStream_Dynamax(REPLAY_SIDE_NEAR);
+        ReplayStream_IllusionOff(REPLAY_SIDE_NEAR, 1);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(SlotGimmick(REPLAY_SIDE_NEAR, 0), GIMMICK_NONE);
+        EXPECT_EQ(SlotGimmick(REPLAY_SIDE_NEAR, 1), GIMMICK_DYNAMAX);
+        EXPECT(ReplayTest_ShowsIndicator(GetBattlerAtPosition(REPLAY_SIDE_NEAR), TAG_MISC_INDICATOR_PAL));
+    }
+}
+
+REPLAY_TEST("The copied mon enters with no Dynamax after the one its disguise took has ended")
+{
+    u32 battler = GetBattlerAtPosition(REPLAY_SIDE_NEAR);
+
+    STREAM
+    {
+        StartZoroarkAsLatios();
+        ReplayStream_Dynamax(REPLAY_SIDE_NEAR);
+        ReplayStream_IllusionOff(REPLAY_SIDE_NEAR, 1);
+        ReplayStream_DynamaxEnd(REPLAY_SIDE_NEAR);
+        ReplayStream_Withdraw(REPLAY_SIDE_NEAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(SlotGimmick(REPLAY_SIDE_NEAR, 0), GIMMICK_NONE);
+        EXPECT_EQ(SlotGimmick(REPLAY_SIDE_NEAR, 1), GIMMICK_NONE);
+        EXPECT_EQ(nearMon->species, SPECIES_LATIOS);
+        EXPECT(ReplayTest_IsPaletteBlended(battler, 0, RGB_BLACK));
+        EXPECT(!ReplayTest_ShowsIndicator(battler, TAG_MISC_INDICATOR_PAL));
+    }
+}
+
+REPLAY_TEST("ILLUSION_OFF after the disguise's Dynamax has ended gives the real mon none")
+{
+    STREAM
+    {
+        StartZoroarkAsLatios();
+        ReplayStream_Dynamax(REPLAY_SIDE_NEAR);
+        ReplayStream_DynamaxEnd(REPLAY_SIDE_NEAR);
+        ReplayStream_IllusionOff(REPLAY_SIDE_NEAR, 1);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(SlotGimmick(REPLAY_SIDE_NEAR, 0), GIMMICK_NONE);
+        EXPECT_EQ(SlotGimmick(REPLAY_SIDE_NEAR, 1), GIMMICK_NONE);
+    }
+}
+
+REPLAY_TEST("ILLUSION_OFF moves the Tera of the disguise and its type to the real mon")
+{
+    u32 battler = GetBattlerAtPosition(REPLAY_SIDE_NEAR);
+
+    STREAM
+    {
+        StartZoroarkAsLatios();
+        ReplayStream_Tera(REPLAY_SIDE_NEAR, TYPE_FAIRY);
+        ReplayStream_IllusionOff(REPLAY_SIDE_NEAR, 1);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(SlotGimmick(REPLAY_SIDE_NEAR, 0), GIMMICK_NONE);
+        EXPECT_EQ(SlotGimmick(REPLAY_SIDE_NEAR, 1), GIMMICK_TERA);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][1], MON_DATA_TERA_TYPE), TYPE_FAIRY);
+        EXPECT(ReplayTest_ShowsIndicator(battler, TAG_TERA_INDICATOR_PAL));
+    }
+}
+
+// Latios Terastallized itself, and Zoroark comes in disguised as it later: the Tera stays Latios's.
+REPLAY_TEST("ILLUSION_OFF leaves the copied mon the Tera it took on an earlier visit")
+{
+    STREAM
+    {
+        ReplayStream_Mon(REPLAY_SIDE_NEAR, 2, SPECIES_STARMIE, 100);
+        StartZoroarkAsLatios();
+        ReplayStream_Tera(REPLAY_SIDE_NEAR, TYPE_FAIRY);
+        ReplayStream_Withdraw(REPLAY_SIDE_NEAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_NEAR, 2, 100, REPLAY_STATUS_NONE);
+        ReplayStream_Withdraw(REPLAY_SIDE_NEAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+        ReplayStream_IllusionOff(REPLAY_SIDE_NEAR, 1);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(SlotGimmick(REPLAY_SIDE_NEAR, 0), GIMMICK_TERA);
+        EXPECT_EQ(SlotGimmick(REPLAY_SIDE_NEAR, 1), GIMMICK_NONE);
+    }
+}
+
+// Zapdos at the far right in slot 1 and Zoroark disguised as it at the far left; Zoroark's own slot is 2.
+static void StartZoroarkBesideZapdos(void)
+{
+    ReplayStream_Double();
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 1, SPECIES_WYNAUT, 100);
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 0, SPECIES_SKARMORY, 100);
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_ZAPDOS, 100);
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 2, SPECIES_ZOROARK, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_POSITION_FAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_NEAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Withdraw(REPLAY_POSITION_FAR);
+    ReplayStream_SwitchIn(REPLAY_POSITION_FAR, 1, 100, REPLAY_STATUS_NONE);
+}
+
+REPLAY_TEST("Double: ILLUSION_OFF leaves the mon beside it the Dynamax that mon took")
+{
+    STREAM
+    {
+        StartZoroarkBesideZapdos();
+        ReplayStream_Dynamax(REPLAY_POSITION_FAR_RIGHT);
+        ReplayStream_IllusionOff(REPLAY_POSITION_FAR, 2);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(SlotGimmick(REPLAY_SIDE_FAR, 1), GIMMICK_DYNAMAX);
+        EXPECT_EQ(SlotGimmick(REPLAY_SIDE_FAR, 2), GIMMICK_NONE);
+    }
+}
+
+REPLAY_TEST("Double: ILLUSION_OFF takes the disguise's Dynamax from the mon beside it")
+{
+    STREAM
+    {
+        StartZoroarkBesideZapdos();
+        ReplayStream_Dynamax(REPLAY_POSITION_FAR);
+        ReplayStream_IllusionOff(REPLAY_POSITION_FAR, 2);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(SlotGimmick(REPLAY_SIDE_FAR, 1), GIMMICK_NONE);
+        EXPECT_EQ(SlotGimmick(REPLAY_SIDE_FAR, 2), GIMMICK_DYNAMAX);
+    }
+}
+
+REPLAY_TEST("Double: the Tera of a disguise goes with it through Ally Switch to ILLUSION_OFF")
+{
+    STREAM
+    {
+        StartZoroarkBesideZapdos();
+        ReplayStream_Tera(REPLAY_POSITION_FAR, TYPE_FAIRY);
+        ReplayStream_Move(REPLAY_POSITION_FAR_RIGHT, REPLAY_POSITION_FAR_RIGHT, MOVE_ALLY_SWITCH);
+        ReplayStream_IllusionOff(REPLAY_POSITION_FAR_RIGHT, 2);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(gBattlerPartyIndexes[REPLAY_POSITION_FAR], 1);
+        EXPECT_EQ(gBattlerPartyIndexes[REPLAY_POSITION_FAR_RIGHT], 2);
+        EXPECT_EQ(SlotGimmick(REPLAY_SIDE_FAR, 1), GIMMICK_NONE);
+        EXPECT_EQ(SlotGimmick(REPLAY_SIDE_FAR, 2), GIMMICK_TERA);
     }
 }
