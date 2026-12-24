@@ -1,26 +1,14 @@
-// The messages between the viewer and its worker (#35). The page sends one start
-// message to a fresh worker; after it, frames and progress go through the shared buffers of
+// The message from the viewer to its worker (#35); the worker answers with the run's reports
+// (game-run.ts). The page sends one start message to a fresh worker; after it, frames and progress go through the shared buffers of
 // protocol.ts, since AgbMain never returns and the worker reads no further message.
-import type { SlotDescription } from '../../patch/slot'
-import type { FailedReport } from './failures'
-import { type SharedBuffers, writeOpening } from './protocol'
+import type { GameStart } from './game-run'
+import { type RunBuffers, writeOpening } from './protocol'
 import type { Built, Picked } from './run'
 
-/** The page's one message to a fresh worker. */
-export interface StartMessage {
+/** The page's one message to a fresh worker; the page's own thread starts from the same (#248). */
+export interface StartMessage extends GameStart {
   readonly type: 'start'
-  /** The module, compiled by the page from the dump and the patch. */
-  readonly module: WebAssembly.Module
-  /** The absolute URL of the Emscripten glue, /wasm/irv-emerald.js. */
-  readonly glueUrl: string
-  readonly stream: Uint8Array
-  /** replay-slot.json of the ROM build: the same slot layout as in the module. */
-  readonly slot: SlotDescription
-  readonly buffers: SharedBuffers
 }
-
-/** The worker's messages to the page. Frames and progress go through the shared buffers. */
-export type WorkerReport = { readonly type: 'running' } | FailedReport
 
 /**
  * The start message of a run: the module and its slot, the stream, and the buffers; a pick that
@@ -30,7 +18,7 @@ export type WorkerReport = { readonly type: 'running' } | FailedReport
 export function startMessage(
   { module, slot }: Built,
   { stream, live, opening = 0 }: Picked,
-  buffers: SharedBuffers,
+  buffers: RunBuffers,
   glueUrl: string,
 ): StartMessage {
   writeOpening(new Int32Array(buffers.control), opening)

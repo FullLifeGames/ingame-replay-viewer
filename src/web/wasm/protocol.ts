@@ -1,9 +1,10 @@
-// What the viewer (#35) and its worker share: the SharedArrayBuffer layout and
+// What the viewer (#35) and its worker share: the layout of the shared memory and
 // the speeds. The worker runs AgbMain, which never returns, so after the start message
 // everything goes through shared memory: the worker writes each frame, the frame count and
 // the replay progress there, and before it plays on it waits until the page allows the frame. The
 // page allows frames by the tick rule (clock.ts: 1x, 2x) or lifts the limit (fast). DOM-free;
 // messages.ts holds the two messages, frame-swap.ts the hand-over of the frames through two buffers.
+// A game on the page's own thread (own-thread.ts) uses the same words over plain memory.
 import { FRAME_BYTES } from './frame.ts'
 import type { Progress } from './progress.ts'
 import { ringBytes } from './ring.ts'
@@ -83,25 +84,35 @@ export function writeOpening(control: Int32Array, opening: number): void {
 
 export const readOpening = (control: Int32Array): number => Atomics.load(control, CONTROL.opening)
 
-export interface SharedBuffers {
+/**
+ * How a run holds what the page and the game share: `shared` memory reaches the worker, and `plain`
+ * memory serves a game on the page's own thread (module-way.ts). Every Atomics call of this file
+ * works on both but the wait that blocks, which the worker alone does.
+ */
+export type RunMemory = 'shared' | 'plain'
+
+export const newBuffer = (bytes: number, memory: RunMemory): ArrayBufferLike =>
+  memory === 'shared' ? new SharedArrayBuffer(bytes) : new ArrayBuffer(bytes)
+
+export interface RunBuffers {
   /** Int32 words at the indexes of CONTROL. */
-  readonly control: SharedArrayBuffer
+  readonly control: ArrayBufferLike
   /** Two RGBA frames, one after the other: the newest whole frame and the one the worker draws. */
-  readonly frames: SharedArrayBuffer
+  readonly frames: ArrayBufferLike
   /** The audio ring (ring.ts): the game's sound, left and right interleaved. */
-  readonly audio: SharedArrayBuffer
+  readonly audio: ArrayBufferLike
   /** A live battle's channel (live-channel.ts); a replay has none. */
-  readonly live?: SharedArrayBuffer
+  readonly live?: ArrayBufferLike
 }
 
 /** Fresh buffers for one run, with an audio ring of `audioCapacity` samples. */
-export function createShared(audioCapacity: number): SharedBuffers {
-  const control = new SharedArrayBuffer(4 * Object.keys(CONTROL).length)
+export function createShared(audioCapacity: number, memory: RunMemory = 'shared'): RunBuffers {
+  const control = newBuffer(4 * Object.keys(CONTROL).length, memory)
   Atomics.store(new Int32Array(control), CONTROL.reading, NOT_READING)
   return {
     control,
-    frames: new SharedArrayBuffer(2 * FRAME_BYTES),
-    audio: new SharedArrayBuffer(ringBytes(audioCapacity)),
+    frames: newBuffer(2 * FRAME_BYTES, memory),
+    audio: newBuffer(ringBytes(audioCapacity), memory),
   }
 }
 
@@ -117,12 +128,38 @@ export function holdKeys(control: Int32Array, held: number): void {
 /** The worker's side: the keys the page holds down. */
 export const heldKeys = (control: Int32Array): number => Atomics.load(control, CONTROL.keys)
 
+// Who waits for a grant on the page's own thread, by the control words. Atomics.notify wakes a
+// blocked thread alone, so a game that waits on a promise is called here.
+const waiting = new WeakMap<ArrayBufferLike, () => void>()
+
+/** Wakes the game that waits in `nextGrant`; it looks at the control words again. */
+export function wakeGame(control: Int32Array): void {
+  const wake = waiting.get(control.buffer)
+  waiting.delete(control.buffer)
+  wake?.()
+}
+
+/** The game's side on the page's own thread: resolves at the page's next grant, or on a wake. */
+export const nextGrant = (control: Int32Array): Promise<void> =>
+  new Promise((resolve) => {
+    waiting.set(control.buffer, resolve)
+  })
+
 /** The page's side: allows the game `allowed` frames, or every frame when undefined. */
 export function grant(control: Int32Array, allowed: number | undefined): void {
   Atomics.store(control, CONTROL.fast, allowed === undefined ? 1 : 0)
   Atomics.store(control, CONTROL.allowed, allowed ?? EVERY_FRAME)
   Atomics.notify(control, CONTROL.allowed)
+  wakeGame(control)
 }
+
+/** The game's side: whether the page lifted the limit. */
+export const isUnlimited = (control: Int32Array): boolean =>
+  Atomics.load(control, CONTROL.fast) === 1
+
+/** The game's side: whether the page allows frame `frame`. */
+export const isGranted = (control: Int32Array, frame: number): boolean =>
+  isUnlimited(control) || Atomics.load(control, CONTROL.allowed) >= frame
 
 /**
  * The worker's side, after it handed over frame `frame`: returns once the page allows that frame,
@@ -131,9 +168,9 @@ export function grant(control: Int32Array, allowed: number | undefined): void {
 export function waitForTick(control: Int32Array, frame: number, timeoutMs = Infinity): boolean {
   const end = performance.now() + timeoutMs
   for (;;) {
-    if (Atomics.load(control, CONTROL.fast) === 1) return true
+    // The word goes first: a grant between the two reads ends the wait at once.
     const allowed = Atomics.load(control, CONTROL.allowed)
-    if (allowed >= frame) return true
+    if (isGranted(control, frame)) return true
     const left = end - performance.now()
     if (left <= 0) return false
     Atomics.wait(control, CONTROL.allowed, allowed, left)

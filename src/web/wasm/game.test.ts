@@ -5,7 +5,7 @@ import header from '../../../rom/gen3/include/replay_progress.h?raw'
 import slotHeader from '../../../rom/gen3/include/replay_slot.h?raw'
 import { FRAME_BYTES } from './frame'
 import { claimFrame, frameBuffer, readFrame } from './frame-swap'
-import { frameHandler, writeStream } from './game'
+import { blockingFrame, frameSteps, writeStream } from './game'
 import type { GameModule } from './game'
 import { KEY, KEYINPUT, KEYS_MASK } from './keys'
 import { OPENING_FRAMES } from './opening'
@@ -27,6 +27,10 @@ const PROGRESS = 0x3000
 const LIVE = 0x3800
 const PIXELS = 0x4000
 const MAGIC = 'IRV_SLOT'
+
+/** The worker's frame hook, built as worker.ts and game-run.ts build it. */
+const frameHandler = (...given: Parameters<typeof frameSteps>) =>
+  blockingFrame(frameSteps(...given), new Int32Array(given[1].control))
 
 // The ROM's slot description as replay-slot.json gives it: the slot at 0x3000 of the ROM image.
 const ROM_SLOT: SlotDescription = {

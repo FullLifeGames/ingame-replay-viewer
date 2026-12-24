@@ -3,7 +3,7 @@
 // audio worklet resamples them from the mixer's rate to the audio context's. DOM-free, so the
 // worker, the worklet and the Node harness share it.
 import { HalfBand } from './half-band.ts'
-import { MIXER_RATE, readOpening, readPace, type SharedBuffers } from './protocol.ts'
+import { MIXER_RATE, readOpening, readPace, type RunBuffers } from './protocol.ts'
 import { AudioRing, trimFloor } from './ring.ts'
 
 /** The name the audio worklet registers its processor under. */
@@ -18,7 +18,7 @@ export const AUDIO_STOP = 'stop'
  * before it plays, at the start and after a dry spell). Both count left and right apart.
  */
 export interface AudioProcessorOptions {
-  readonly ring: SharedArrayBuffer
+  readonly ring: ArrayBufferLike
   readonly rate: number
   readonly latency: number
   readonly reserve: number
@@ -57,7 +57,7 @@ interface ModuleMemory {
  */
 export function audioHandler(
   game: () => ModuleMemory,
-  buffers: SharedBuffers,
+  buffers: RunBuffers,
 ): (samples: number, count: number, rate: number) => void {
   const control = new Int32Array(buffers.control)
   const ring = new AudioRing(buffers.audio)
