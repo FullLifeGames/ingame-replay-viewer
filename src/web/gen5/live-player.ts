@@ -19,50 +19,36 @@ import { closeRun, firstCloseRun, holdRun, pickStep, roundRun } from '../../gen5
 import { forcedPlaces, liveAnswer, menuOf, ppCommands } from '../../gen5/live-round.ts'
 import { answerAt, fillPositions, readPicks } from '../../gen5/menu.ts'
 import type { ReadRam } from '../../gen5/ram-check.ts'
-import { entryRun, playerAdapter } from '../../gen5/replay-run.ts'
-import type { RoutineBuild } from '../../gen5/routine-order.ts'
+import { playerAdapter } from '../../gen5/replay-run.ts'
 import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveChoice } from '../../live/choice.ts'
-import type { DiscChoice } from './disc-option.ts'
 import { AboveGame } from './live-above.ts'
 import { LiveFollow } from './live-follow.ts'
+import { type Files, LiveLoad, type LoadDeps } from './live-load.ts'
 import { progressOf, type Running } from './live-progress.ts'
 import {
   errorLine,
   LATE_LINE,
   LIVE_ENDED,
-  LIVE_LOADING,
   LIVE_PLAYING,
-  LIVE_STARTING,
-  LIVE_WAITING,
-  loadFailedLine,
   refusalLine,
   showdownLine,
   stopLine,
 } from './live-words.ts'
 
-interface Files {
-  numbers: Bw2Numbers
-  routine: RoutineBuild
-}
-
-export interface LiveDeps {
+export interface LiveDeps extends LoadDeps {
   hook: Pick<Gen5Hook, 'queueRun' | 'runReport'> & {
     onRunEnd: (listener: (report: RunReport) => void) => void
     /** Hears each `until` step of the run in hand as it begins: the pick's wait among them. */
     onUntil: (listener: (report: RunReport) => void) => void
   }
   read: ReadRam
-  say: (text: string) => void
   /** Writes the line directly above the game; '' takes it off. */
   above: (line: string) => void
   /** Pauses the game, or keeps one that has not started paused. */
   halt: () => void
-  buildFiles: () => Promise<Files | { problem: string }>
   /** Each choice as the page hands it out, for the add-on. */
   chose?: (choice: LiveChoice) => void
-  /** The page's option for the disc of a film set, read at each start (#182). */
-  disc: () => DiscChoice
 }
 
 /** The status line while a round plays: the late line while the round prints it (D7). */
@@ -71,21 +57,21 @@ const playingLine = (print: string | undefined) => (print === LATE_LINE ? LATE_L
 class LivePlayer {
   readonly battle = new LiveFollow()
   readonly choices: LiveChoice[] = []
-  files: Files | undefined
   stopped: string | undefined
   ended = false
   begun = false
   running: Running | undefined
   private print: string | undefined
   private answeredRqid: number | undefined
-  private launch: (() => void) | undefined
   private adapter = 0
   private actions: number | undefined
+  private readonly loading: LiveLoad
   private readonly above: AboveGame
   private readonly deps: LiveDeps
 
   constructor(deps: LiveDeps) {
     this.deps = deps
+    this.loading = new LiveLoad(deps)
     this.above = new AboveGame(deps.above)
     deps.hook.onRunEnd((report) => {
       this.onRunEnd(report)
@@ -97,20 +83,24 @@ class LivePlayer {
     })
   }
 
+  get files(): Files | undefined {
+    return this.loading.files
+  }
+
   async load(): Promise<boolean> {
-    this.deps.say(LIVE_LOADING)
-    const files = await this.deps.buildFiles()
-    if ('problem' in files) return this.stop(loadFailedLine(files.problem))
-    this.files = files
-    this.deps.say(LIVE_WAITING)
-    this.guarded(() => {
-      this.battle.follow(files.numbers)
-    })
+    const problem = await this.loading.loadFiles()
+    if (problem !== undefined) return this.stop(problem)
+    this.rebuild()
     return this.stopped === undefined
   }
 
+  /** A stop's line stays over the refusal of a file picked after it, and over the next pick. */
+  refused(sentence: string): void {
+    if (this.stopped === undefined) this.loading.refused(sentence)
+  }
+
   picked(launch: () => void): void {
-    this.launch = launch
+    if (this.stopped === undefined) this.loading.picked(launch)
     this.step()
   }
 
@@ -135,13 +125,17 @@ class LivePlayer {
 
   /** Builds again where the last message changed the log or settled it, then takes the next step. */
   private follow(): void {
-    const { files } = this
-    if (files !== undefined) {
-      this.guarded(() => {
-        this.battle.follow(files.numbers)
-      })
-    }
+    this.rebuild()
     this.step()
+  }
+
+  /** Builds the battle again once the build files are there. */
+  private rebuild(): void {
+    const { files } = this
+    if (files === undefined) return
+    this.guarded(() => {
+      this.battle.follow(files.numbers)
+    })
   }
 
   /** `run`, or the stop with its sentence when it throws. */
@@ -177,7 +171,7 @@ class LivePlayer {
   private advance(): void {
     const { files, running } = this
     if (this.stopped !== undefined || files === undefined) return
-    if (!this.begun) this.begin(files)
+    if (!this.begun) this.begin()
     else if (running === undefined) this.round(files)
     else if (this.atPick(this.renew(running)) && this.outrun(running)) this.close(files, running)
   }
@@ -192,17 +186,12 @@ class LivePlayer {
     return running
   }
 
-  private begin({ numbers, routine }: Files): void {
-    const { launch } = this
-    const { replay } = this.battle
-    if (replay === undefined || launch === undefined) return
-    const disc = this.deps.disc()
-    const { plan } = entryRun(replay, numbers, routine, { disc })
-    const { request, log } = this.battle.battle
-    this.queue({ kind: 'entry', plan, request, log })
+  private begin(): void {
+    const entry = this.loading.entry(this.battle)
+    if (entry === undefined) return
+    this.queue(entry)
     this.begun = true
-    this.deps.say(LIVE_STARTING)
-    launch()
+    this.loading.start()
   }
 
   /** Whether the run waits for the player's pick at its menu. */
@@ -340,6 +329,7 @@ class LivePlayer {
 export function livePlayer(deps: LiveDeps): LiveHook & {
   load: () => Promise<boolean>
   picked: (launch: () => void) => void
+  refused: (sentence: string) => void
   rejoin: (room: string, battle: LiveBattle) => void
 } {
   const player = new LivePlayer(deps)
@@ -347,6 +337,9 @@ export function livePlayer(deps: LiveDeps): LiveHook & {
     load: () => player.load(),
     picked: (launch: () => void) => {
       player.picked(launch)
+    },
+    refused: (sentence: string) => {
+      player.refused(sentence)
     },
     receive: (room: string, text: string) => {
       player.receive(room, text)
