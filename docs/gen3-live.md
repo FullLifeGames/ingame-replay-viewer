@@ -105,7 +105,7 @@ The page needs a secure context with isolation. `http://127.0.0.1` has both. Any
 
 Each run needs the module's outputs and a US Emerald dump at `IRV_BASE_ROM`. Run one at a time; each takes 1 to 3 GB. Frames go to a folder outside the tree.
 
-### `npm run wasm:live -- near|far|revive|<seed> --out <dir>`
+### `npm run wasm:live -- near|far|revive|<seed> --out <dir> [--suspend]`
 
 Plays a whole Gen 9 OU battle in the module in Node, by keys alone. The two sample teams meet in `@pkmn/sim`, the page's own player writes the parts and takes the picks, and the module plays. The add-on, the browser and the worker are missing. A dry run without the module comes first: it counts the menus and the module's run must give the same choices. At each menu the run reads both parties from the game and compares species, HP and status with both players' requests (the far side's HP on the log's scale of 100). At the end it compares the game's outcome with the simulator's winner.
 
@@ -123,6 +123,8 @@ Seed 86 played 32 moves, 2 switches and 4 forced switches, one Tera, Bag, a lock
 It fails by name on another pick than expected, a wrong species, HP or status, an outcome that differs from the simulator's winner, a menu that does not end within 600 frames of its last key, 3,600 frames with no new op while no menu is open, no END within 4,000 frames and 2,000 more per menu, a refused part, a child that prints no line for 180 seconds, and a scene its battle did not hold, whatever the seed.
 
 It does not compare the status and maximum HP of fainted Pokémon (the game keeps a status word at 0 HP where Showdown says `fnt`), and the parties after the last menu (the requests close with the win). It prints both.
+
+`--suspend` plays the same battle without shared memory, as a frame in another site's page does (`docs/wasm-spike.md`, "Without shared memory").
 
 ### `npm run live:emerald -- --frames <dir> [--client old|new] [--seed <n>] [--turns <n>] [--minutes 70]`
 

@@ -216,8 +216,12 @@ _Avoid_: override, stub header
 The control word in which the page holds the GBA keys the player presses, one bit per key. After each frame's wait the worker writes it into `REG_KEYINPUT`, so the next frame reads those keys; at 0 every key is up, as in a replay (#192).
 _Avoid_: input buffer, joypad state
 
+**Suspended module**:
+The WebAssembly build on the page's own thread, for a page without shared memory: the browser suspends the game at each frame until the page allows the next one (`src/web/wasm/own-thread.ts`, #248). Elsewhere the module runs in a worker, which blocks at each frame.
+_Avoid_: single-threaded build (the build is the same), JSPI mode
+
 **Live channel**:
-The shared memory a live battle's page and its worker use beside the frames and the sound: the bytes of each appended part, the close word, and a copy of the live block after each frame (`src/web/wasm/live-channel.ts`, #192). The worker reads no message after the start, so everything a live battle sends the game goes through it.
+The memory a live battle's page and its game share beside the frames and the sound: the bytes of each appended part, the close word, and a copy of the live block after each frame (`src/web/wasm/live-channel.ts`, #192). The worker reads no message after the start, so everything a live battle sends the game goes through it.
 _Avoid_: relay (the add-on's storage), pipe
 
 ## The pages
