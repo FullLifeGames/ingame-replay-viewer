@@ -7,13 +7,11 @@ import type { BrowserContext, Page } from '@playwright/test'
 
 import { log } from './gen5-page.ts'
 
-/** Chromium's words for a sound that was just asked for and has no file. */
-const NO_SOUND = 'Failed to load because no supported source was found.'
-
-/** The words for a play of an element whose load failed before, which asks for no file: the client
- * keeps each sound's element, and its music goes on after a mute. Chromium has words of its own for
- * it; Firefox says the same at the first play. */
-const AGAIN: ReadonlySet<string> = new Set([
+/** The browsers' words for a play of a sound that has no file: Chromium's while the load fails and
+ * after it, and Firefox's for both. One sound may leave several, since the client keeps its element
+ * and plays it again: its music after a mute, and an effect twice before its load failed. */
+const NO_SOUND: ReadonlySet<string> = new Set([
+  'Failed to load because no supported source was found.',
   'The element has no supported sources.',
   'The media resource indicated by the src attribute or assigned media provider object was not suitable.',
 ])
@@ -25,27 +23,20 @@ interface PageError<Tab> {
   readonly message: string
 }
 
-/** Tells the errors of sounds without a file from every other one. Each sound that answered 404 in
- * a tab excuses one error of a first play there, and any number of plays again. */
+/** Tells the errors of sounds without a file from every other one. A sound that answered 404 in a tab
+ * excuses each error there that says so. */
 export class SilentSounds<Tab> {
-  /** Per tab with a 404, the first plays it still excuses. */
-  private readonly missing = new Map<Tab, number>()
+  /** The tabs in which a sound answered 404. */
+  private readonly missing = new Set<Tab>()
 
   /** A 404 at `url`, asked for by `tab`. */
   answered404(tab: Tab, url: string): void {
-    if (new URL(url).pathname.includes('/audio/'))
-      this.missing.set(tab, (this.missing.get(tab) ?? 0) + 1)
+    if (new URL(url).pathname.includes('/audio/')) this.missing.add(tab)
   }
 
-  /** Whether a 404 excuses the error; a first play uses it up. */
+  /** Whether a 404 excuses the error. */
   excuses({ tab, showdown, message }: PageError<Tab>): boolean {
-    if (tab === undefined || !showdown) return false
-    const left = this.missing.get(tab)
-    if (left === undefined) return false
-    if (AGAIN.has(message)) return true
-    if (message !== NO_SOUND || left === 0) return false
-    this.missing.set(tab, left - 1)
-    return true
+    return tab !== undefined && showdown && this.missing.has(tab) && NO_SOUND.has(message)
   }
 }
 

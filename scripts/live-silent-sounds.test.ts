@@ -21,16 +21,9 @@ describe('the sound that Showdown’s client has no file for (#194, #230, #247)'
     return sounds
   }
 
-  it('is no fault in the Showdown tab, once for each sound that answered 404', () => {
-    const sounds = missed('showdown')
-    expect(sounds.excuses(error)).toBe(true)
-    expect(sounds.excuses(error)).toBe(false)
-    sounds.answered404('showdown', SOUND)
-    expect(sounds.excuses(error)).toBe(true)
-  })
-
-  // The client keeps the audio element: the music that goes on after a mute asks for no file again.
-  it.each([CHROMIUM_AGAIN, FIREFOX])('is no fault when it plays again: %s', (message) => {
+  // The client keeps each sound's element and plays it again: the music that goes on after a mute, and
+  // a sound played twice before its load failed, which leaves two errors for one answer.
+  it.each([CHROMIUM, CHROMIUM_AGAIN, FIREFOX])('is no fault, at each play: %s', (message) => {
     const sounds = missed('showdown')
     expect(sounds.excuses({ ...error, message })).toBe(true)
     expect(sounds.excuses({ ...error, message })).toBe(true)
