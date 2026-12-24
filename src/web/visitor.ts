@@ -325,8 +325,9 @@ export const detailShown = ({ line, detail }: VisitorLine): string =>
 const ENVIRONMENT_LINES: Readonly<Record<EnvironmentProblem['kind'], LineName>> = {
   insecure: 'insecure',
   isolation: 'isolation',
-  // The module worker's line names the browsers that start one; it speaks to visitors already.
+  // These two name the browsers that can; they speak to visitors already.
   workers: 'kept',
+  suspension: 'kept',
 }
 
 /** The line for what keeps the page from running, with the page's own `https:` address. */

@@ -1,6 +1,6 @@
 // The Emerald live page (#193): Emerald plays the player's Showdown battle as it goes. The add-on
 // hands in the Showdown tab's messages (join.ts), the player (emerald-play.ts) turns them into
-// parts of the instruction stream, and the run (run-channel.ts) plays them in the worker. The
+// parts of the instruction stream, and the run (run-channel.ts) plays them. The
 // keyboard is the game's pad (keys.ts). The dump stays in this tab.
 import { dumpPicks } from '../dump-pick'
 import { environmentProblem, startsModuleWorkers } from '../environment'
@@ -9,6 +9,7 @@ import { SAID } from '../practice/live-said'
 import { BUILDING_LINE } from '../status'
 import { environmentLine } from '../visitor'
 import { AudioOpener, type Sound } from '../wasm/audio-opener'
+import { wayHere } from '../wasm/module-way'
 import { type Built, buildModule, hookStatus, openAudioContext } from '../wasm/run'
 import { drawLoop } from './emerald-loop'
 import { wireKeys } from './emerald-keys'
@@ -159,8 +160,10 @@ const view = findEmeraldView()
 const moduleWorkers = startsModuleWorkers(
   typeof Worker === 'undefined' ? undefined : (options) => new Worker('blob://', options),
 )
+// In a frame of another page the module may run without shared memory (#248); a tab needs it.
+const way = window.parent === window ? undefined : wayHere()
 const problem = environmentProblem(
-  { isSecureContext, crossOriginIsolated, moduleWorkers },
+  { isSecureContext, crossOriginIsolated, moduleWorkers, way },
   'the game',
 )
 if (problem === undefined) start(view)

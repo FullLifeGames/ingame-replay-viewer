@@ -63,6 +63,31 @@ describe('environmentProblem', () => {
   })
 })
 
+// Showdown's page around ours gives it no shared memory, whatever headers we send (#248).
+describe('environmentProblem for a page in a frame', () => {
+  const framed = { isSecureContext: true, crossOriginIsolated: false }
+
+  it('has no line when the browser suspends the module or the frame is isolated', () => {
+    expect(environmentProblem({ ...framed, way: 'page' }, 'the game')).toBeUndefined()
+    const isolated = { ...framed, crossOriginIsolated: true, way: 'worker' } as const
+    expect(environmentProblem(isolated, 'the game')).toBeUndefined()
+  })
+
+  it('names the browsers that can when this one cannot suspend the module', () => {
+    expect(environmentProblem({ ...framed, way: 'no-suspension' }, 'the game')).toEqual({
+      kind: 'suspension',
+      detail:
+        'This browser cannot run the game in a frame of another page. Firefox 153, Chrome 137 ' +
+        'and their later versions can.',
+    })
+  })
+
+  it('still needs a secure context', () => {
+    const insecure = { ...framed, isSecureContext: false, way: 'page' } as const
+    expect(environmentProblem(insecure, 'the game')?.kind).toBe('insecure')
+  })
+})
+
 describe('startsModuleWorkers', () => {
   // A browser with module workers reads the type option; an older one never looks at it.
   const reading = (options: WorkerOptions) => {
