@@ -27,3 +27,7 @@ The add-on calls one more function of Showdown's client: it turns the client's o
 - The page server writes the live page's addresses into the add-on, so the player installs the add-on from the server whose page it frames.
 - Showdown has to allow frames in its page, which its client's source does today.
 - The change check watches the names of the room, the scene, the list of rooms and the sound.
+
+## Note of 25.12.2026 (#248)
+
+Emerald now has a way of its own: in the frame its module runs on the page's thread, without shared memory, in a browser that can suspend a WebAssembly call (`docs/wasm-spike.md`, "Without shared memory"). The add-on offers it as "Play in Emerald". The decision above stands.
