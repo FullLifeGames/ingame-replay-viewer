@@ -5,6 +5,34 @@
 
 import type { RoomSight } from './room-view'
 
+/** The inputs that hold no text of the player's. */
+const NOT_TEXT = 'button checkbox color file hidden image radio range reset submit'.split(' ')
+
+/** The focused element, as far as it is a text field. */
+interface Focused {
+  readonly tagName: string
+  readonly type?: string
+  readonly value?: string
+  readonly isContentEditable?: boolean
+  readonly textContent?: string | null
+}
+
+function fieldText({ tagName, type = '', value, isContentEditable, textContent }: Focused): string {
+  if (isContentEditable === true) return textContent ?? ''
+  if (tagName === 'TEXTAREA' || (tagName === 'INPUT' && !NOT_TEXT.includes(type))) {
+    return value ?? ''
+  }
+  return ''
+}
+
+/** The player is typing: a text field has the focus and holds text, in any panel of the page. An
+ * empty one does not count, since both clients put the focus into the empty chat box by
+ * themselves, the new one at a press of its own buttons. */
+export function typingIn(document: Pick<Document, 'activeElement'>): boolean {
+  const focused = document.activeElement as Focused | null
+  return focused !== null && fieldText(focused).trim() !== ''
+}
+
 /** The room `room` as `document` shows it, or none while it is out of sight. */
 export function sightOf(
   document: Pick<Document, 'getElementById' | 'activeElement'>,

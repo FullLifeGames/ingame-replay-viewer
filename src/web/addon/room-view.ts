@@ -12,8 +12,9 @@
 // the game is over. A frame whose page has not joined also goes once the tab follows another battle,
 // since its join would take that one. Out of sight it only hides, and the game runs on.
 //
-// Who has the focus gets the keys. The game takes it at a press of the button, and again when the
-// room comes back into sight if it had it when the player left. Nothing of the battle goes to the
+// Who has the focus gets the keys. The game takes it at a press of the button, once when the battle
+// begins unless the player is typing, and again when the room comes back into sight if it had it
+// when the player left. Nothing of the battle goes to the
 // frame here: the page joins by itself over the port (ADR 0011).
 //
 // This module decides; what it sees and does goes through `ViewParts` (room-screen.ts).
@@ -86,6 +87,8 @@ export interface ViewParts {
   readonly half: RoomHalf
   /** The battle room `room` while Showdown shows it. */
   sight(room: string): RoomSight | undefined
+  /** The player is typing in a text field of the page, such as a chat. */
+  typing(): boolean
   /** The window's size. */
   size(): Size
   /** Whether the client still has the room. */
@@ -185,6 +188,15 @@ function show({ parts }: View, held: Held, at: FramePlace, chat: boolean): void 
   held.frame.line(held.frame.focused())
 }
 
+/** At the battle's begin the game takes the keys: the player picked the lead among Showdown's
+ * buttons, which left the focus on its page. */
+function takeKeys({ parts }: View, held: Held): void {
+  if (parts.typing()) return
+  held.keys = true
+  held.frame.focus()
+  held.frame.line(held.frame.focused())
+}
+
 /** Takes the frame down, and back what the page got: its press counts no longer. */
 function drop(view: View, held: Held): void {
   hide(view, held)
@@ -196,7 +208,8 @@ function drop(view: View, held: Held): void {
 /** The frame's part of a look; the scene that takes the button back to the game, if it shows. */
 function followFrame(view: View, held: Held): Box | undefined {
   const { battle, parts } = view
-  if (battle?.room === held.room && battle.turn > 0) held.begun = true
+  const begins = !held.begun && battle?.room === held.room && battle.turn > 0
+  if (begins) held.begun = true
   const sight = parts.sight(held.room)
   const at = sight && placeOf(view, sight, held.game, held.begun)
   if (sight === undefined || at === undefined) {
@@ -205,6 +218,7 @@ function followFrame(view: View, held: Held): Box | undefined {
   }
   if (!held.off) {
     show(view, held, at, sight.focused)
+    if (begins) takeKeys(view, held)
     return undefined
   }
   hide(view, held)

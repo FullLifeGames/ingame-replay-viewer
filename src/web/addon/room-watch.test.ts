@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { hasRoom } from './client'
 import type { Box } from './room-place'
-import { sightOf } from './room-watch'
+import { sightOf, typingIn } from './room-watch'
 import { OTHER, ROOM } from './testing'
 
 const SCENE: Box = { left: 0, top: 56, width: 640, height: 360 }
@@ -42,6 +42,29 @@ describe('the battle room in sight', () => {
     expect(sightOf(page({ boxes: 0 }).document, ROOM)).toBeUndefined()
     expect(sightOf(page({ scene: false }).document, ROOM)).toBeUndefined()
     expect(sightOf(page().document, OTHER)).toBeUndefined()
+  })
+})
+
+describe('whether the player is typing', () => {
+  const at = (activeElement: object | null) => typingIn({ activeElement } as unknown as Document)
+
+  it('is so with text in a text field, a textarea or a contenteditable', () => {
+    expect(at({ tagName: 'INPUT', type: 'text', value: 'gg' })).toBe(true)
+    expect(at({ tagName: 'TEXTAREA', value: 'gg' })).toBe(true)
+    expect(at({ tagName: 'PRE', isContentEditable: true, textContent: 'gg\n' })).toBe(true)
+  })
+
+  // Both clients put the focus into the empty chat box by themselves.
+  it('is not so in an empty one', () => {
+    expect(at({ tagName: 'TEXTAREA', value: '' })).toBe(false)
+    expect(at({ tagName: 'PRE', isContentEditable: true, textContent: '\n' })).toBe(false)
+  })
+
+  it('is not so at a button, a box to tick, the body or nothing', () => {
+    expect(at({ tagName: 'BUTTON', textContent: 'Pikachu' })).toBe(false)
+    expect(at({ tagName: 'INPUT', type: 'checkbox', value: 'on' })).toBe(false)
+    expect(at({ tagName: 'BODY', textContent: 'Showdown' })).toBe(false)
+    expect(at(null)).toBe(false)
   })
 })
 

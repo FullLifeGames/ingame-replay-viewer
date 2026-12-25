@@ -9,7 +9,7 @@ import type { RoomHalf } from './room-half'
 import { pagesAt, roomPage } from './room-pages'
 import { showdownSound } from './room-sound'
 import type { ViewButton, ViewParts } from './room-view'
-import { sightOf } from './room-watch'
+import { sightOf, typingIn } from './room-watch'
 import { suspendingApi } from '../wasm/suspending'
 
 /** The one button, put on the body when it first shows. It takes the focus at its press, in the
@@ -49,6 +49,7 @@ export function roomScreen(win: ShowdownPage, half: RoomHalf, pages: readonly st
   return {
     half,
     sight: (room) => sightOf(document, room),
+    typing: () => typingIn(document),
     size: () => ({ width: win.innerWidth, height: win.innerHeight }),
     holds: (room) => hasRoom(clientOf(win), room),
     button: viewButton(document),

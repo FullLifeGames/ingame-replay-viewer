@@ -37,6 +37,8 @@ interface PageState {
   button: ViewButton | undefined
   /** Who has the focus: `game`, a room by its name, or anything else. */
   focus: string
+  /** A text field of the page holds the focus and the player's text. */
+  typing: boolean
   /** Showdown's own sound is off. */
   quiet: boolean
   now: number
@@ -50,7 +52,8 @@ interface Has {
 
 const ALL: Has = { suspends: true, paths: [LIVE_PAGE_PATH, EMERALD_LIVE_PATH] }
 
-const given = ({ suspends, paths }: Has, rooms: ReadonlySet<string>) => ({
+const given = ({ suspends, paths }: Has, rooms: ReadonlySet<string>, page: PageState) => ({
+  typing: () => page.typing,
   holds: (room: string) => rooms.has(room),
   suspends,
   serves: (game: RoomGame) => paths.includes(game.page),
@@ -86,13 +89,21 @@ const fakeSound = (page: PageState) => ({
   },
 })
 
+const freshPage = (): PageState => ({
+  button: undefined,
+  focus: 'nothing',
+  typing: false,
+  quiet: false,
+  now: 0,
+})
+
 /** Showdown's page with the view on it: the rooms in sight, the focus and the frames by hand. */
 export function tab(first?: Battle, half?: RoomHalf, has: Has = ALL) {
   const store = half?.store ?? portStore('showdown')
   const rooms = new Set([ROOM, OTHER, EMERALD_ROOM])
   const sights = new Map<string, RoomSight>()
   const frames: Shown[] = []
-  const page: PageState = { button: undefined, focus: 'nothing', quiet: false, now: 0 }
+  const page = freshPage()
   let looks: (() => void)[] = []
   let tell: (battle: Battle | undefined) => void = () => undefined
   const onFollowed = (listener: typeof tell) => {
@@ -108,7 +119,7 @@ export function tab(first?: Battle, half?: RoomHalf, has: Has = ALL) {
     button: (button) => {
       page.button = button
     },
-    ...given(has, rooms),
+    ...given(has, rooms, page),
     frame: ({ name }, heard) => {
       const shown: Shown = {
         game: name,

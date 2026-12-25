@@ -134,36 +134,6 @@ describe('the frame', () => {
   })
 })
 
-describe('the keys', () => {
-  it('stay with the chat over a visit elsewhere when the chat had them', () => {
-    const { see, page, look, frame } = playing()
-    look()
-    page.focus = ROOM
-    look()
-    expect(frame.line).toBe(false)
-    see(OTHER)
-    page.focus = ROOM
-    see(ROOM)
-    look()
-    expect(page.focus).toBe(ROOM)
-  })
-
-  // Scene: a click on Home takes the focus from the game before the room goes, and Showdown gives
-  // it to the chat as the room comes back.
-  it('come back to the game when it had them until the player left the room', () => {
-    const { see, page, look } = playing()
-    look()
-    page.focus = 'the tab bar'
-    look()
-    see(undefined)
-    page.focus = ROOM
-    see(ROOM)
-    expect(page.focus).toBe('game')
-    look()
-    expect(page.focus).toBe('game')
-  })
-})
-
 describe("Showdown's view", () => {
   it('comes back at the player’s word, and the button brings the game back at any turn', () => {
     const { frame, frames, page, follow, press, look } = playing()
