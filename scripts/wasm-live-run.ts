@@ -1,7 +1,8 @@
 // The module's live battle frame by frame (scripts/wasm-live.ts, #194): after each frame the page
 // looks at the live block, and the keys of the open menu go on. As a menu opens, both parties of the
-// game and the Pokémon at each position are compared with Showdown's requests; once the battle finished, the game's outcome with the
-// simulator's winner. Any difference, a stall and a run past its frames end it by name.
+// game and the Pokémon at each position are compared with Showdown's requests; once the battle
+// finished, the game's outcome with the simulator's winner. Any difference, a stall and a run past
+// its frames end it by name.
 import type { Player } from '../src/script/types.ts'
 import type { readOutcome } from '../src/web/wasm/reads.ts'
 import { LiveDuel, type MenuAct, type NearSide, type Setup } from './wasm-live-battle.ts'

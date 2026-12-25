@@ -20,9 +20,9 @@ export const WASM_BUILD_STEPS =
   'npm run rom:build, npm run wasm:build -- --compile, npm run wasm:convert and ' +
   'npm run wasm:build -- --link'
 // What the host calls: the game's entry, where the slot, the replay progress and the live block
-// lie, and the reads of the parties, the positions and the outcome (irv_wasm_read.h). Then the division helpers
-// (rom/gen3/wasm/src/irv_wasm_divide.c): no code calls them before wasm:divide rewrites the module,
-// and the export keeps each under its own name, which the rewrite looks for.
+// lie, and the reads of the parties, the positions and the outcome (irv_wasm_read.h). Then the
+// division helpers (rom/gen3/wasm/src/irv_wasm_divide.c): no code calls them before wasm:divide
+// rewrites the module, and the export keeps each under its own name, which the rewrite looks for.
 const LINK_EXPORTS = [
   'AgbMain',
   'IrvWasm_Slot',

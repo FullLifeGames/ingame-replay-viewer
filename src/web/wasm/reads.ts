@@ -1,7 +1,7 @@
 // What a host reads of the battle through the module's own functions (#194): a party's Pokémon,
-// which lie encrypted in memory, where each stands, and the outcome. The ids come from the module's header
-// (rom/gen3/wasm/include/irv_wasm_read.h). A host calls them from its frame hook, while the game
-// waits for the next frame. DOM-free, as live.ts.
+// which lie encrypted in memory, where each stands, and the outcome. The ids come from the module's
+// header (rom/gen3/wasm/include/irv_wasm_read.h). A host calls them from its frame hook, while the
+// game waits for the next frame. DOM-free, as live.ts.
 import { SIDE } from '../../gen3/stream/format.ts'
 import { readNumberDefine, readNumberDefines } from './defines.ts'
 import type { GameModule } from './game.ts'
