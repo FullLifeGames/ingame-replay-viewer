@@ -1,12 +1,15 @@
 // The start of a live battle in Emerald on the page (#193): the first part of the live stream, at
 // the player's first request for a move. Before it, the page refuses by name what live play in
-// Emerald does not hold: a battle that is not a Gen 9 battle with Team Preview. The battle script
-// refuses a game type but singles and doubles. `beginLive` refuses a log past turn 1 and a double in
-// which a side leads one Pokémon. A player may bring part of the team: the party holds the brought
-// Pokémon alone.
+// Emerald does not hold: a battle of another generation than Gen 9, and one without Team Preview
+// whose format is not on the list of random formats (src/live/random-formats.ts, #258). The battle
+// script refuses a game type but singles and doubles. `beginLive` refuses a log past turn 1 and a
+// double in which a side leads one Pokémon. A player may bring part of the team: the party holds the
+// brought Pokémon alone.
 import { beginLive, type LivePart } from '../../gen3/live'
 import { LiveScripts } from '../../gen3/live-script'
 import type { LiveBattle } from '../../live/battle'
+import { playsRandom } from '../../live/random-formats'
+import { formatOfRoom } from '../../live/relay'
 import type { BattleScript } from '../../script/events'
 
 /** The generation whose battles Emerald plays live. */
@@ -27,23 +30,24 @@ export class EmeraldRefusalError extends Error {
   }
 }
 
-function refusalOf({ gen, preview }: BattleScript): EmeraldRefusal | undefined {
+function refusalOf({ gen, preview }: BattleScript, room: string): EmeraldRefusal | undefined {
   if (gen !== LIVE_GEN) return { kind: 'gen', gen }
-  return preview === undefined ? { kind: 'preview' } : undefined
+  if (preview !== undefined || playsRandom(formatOfRoom(room))) return undefined
+  return { kind: 'preview' }
 }
 
 export interface Starter {
   /** A start without the page's refusals, for the module's runs of other generations (#252). */
-  readonly start?: (battle: LiveBattle) => LivePart | undefined
+  readonly start?: (battle: LiveBattle, room: string) => LivePart | undefined
 }
 
-/** The first part of the live stream, or nothing while the player has no request for a move yet.
- * Throws by name on a battle Emerald does not play live. */
-export function startLive(battle: LiveBattle): LivePart | undefined {
+/** The first part of the live stream of the battle in `room`, or nothing while the player has no
+ * request for a move yet. Throws by name on a battle Emerald does not play live. */
+export function startLive(battle: LiveBattle, room: string): LivePart | undefined {
   const { request } = battle
   const script = new LiveScripts().at(battle)
   if (request?.requestType !== 'move' || script === undefined) return undefined
-  const refusal = refusalOf(script)
+  const refusal = refusalOf(script, room)
   if (refusal !== undefined) throw new EmeraldRefusalError(refusal)
   return beginLive(script, request)
 }

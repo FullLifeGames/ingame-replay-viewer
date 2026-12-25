@@ -4,10 +4,7 @@
 import type { PokemonSet } from '@pkmn/sim'
 import { describe, expect, it } from 'vitest'
 
-import { beginLive } from '../../gen3/live'
-import { LiveScripts } from '../../gen3/live-script'
 import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
-import type { LiveBattle } from '../../live/battle'
 import { emeraldPage } from './emerald-testing'
 
 const MOVES = ['Splash', 'Memento', 'U-turn']
@@ -16,17 +13,10 @@ const [FOX, BLISSEY, GENGAR, SCIZOR] = [0, 1, 2, 3]
 const party = () => [fox(), ...['Blissey', 'Gengar', 'Scizor'].map((name) => setOf(name, MOVES))]
 const foes = (): PokemonSet[] => [setOf('Mewtwo', ['Splash', 'Tackle']), setOf('Snorlax', MOVES)]
 
-/** A start with no word on Team Preview. */
-const anyStart = (battle: LiveBattle) => {
-  const script = new LiveScripts().at(battle)
-  const { request } = battle
-  if (request?.requestType !== 'move' || script === undefined) return undefined
-  return beginLive(script, request)
-}
-
 /** The page at its first menu: Zoroark leads as Scizor. */
 function begun(format: string, p2 = foes()) {
-  const page = emeraldPage(new Gen9Game({ p1: party(), p2 }, format), undefined, anyStart)
+  const game = new Gen9Game({ p1: party(), p2 }, format)
+  const page = emeraldPage(game, undefined, undefined, `battle-${format}-1`)
   page.live.picked(page.game.channel)
   if (page.battle.live.p1.request?.requestType === 'team') page.play('team 1234', 'default')
   page.feed()

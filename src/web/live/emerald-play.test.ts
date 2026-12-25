@@ -102,7 +102,7 @@ describe('the Emerald live player before the first menu (#193)', () => {
     page.live.picked(page.game.channel)
     page.feed()
     expect(page.game.asked).toEqual([])
-    expect(page.said.at(-1)).toContain('with Team Preview only')
+    expect(page.said.at(-1)).toContain('Random Battles and Random Doubles')
     expect(page.live.progress()).toEqual({ phase: 'stopped', stopped: page.said.at(-1) })
   })
 })

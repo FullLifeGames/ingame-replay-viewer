@@ -80,6 +80,8 @@ const ASKS_ANEW = '[Unavailable choice]'
 class EmeraldPlayer {
   readonly choices: LiveChoice[] = []
   private battle: LiveBattle = NO_BATTLE
+  /** The battle's room, whose ID names the format. */
+  private room = ''
   private stopped: string | undefined
   private stream: LiveStream | undefined
   private readonly scripts = new LiveScripts()
@@ -107,7 +109,8 @@ class EmeraldPlayer {
     this.status = new StatusLine(deps.say)
   }
 
-  receive(text: string): void {
+  receive(room: string, text: string): void {
+    this.room = room
     if (this.stopped !== undefined) return
     // The battle keeps an error for the page to show; a new one is this message's own.
     const asked = this.battle.request?.rqid
@@ -139,7 +142,8 @@ class EmeraldPlayer {
     })
   }
 
-  rejoin(battle: LiveBattle): void {
+  rejoin(room: string, battle: LiveBattle): void {
+    this.room = room
     if (this.stopped !== undefined) return
     this.battle = battle
     if (this.late) this.handed = undefined
@@ -250,7 +254,7 @@ class EmeraldPlayer {
   /** The part the battle asks for: its start, its next menu, a menu again after `why`, or its end. */
   private due(round: Round | undefined, why: string | undefined): LivePart | undefined {
     const { battle, stream, script } = this
-    if (stream === undefined) return (this.deps.start ?? startLive)(battle)
+    if (stream === undefined) return (this.deps.start ?? startLive)(battle, this.room)
     // The next request names who came in.
     if (script === undefined) return undefined
     if (round === undefined) {
@@ -388,12 +392,8 @@ class EmeraldPlayer {
 export function emeraldPlayer(deps: EmeraldDeps) {
   const player = new EmeraldPlayer(deps)
   return {
-    receive: (_room: string, text: string) => {
-      player.receive(text)
-    },
-    rejoin: (_room: string, battle: LiveBattle) => {
-      player.rejoin(battle)
-    },
+    receive: player.receive.bind(player),
+    rejoin: player.rejoin.bind(player),
     answered: player.answered.bind(player),
     unread: player.unread.bind(player),
     own: player.own.bind(player),

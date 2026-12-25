@@ -81,11 +81,12 @@ export const teams = () => ({
 export const ROOM = 'battle-gen9ou-1'
 
 /** The live player with the battle that feeds it and a game that is not ready yet, with the words of
- * where the page stands or a start of its own. */
+ * where the page stands, a start of its own or a room of its own, which names the format. */
 export function emeraldPage(
   battle = new Gen9Game(teams(), 'gen9ou'),
   words?: Words,
   start?: Starter['start'],
+  room = ROOM,
 ) {
   const said: string[] = []
   const chosen: LiveChoice[] = []
@@ -108,7 +109,7 @@ export function emeraldPage(
   let fed = 0
   /** Passes on the messages that came since the last feed. */
   const feed = () => {
-    for (const text of battle.messages.p1.slice(fed)) live.receive(ROOM, text)
+    for (const text of battle.messages.p1.slice(fed)) live.receive(room, text)
     fed = battle.messages.p1.length
   }
   const play = (p1: string, p2?: string) => {

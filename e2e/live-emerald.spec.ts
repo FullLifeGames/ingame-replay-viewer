@@ -24,8 +24,8 @@ const joined = async (...args: Parameters<typeof opened>): Promise<Page> =>
   (await opened(...args)).page
 
 /** Alice's battle at her first request for a move. */
-function battle(format: string, p1 = teams().p1): Gen9Game {
-  const game = new Gen9Game({ ...teams(), p1 }, format)
+function battle(format: string): Gen9Game {
+  const game = new Gen9Game(teams(), format)
   game.choose('team 1', 'team 1')
   return game
 }
@@ -41,8 +41,10 @@ test('shows the steps, the keys and a line before any battle', async ({ page }) 
     'Pick your US Emerald dump, then press Join my battle.',
   )
   const steps = page.locator('#live-steps')
-  await expect(steps).toContainText('Pick your lead there too, or both leads of a double')
-  await expect(steps).toContainText('It plays Gen 9 singles and doubles with Team Preview.')
+  await expect(steps).toContainText('pick your lead there too, or both leads of a double')
+  await expect(steps).toContainText(
+    'It plays Gen 9 singles and doubles with Team Preview, Random Battles and Random Doubles.',
+  )
   await expect(page.locator('#join')).toBeDisabled()
 })
 
@@ -92,11 +94,11 @@ test('refuses a Gen 8 battle at turn 1 by its number', async ({ browser }) => {
   )
 })
 
-test('refuses a team with Illusion by the Pokémon that hides', async ({ browser }) => {
-  const fox = { ...setOf('Zoroark', ['Splash']), ability: 'Illusion' }
-  const page = await joined(browser, battle('gen9customgame', [setOf('Mewtwo', ['Splash']), fox]))
+// Scene: a format without Team Preview that is no Random Battle of the list (#258).
+test('refuses a Baby Random Battle by the formats it plays', async ({ browser }) => {
+  const page = await joined(browser, new Gen9Game(teams(), 'gen9babyrandombattle'))
   await expect(page.locator('#status')).toHaveText(
-    `Emerald cannot follow Zoroark: Illusion hides it in the log. ${REFUSAL_PLAY_THERE}`,
+    `Emerald plays Gen 9 battles with Team Preview, Random Battles and Random Doubles. ${REFUSAL_PLAY_THERE}`,
     { timeout: 20_000 },
   )
 })
