@@ -33,9 +33,9 @@ import type { RoomHalf } from './room-half'
 import { needsLine, roomGame } from './room-game'
 import type { RoomGame } from './room-game'
 import { buttonPlace, cutAbove, placeRoom } from './room-place'
-import type { Box, Screens, Size } from './room-place'
+import type { Box, RoomView, Size } from './room-place'
 import type { ShowdownSound } from './room-sound'
-import { buttonsOf, screensOf } from './room-stand'
+import { buttonsOf, reachOf, screensOf } from './room-stand'
 
 export type { Battle }
 
@@ -52,6 +52,8 @@ export interface RoomSight {
   readonly overlaid: boolean
   /** Where the controls of an open request stand; none while no request shows. */
   readonly buttons?: Buttons | undefined
+  /** The chat with the controls begins right under the scene, with no free strip between. */
+  readonly flush?: boolean
 }
 
 export interface FramePlace {
@@ -165,15 +167,14 @@ function offered({ parts, battle, held }: View): { room: string; game: RoomGame 
   return game && parts.serves(game) ? { room, game } : undefined
 }
 
-/** The place of the frame with `screens` over a room in sight; none where nothing of it would show. */
+/** The place of a frame over a room in sight; none where nothing of it would show. */
 function placeOf(
   { parts }: View,
   { scene, room }: RoomSight,
-  screens: Screens,
-  begun: boolean,
+  shown: Pick<RoomView, 'screens' | 'begun' | 'under'>,
 ): FramePlace | undefined {
   const window = parts.size()
-  const placed = placeRoom({ scene, room, window, bar: ROOM_BAR, begun, screens })
+  const placed = placeRoom({ scene, room, window, bar: ROOM_BAR, ...shown })
   if (placed === undefined) return undefined
   const cut = cutAbove(placed.frame, room)
   return cut < placed.frame.height ? { frame: placed.frame, cut } : undefined
@@ -249,6 +250,13 @@ function tellButtons(held: Held, sight: RoomSight | undefined): void {
   held.frame.say(now)
 }
 
+/** What the frame shows now, as its place depends on it. */
+const shownOf = ({ game, view, begun }: Held, sight: RoomSight) => ({
+  screens: screensOf(game.screens, view),
+  begun,
+  under: reachOf(view, sight),
+})
+
 /** The frame's part of a look; the scene that takes the button back to the game, if it shows. */
 function followFrame(view: View, held: Held): Box | undefined {
   const { battle, parts } = view
@@ -256,7 +264,7 @@ function followFrame(view: View, held: Held): Box | undefined {
   if (begins) held.begun = true
   const sight = parts.sight(held.room)
   tellButtons(held, sight)
-  const at = sight && placeOf(view, sight, screensOf(held.game.screens, held.view), held.begun)
+  const at = sight && placeOf(view, sight, shownOf(held, sight))
   if (sight === undefined || at === undefined) {
     hide(view, held)
     return undefined
@@ -274,7 +282,7 @@ function followFrame(view: View, held: Held): Box | undefined {
  * where the frame would show too. */
 function offerScene(view: View, offer: ReturnType<typeof offered>): Box | undefined {
   const sight = offer && view.parts.sight(offer.room)
-  return sight && placeOf(view, sight, offer.game.screens, false) && sight.scene
+  return sight && placeOf(view, sight, { screens: offer.game.screens, begun: false }) && sight.scene
 }
 
 /** The button that starts `offer` over `scene`, or the sentence in its place. */

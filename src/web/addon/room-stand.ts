@@ -8,7 +8,7 @@
 // stays.
 
 import type { Buttons, ViewWord } from '../live/room-port'
-import type { Screens } from './room-place'
+import { type Box, SCENE_WIDTH, type Screens } from './room-place'
 
 /** Where the buttons stand after a look that found them at `now`, or found none. */
 export const buttonsOf = (last: Buttons | undefined, now: Buttons | undefined) => now ?? last
@@ -17,3 +17,18 @@ export const buttonsOf = (last: Buttons | undefined, now: Buttons | undefined) =
  * that says nothing of it shows them all. */
 export const screensOf = (screens: Screens, view: ViewWord | undefined): Screens =>
   view === 'top' ? { ...screens, count: 1 } : screens
+
+/** How far under Showdown's scene the frame of the top screen reaches without covering a button:
+ * - 7 px at a scene of full width, since the old client's timer button begins right there;
+ * - to the scene's foot at a scaled one;
+ * - 2 px less where the chat with the controls begins right under the scene, as in half a screen's
+ *   window of the new client: the button of the chat's list stands that far into the scene.
+ * None for a page that shows no such view: the frame then keeps its own rule (room-place.ts). */
+export function reachOf(
+  view: ViewWord | undefined,
+  { scene, flush = false }: { readonly scene: Box; readonly flush?: boolean },
+): number | undefined {
+  if (view !== 'top') return undefined
+  if (flush) return -2
+  return scene.width >= SCENE_WIDTH ? 7 : 0
+}

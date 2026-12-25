@@ -44,6 +44,9 @@ export interface RoomView {
   /** The battle's log holds a turn. */
   readonly begun: boolean
   readonly screens: Screens
+  /** How far a frame of one screen reaches under the scene, where the caller knows better than the
+   * rule for a scene of full width. */
+  readonly under?: number | undefined
 }
 
 export interface Fit {
@@ -92,7 +95,7 @@ const unseen = ({ left, top, width, height }: Box): boolean =>
   width <= 0 || height <= 0 || left + width <= 0 || top + height <= 0
 
 /** The width of Showdown's scene at its own size, which the client scales as a whole. */
-const SCENE_WIDTH = 640
+export const SCENE_WIDTH = 640
 /** How far a frame of one screen reaches under a scene of that width or more. Showdown puts its
  * controls 10 px under the scene. */
 const UNDER_SCENE = 8
@@ -120,8 +123,9 @@ export const cutAbove = (frame: Box, room: Box): number => Math.max(0, room.top 
 
 /** The frame's foot: the scene's, a little lower for one screen, or the room's once a game of two
  * screens reaches over the buttons. */
-function footOf({ room, begun, screens }: RoomView, scene: Box, stand: Stand): number {
-  const under = screens.count === 1 && scene.width >= SCENE_WIDTH ? UNDER_SCENE : 0
+function footOf({ room, begun, screens, ...view }: RoomView, scene: Box, stand: Stand): number {
+  const strip = scene.width >= SCENE_WIDTH ? UNDER_SCENE : 0
+  const under = screens.count === 1 ? (view.under ?? strip) : 0
   const sceneFoot = scene.top + scene.height + under
   const reaches = stand === 'over' && begun && screens.count === 2
   return reaches ? Math.max(sceneFoot, room.top + room.height) : sceneFoot

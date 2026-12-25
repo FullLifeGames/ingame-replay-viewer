@@ -8,8 +8,8 @@ import { OTHER, ROOM } from './testing'
 
 const UNDER = { buttons: 'under' } as const
 const INSIDE = { buttons: 'inside', overlaid: true } as const
-/** The scene and the 8 px free under it. */
-const TOP = { ...SCENE, height: 368 }
+/** The scene and the 7 px free under it, above the old client's timer button. */
+const TOP = { ...SCENE, height: 367 }
 
 const buttonsIn = (words: readonly string[]) =>
   words.filter((word) => word === 'under' || word === 'inside')
@@ -82,6 +82,19 @@ describe('the frame with the top screen', () => {
     expect(frame.place?.frame).toEqual(TOP)
     follow(battle(4))
     expect(frame.place?.frame).toEqual(TOP)
+  })
+
+  // Scene: half a screen. The new client puts its chat right under the scene, and the button of the
+  // chat's list stands 2 px into the scene.
+  it('ends above the chat that begins under the scene', () => {
+    const { frame, see } = atTop()
+    see(ROOM, { ...UNDER, flush: true })
+    expect(frame.place?.frame).toEqual({ ...SCENE, height: 358 })
+    const small = { ...SCENE, width: 480, height: 270 }
+    see(ROOM, { ...UNDER, scene: small, flush: true })
+    expect(frame.place?.frame).toEqual({ ...small, height: 268 })
+    see(ROOM, { ...UNDER, scene: small })
+    expect(frame.place?.frame).toEqual(small)
   })
 
   it('reaches the room’s foot with both screens, and goes back', () => {

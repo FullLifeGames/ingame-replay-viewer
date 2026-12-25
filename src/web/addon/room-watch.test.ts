@@ -9,13 +9,14 @@ const SCENE: Box = { left: 0, top: 56, width: 640, height: 360 }
 const COLUMN: Box = { ...SCENE, height: 844 }
 
 /** Showdown's page with the room `ROOM` in it; `boxes` counts the scene's, none while it hides. */
-function page({ boxes = 1, scene = true, overlay = false, question = false } = {}) {
+function page({ boxes = 1, scene = true, overlay = false, question = false, flush = false } = {}) {
   const chat = {}
   const element = {
     getBoundingClientRect: () => COLUMN,
     contains: (other: unknown) => other === chat,
     querySelector: (selector: string) => {
       if (overlay && selector === '.overlay-controls') return {}
+      if (flush && selector === '.battle-log .battle-controls') return {}
       if (question && selector === '.battle-controls .whatdo') return {}
       return scene && selector === '.battle'
         ? { getClientRects: () => ({ length: boxes }), getBoundingClientRect: () => SCENE }
@@ -37,6 +38,7 @@ describe('the battle room in sight', () => {
       room: COLUMN,
       focused: false,
       overlaid: false,
+      flush: false,
     })
   })
 
@@ -54,6 +56,11 @@ describe('the battle room in sight', () => {
     expect(buttons({ overlay: true })).toBe('inside')
     expect(buttons({ overlay: true, question: true })).toBe('inside')
     expect(buttons({})).toBeUndefined()
+  })
+
+  it('tells whether the controls stand in the chat, right under the scene', () => {
+    expect(sightOf(page({ flush: true }).document, ROOM)?.flush).toBe(true)
+    expect(sightOf(page().document, ROOM)?.flush).toBe(false)
   })
 
   it('tells whether the focus lies in it', () => {

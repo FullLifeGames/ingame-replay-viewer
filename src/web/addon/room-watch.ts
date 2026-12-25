@@ -2,9 +2,10 @@
 // element the ID `room-<room>` and the scene the class `battle`. The room is out of sight while its
 // scene has no box: another room shows, or the client took the room's panel out. The new client
 // draws the player's controls into the scene, in an `.overlay-controls`, where the room is low or
-// the player chose such a layout. Under the scene both clients draw them in
-// `.battle-controls`, with the open request's words in a `.whatdo` (#257). These nodes are read and
-// never changed. The change check watches the names.
+// the player chose such a layout. Under the scene both clients draw them in `.battle-controls`,
+// with the open request's words in a `.whatdo` (#257); the new one puts them into the chat, a
+// `.battle-log`, in a narrow room. These nodes are read and never changed. The change check watches
+// the names.
 
 import type { Buttons } from '../live/room-port'
 import type { RoomSight } from './room-view'
@@ -58,5 +59,6 @@ export function sightOf(
     focused: element.contains(document.activeElement),
     overlaid,
     buttons: buttonsIn(element, overlaid),
+    flush: element.querySelector('.battle-log .battle-controls') !== null,
   }
 }
