@@ -29,7 +29,7 @@ test.afterAll(() => {
   showdown.close()
 })
 
-const NOT_EMERALD = 'This file is not US Emerald. Pick your US Emerald dump.'
+const NOT_EMERALD = 'This file is not US Emerald. Pick your US Emerald game file.'
 
 async function asks({ game }: RoomPage): Promise<void> {
   await expect(game.locator('#room-pick p').first()).toHaveText(PICK_LINE)

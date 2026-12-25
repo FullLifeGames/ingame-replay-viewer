@@ -89,6 +89,16 @@ describe('the words of Emerald in the battle room (#248)', () => {
     }
   })
 
+  // The prompt there asks for the game file.
+  it('calls the file by one name', () => {
+    for (const sentence of SENTENCES) {
+      expect(emeraldRoomWords(sentence), sentence).not.toMatch(/\bdump\b/i)
+    }
+    expect(emeraldRoomWords(VISITOR_LINES.wrongDump.text)).toBe(
+      'This file is not US Emerald. Pick your US Emerald game file.',
+    )
+  })
+
   // Reloading Showdown's page runs the add-on anew, which is what helps a page that got no port.
   it('says to reload in one sentence alone, the one of a page that got no port', () => {
     expect(emeraldRoomWords(NO_PORT)).toBe(NO_PORT)
@@ -107,7 +117,7 @@ describe('the words of Emerald in the battle room (#248)', () => {
       'The page could not load its game file {file}. Close the game, then press Play in Emerald again.',
     )
     expect(emeraldRoomWords(battleLine(buildFailure(NO_MEMORY)).line)).toBe(
-      'This browser ran out of memory while it built the game from your dump (Out of memory). Close other programs and the game, then press Play in Emerald again.',
+      'This browser ran out of memory while it built the game from your game file (Out of memory). Close other programs and the game, then press Play in Emerald again.',
     )
     expect(emeraldRoomWords(battleLine(new RunFailure(instantiateFailure(NO_MEMORY))).line)).toBe(
       'This browser did not give the game the 256 MB of memory it needs (Out of memory). Close other programs and the game, then press Play in Emerald again.',

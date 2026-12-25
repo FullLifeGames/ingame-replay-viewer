@@ -12,6 +12,10 @@
 // the game is over. A frame whose page has not joined also goes once the tab follows another battle,
 // since its join would take that one. Out of sight it only hides, and the game runs on.
 //
+// Before turn 1 the lead's buttons must stay free. Where Showdown draws them into the scene, the
+// frame clears the view by itself while our page waits for the battle to begin, and the button
+// takes the player back to it. A frame brought back that way stays.
+//
 // Who has the focus gets the keys. The game takes it at a press of the button, once when the battle
 // begins unless the player is typing, and again when the room comes back into sight if it had it
 // when the player left. Nothing of the battle goes to the frame here: the page joins by itself over
@@ -41,6 +45,8 @@ export interface RoomSight {
   readonly room: Box
   /** The focus lies in the room, such as in its chat field. */
   readonly focused: boolean
+  /** Showdown's controls lie in the scene, where our frame would cover them. */
+  readonly overlaid: boolean
 }
 
 export interface FramePlace {
@@ -68,6 +74,8 @@ export interface FrameHeard {
   /** The player closes the game in the page, or goes back from a page that did not answer: the
    * frame goes. */
   readonly closed: () => void
+  /** The page's game waits for the battle to begin, or no longer does. */
+  readonly waits: (on: boolean) => void
 }
 
 /** The frame with our live page (room-frame.ts). */
@@ -113,6 +121,12 @@ interface Held {
   readonly frame: ViewFrame
   /** The player went back to Showdown's view. */
   off: boolean
+  /** The page's game waits for the battle to begin. */
+  waits: boolean
+  /** The player brought a cleared frame back, which then stays in sight. */
+  stays: boolean
+  /** The frame is away by itself, off the lead's buttons. */
+  cleared: boolean
   /** The battle came to a turn, so the frame reaches the room's foot. It stays so in a rejoin. */
   begun: boolean
   shown: boolean
@@ -205,6 +219,15 @@ function drop(view: View, held: Held): void {
   addonOf(view.parts.half.store, view.parts.now).leave()
 }
 
+/** Whether the frame is away from its room in sight: the player sent it, or it makes way for
+ * Showdown's lead buttons. A frame that comes back by itself leaves a typing player the keys. */
+function isAway({ parts }: View, held: Held, { overlaid }: RoomSight): boolean {
+  const clear = !held.begun && !held.stays && held.waits && overlaid
+  if (!clear && held.cleared && parts.typing()) held.keys = false
+  held.cleared = clear
+  return held.off || clear
+}
+
 /** The frame's part of a look; the scene that takes the button back to the game, if it shows. */
 function followFrame(view: View, held: Held): Box | undefined {
   const { battle, parts } = view
@@ -216,13 +239,13 @@ function followFrame(view: View, held: Held): Box | undefined {
     hide(view, held)
     return undefined
   }
-  if (!held.off) {
-    show(view, held, at, sight.focused)
-    if (begins) takeKeys(view, held)
-    return undefined
+  if (isAway(view, held, sight)) {
+    hide(view, held)
+    return sight.scene
   }
-  hide(view, held)
-  return sight.scene
+  show(view, held, at, sight.focused)
+  if (begins) takeKeys(view, held)
+  return undefined
 }
 
 /** The scene that takes the button that starts the game in the followed battle's room, if it shows:
@@ -257,8 +280,8 @@ function look(view: View): void {
     parts.button(startButton(view, offer, start))
   } else if (held !== undefined && back !== undefined) {
     const press = () => {
-      held.off = false
-      held.keys = true
+      // Only a press that brings a cleared frame back keeps it: one before that asked for no stay.
+      Object.assign(held, { off: false, stays: held.stays || held.cleared, keys: true })
       look(view)
     }
     parts.button({ text: `Back to ${held.game.name}`, ...buttonPlace(back), press })
@@ -281,12 +304,18 @@ function begin(view: View, room: string, game: RoomGame): void {
       if (view.held === held) drop(view, held)
       look(view)
     },
+    waits: (on) => {
+      held.waits = on
+    },
   })
   const held: Held = {
     room,
     game,
     frame,
     off: false,
+    waits: false,
+    stays: false,
+    cleared: false,
     begun: false,
     shown: false,
     keys: true,

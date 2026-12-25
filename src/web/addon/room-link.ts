@@ -20,6 +20,8 @@ export interface LinkParts {
     readonly back: () => void
     /** The player pressed "Close the game". */
     readonly closed: () => void
+    /** The page's game waits for the battle to begin, or no longer does. A load ends the wait. */
+    readonly waits: (on: boolean) => void
   }
 }
 
@@ -47,6 +49,7 @@ export function frameLink({ store, hand, heard }: LinkParts): FrameLink {
   }
   const loaded = () => {
     wait()
+    heard.waits(false)
     const { port1, port2 } = new MessageChannel()
     port = port1
     port1.addEventListener('message', () => {
@@ -58,7 +61,8 @@ export function frameLink({ store, hand, heard }: LinkParts): FrameLink {
     hearWords(port1, TO_SHOWDOWN, (word) => {
       if (port !== port1) return
       if (word === 'back') heard.back()
-      else heard.closed()
+      else if (word === 'close') heard.closed()
+      else heard.waits(word === 'waiting')
     })
     store.connect(port1)
     hand(port2)

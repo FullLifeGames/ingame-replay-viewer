@@ -2,7 +2,8 @@
 // client, calls its `send` and asks it whether it is offline: the old one's `app` and the new one's
 // `PS`, both read from the window. It looks at what that `send` sends for a pick among the client's
 // own buttons and for its Cancel. In the battle room it finds the scene, asks whether the room is
-// still open and mutes the battle's sound. This script reads thirteen files of the client's public
+// still open and mutes the battle's sound. It sees whether the new client draws its controls into
+// the scene, in `.overlay-controls`. This script reads thirteen files of the client's public
 // source at a ref from GitHub's raw host alone and looks for the names, signatures and build
 // settings the add-on relies on. It prints each anchor found or missing and exits 1 on a missing
 // one. The anchors are names, no copied code. It never asks Showdown's own servers.
@@ -105,7 +106,13 @@ export const CLIENT_FILES: readonly ClientFile[] = [
   },
   {
     path: 'play.pokemonshowdown.com/src/panel-battle.tsx',
-    anchors: [{ text: '<div class="battle">', role: 'the scene in the new client’s battle room' }],
+    anchors: [
+      { text: '<div class="battle">', role: 'the scene in the new client’s battle room' },
+      {
+        text: 'class="overlay-controls"',
+        role: 'the new client’s controls that lie in the scene, off which the frame goes',
+      },
+    ],
   },
   {
     path: 'play.pokemonshowdown.com/src/battle-sound.ts',

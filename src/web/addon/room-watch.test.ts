@@ -9,15 +9,17 @@ const SCENE: Box = { left: 0, top: 56, width: 640, height: 360 }
 const COLUMN: Box = { ...SCENE, height: 844 }
 
 /** Showdown's page with the room `ROOM` in it; `boxes` counts the scene's, none while it hides. */
-function page({ boxes = 1, scene = true } = {}) {
+function page({ boxes = 1, scene = true, overlay = false } = {}) {
   const chat = {}
   const element = {
     getBoundingClientRect: () => COLUMN,
     contains: (other: unknown) => other === chat,
-    querySelector: (selector: string) =>
-      scene && selector === '.battle'
+    querySelector: (selector: string) => {
+      if (overlay && selector === '.overlay-controls') return {}
+      return scene && selector === '.battle'
         ? { getClientRects: () => ({ length: boxes }), getBoundingClientRect: () => SCENE }
-        : null,
+        : null
+    },
   }
   const document = {
     activeElement: {},
@@ -29,7 +31,17 @@ function page({ boxes = 1, scene = true } = {}) {
 describe('the battle room in sight', () => {
   it('has the boxes of its scene and its element', () => {
     const { document } = page()
-    expect(sightOf(document, ROOM)).toEqual({ scene: SCENE, room: COLUMN, focused: false })
+    expect(sightOf(document, ROOM)).toEqual({
+      scene: SCENE,
+      room: COLUMN,
+      focused: false,
+      overlaid: false,
+    })
+  })
+
+  // The new client draws them into the scene in a low room, or by the player's layout.
+  it('tells whether Showdown’s controls lie in the scene', () => {
+    expect(sightOf(page({ overlay: true }).document, ROOM)?.overlaid).toBe(true)
   })
 
   it('tells whether the focus lies in it', () => {

@@ -1,7 +1,9 @@
 // The battle room in Showdown's page, as the view looks at it (#247). Both clients give a room's
 // element the ID `room-<room>` and the scene the class `battle`. The room is out of sight while its
-// scene has no box: another room shows, or the client took the room's panel out. These nodes are
-// read and never changed. The change check watches both names.
+// scene has no box: another room shows, or the client took the room's panel out. The new client
+// draws the player's controls into the scene, in an `.overlay-controls`, where the room is low or
+// the player chose such a layout. These nodes are read and never changed. The change check watches
+// the three names.
 
 import type { RoomSight } from './room-view'
 
@@ -45,5 +47,6 @@ export function sightOf(
     scene: scene.getBoundingClientRect(),
     room: element.getBoundingClientRect(),
     focused: element.contains(document.activeElement),
+    overlaid: element.querySelector('.overlay-controls') !== null,
   }
 }

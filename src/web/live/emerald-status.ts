@@ -39,6 +39,11 @@ export class StatusLine {
     else if (this.line === OWN_LINE) this.say(this.under)
   }
 
+  /** The game shows its opening, so the line of its start goes. */
+  opens(owned: boolean): void {
+    if (this.under === EMERALD.starting) this.tell(EMERALD.playing, owned)
+  }
+
   /** A menu opened, with a line of its own or none. */
   opened(line: string | undefined, owned: boolean): void {
     this.menuLine = line
