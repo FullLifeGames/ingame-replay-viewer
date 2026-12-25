@@ -188,9 +188,18 @@ for (const client of ['old', 'new'] as const) {
     const { tabs, errors } = await onePc(stack, browser, client)
     const { red, blue } = await bothWindows(tabs)
     // The add-on adds its style where it runs: in your window, not in your friend's.
-    const addOn = (window: typeof red) => window.locator('style', { hasText: '#irv-play' })
-    await expect(addOn(red)).toHaveCount(1)
-    await expect(addOn(blue)).toHaveCount(0)
+    // Playwright's `hasText` skips the text of a style element, so the page counts them itself.
+    const addOn = (window: typeof red) => () =>
+      window.evaluate(() => {
+        const { document } = globalThis as unknown as {
+          document: { querySelectorAll(selector: 'style'): Iterable<{ textContent: string }> }
+        }
+        return [...document.querySelectorAll('style')].filter((style) =>
+          style.textContent.includes('#irv-play'),
+        ).length
+      })
+    await expect.poll(addOn(red)).toBe(1)
+    await expect.poll(addOn(blue)).toBe(0)
     const flow = clientFlow(client)
     await flow.send(red, '/challenge Blue, gen9randombattle', '')
     // The challenge has to arrive before the answer to it.
