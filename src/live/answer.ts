@@ -2,7 +2,17 @@
 
 import type { Protocol } from '@pkmn/protocol'
 
-import { asksRevival } from './revival.ts'
+import {
+  aimsAt,
+  forcedReason,
+  leadReason,
+  placeReason,
+  placesOf,
+  type RequestOf,
+  turnReason,
+} from './answer-places.ts'
+
+export { aimsAt, aimsOf, asksPlace, placeReason, placesOf, teraTaken } from './answer-places.ts'
 
 /** What the player picked: a move or a team member, by its place in the request, from 0. */
 export interface PlayerPick {
@@ -35,7 +45,7 @@ type Reason =
   | 'locked'
   /** The request asks for another kind of pick. */
   | 'other'
-  /** The pick terastallizes and the request offers no Tera. */
+  /** The pick terastallizes and the request offers no Tera, or the other place took it. */
   | 'tera'
   | 'trapped'
   /** The other player decides. */
@@ -50,51 +60,6 @@ export type PlaceReason =
   | 'target'
   /** The Pokémon already comes in at the other place. */
   | 'twice'
-
-type RequestOf<T> = Extract<Protocol.Request, { requestType: T }>
-
-function moveReason(
-  { active, side }: RequestOf<'move'>,
-  { slot, tera }: PlayerPick,
-  place: number,
-) {
-  const shown = active[place]
-  if (tera === true && shown?.canTerastallize === undefined) return 'tera'
-  const move = shown?.moves[slot]
-  if (move === undefined) {
-    return side.pokemon[place]?.moves[slot] === undefined ? 'absent' : 'locked'
-  }
-  return 'disabled' in move && move.disabled ? 'disabled' : undefined
-}
-
-function switchReason(request: RequestOf<'move' | 'switch'>, slot: number, trapped = false) {
-  const member = request.side.pokemon[slot]
-  if (member === undefined) return 'absent'
-  if (asksRevival(request)) return member.fainted ? undefined : 'able'
-  if (member.active) return 'active'
-  if (member.fainted) return 'fainted'
-  return trapped ? 'trapped' : undefined
-}
-
-function turnReason(request: RequestOf<'move'>, pick: PlayerPick, place = 0) {
-  const { kind, slot } = pick
-  if (kind === 'move') return moveReason(request, pick, place)
-  return kind === 'switch' ? switchReason(request, slot, request.active[place]?.trapped) : 'other'
-}
-
-const forcedReason = (request: RequestOf<'switch'>, { kind, slot }: PlayerPick) =>
-  kind === 'switch' ? switchReason(request, slot) : 'other'
-
-function leadReason({ side }: RequestOf<'team'>, { kind, slot }: PlayerPick) {
-  if (kind !== 'lead') return 'other'
-  return side.pokemon[slot] === undefined ? 'absent' : undefined
-}
-
-/** How many places of the side `request` asks about. */
-export function placesOf(request: Protocol.Request): number {
-  if (request.requestType === 'move') return request.active.length
-  return request.requestType === 'switch' ? request.forceSwitch.length : 1
-}
 
 function reasonOf(request: Protocol.Request, pick: PlayerPick): Reason | undefined {
   if (placesOf(request) > 1) return 'double'
@@ -134,34 +99,6 @@ export function answerTo(
   return { choice: `${wordsOf(pick)}|${String(request.rqid)}` }
 }
 
-/** The places the player may name for each target of Showdown's that a move asks about: the foes',
- * the ally's and the user's own. Every other target picks itself. */
-const AIMS: ReadonlyMap<string | undefined, readonly ('foes' | 'ally' | 'self')[]> = new Map([
-  ['normal', ['foes', 'ally']],
-  ['any', ['foes', 'ally']],
-  ['adjacentFoe', ['foes']],
-  ['adjacentAlly', ['ally']],
-  ['adjacentAllyOrSelf', ['ally', 'self']],
-])
-
-/** Where the player may aim a move whose target in the request is `kind`, from the side's `place`
- * in a battle with `places` a side, as Showdown counts; empty where it asks for no target: in a
- * single, for a spread move, and for a move the Pokémon is locked in. */
-export function aimsOf(kind: string | undefined, place: number, places: number): number[] {
-  if (places < 2) return []
-  const own = -(place + 1)
-  const all = Array.from({ length: places }, (_, at) => at + 1)
-  const at = { foes: all, ally: all.map((n) => -n).filter((n) => n !== own), self: [own] }
-  return (AIMS.get(kind) ?? []).flatMap((whose) => at[whose])
-}
-
-/** Where the player may aim the move in `slot` of the request's `place` (`aimsOf`). */
-export function aimsAt({ active }: RequestOf<'move'>, place: number, slot: number): number[] {
-  const move = active[place]?.moves[slot]
-  const kind = move !== undefined && 'target' in move ? move.target : undefined
-  return aimsOf(kind, place, active.length)
-}
-
 /** Whether the move in `slot` of the request's `place` aims at the ally alone: Helping Hand, the
  * moves that cannot take the user's own place. */
 export function aimsAtAllyOnly(request: RequestOf<'move'>, place: number, slot: number): boolean {
@@ -169,66 +106,7 @@ export function aimsAtAllyOnly(request: RequestOf<'move'>, place: number, slot: 
   return aims.length > 0 && aims.every((aim) => aim < 0 && aim !== -(place + 1))
 }
 
-/** `target` where the request takes no such one for the move that `pick` names. */
-function aimReason(request: RequestOf<'move'>, pick: PlacePick, place: number) {
-  if (pick.kind !== 'move') return undefined
-  const aims = aimsAt(request, place, pick.slot)
-  const fits = pick.target === undefined ? aims.length === 0 : aims.includes(pick.target)
-  return fits ? undefined : 'target'
-}
-
 const PASS: PlacePick = { kind: 'pass' }
-
-/** How many forced places stay empty, as the bench holds too few Pokémon for them. */
-function spareOf({ forceSwitch, side }: RequestOf<'switch'>): number {
-  const bench = side.pokemon.filter(({ active, fainted }) => !active && !fainted)
-  return Math.max(0, forceSwitch.filter(Boolean).length - bench.length)
-}
-
-/** Why the side's `place` cannot act by its pick in a turn. */
-function turnPlaceReason(request: RequestOf<'move'>, picks: readonly PlacePick[], place: number) {
-  const pick = picks[place] ?? PASS
-  const fainted = request.side.pokemon[place]?.fainted === true
-  if (pick.kind === 'pass') return fainted ? undefined : 'none'
-  if (fainted) return 'fainted'
-  return turnReason(request, pick, place) ?? aimReason(request, pick, place)
-}
-
-/** Why nobody can come in at the side's `place` by its pick. */
-function forcedPlaceReason(
-  request: RequestOf<'switch'>,
-  picks: readonly PlacePick[],
-  place: number,
-) {
-  const pick = picks[place] ?? PASS
-  const forced = request.forceSwitch[place] === true
-  if (pick.kind !== 'pass') return forced ? forcedReason(request, pick) : 'other'
-  const passes = request.forceSwitch
-    .slice(0, place + 1)
-    .filter((asked, at) => asked && (picks[at] ?? PASS).kind === 'pass')
-  return forced && passes.length > spareOf(request) ? 'none' : undefined
-}
-
-/** Whether the pick for `place` sends in a Pokémon that an earlier place's pick sends in. */
-function isTwice(picks: readonly PlacePick[], place: number): boolean {
-  const pick = picks[place]
-  if (pick?.kind !== 'switch') return false
-  return picks.slice(0, place).some((other) => other.kind === 'switch' && other.slot === pick.slot)
-}
-
-/** Why the pick for `place` has no answer, beside the picks for the places before it. */
-function placeReason(
-  request: Protocol.Request,
-  picks: readonly PlacePick[],
-  place: number,
-): PlaceReason | undefined {
-  if (request.requestType === 'wait') return 'wait'
-  if (place >= placesOf(request)) return 'other'
-  if (request.requestType === 'move') return turnPlaceReason(request, picks, place)
-  if (request.requestType === 'switch') return forcedPlaceReason(request, picks, place)
-  const pick = picks[place] ?? PASS
-  return pick.kind === 'pass' ? 'none' : leadReason(request, pick)
-}
 
 /**
  * The answer for the whole side, from a pick for each place (`move 1 2, switch 4|7`), or the first
@@ -241,10 +119,7 @@ export function answerAll(
 ): { choice: string } | { reason: PlaceReason; place: number } {
   const count = Math.max(placesOf(request), picks.length)
   const all = Array.from({ length: count }, (_, place) => picks[place] ?? PASS)
-  const reasons = all.map(
-    (_, place) =>
-      placeReason(request, picks, place) ?? (isTwice(picks, place) ? 'twice' : undefined),
-  )
+  const reasons = all.map((_, place) => placeReason(request, picks, place))
   const place = reasons.findIndex((reason) => reason !== undefined)
   const reason = reasons[place]
   if (reason !== undefined) return { reason, place }
