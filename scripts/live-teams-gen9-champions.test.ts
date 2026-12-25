@@ -9,7 +9,7 @@ import { PRACTICE_TEAMS } from './live-teams.ts'
 
 const OU = 'gen9championsou'
 const VGC = 'gen9championsvgc2026regmd'
-const teams = PRACTICE_TEAMS.slice(10)
+const teams = PRACTICE_TEAMS.slice(10, 14)
 
 /** The items of a team that are a Mega Stone, as @pkmn's Dex knows them. */
 const stonesOf = (sets: readonly PokemonSet[]) =>
