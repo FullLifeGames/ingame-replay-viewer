@@ -136,6 +136,8 @@ class EmeraldPlayer {
   /** Takes the player's pick or closes a menu the battle left behind, then opens a menu again
    * where one is due. A refusal waits for this, or for the new request that Showdown sends. */
   tick(): void {
+    // The game shows its opening by now.
+    if (this.under === EMERALD.starting) this.tell(EMERALD.playing)
     this.guarded(() => {
       this.watch()
     })

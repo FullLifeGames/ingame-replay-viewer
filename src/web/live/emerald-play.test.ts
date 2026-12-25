@@ -41,6 +41,15 @@ describe('the Emerald live player before the first menu (#193)', () => {
     expect(lines.at(-1)).toBe(EMERALD.starting)
   })
 
+  // The game shows its opening long before the first menu brings the next line.
+  it('says that the game plays at its first look after the start', () => {
+    const { game, live, play, said: lines } = emeraldPage()
+    live.picked(game.channel)
+    play('team 123', 'team 1')
+    live.tick()
+    expect(lines.at(-1)).toBe(EMERALD.playing)
+  })
+
   it('says that the dump is missing once the battle is ready', () => {
     const { live, play, said: lines } = emeraldPage()
     play('team 123', 'team 1')
