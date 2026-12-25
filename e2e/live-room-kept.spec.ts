@@ -17,11 +17,11 @@ import {
   openRoom,
   pickFile,
   placeFrame,
-  PLAIN_HOST,
   type RoomPage,
   startGame,
   startShowdownPage,
 } from './live-room-page.ts'
+import { PLAIN_HOST } from './live-room-parent.ts'
 
 let gen5: ViteDevServer
 let showdown: Awaited<ReturnType<typeof startShowdownPage>>

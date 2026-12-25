@@ -22,18 +22,14 @@ import {
   fake,
   type FakeGame,
   hearBattle,
-  loads,
   openRoom,
   pickFile,
   placeFrame,
-  PLAIN_HOST,
   type RoomPage,
-  say,
   startGame,
   startShowdownPage,
-  values,
-  words,
 } from './live-room-page.ts'
+import { loads, PLAIN_HOST, say, values, words } from './live-room-parent.ts'
 
 const FRAMES = process.env.LIVE_ROOM_FRAMES
 
