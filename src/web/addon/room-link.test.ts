@@ -29,6 +29,7 @@ function link() {
     back: vi.fn(),
     closed: vi.fn(),
     waits: vi.fn<(on: boolean) => void>(),
+    view: vi.fn<(view: string) => void>(),
   }
   const made = frameLink({
     store,
@@ -99,6 +100,16 @@ describe('the page’s wait for the battle', () => {
     expect(heard.waits.mock.calls).toEqual([[false], [true], [false]])
     expect(heard.back).not.toHaveBeenCalled()
     expect(heard.closed).not.toHaveBeenCalled()
+  })
+
+  it('brings the view of the page', async () => {
+    const { handed, heard, made } = link()
+    made.loaded()
+    const { port } = pageOn(handed)
+    for (const word of ['top', 'both'] as const) sayWord(port, word)
+    await portsQuiet()
+    expect(heard.view.mock.calls).toEqual([['top'], ['both']])
+    expect(heard.waits.mock.calls).toEqual([[false]])
   })
 
   // Scene: the page reloads itself while the add-on has its word that it waits.

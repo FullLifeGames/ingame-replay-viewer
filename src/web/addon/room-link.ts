@@ -4,7 +4,15 @@
 // its first message says that it is there. A frame that says nothing for PORT_MS is silent: the page
 // server is down, the browser refused the frame, or the page took no port.
 
-import { hearWords, PORT_MS, sayWord, TO_SHOWDOWN, type ToPage } from '../live/room-port'
+import {
+  hearWords,
+  isView,
+  PORT_MS,
+  sayWord,
+  TO_SHOWDOWN,
+  type ToPage,
+  type ViewWord,
+} from '../live/room-port'
 import type { PortStore } from './port-store'
 
 export interface LinkParts {
@@ -22,6 +30,8 @@ export interface LinkParts {
     readonly closed: () => void
     /** The page's game waits for the battle to begin, or no longer does. A load ends the wait. */
     readonly waits: (on: boolean) => void
+    /** The page says which of the game's screens it shows (#257). */
+    readonly view: (view: ViewWord) => void
   }
 }
 
@@ -62,6 +72,7 @@ export function frameLink({ store, hand, heard }: LinkParts): FrameLink {
       if (port !== port1) return
       if (word === 'back') heard.back()
       else if (word === 'close') heard.closed()
+      else if (isView(word)) heard.view(word)
       else heard.waits(word === 'waiting')
     })
     store.connect(port1)

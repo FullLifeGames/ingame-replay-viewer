@@ -163,10 +163,10 @@ export function tab(first?: Battle, half?: RoomHalf, has: Has = ALL) {
 export type Tab = ReturnType<typeof tab>
 
 /** A tab in its battle at Team Preview, the button pressed and the page there. */
-export function playing(): Tab & { frame: Shown } {
+export function playing(more: Partial<RoomSight> = {}): Tab & { frame: Shown } {
   const showdown = tab()
   showdown.follow(battle())
-  showdown.see(ROOM)
+  showdown.see(ROOM, more)
   showdown.press()
   const [frame] = showdown.frames
   if (frame === undefined) throw new Error('no frame came')
