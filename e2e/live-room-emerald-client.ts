@@ -23,6 +23,8 @@ const FRAMES = process.env.LIVE_ROOM_FRAMES
 export const FORMAT = 'gen9ou'
 /** Showdown's client under a name that is no secure context over http. */
 export const PLAIN_CLIENT = `http://${PLAIN_HOST}:${String(PORTS.client)}`
+/** Your friend's window under the same name, as the start page there links it. */
+export const PLAIN_FRIEND = `http://${PLAIN_HOST}:${String(PORTS.friend)}`
 
 /** Why these specs cannot run here, or nothing. */
 export function missingForStack(): string | undefined {

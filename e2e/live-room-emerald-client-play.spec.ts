@@ -19,6 +19,7 @@ import {
   missingForStack,
   onScene,
   PLAIN_CLIENT,
+  PLAIN_FRIEND,
   shoot,
 } from './live-room-emerald-client.ts'
 import { frame as gameFrame, HTTP_LINE, note, play, report } from './live-room-emerald-page.ts'
@@ -26,7 +27,7 @@ import { chooseFile, PLAIN_HOST, type RoomPage } from './live-room-parent.ts'
 import { seen } from './live-room-seen.ts'
 import { forfeit, type RoomPlayer } from './live-room-showdown.ts'
 import { type RoomStack, startRoomStack, stopRoomStack } from './live-room-stack.ts'
-import { bothWindows, FRIEND, leads, onePc, SHOWDOWN_BUTTONS } from './live-room-windows.ts'
+import { bothWindows, leads, onePc, SHOWDOWN_BUTTONS } from './live-room-windows.ts'
 import { DUMP, missingForModule } from './wasm-hook.ts'
 
 const missing = missingForStack()
@@ -148,7 +149,7 @@ for (const client of ['old', 'new'] as const) {
     browser,
   }) => {
     test.skip(missingForModule().length > 0, 'no dump or build outputs')
-    const at = { you: PLAIN_CLIENT, friend: FRIEND }
+    const at = { you: PLAIN_CLIENT, friend: PLAIN_FRIEND }
     const { tabs, errors } = await onePc({ ...stack, at }, browser, client)
     const { red, blue } = await bothWindows(tabs, undefined, at)
     const team = packedTeams().find((each) => each.format === FORMAT)
