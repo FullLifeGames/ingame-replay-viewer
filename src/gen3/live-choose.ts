@@ -7,10 +7,11 @@ import type { Protocol } from '@pkmn/protocol'
 import { asksPlace, type PlacePick, placesOf, teraTaken } from '../live/answer'
 import { asksRevival } from '../live/revival'
 import { Gen3Error } from './errors'
+import { requestMoveOf } from './live-move'
 import { lastPp, NO_PP_SEEN, type PpSeen } from './live-pp'
 import { type ChooseMove, type ChooseOperands, NO_SLOT, NO_TYPE } from './stream/choose'
 import { CHOOSE, STREAM } from './stream/format'
-import { moveOf, typeOf } from './tables/lookup'
+import { typeOf } from './tables/lookup'
 
 const EMPTY: ChooseMove = { move: 0, pp: 0, maxPp: 0 }
 
@@ -42,7 +43,7 @@ function placeOf(shown: Shown, front: Front): ChooseMove {
   const recharge = shown.id === 'recharge'
   const name = recharge ? front.first : shown.name
   if (name === undefined) throw new Gen3Error('the request holds a move with no name')
-  const move = moveOf(name).number
+  const move = requestMoveOf(name).number
   if ('maxpp' in shown) return { move, pp: shown.pp, maxPp: shown.maxpp }
   return { move, ...unshownPp(move, front, recharge) }
 }

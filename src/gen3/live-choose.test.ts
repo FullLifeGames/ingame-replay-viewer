@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { asksRevival } from '../live/revival'
 import { chooseOf } from './live-choose'
-import { NO_PP_SEEN, ppAfter } from './live-pp'
+import { lastPp, NO_PP_SEEN, ppAfter } from './live-pp'
 import { Gen9Game, setOf } from './live-sim-testing'
 import { moveOf, typeOf } from './tables/lookup'
 
@@ -211,5 +211,41 @@ describe('CHOOSE for a place of a double (#251)', () => {
       taken: 1,
       back: true,
     })
+  })
+})
+
+// Scene: National Dex keeps Return and Frustration, whose names and IDs carry their power in a
+// request (`Return 102`, `frustration1`). Scizor leads Snorlax, both with the two of them.
+describe('a move that the request names with its power (#252)', () => {
+  const set = (name: string) => setOf(name, ['Return', 'Frustration'])
+  const game = new Gen9Game(
+    { p1: [set('Scizor'), set('Snorlax')], p2: [set('Mewtwo')] },
+    'gen9nationaldex',
+  )
+  game.choose('team 12', 'team 1')
+  const request = requestOf(game) as Protocol.MoveRequest
+  const numbers = ['Return', 'Frustration'].map((name) => moveOf(name).number)
+
+  it('names them so', () => {
+    expect(request.active[0]?.moves.map(({ name }) => name)).toEqual([
+      'Return 102',
+      'Frustration 1',
+    ])
+    expect(request.side.pokemon[0]?.moves).toEqual(['return102', 'frustration1'])
+  })
+
+  it('opens the menu with both', () => {
+    const moves = chooseOf(request, [0, 1])?.moves.slice(0, 2)
+    expect(moves?.map(({ move }) => move)).toEqual(numbers)
+  })
+
+  it('keeps their PP', () => {
+    const seen = ppAfter(NO_PP_SEEN, request, [0, 1])
+    for (const number of numbers) expect(lastPp(seen, 0, number)).toEqual({ pp: 32, maxPp: 32 })
+  })
+
+  it('opens a recharge turn whose first move is one of them', () => {
+    const tired = edited(request, { moves: [{ name: 'Recharge', id: 'recharge' }] })
+    expect(chooseOf(tired, [0, 1])?.moves[0]?.move).toBe(numbers[0])
   })
 })
