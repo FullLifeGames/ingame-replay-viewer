@@ -3,6 +3,7 @@
 // show afterwards. The action menu and the move menu keep their cursor between turns and do not
 // wrap, so each script first walks to the top left with UP and LEFT. The party list opens on its
 // first row; A on a row opens its small menu, whose first entry, SHIFT, sends the member in.
+import { POSITION } from '../src/gen3/stream/format.ts'
 import type { KEY } from '../src/web/wasm/keys.ts'
 import type { LiveMirror } from '../src/web/wasm/live-channel.ts'
 
@@ -21,6 +22,8 @@ export interface Pick {
   readonly end: LiveMirror['end']
   readonly slot: number
   readonly tera: boolean
+  /** The position a double's target pick ends on (`POSITION`), where the script walked there. */
+  readonly target?: number
 }
 
 /** A menu's keys and the pick they make. */
@@ -41,24 +44,74 @@ const press = (key: KeyName, gap: number = KEY_TIMING.gap, shot?: string): Press
 
 const toTopLeft = (shot?: string): Press[] => [press('UP', KEY_TIMING.gap, shot), press('LEFT')]
 
-/** FIGHT, then the move at `place` (0 to 3), with START for Tera. */
-export function moveKeys(place: number, tera: boolean): MenuKeys {
+/** What a double's game shows behind the move menu: the target pick, where `steps` LEFT presses
+ * reach `target`, or the Pokémon a move hits, which one more A confirms. A move with neither ends
+ * in the move menu, as every move of a single does. */
+export type Aim =
+  | { readonly kind: 'pick'; readonly steps: number; readonly target: number }
+  | { readonly kind: 'show' }
+
+/** The order in which LEFT moves the target cursor over the positions
+ * (`HandleInputChooseTarget`, src/battle_controller_player.c): the far left mon stands on the right
+ * of the screen. */
+const LEFTWARD: readonly number[] = [
+  POSITION.far,
+  POSITION.farRight,
+  POSITION.nearRight,
+  POSITION.near,
+]
+
+/** The LEFT presses from where the cursor starts to `to`: it starts at the far left foe, or at the
+ * other one where that one fell, and passes over the user and each position with nobody standing. */
+export function leftPresses(user: number, standing: ReadonlySet<number>, to: number): number {
+  const start = standing.has(POSITION.far) ? POSITION.far : POSITION.farRight
+  const reached = LEFTWARD.filter((at) => at === start || (at !== user && standing.has(at)))
+  const from = reached.indexOf(start)
+  const steps = reached.indexOf(to)
+  if (steps < 0) throw new Error(`the target cursor never stands on position ${String(to)}`)
+  return (steps - from + reached.length) % reached.length
+}
+
+/** The keys behind the move menu, after the A that picks the move. */
+function aimKeys(aim: Aim): Press[] {
+  if (aim.kind === 'show') return [press('A', KEY_TIMING.gap, 'show')]
+  const walk = Array.from({ length: aim.steps }, (_, at) =>
+    press('LEFT', KEY_TIMING.gap, at === 0 ? 'target' : undefined),
+  )
+  return [...walk, press('A', KEY_TIMING.gap, 'aimed')]
+}
+
+/** FIGHT, then the move at `place` (0 to 3), with START for Tera, and what a double asks next. */
+export function moveKeys(place: number, tera: boolean, aim?: Aim): MenuKeys {
   const toPlace = [
     ...(place & 1 ? [press('RIGHT')] : []),
     ...(place & 2 ? [press('DOWN')] : []),
     ...(tera ? [press('START', KEY_TIMING.gap, 'moves')] : []),
   ]
+  const after = aim === undefined ? KEY_TIMING.gap : KEY_TIMING.screen
   return {
     keys: [
       ...toTopLeft('action'),
       press('A', KEY_TIMING.screen),
       ...toTopLeft(tera ? undefined : 'moves'),
       ...toPlace,
-      press('A', KEY_TIMING.gap, tera ? 'moves-tera' : undefined),
+      press('A', after, tera ? 'moves-tera' : undefined),
+      ...(aim === undefined ? [] : aimKeys(aim)),
     ],
-    want: { end: 'move', slot: place, tera },
+    want: {
+      end: 'move',
+      slot: place,
+      tera,
+      ...(aim?.kind === 'pick' ? { target: aim.target } : {}),
+    },
   }
 }
+
+/** B in the right Pokémon's action menu goes back to the left one's. */
+export const backKeys = (): MenuKeys => ({
+  keys: [press('B', KEY_TIMING.gap, 'back')],
+  want: { end: 'back', slot: 0, tera: false },
+})
 
 /** Where a member stands: its row in the list and its party slot. */
 export interface MemberAt {
@@ -124,13 +177,19 @@ export const closeKeys = (shot = 'action'): MenuKeys => ({
 /** Bag, Run and a closed menu carry no slot: only a move's or a switch's is compared. */
 export function samePick(got: Pick, want: Pick): boolean {
   if (got.end !== want.end) return false
-  if (want.end === 'move') return got.slot === want.slot && got.tera === want.tera
+  if (want.end === 'move') {
+    const aimed = want.target === undefined || got.target === want.target
+    return got.slot === want.slot && got.tera === want.tera && aimed
+  }
   return want.end !== 'switch' || got.slot === want.slot
 }
 
 /** A pick in words, for a failure's message. */
-export function sayPick({ end, slot, tera }: Pick): string {
-  if (end === 'move') return `the move at place ${String(slot)}${tera ? ' with Tera' : ''}`
+export function sayPick({ end, slot, tera, target }: Pick): string {
+  if (end === 'move') {
+    const at = target === undefined ? '' : ` at position ${String(target)}`
+    return `the move at place ${String(slot)}${tera ? ' with Tera' : ''}${at}`
+  }
   if (end === 'switch') return `a switch to party slot ${String(slot)}`
   return end === 'none' ? 'nothing' : end
 }
