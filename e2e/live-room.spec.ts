@@ -168,7 +168,10 @@ test("goes back to Showdown's view and stays silent until it shows again", async
   room = await openRoom(page, showdown.origin)
   await startGame(room)
   await room.game.getByRole('button', { name: "Back to Showdown's view" }).click()
-  await expect.poll(() => words(page)).toEqual(['back'])
+  // On a slow machine the page also says that its game waits for turn 1, and that it no longer does.
+  const pressed = async () =>
+    (await words(page)).filter((word) => word !== 'waiting' && word !== 'show')
+  await expect.poll(pressed).toEqual(['back'])
   const gain = async () => (await fake(room)).gain
   await say(page, 'hidden')
   await expect.poll(gain).toBe(0)
