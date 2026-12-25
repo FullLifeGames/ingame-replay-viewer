@@ -9,6 +9,8 @@ import { build } from 'vite'
 
 import { startBuiltServer, writeUnpackerScript } from '../scripts/gen5-built.ts'
 import { GEN5_PATHS } from '../scripts/gen5-paths.ts'
+import { prepareEmerald } from '../scripts/live-emerald-build.ts'
+import { emeraldFolders } from '../scripts/live-emerald-files.ts'
 import { buildLivePages, type Live, LIVE_FOLDERS, startLive } from '../scripts/live-serve.ts'
 import { ADDON_SCRIPT, LIVE_PAGE_PATH } from '../src/web/practice/live-names.ts'
 import { ROOM_QUERY } from '../src/web/live/room-port.ts'
@@ -18,8 +20,8 @@ const HOST = '127.0.0.1'
 const pageAt = (host: string) => `http://${host}:${String(PORTS.page)}`
 export const PAGE = pageAt(HOST)
 
-/** The address the add-on gives the frame of our page at `page`. */
-export const framePage = (page: string) => `${page}${LIVE_PAGE_PATH}?${ROOM_QUERY}`
+/** The address the add-on gives the frame of our page at `page`; `path` is the game's page. */
+export const framePage = (page: string, path = LIVE_PAGE_PATH) => `${page}${path}?${ROOM_QUERY}`
 export const FRAME_PAGE = framePage(PAGE)
 
 export interface RoomStack {
@@ -40,6 +42,8 @@ interface StackOptions {
    * `--also-client` name them: the https addresses of a proxy (#248). */
   readonly also?: readonly string[]
   readonly alsoClient?: readonly string[]
+  /** Serve Emerald's page too, built from its outputs in build/ (#248). */
+  readonly emerald?: boolean
 }
 
 /** The add-on under our page's address at `host`, asked for on loopback. */
@@ -62,12 +66,22 @@ function servedAddon(host: string): Promise<string> {
   })
 }
 
+/** Emerald's page for the pages of `folder`, built; none unless the stack serves it. */
+async function emeraldPage(folder: string, wanted: boolean) {
+  if (!wanted) return {}
+  const emerald = emeraldFolders(folder)
+  const say = (line: string) => process.stdout.write(`${line}\n`)
+  if (!(await prepareEmerald(emerald, say))) throw new Error('Emerald’s page is not served')
+  return { emerald }
+}
+
 /** Builds the pages and starts Showdown, its own client and the page server. */
 export async function startRoomStack({
   folder = LIVE_FOLDERS.e2e,
   host = HOST,
   also = [],
   alsoClient = [],
+  emerald = false,
 }: StackOptions = {}): Promise<RoomStack> {
   const built = `${folder}-gen5`
   await build({
@@ -81,7 +95,7 @@ export async function startRoomStack({
   await buildLivePages(folder)
   const addresses = { also, alsoClient }
   const served = { host: false, ports: PORTS, seed: 5, folder, gen5Folder: built, ...addresses }
-  const live = await startLive(served)
+  const live = await startLive({ ...served, ...(await emeraldPage(folder, emerald)) })
   const options = { host: false, port: PORTS.page }
   const pages = await startBuiltServer(options, { ...GEN5_PATHS, built }, live.routes)
   return { live, pages, page: pageAt(host), script: await servedAddon(host) }
