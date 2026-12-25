@@ -30,14 +30,16 @@ function fakeGame() {
   )[] = []
   /** The request each look says the player's own pick on Showdown answers. */
   const owns: (number | undefined)[] = []
+  const unread: true[] = []
   const live = {
+    unread: () => void unread.push(true),
     own: (request: number | undefined) => void owns.push(request),
     receive: (room: string, text: string) => calls.push({ receive: text, room }),
     rejoin: (room: string, battle: LiveBattle) => calls.push({ rejoin: battle, room }),
     answered: (press: number, refusal?: string) =>
       calls.push({ answered: press, ...(refusal !== undefined && { refusal }) }),
   }
-  return { live, calls, owns }
+  return { live, calls, owns, unread }
 }
 
 /** Both tabs, the game, and the page's link line; `timers` holds each wait the page asked for. */
@@ -60,6 +62,30 @@ function joined({ join = true, over }: { join?: boolean; over?: (line: string) =
 
 const fed = (calls: ReturnType<typeof fakeGame>['calls']) =>
   calls.flatMap((call) => ('receive' in call ? [call.receive] : []))
+
+describe('a message that the page cannot read (#251)', () => {
+  // Scene: the request names nobody at the second place, which the protocol library fails on. It
+  // comes while the page follows the battle, or it is there when the player joins.
+  it.each([true, false])(
+    'ends the join with its sentence and tells the game (first: %s)',
+    (first) => {
+      const tabs = joined({ join: first })
+      tabs.receive(
+        inRoom(JOIN),
+        inRoom(MOVE.replace('"active":[', '"active":[null,null,null,null,')),
+      )
+      if (!first) tabs.page.join()
+      expect(tabs.line()).toBe(SAID.unread)
+      expect(tabs.unread).toEqual([true])
+      tabs.receive(inRoom(TURN))
+      expect(tabs.line()).toBe(SAID.unread)
+      expect(tabs.unread).toEqual([true])
+      // A new press joins anew, and meets the same message while the tab holds it.
+      tabs.page.join()
+      expect(tabs.unread).toHaveLength(2)
+    },
+  )
+})
 
 describe('the game page joined through the add-on', () => {
   // Scene: the Showdown tab holds the battle; the player presses Join my battle on our page.

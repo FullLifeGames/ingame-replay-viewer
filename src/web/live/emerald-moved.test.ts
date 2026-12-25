@@ -198,6 +198,27 @@ describe('a Showdown tab that comes back (#193)', () => {
   })
 })
 
+describe('a message that the page cannot read (#251)', () => {
+  // Scene: a server sends a double's request with nobody at the right place, which the protocol
+  // library fails on.
+  it('stops with a sentence of the page, and hands out nothing after it', () => {
+    const { live, battle, game, picks, chosen, said: lines } = atFirstMenu()
+    const text = (battle.messages.p1.at(-1) ?? '').replace(
+      '"active":[',
+      '"active":[null,null,null,',
+    )
+    live.receive(ROOM, text)
+    expect(lines.at(-1)).toBe(
+      'Emerald stopped following this battle. It cannot read what Showdown sent. Finish it in your Showdown tab.',
+    )
+    expect(live.progress()).toEqual({ phase: 'stopped', stopped: lines.at(-1) })
+    live.tick()
+    expect(game.asked).toEqual(['start', 'close 1'])
+    picks('move', 1)
+    expect(chosen).toEqual([])
+  })
+})
+
 describe('the end of live play (#193)', () => {
   it('stops by name when the log changes what the game played', () => {
     const { live, battle, game, play, opens, picks, chosen, said: lines } = atFirstMenu()

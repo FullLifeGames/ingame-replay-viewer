@@ -20,6 +20,8 @@ export interface JoinDeps {
     rejoin: (room: string, battle: LiveBattle) => void
     /** The request that a pick among Showdown's own buttons answers, or none (#247). */
     own: (request: number | undefined) => void
+    /** A message of the battle that the page cannot read: the join has ended (#251). */
+    unread?: () => void
   }
   /** Writes the line for the Showdown tab. */
   readonly say: (line: string) => void
@@ -85,7 +87,8 @@ class Joining {
   refresh(): void {
     if (!this.joined || this.ended) return
     const value = storedBattle(this.deps.addon.battle())
-    const linked = linkOn(this.link, value)
+    const linked = this.read(value)
+    if (linked === undefined) return
     this.link = linked.link
     this.hand(linked)
     // Before the answers: the line of a pick the game sent goes over this one.
@@ -100,6 +103,20 @@ class Joining {
     this.ended = true
     ;(this.deps.over ?? this.deps.say)(end)
     this.deps.addon.leave()
+  }
+
+  /** What the link makes of `value`. A message that the page cannot read ends the join with its
+   * sentence, since each later look would fail on the same message. */
+  private read(value: BattleValue | undefined): Linked | undefined {
+    try {
+      return linkOn(this.link, value)
+    } catch {
+      this.ended = true
+      this.deps.say(SAID.unread)
+      this.deps.live.unread?.()
+      this.deps.addon.leave()
+      return undefined
+    }
   }
 
   /** The line while the battle plays, or before the press took one. */
