@@ -1,4 +1,4 @@
-// The browser of the run in Showdown's battle room (#247): how each one starts on the build machine
+// The browser of a run with a real game in Showdown's battle room (#247, #248): how each one starts on the build machine
 // and how its windows get their size.
 //
 // Firefox without a window has no WebGL there, so it runs with one under `xvfb-run`, with
@@ -17,10 +17,12 @@ import {
 import type { SetSize } from '../e2e/live-room-windows.ts'
 import type { Size } from '../src/web/addon/room-place.ts'
 import { chromiumArgs, PAGE_HOST } from './gen5-shot-browser.ts'
-import type { RoomOptions } from './gen5-room-options.ts'
 
 /** Showdown's window in the run. */
 export const DESKTOP: Size = { width: 1600, height: 900 }
+
+export const ROOM_BROWSERS = ['firefox', 'chromium'] as const
+export type RoomBrowser = (typeof ROOM_BROWSERS)[number]
 
 export interface RoomBrowserStart {
   readonly browser: Browser
@@ -60,7 +62,13 @@ const setWindow: SetSize = async (page, size) => {
 }
 
 /** Starts the browser of `options`; `gen5.localhost` leads to this machine in both. */
-export async function startBrowser({ browser, ratio }: RoomOptions): Promise<RoomBrowserStart> {
+export async function startBrowser({
+  browser,
+  ratio,
+}: {
+  readonly browser: RoomBrowser
+  readonly ratio: number
+}): Promise<RoomBrowserStart> {
   const setSize: SetSize = (page, size) => page.setViewportSize(size)
   if (browser === 'firefox') {
     const firefoxUserPrefs = { 'gfx.webrender.software': true }

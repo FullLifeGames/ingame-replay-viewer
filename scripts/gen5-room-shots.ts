@@ -8,7 +8,7 @@ import type { Page } from '@playwright/test'
 
 import type { SetSize } from '../e2e/live-room-windows.ts'
 import { log } from './gen5-page.ts'
-import { DESKTOP } from './gen5-room-browser.ts'
+import { DESKTOP } from './live-room-browser.ts'
 
 const SHOT_MS = 30_000
 const HALF = { width: DESKTOP.width / 2, height: DESKTOP.height }

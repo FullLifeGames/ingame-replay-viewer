@@ -2,15 +2,15 @@
 // (gen5-room-plan.ts): a move by taps, a pick on Showdown that a switch by taps replaces, a move by
 // the keys, a pick on Showdown that stands, and a Cancel on Showdown after the game's own pick. After
 // Red's pick Blue clicks one, and the pick is read in the battle's log in Blue's window
-// (gen5-room-log.ts). A scene gives whether the log could show its pick, and what is left to look at
+// (live-room-log.ts). A scene gives whether the log could show its pick, and what is left to look at
 // once the turn played.
 import { SHOWDOWN_BUTTONS } from '../e2e/live-room-windows.ts'
 import { livePage } from './gen5-live-page.ts'
 import { type OpenMenu, pickIn } from './gen5-live-practice-steps.ts'
 import { waitFrames } from './gen5-live-controls.ts'
 import { nextMenu, type RoomBattle, seconds } from './gen5-room-battle.ts'
-import { lastSent, lineAbove, waitFor } from './gen5-room-game.ts'
-import { type Made, madeOf, saidOf, shownIn, type Shown, standing } from './gen5-room-log.ts'
+import { lastSent, lineAbove, waitFor } from './live-room-game.ts'
+import { type Made, madeOf, saidOf, shownIn, type Shown, standing } from './live-room-log.ts'
 import { RoomPlan, type RoomScene } from './gen5-room-plan.ts'
 import type { Option } from './gen5-room-picks.ts'
 import type { RoomCheck } from './gen5-room-report.ts'

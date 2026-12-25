@@ -4,8 +4,8 @@
 // picks by taps after both.
 import { frameFault, goBack, goHome, seen } from '../e2e/live-room-seen.ts'
 import type { RoomBattle } from './gen5-room-battle.ts'
-import { DESKTOP } from './gen5-room-browser.ts'
-import { waitFor } from './gen5-room-game.ts'
+import { DESKTOP } from './live-room-browser.ts'
+import { waitFor } from './live-room-game.ts'
 
 const LOW = { ...DESKTOP, height: 700 }
 const PLACE_MS = 20_000

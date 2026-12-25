@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { PeakMemory, processName } from './gen5-room-memory'
+import { PeakMemory, processName } from './live-room-memory'
 
 describe("the browser's memory over a run (#247)", () => {
   it('names each process of both browsers, and no other', () => {
