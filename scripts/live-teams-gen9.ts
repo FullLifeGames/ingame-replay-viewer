@@ -19,7 +19,8 @@ interface Build {
   readonly ivs?: Spread
 }
 
-function set(species: string, build: Build): PokemonSet {
+/** A set of the Gen 9 sample teams at level 100. */
+export function gen9Set(species: string, build: Build): PokemonSet {
   const { kit, spread, moves, ivs = {} } = build
   const [ability, item, nature] = kit
   const [evs, teraType] = spread
@@ -42,33 +43,33 @@ const NO_ATTACK = { atk: 0 }
 
 /** Team A: Great Tusk, Gholdengo, Dragonite, Corviknight, Clodsire and a Choice Band Rillaboom. */
 export const GEN9_TEAM_A: readonly PokemonSet[] = [
-  set('Great Tusk', {
+  gen9Set('Great Tusk', {
     kit: ['Protosynthesis', 'Leftovers', 'Jolly'],
     spread: [{ hp: 4, atk: 252, spe: 252 }, 'Water'],
     moves: ['Headlong Rush', 'Close Combat', 'Ice Spinner', 'Rapid Spin'],
   }),
-  set('Gholdengo', {
+  gen9Set('Gholdengo', {
     kit: ['Good as Gold', 'Air Balloon', 'Timid'],
     spread: [{ spa: 252, spd: 4, spe: 252 }, 'Fighting'],
     moves: ['Make It Rain', 'Shadow Ball', 'Nasty Plot', 'Recover'],
     ivs: NO_ATTACK,
   }),
-  set('Dragonite', {
+  gen9Set('Dragonite', {
     kit: ['Multiscale', 'Heavy-Duty Boots', 'Adamant'],
     spread: [{ hp: 4, atk: 252, spe: 252 }, 'Normal'],
     moves: ['Extreme Speed', 'Earthquake', 'Dragon Dance', 'Roost'],
   }),
-  set('Corviknight', {
+  gen9Set('Corviknight', {
     kit: ['Pressure', 'Rocky Helmet', 'Impish'],
     spread: [{ hp: 252, def: 168, spd: 88 }, 'Dragon'],
     moves: ['Brave Bird', 'Body Press', 'Roost', 'U-turn'],
   }),
-  set('Clodsire', {
+  gen9Set('Clodsire', {
     kit: ['Water Absorb', 'Black Sludge', 'Careful'],
     spread: [{ hp: 252, def: 4, spd: 252 }, 'Poison'],
     moves: ['Earthquake', 'Gunk Shot', 'Toxic', 'Recover'],
   }),
-  set('Rillaboom', {
+  gen9Set('Rillaboom', {
     kit: ['Grassy Surge', 'Choice Band', 'Adamant'],
     spread: [{ atk: 252, def: 4, spe: 252 }, 'Grass'],
     moves: ['Grassy Glide', 'Wood Hammer', 'Knock Off', 'U-turn'],
@@ -78,7 +79,7 @@ export const GEN9_TEAM_A: readonly PokemonSet[] = [
 /** Team A with a Pawmot in Clodsire's place, for the module's run of Revival Blessing (#231). */
 export const GEN9_TEAM_REVIVAL: readonly PokemonSet[] = GEN9_TEAM_A.map((mon) =>
   mon.species === 'Clodsire'
-    ? set('Pawmot', {
+    ? gen9Set('Pawmot', {
         kit: ['Volt Absorb', 'Leftovers', 'Jolly'],
         spread: [{ hp: 4, atk: 252, spe: 252 }, 'Electric'],
         moves: ['Revival Blessing', 'Close Combat', 'Double Shock', 'Nuzzle'],
@@ -89,33 +90,33 @@ export const GEN9_TEAM_REVIVAL: readonly PokemonSet[] = GEN9_TEAM_A.map((mon) =>
 /** Team B: Kingambit, Iron Valiant, Garganacl, a Choice Specs Dragapult, Dondozo and a Magnet Pull
  * Magnezone. */
 export const GEN9_TEAM_B: readonly PokemonSet[] = [
-  set('Kingambit', {
+  gen9Set('Kingambit', {
     kit: ['Supreme Overlord', 'Leftovers', 'Adamant'],
     spread: [{ hp: 252, atk: 252, spd: 4 }, 'Dark'],
     moves: ['Kowtow Cleave', 'Sucker Punch', 'Iron Head', 'Swords Dance'],
   }),
-  set('Iron Valiant', {
+  gen9Set('Iron Valiant', {
     kit: ['Quark Drive', 'Booster Energy', 'Timid'],
     spread: [{ spa: 252, spd: 4, spe: 252 }, 'Ghost'],
     moves: ['Moonblast', 'Psyshock', 'Thunderbolt', 'Calm Mind'],
     ivs: NO_ATTACK,
   }),
-  set('Garganacl', {
+  gen9Set('Garganacl', {
     kit: ['Purifying Salt', 'Leftovers', 'Careful'],
     spread: [{ hp: 252, def: 4, spd: 252 }, 'Water'],
     moves: ['Salt Cure', 'Earthquake', 'Recover', 'Stealth Rock'],
   }),
-  set('Dragapult', {
+  gen9Set('Dragapult', {
     kit: ['Infiltrator', 'Choice Specs', 'Timid'],
     spread: [{ spa: 252, spd: 4, spe: 252 }, 'Ghost'],
     moves: ['Shadow Ball', 'Draco Meteor', 'Flamethrower', 'U-turn'],
   }),
-  set('Dondozo', {
+  gen9Set('Dondozo', {
     kit: ['Unaware', 'Leftovers', 'Impish'],
     spread: [{ hp: 252, def: 252, spd: 4 }, 'Grass'],
     moves: ['Wave Crash', 'Body Press', 'Curse', 'Rest'],
   }),
-  set('Magnezone', {
+  gen9Set('Magnezone', {
     kit: ['Magnet Pull', 'Leftovers', 'Modest'],
     spread: [{ hp: 252, def: 4, spa: 252 }, 'Flying'],
     moves: ['Thunderbolt', 'Flash Cannon', 'Volt Switch', 'Tri Attack'],

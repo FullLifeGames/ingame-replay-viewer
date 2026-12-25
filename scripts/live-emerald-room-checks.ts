@@ -23,12 +23,19 @@ export const EMERALD_CHECKS = {
   errors: 'neither window throws an error',
   requests: 'no request leaves the servers of the run',
   store: 'nothing stays in the script manager’s store',
+  aimed: 'in a double, an aimed move by the keys hits the foe’s side',
+  tera: 'in a double, Terastallization by the keys happens at the Pokémon that picked it',
 } as const
 
 export type EmeraldCheck = keyof typeof EMERALD_CHECKS
 
-export const wantedChecks = (https: boolean): EmeraldCheck[] =>
-  (Object.keys(EMERALD_CHECKS) as EmeraldCheck[]).filter((name) => https || name !== 'secure')
+/** The checks that a double's run alone makes. */
+const DOUBLE_CHECKS: ReadonlySet<EmeraldCheck> = new Set(['aimed', 'tera'])
+
+export const wantedChecks = (https: boolean, doubles = false): EmeraldCheck[] =>
+  (Object.keys(EMERALD_CHECKS) as EmeraldCheck[]).filter(
+    (name) => (https || name !== 'secure') && (doubles || !DOUBLE_CHECKS.has(name)),
+  )
 
 export interface PickVerdict {
   /** `unseen`: no line can show the pick, so the run picks again. */

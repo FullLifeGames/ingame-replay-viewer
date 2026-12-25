@@ -25,15 +25,35 @@ export type Member = Pick<
 export interface PartyNow {
   readonly team: readonly string[]
   readonly members: readonly Member[]
+  /** The members whose forme Team Preview hid and that never came in: the game holds their base
+   * species, as nobody knows more. */
+  readonly hidden?: ReadonlySet<string>
 }
 
-export const partyOf = (
+const baseOf = (species: string): string => Dex.species.get(species).baseSpecies
+
+const isOf = (name: string) => (member: Member) => baseOf(member.speciesForme) === baseOf(name)
+
+/** The party of `side`: the near one holds the Pokémon its request brings alone, in the team's
+ * order, as VGC brings four of six. The game holds the foe's whole team, as nobody says which of
+ * them the foe brought. */
+export function partyOf(
+  side: Side,
   sets: readonly { readonly species: string }[],
   request: Protocol.Request | undefined,
-): PartyNow => ({
-  team: sets.map(({ species }) => species),
-  members: request?.side?.pokemon ?? [],
-})
+): PartyNow {
+  const members = request?.side?.pokemon ?? []
+  const species = sets.map((set) => set.species)
+  const brought =
+    side === 'near' && members.length < species.length
+      ? species.filter((name) => members.some(isOf(name)))
+      : species
+  return { team: brought, members }
+}
+
+/** The party slot in `team` of the member of this forme. */
+export const slotOfMember = (team: readonly string[], forme: string): number =>
+  team.findIndex((name) => baseOf(name) === baseOf(forme))
 
 /** The bits of the status word that stand for each status (REPLAY_STATUS_* in
  * rom/gen3/src/replay_interpreter.c sets the same ones). */
@@ -86,34 +106,61 @@ export interface PartyReport {
   readonly faintedStatuses: number
 }
 
-const baseOf = (species: string): string => Dex.species.get(species).baseSpecies
+/** The foe's members of `log` whose forme Team Preview hid and that never came in. */
+export function hiddenIn(log: string, team: readonly string[]): ReadonlySet<string> {
+  return new Set(
+    team.filter((name) => {
+      const base = baseOf(name)
+      const came = new RegExp(`^\\|(switch|drag|replace)\\|p2[ab]: [^|]*\\|${base}\\b`, 'm')
+      return log.includes(`|poke|p2|${base}-*`) && !came.test(log)
+    }),
+  )
+}
+
+/** A Pokémon the foe left at home, as the game holds it: as Team Preview showed it, at full HP. */
+function homeOff(mon: MonRead, species: number): string[] {
+  const whole = mon.hp === HP_SCALE && mon.maxHp === HP_SCALE && mon.status === 0
+  if (mon.species === species && whole) return []
+  return ['not brought, but not whole in the game']
+}
+
+/** One slot's Pokémon against the request: what differs, and whether it was compared. */
+function slotOff(
+  side: Side,
+  mon: MonRead,
+  name: string,
+  { team, members, hidden }: PartyNow,
+): { off: string[]; member: Member | undefined; compared: boolean } {
+  const member = members.find(isOf(name))
+  const known = (forme: string) => speciesOf(hidden?.has(name) ? baseOf(name) : forme).number
+  if (member === undefined) {
+    // The foe's request brings part of its team: the rest stays at home.
+    const home = side === 'far' && members.length < team.length
+    const off = home ? homeOff(mon, known(name)) : ['not in Showdown’s request']
+    return { off, member, compared: home }
+  }
+  if (mon.species !== known(member.speciesForme)) {
+    return { off: ['another species in the game'], member, compared: false }
+  }
+  return { off: valuesOff(side, mon, member), member, compared: true }
+}
 
 /** The party of `side` as the game holds it, by slot, against Showdown's request. */
-export function compareParty(
-  side: Side,
-  game: readonly MonRead[],
-  { team, members }: PartyNow,
-): PartyReport {
+export function compareParty(side: Side, game: readonly MonRead[], party: PartyNow): PartyReport {
   const differences: string[] = []
   let compared = 0
   let faintedStatuses = 0
   game.forEach((mon, slot) => {
-    const name = team[slot]
+    const name = party.team[slot]
     const where = `${side} slot ${String(slot + 1)}`
     if (name === undefined) {
       if (mon.species !== 0) differences.push(`${where}: a Pokémon in the game, none in the team`)
       return
     }
-    const member = members.find(({ speciesForme }) => baseOf(speciesForme) === baseOf(name))
-    const off = (what: string) => differences.push(`${where} (${name}): ${what}`)
-    if (member === undefined) off('not in Showdown’s request')
-    else if (mon.species !== speciesOf(member.speciesForme).number)
-      off('another species in the game')
-    else {
-      compared += 1
-      if (member.fainted) faintedStatuses += 1
-      for (const what of valuesOff(side, mon, member)) off(what)
-    }
+    const found = slotOff(side, mon, name, party)
+    differences.push(...found.off.map((what) => `${where} (${name}): ${what}`))
+    if (found.compared) compared += 1
+    if (found.compared && found.member?.fainted === true) faintedStatuses += 1
   })
   return { differences, compared, faintedStatuses }
 }

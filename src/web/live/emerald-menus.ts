@@ -1,24 +1,24 @@
 // The menus of live play in Emerald (#193): the CHOOSEs of the stream's parts in order, so menu n of
 // the game is the n-th CHOOSE. The last one stands while its request is the open one and the player
 // has not answered in it; the page closes any other one as soon as it opens, and its pick goes
-// nowhere. `pickedIn` turns how the player ended a standing menu into Showdown's answer, or into the
-// line Emerald prints before the menu opens again. The player (emerald-play.ts) decides when.
-import type { Protocol } from '@pkmn/protocol'
+// nowhere. Each menu holds the round it asks in, with the picks of the places before it. `stepAfter`
+// turns how the player ended a standing menu into Showdown's answer, or into the next menu with the
+// line Emerald prints before it (emerald-round.ts). The player (emerald-play.ts) decides when.
 import { Dex } from '@pkmn/dex'
 
 import type { LivePart, LiveStream } from '../../gen3/live'
-import { type GamePick, livePick } from '../../gen3/live-pick'
+import { type GamePick, livePick, targetOf } from '../../gen3/live-pick'
 import type { Instruction } from '../../gen3/stream/instructions'
-import { answerTo } from '../../live/answer'
+import type { PlacePick } from '../../live/answer'
 import type { BattleScript } from '../../script/events'
-import { SAID } from '../practice/live-said'
 import type { LiveMirror } from '../wasm/live-channel'
+import { type MenuEnd, nextStep, type Round, type RoundStep } from './emerald-round'
 import { BAG_LINE, RUN_LINE } from './emerald-words'
 
 /** One CHOOSE of the stream. */
 export interface Menu {
   readonly choose: Extract<Instruction, { op: 'choose' }>
-  request: Protocol.Request
+  round: Round
   /** The player answered in it, or the page asked to close it. */
   spent: boolean
 }
@@ -34,24 +34,31 @@ export class EmeraldMenus {
     return this.menus.length
   }
 
-  add(choose: Menu['choose'], request: Protocol.Request): void {
-    this.menus.push({ choose, request, spent: false })
+  add(choose: Menu['choose'], round: Round): void {
+    this.menus.push({ choose, round, spent: false })
   }
 
-  /** Lets the last menu serve `request` as well, while the player has not answered in it. */
-  renew(request: Protocol.Request): boolean {
+  /** The last menu, while the player has not answered in it and the page has not closed it. */
+  get unspent(): Menu | undefined {
     const last = this.menus.at(-1)
-    if (last?.spent !== false) return false
-    last.request = request
+    return last?.spent === false ? last : undefined
+  }
+
+  /** Lets the last menu serve the request of `round` as well, while the player has not answered in
+   * it. */
+  renew(round: Round): boolean {
+    const last = this.unspent
+    if (last === undefined) return false
+    last.round = round
     return true
   }
 
   /** Menu `number` while the player may answer in it: the last one, its request `rqid` the open
    * one. */
   standing(number: number, rqid: number | undefined): Menu | undefined {
-    const menu = this.menus[number - 1]
-    if (number !== this.menus.length || menu?.spent !== false) return undefined
-    return menu.request.rqid === rqid ? menu : undefined
+    if (number !== this.menus.length) return undefined
+    const menu = this.unspent
+    return menu?.round.request.rqid === rqid ? menu : undefined
   }
 
   /** Whether the page sees menu `number` open for the first time. */
@@ -76,30 +83,42 @@ export const asksTheSame = ({ whole }: LiveStream, next: LivePart): boolean =>
   next.stream.whole.length === whole.length + 1 &&
   JSON.stringify(next.stream.whole.at(-1)) === JSON.stringify(whole.at(-1))
 
-/** What a menu's end asks of the page: a choice for the Showdown tab, or the menu once more, after
- * `line` when there is one to print. */
-type Picked = { readonly choice: string } | { readonly line: string | undefined }
+/** The place of the side that a menu asks. */
+export const placeOf = ({ position }: Menu['choose']): number => (position === 'near' ? 0 : 1)
 
-function choiceOf(
-  { request, choose }: Menu,
-  pick: GamePick,
-  tera: boolean,
-  near: BattleScript['teams']['near'],
-): Picked {
-  const species = near.map(({ species }) => Dex.species.get(species).baseSpecies)
-  const asked = livePick(request, pick, { species, order: choose.order })
-  const answer = answerTo(request, { ...asked, tera })
-  return 'reason' in answer ? { line: SAID.reasons[answer.reason] } : { choice: answer.choice }
+/** The player's team as the page reads a pick from it. */
+export interface NearTeam {
+  /** The members in the order of Team Preview. */
+  readonly near: BattleScript['teams']['near']
+  /** The team index of each party slot of the game. */
+  readonly brought: readonly number[]
 }
 
-/** How the player ended `menu`, by the live block; `near` is the near team of the battle. */
-export function pickedIn(
-  menu: Menu,
-  { end, slot, tera }: LiveMirror,
-  near: BattleScript['teams']['near'],
-): Picked {
-  if (end === 'move') return choiceOf(menu, { kind: 'move', place: slot }, tera, near)
-  if (end === 'switch') return choiceOf(menu, { kind: 'switch', slot }, false, near)
+/** The game's pick as Showdown's request counts it, with the target it takes there. A target that
+ * Showdown does not take stays out, and the round says why the pick has no answer. */
+function pickOf(
+  { round: { request }, choose }: Menu,
+  pick: GamePick,
+  { tera, target }: LiveMirror,
+  { near, brought }: NearTeam,
+): PlacePick {
+  const species = brought.map((index) => Dex.species.get(near[index]?.species ?? '').baseSpecies)
+  const asked = livePick(request, pick, { species, order: choose.order })
+  if (asked.kind !== 'move' || request.requestType !== 'move') return asked
+  const aimed = targetOf(request, placeOf(choose), asked.slot, target)
+  return { ...asked, tera, ...('reason' in aimed ? {} : aimed) }
+}
+
+/** How the player ended `menu`, by the live block. */
+function endOf(menu: Menu, mirror: LiveMirror, team: NearTeam): MenuEnd {
+  const { end, slot } = mirror
+  if (end === 'move') return { pick: pickOf(menu, { kind: 'move', place: slot }, mirror, team) }
+  if (end === 'switch') return { pick: pickOf(menu, { kind: 'switch', slot }, mirror, team) }
+  if (end === 'back') return { back: true }
   if (end === 'bag') return { line: BAG_LINE }
   return { line: end === 'run' ? RUN_LINE : undefined }
 }
+
+/** What follows the end of `menu`. */
+export const stepAfter = (menu: Menu, mirror: LiveMirror, team: NearTeam): RoundStep =>
+  nextStep(menu.round, placeOf(menu.choose), endOf(menu, mirror, team))

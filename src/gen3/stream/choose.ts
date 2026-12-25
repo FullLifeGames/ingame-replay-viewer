@@ -1,15 +1,21 @@
-// CHOOSE (#191): the near left battler's menu for the player, as a model and as its 25 bytes, both
+// CHOOSE (#191): the menu of one near battler for the player, as a model and as its 28 bytes, both
 // ways. Its operands hold four move places and six rows, which LAYOUT's flat fields cannot carry,
 // so CHOOSE has a codec of its own, as PRINT has. Every value the ROM's validator refuses
 // (ValidateChoose, replay_stream_check.c) is a Gen3Error here too.
 import { Gen3Error } from '../errors'
 import counts from '../tables/counts.json'
 import { fieldBytes, type Kind, readField } from './fields'
-import { CHOOSE, CHOOSE_MOVE_OFFSET, CHOOSE_OFFSET, OP_SIZE, STREAM } from './format'
+import { CHOOSE, CHOOSE_MOVE_OFFSET, CHOOSE_OFFSET, OP_SIZE, POSITION, STREAM } from './format'
 import { below, TYPE_KIND } from './instructions'
 
 /** The game's TYPE_NONE: no Terastallization on offer. */
 export const NO_TYPE = 0
+
+/** No other place has picked a switch. */
+export const NO_SLOT = CHOOSE.takenNone
+
+/** The near positions, the ones a menu opens for. */
+const NEAR = { near: POSITION.near, nearRight: POSITION.nearRight } as const
 
 const MENU = {
   turn: CHOOSE.menuTurn,
@@ -25,7 +31,7 @@ export interface ChooseMove {
 }
 
 export interface ChooseOperands {
-  /** `turn` opens the action menu first, `switch` the party list at once with no way back, and
+  /** `turn` opens the action menu first, `switch` the party list at once, and
    * `revive` the list of Revival Blessing, which takes a fainted Pokémon alone (#231). */
   readonly menu: keyof typeof MENU
   /** Four places: the moves first, then the empty ones. A turn's CHOOSE holds a move. */
@@ -36,6 +42,13 @@ export interface ChooseOperands {
   readonly trapped: boolean
   /** The party slot that each row of the list shows, row 0 first: an order of the six slots. */
   readonly order: readonly number[]
+  /** The place the menu asks (#251): a double asks each near Pokémon with a CHOOSE of its own. */
+  readonly position: keyof typeof NEAR
+  /** The party slot the other place picked for a switch, which the list refuses, or NO_SLOT. */
+  readonly taken: number
+  /** B leaves the right place's first menu for the left place: the menu ends as `back`. The list of
+   * a revival refuses B either way. */
+  readonly back: boolean
 }
 
 type Field = readonly [name: string, kind: Kind, at: number]
@@ -44,6 +57,9 @@ const FIELDS: readonly Field[] = [
   ['menu', { enum: MENU }, CHOOSE_OFFSET.menu],
   ['teraType', { ...TYPE_KIND, min: 0 }, CHOOSE_OFFSET.teraType],
   ['trapped', 'bool', CHOOSE_OFFSET.trapped],
+  ['position', { enum: NEAR }, CHOOSE_OFFSET.position],
+  ['taken', { bytes: 1, min: 0, max: NO_SLOT }, CHOOSE_OFFSET.taken],
+  ['back', 'bool', CHOOSE_OFFSET.back],
 ]
 
 /** A move place's fields, each at its offset inside the place. */
@@ -97,8 +113,11 @@ export function readChoose(operands: Uint8Array): ChooseOperands {
   return choose
 }
 
-// What the field ranges leave to check: the order, the PP and the empty places.
-function checkChoose({ menu, moves, order }: ChooseOperands): void {
+// What the field ranges leave to check: the way back, the order, the PP and the empty places.
+function checkChoose({ menu, moves, order, position, back }: ChooseOperands): void {
+  if (back && position === 'near') {
+    throw new Gen3Error('choose back stands at the near left, which has none before it')
+  }
   const isSlot = (slot: number) => Number.isInteger(slot) && slot >= 0 && slot < STREAM.partySize
   if (
     order.length !== STREAM.partySize ||

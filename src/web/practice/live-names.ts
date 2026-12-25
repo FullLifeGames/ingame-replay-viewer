@@ -22,15 +22,24 @@ export const PRACTICE_FORMAT = 'gen5ou'
 /** Black 2's double: Gen 5 Doubles OU with Team Preview (#199). */
 export const DOUBLES_FORMAT = 'gen5doublesou'
 
-/** The formats the practice battle offers: Black 2's Gen 5 OU and its Doubles OU (#199), and Gen 9
- * OU for Emerald (#194). Each sample team names its own. */
-export const PRACTICE_FORMATS = ['gen5ou', 'gen9ou', DOUBLES_FORMAT] as const
+/** The formats the practice battle offers: Black 2's Gen 5 OU and its Doubles OU (#199), and for
+ * Emerald Gen 9 OU (#194), Gen 9 Doubles OU and VGC, which brings four of six (#251). Each sample
+ * team names its own. */
+export const PRACTICE_FORMATS = [
+  'gen5ou',
+  'gen9ou',
+  DOUBLES_FORMAT,
+  'gen9doublesou',
+  'gen9vgc2025regi',
+] as const
 
 /** What the stand-in's team list says of each format. */
 export const FORMAT_LABELS: Readonly<Record<(typeof PRACTICE_FORMATS)[number], string>> = {
   gen5ou: 'Gen 5 OU',
   gen9ou: 'Gen 9 OU',
   gen5doublesou: 'Gen 5 Doubles OU',
+  gen9doublesou: 'Gen 9 Doubles OU',
+  gen9vgc2025regi: 'Gen 9 VGC 2025 Reg I',
 }
 
 /** Where the stand-in serves the practice teams: each one's name and its packed sets. */

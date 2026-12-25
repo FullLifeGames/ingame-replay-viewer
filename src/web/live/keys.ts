@@ -54,7 +54,7 @@ export const KEY_TABLE: readonly KeyRow[] = [
     key: 'START',
     shown: 'Enter',
     button: 'Start',
-    does: 'In the move menu, switches Terastallization on or off.',
+    does: 'In the move menu, switches Terastallization on or off. In a double’s action menu, switches between HP bars and numbers.',
   },
   {
     code: 'KeyC',

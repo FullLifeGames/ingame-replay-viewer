@@ -17,10 +17,14 @@
 #include "constants/party_menu.h"
 #include "constants/pokemon.h"
 
-// Live play in Emerald (#191): CHOOSE opens the near left battler's own menus for the player, as
-// the game opens them for a trainer: the action menu, the move menu and the party list, each by
-// the player controller's own command. The pick comes back in gReplayLive (replay_live.h). The
-// validator checks the operands and the order (replay_stream_check.c).
+// Live play in Emerald (#191): CHOOSE opens a near battler's own menus for the player, as the game
+// opens them for a trainer: the action menu, the move menu and the party list, each by the player
+// controller's own command. The pick comes back in gReplayLive (replay_live.h). The validator checks
+// the operands and the order (replay_stream_check.c).
+//
+// A double asks each near battler with a CHOOSE of its own (#251), and the move command says that it
+// is one, so the controller opens its target pick behind the move: the cursor on one battler, or the
+// battlers that a spread or a field move hits, which one more A confirms. B goes back to the moves.
 //
 // A revival's CHOOSE (#231) opens the list as Revival Blessing does (BS_TryRevivalBlessing in
 // battle_script_commands.c). That list takes a fainted mon alone, beeps at an able one and refuses B.
@@ -38,14 +42,18 @@
 enum LivePhase
 {
     PHASE_ACTION,
-    PHASE_MOVE,
+    PHASE_MOVE, // the move menu, and in a double the target pick behind it
     PHASE_LIST,
 };
 
 struct LiveState
 {
+    u8 battler;   // whose menu is open
     u8 phase;     // enum LivePhase
     u8 trapped;
+    u8 taken;     // the party slot the other near battler picked, or REPLAY_CHOOSE_TAKEN_NONE
+    bool8 back;   // B leaves the first menu for the other battler's
+    bool8 forced; // a switch's list, which stands with no action menu behind it
     u8 quiet;     // quiet frames since the last press of B that closes the list
     u8 age;       // frames the menu's command has been out, up to CLOSE_MIN_AGE
     bool8 reviving; // the list is a revival's
@@ -58,11 +66,6 @@ struct LiveState
 EWRAM_DATA struct ReplayLive gReplayLive = {0};
 static EWRAM_DATA struct LiveState sLive = {0};
 
-static u32 GetNearBattler(void)
-{
-    return Replay_GetBattler(REPLAY_SIDE_NEAR);
-}
-
 static void EmitAction(u32 battler)
 {
     sLive.phase = PHASE_ACTION;
@@ -71,11 +74,15 @@ static void EmitAction(u32 battler)
     MarkBattlerForControllerExec(battler);
 }
 
+// The menu's cursor stands where the battler's last menu left it. A mon locked into one move has no
+// move at the later places, and A there would answer one that the menu does not show.
 static void EmitMove(u32 battler)
 {
     sLive.phase = PHASE_MOVE;
     sLive.age = 0;
-    BtlController_EmitChooseMove(battler, B_COMM_TO_CONTROLLER, FALSE, FALSE, &sLive.moves);
+    if (sLive.moves.moves[gMoveSelectionCursor[battler]] == MOVE_NONE)
+        gMoveSelectionCursor[battler] = 0;
+    BtlController_EmitChooseMove(battler, B_COMM_TO_CONTROLLER, IsDoubleBattle(), FALSE, &sLive.moves);
     MarkBattlerForControllerExec(battler);
 }
 
@@ -83,8 +90,15 @@ static void EmitList(u32 battler, u32 action)
 {
     sLive.phase = PHASE_LIST;
     sLive.age = 0;
-    BtlController_EmitChoosePokemon(battler, B_COMM_TO_CONTROLLER, action, PARTY_SIZE, ABILITY_NONE, 0, sLive.order);
+    BtlController_EmitChoosePokemon(battler, B_COMM_TO_CONTROLLER, action, sLive.taken, ABILITY_NONE, 0, sLive.order);
     MarkBattlerForControllerExec(battler);
+}
+
+// The list of a switch refuses B, unless B goes back to the other battler's list: then it is the list
+// of a plain choice, which B closes.
+static void EmitForcedList(u32 battler)
+{
+    EmitList(battler, sLive.back ? PARTY_ACTION_CHOOSE_MON : PARTY_ACTION_SEND_OUT);
 }
 
 // The list of a revival. Its pick comes in gSelectedMonPartyId, which the engine sets to PARTY_SIZE
@@ -117,6 +131,22 @@ static void ReadMoves(u32 battler, const volatile u8 *operands)
     sLive.moves.zmove = gBattleStruct->zmove;
 }
 
+// The target pick reads the move under the cursor from the party mon (HandleInputChooseTarget), and the
+// replay's party mons hold none of their own (CreateReplayMon). A single opens no target pick.
+static void GiveMovesToPartyMon(u32 battler)
+{
+    struct Pokemon *mon = GetBattlerMon(battler);
+    u32 i;
+
+    if (!IsDoubleBattle())
+        return;
+    for (i = 0; i < REPLAY_CHOOSE_MOVE_COUNT; i++)
+    {
+        SetMonData(mon, MON_DATA_MOVE1 + i, &sLive.moves.moves[i]);
+        SetMonData(mon, MON_DATA_PP1 + i, &sLive.moves.currentPP[i]);
+    }
+}
+
 // The list shows row r with the party slot order[r]; the engine packs two rows into a byte.
 static void PackOrder(const volatile u8 *order)
 {
@@ -143,22 +173,28 @@ static void AllowTera(u32 battler, u32 teraType)
 static void Start(u32 battler, const volatile u8 *operands)
 {
     memset(&sLive, 0, sizeof(sLive));
+    sLive.battler = battler;
     sLive.trapped = operands[REPLAY_CHOOSE_OFFSET_TRAPPED];
+    sLive.taken = operands[REPLAY_CHOOSE_OFFSET_TAKEN];
+    sLive.back = operands[REPLAY_CHOOSE_OFFSET_BACK];
+    sLive.forced = (operands[REPLAY_CHOOSE_OFFSET_MENU] == REPLAY_CHOOSE_MENU_SWITCH);
     sLive.reviving = (operands[REPLAY_CHOOSE_OFFSET_MENU] == REPLAY_CHOOSE_MENU_REVIVE);
     sLive.lastCallback2 = gMain.callback2;
     ReadMoves(battler, operands);
+    GiveMovesToPartyMon(battler);
     PackOrder(operands + REPLAY_CHOOSE_OFFSET_ORDER);
     AllowTera(battler, operands[REPLAY_CHOOSE_OFFSET_TERA_TYPE]);
     gReplayLive.menu++;
     gReplayLive.end = REPLAY_LIVE_END_NONE;
     gReplayLive.slot = 0;
-    gReplayLive.tera = 0;
+    gReplayLive.tera = FALSE;
+    gReplayLive.target = 0;
     gReplayLive.state = REPLAY_LIVE_STATE_OPEN;
     SetControllerToPlayer(battler);
     if (sLive.reviving)
         EmitRevivalList(battler);
-    else if (operands[REPLAY_CHOOSE_OFFSET_MENU] == REPLAY_CHOOSE_MENU_SWITCH)
-        EmitList(battler, PARTY_ACTION_SEND_OUT);
+    else if (sLive.forced)
+        EmitForcedList(battler);
     else
         EmitAction(battler);
 }
@@ -167,11 +203,10 @@ static void Start(u32 battler, const volatile u8 *operands)
 // healthbox stop the bounce the action menu started, as the engine's CONTROLLER_ENDBOUNCE stops it
 // once every battler chose: a mon that still bounced would never finish its faint slide (#192). The
 // controller goes back to the recorded one, and the text box the menus left up is emptied (D10).
-static bool32 End(u32 battler, u32 end, u32 slot, u32 tera)
+static bool32 End(u32 battler, u32 end, u32 slot)
 {
     gReplayLive.end = end;
     gReplayLive.slot = slot;
-    gReplayLive.tera = tera;
     EndBounceEffect(battler, BOUNCE_HEALTHBOX);
     EndBounceEffect(battler, BOUNCE_MON);
     gBattleStruct->gimmick.usableGimmick[battler] = GIMMICK_NONE;
@@ -182,6 +217,8 @@ static bool32 End(u32 battler, u32 end, u32 slot, u32 tera)
     return TRUE;
 }
 
+// B in the right battler's action menu answers B_ACTION_CANCEL_PARTNER while the left one stands.
+// Without a way back, as after a left mon that takes no pick, the menu opens again.
 static bool32 AnswerAction(u32 battler, const u8 *answer)
 {
     switch (answer[1])
@@ -193,16 +230,20 @@ static bool32 AnswerAction(u32 battler, const u8 *answer)
         EmitList(battler, sLive.trapped ? PARTY_ACTION_CANT_SWITCH : PARTY_ACTION_CHOOSE_MON);
         return FALSE;
     case B_ACTION_USE_ITEM:
-        return End(battler, REPLAY_LIVE_END_BAG, 0, 0);
+        return End(battler, REPLAY_LIVE_END_BAG, 0);
     case B_ACTION_RUN:
-        return End(battler, REPLAY_LIVE_END_RUN, 0, 0);
-    default:
-        EmitAction(battler);
-        return FALSE;
+        return End(battler, REPLAY_LIVE_END_RUN, 0);
+    case B_ACTION_CANCEL_PARTNER:
+        if (sLive.back)
+            return End(battler, REPLAY_LIVE_END_BACK, 0);
+        break;
     }
+    EmitAction(battler);
+    return FALSE;
 }
 
-// B in the move menu answers 0xFFFF and goes back to the action menu.
+// B in the move menu answers 0xFFFF and goes back to the action menu. A pick's high byte is the
+// battler it aims at, the target cursor's or the one the controller took for a move without a pick.
 static bool32 AnswerMove(u32 battler, const u8 *answer)
 {
     u32 value = answer[2] | (answer[3] << 8);
@@ -212,15 +253,19 @@ static bool32 AnswerMove(u32 battler, const u8 *answer)
         EmitAction(battler);
         return FALSE;
     }
-    return End(battler, REPLAY_LIVE_END_MOVE, value & 3, (value & RET_GIMMICK) != 0);
+    gReplayLive.tera = (value & RET_GIMMICK) != 0;
+    gReplayLive.target = GetBattlerPosition(answer[3]);
+    return End(battler, REPLAY_LIVE_END_MOVE, value & 3);
 }
 
-// A pick is the party slot behind the row. B answers PARTY_SIZE and goes back to the action menu;
-// the list after a faint takes no B.
+// A pick is the party slot behind the row. B answers PARTY_SIZE and goes back to the action menu, or
+// from a switch's list to the other battler's; without a way back that list takes no B.
 static bool32 AnswerList(u32 battler, const u8 *answer)
 {
     if (answer[1] < PARTY_SIZE)
-        return End(battler, REPLAY_LIVE_END_SWITCH, answer[1], 0);
+        return End(battler, REPLAY_LIVE_END_SWITCH, answer[1]);
+    if (sLive.forced && sLive.back)
+        return End(battler, REPLAY_LIVE_END_BACK, 0);
     EmitAction(battler);
     return FALSE;
 }
@@ -238,12 +283,12 @@ static bool32 AnswerRevival(u32 battler)
         return FALSE;
     }
     gSelectedMonPartyId = PARTY_SIZE;
-    return End(battler, REPLAY_LIVE_END_SWITCH, slot, 0);
+    return End(battler, REPLAY_LIVE_END_SWITCH, slot);
 }
 
 bool32 Replay_OpChoose(const volatile u8 *operands, u32 step)
 {
-    u32 battler = GetNearBattler();
+    u32 battler = Replay_GetBattler(operands[REPLAY_CHOOSE_OFFSET_POSITION]);
     const u8 *answer = gBattleResources->bufferB[battler];
 
     if (step == 0)
@@ -252,7 +297,7 @@ bool32 Replay_OpChoose(const volatile u8 *operands, u32 step)
         return FALSE;
     }
     if (sLive.closing)
-        return End(battler, REPLAY_LIVE_END_CLOSED, 0, 0);
+        return End(battler, REPLAY_LIVE_END_CLOSED, 0);
     switch (sLive.phase)
     {
     case PHASE_ACTION:
@@ -281,6 +326,20 @@ static bool32 CloseDescription(void)
     if (!gBattleStruct->descriptionSubmenu)
         return FALSE;
     gMain.newKeys |= B_MOVE_DESCRIPTION_BUTTON;
+    return TRUE;
+}
+
+// The target pick behind the move menu, in which a mon blinks and its healthbox bounces, or several
+// do for a spread or a field move. The controller's own B stops them and goes back to the moves; it is
+// pressed on the game's behalf, and the next frame takes the move menu down. An A of the player's in
+// the same frame comes first there, and the menu ends with that pick.
+static bool32 CloseTargetPick(u32 battler)
+{
+    if (gBattlerControllerFuncs[battler] != HandleInputChooseTarget
+     && gBattlerControllerFuncs[battler] != HandleInputShowTargets
+     && gBattlerControllerFuncs[battler] != HandleInputShowEntireFieldTargets)
+        return FALSE;
+    PressB();
     return TRUE;
 }
 
@@ -329,7 +388,7 @@ static void CloseMenu(u32 battler)
 // close word for the open menu closes it; one for another menu does nothing.
 void Replay_LiveAtFrame(void)
 {
-    u32 battler = GetNearBattler();
+    u32 battler = sLive.battler;
 
     if (gReplayLive.state != REPLAY_LIVE_STATE_OPEN)
         return;
@@ -349,7 +408,7 @@ void Replay_LiveAtFrame(void)
     }
     if (!sLive.closing)
     {
-        if (sLive.phase == PHASE_MOVE && CloseDescription())
+        if (sLive.phase == PHASE_MOVE && (CloseDescription() || CloseTargetPick(battler)))
             return;
         sLive.closing = TRUE;
         CloseMenu(battler);

@@ -1,7 +1,7 @@
 #ifndef GUARD_REPLAY_STREAM_H
 #define GUARD_REPLAY_STREAM_H
 
-// The instruction stream, version 17: the Gen 3 game backend writes it into the replay slot's
+// The instruction stream, version 18: the Gen 3 game backend writes it into the replay slot's
 // stream (replay_slot.h) and the ROM interpreter plays it. src/gen3/stream/format.ts holds the same
 // numbers; its spec checks that both files define the same REPLAY_* names with the same values.
 // Keep each value a plain number.
@@ -29,14 +29,14 @@
 //    the whole party, and a benched mon comes back with another maximum).
 //    An op from 0x20 on is free by rule (#146): the masks hold a bit for ops below 32 alone.
 // 7. PRINT_WAIT stands right before a PRINT (#146).
-// 8. CHOOSE stands in a single (#191) and opens its menu for the near left battler: a turn's
-//    CHOOSE and a revival's (#231) need that battler out, a switch's CHOOSE needs it out (U-turn,
-//    before its WITHDRAW) or gone by WITHDRAW or FAINT.
+// 8. CHOOSE (#191) opens its menu for the battler of a near position (#251), the right one in a
+//    double alone: a turn's CHOOSE and a revival's (#231) need that battler out, a switch's CHOOSE
+//    needs it out (U-turn, before its WITHDRAW) or gone by WITHDRAW or FAINT.
 // 9. A replay holds one END, last. A live stream (#192) grows by parts, and the instructions it
 //    holds end with CHOOSE or with its one END, as each part the page appends does. So every op
 //    but END has an op after it, which PRINT, TOGETHER and rule 7 read.
 
-#define REPLAY_STREAM_VERSION        17
+#define REPLAY_STREAM_VERSION        18
 #define REPLAY_STREAM_HEADER_SIZE    0x14
 #define REPLAY_STREAM_SIDE_COUNT     2
 #define REPLAY_STREAM_PARTY_SIZE     6
@@ -45,9 +45,8 @@
 #define REPLAY_STREAM_TABLES_END     0x164
 
 // The header's flags byte (#192). A live stream grows while the battle plays: it may end with
-// CHOOSE, and a single alone can be live. HP_NUMBERS (#218) says that the near side's HP are the
-// mons' own numbers, so its healthbox prints them (Replay_HidesHpNumbers). A bit not named here is
-// refused.
+// CHOOSE. HP_NUMBERS (#218) says that the near side's HP are the mons' own numbers, so its healthbox
+// prints them (Replay_HidesHpNumbers). A bit not named here is refused.
 #define REPLAY_STREAM_FLAG_LIVE       0x01
 #define REPLAY_STREAM_FLAG_HP_NUMBERS 0x02
 
@@ -128,7 +127,7 @@
 #define REPLAY_OP_ILLUSION_OFF   0x1F // side u8, slot u8: the real mon behind a disguise takes the position from its party slot, with B_ANIM_ILLUSION_OFF in place of a switch
 #define REPLAY_OP_PRINT_WAIT     0x20 // wait u8 (REPLAY_WAIT_*): the wait after the text of the PRINT right after it, in place of B_WAIT_TIME_LONG
 #define REPLAY_OP_TERRAIN        0x21 // terrain u8 (REPLAY_TERRAIN_*): the terrain whose background the game keeps and fades to
-#define REPLAY_OP_CHOOSE         0x22 // menu u8 (REPLAY_CHOOSE_MENU_*), four moves, teraType u8, trapped u8, order of six u8: the near left battler's menu opens for the player (REPLAY_CHOOSE_OFFSET_*)
+#define REPLAY_OP_CHOOSE         0x22 // menu u8 (REPLAY_CHOOSE_MENU_*), four moves, teraType u8, trapped u8, order of six u8, position u8, taken u8, back u8: a near battler's menu opens for the player (REPLAY_CHOOSE_OFFSET_*)
 #define REPLAY_OP_MAX_HP         0x23 // side u8, slot u8, maxHp u16 (1 to REPLAY_MON_MAX_HP_LIMIT - 1), hp u16: the party slot's new max HP and its HP, at most that; draws nothing, the op after it does
 
 // The size byte of each op but PRINT.
@@ -165,7 +164,7 @@
 #define REPLAY_OP_ILLUSION_OFF_SIZE   2
 #define REPLAY_OP_PRINT_WAIT_SIZE     1
 #define REPLAY_OP_TERRAIN_SIZE        1
-#define REPLAY_OP_CHOOSE_SIZE         25
+#define REPLAY_OP_CHOOSE_SIZE         28
 #define REPLAY_OP_MAX_HP_SIZE         6
 
 // PRINT's size byte: one glyph and EOS at least.
@@ -174,19 +173,26 @@
 
 // CHOOSE's operands (#191), byte-packed as every op's.
 // menu: REPLAY_CHOOSE_MENU_TURN opens the action menu first; REPLAY_CHOOSE_MENU_SWITCH opens the
-// party list at once, with no way back (after a faint, after U-turn); REPLAY_CHOOSE_MENU_REVIVE
-// opens it at once for Revival Blessing: it takes a fainted mon alone and has no way back (#231).
+// party list at once (after a faint, after U-turn); REPLAY_CHOOSE_MENU_REVIVE opens it at once for
+// Revival Blessing: it takes a fainted mon alone and refuses B (#231).
 // moves: REPLAY_CHOOSE_MOVE_COUNT places of REPLAY_CHOOSE_MOVE_SIZE bytes, each move u16 (MOVE_*),
 // pp u8 and maxPp u8 at its REPLAY_CHOOSE_MOVE_OFFSET_*, pp at most maxPp. An empty place is
 // MOVE_NONE with pp and maxPp 0, and no move follows it. A turn's CHOOSE holds a move.
 // teraType: TYPE_NONE for no Tera, else TYPE_NORMAL to NUMBER_OF_MON_TYPES - 1.
 // trapped: a flag; the list then refuses a switch, as the game's own trapped list does.
 // order: the party slot each row of the list shows, row 0 first, an order of the six slots.
+// position: REPLAY_POSITION_NEAR or REPLAY_POSITION_NEAR_RIGHT, the battler whose menu opens (#251).
+// A double asks each near battler with a CHOOSE of its own, the left one first.
+// taken: the party slot that the other near battler's pick sends in, which the list then refuses, or
+// REPLAY_CHOOSE_TAKEN_NONE.
+// back: a flag, at the right position alone: B in the turn's action menu or in the switch's list
+// ends the menu with REPLAY_LIVE_END_BACK. Without it B picks nothing there.
 #define REPLAY_CHOOSE_MENU_TURN      0
 #define REPLAY_CHOOSE_MENU_SWITCH    1
 #define REPLAY_CHOOSE_MENU_REVIVE    2
 #define REPLAY_CHOOSE_MOVE_COUNT     4
 #define REPLAY_CHOOSE_MOVE_SIZE      4
+#define REPLAY_CHOOSE_TAKEN_NONE     6
 #define REPLAY_CHOOSE_MOVE_OFFSET_MOVE   0
 #define REPLAY_CHOOSE_MOVE_OFFSET_PP     2
 #define REPLAY_CHOOSE_MOVE_OFFSET_MAX_PP 3
@@ -195,6 +201,9 @@
 #define REPLAY_CHOOSE_OFFSET_TERA_TYPE 17
 #define REPLAY_CHOOSE_OFFSET_TRAPPED   18
 #define REPLAY_CHOOSE_OFFSET_ORDER     19
+#define REPLAY_CHOOSE_OFFSET_POSITION  25
+#define REPLAY_CHOOSE_OFFSET_TAKEN     26
+#define REPLAY_CHOOSE_OFFSET_BACK      27
 
 // The stream's own enums. Species, moves, abilities, items and trainer pics are the expansion's
 // numbers; the interpreter maps these to the game's own.
@@ -449,7 +458,11 @@ STATIC_ASSERT(REPLAY_CHOOSE_OFFSET_MENU + 1 == REPLAY_CHOOSE_OFFSET_MOVES, Repla
 STATIC_ASSERT(REPLAY_CHOOSE_OFFSET_MOVES + REPLAY_CHOOSE_MOVE_COUNT * REPLAY_CHOOSE_MOVE_SIZE == REPLAY_CHOOSE_OFFSET_TERA_TYPE, ReplayChooseOffsetTeraType);
 STATIC_ASSERT(REPLAY_CHOOSE_OFFSET_TERA_TYPE + 1 == REPLAY_CHOOSE_OFFSET_TRAPPED, ReplayChooseOffsetTrapped);
 STATIC_ASSERT(REPLAY_CHOOSE_OFFSET_TRAPPED + 1 == REPLAY_CHOOSE_OFFSET_ORDER, ReplayChooseOffsetOrder);
-STATIC_ASSERT(REPLAY_CHOOSE_OFFSET_ORDER + REPLAY_STREAM_PARTY_SIZE == REPLAY_OP_CHOOSE_SIZE, ReplayOpChooseSize);
+STATIC_ASSERT(REPLAY_CHOOSE_OFFSET_ORDER + REPLAY_STREAM_PARTY_SIZE == REPLAY_CHOOSE_OFFSET_POSITION, ReplayChooseOffsetPosition);
+STATIC_ASSERT(REPLAY_CHOOSE_OFFSET_POSITION + 1 == REPLAY_CHOOSE_OFFSET_TAKEN, ReplayChooseOffsetTaken);
+STATIC_ASSERT(REPLAY_CHOOSE_OFFSET_TAKEN + 1 == REPLAY_CHOOSE_OFFSET_BACK, ReplayChooseOffsetBack);
+STATIC_ASSERT(REPLAY_CHOOSE_OFFSET_BACK + 1 == REPLAY_OP_CHOOSE_SIZE, ReplayOpChooseSize);
+STATIC_ASSERT(REPLAY_CHOOSE_TAKEN_NONE == PARTY_SIZE, ReplayChooseTakenNone);
 STATIC_ASSERT(REPLAY_CHOOSE_MOVE_COUNT == MAX_MON_MOVES, ReplayChooseMoveCount);
 
 #endif // GUARD_REPLAY_STREAM_H

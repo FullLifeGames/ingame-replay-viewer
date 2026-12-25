@@ -5,6 +5,8 @@
 // https proxy of the runs.
 import { parseArgs } from 'node:util'
 
+import { Dex } from '@pkmn/sim'
+
 import { parseClient, type RealClient } from './gen5-live-practice-driver.ts'
 import { ROOM_BROWSERS, type RoomBrowser } from './live-room-browser.ts'
 
@@ -14,11 +16,34 @@ export const DEFAULT_SEED = 5
 /** A whole battle takes 10 to 35 minutes at the game's own pace. */
 const MINUTES = 70
 
+/** The formats of the sample teams that the run plays. */
+const RUN_FORMATS = ['gen9ou', 'gen9doublesou', 'gen9vgc2025regi'] as const
+export type RunFormat = (typeof RUN_FORMATS)[number]
+/** The run in the battle room plays all of them but the one that brings part of the team. */
+const ROOM_FORMATS: readonly RunFormat[] = ['gen9ou', 'gen9doublesou']
+/** A sample team's size. */
+const TEAM = 6
+
+/** What the run needs of a format: whether two Pokémon stand on a side, and the places of the team
+ * that Team Preview picks, the leads first. A format that brings part of the team leaves the first
+ * member at home, so that the game's party differs from the team. */
+export function runFormat(format: RunFormat): { doubles: boolean; leads: number[] } {
+  const found = Dex.formats.get(format)
+  const doubles = found.gameType === 'doubles'
+  const picked = Dex.formats.getRuleTable(found).pickedTeamSize
+  const places = Array.from({ length: picked ?? (doubles ? 2 : 1) }, (_, at) => at)
+  return {
+    doubles,
+    leads: picked !== null ? places.map((at) => (at === 0 ? TEAM - 1 : at)) : places,
+  }
+}
+
 export interface RunOptions {
   readonly frames: string
   readonly seed: number
   readonly minutes: number
   readonly client: RealClient
+  readonly format: RunFormat
   /** Stop at the first menu past this many turns; the whole battle without it. */
   readonly turns: number | undefined
   /** The run in the battle room; without it the run plays on Emerald's page in a tab. */
@@ -45,6 +70,14 @@ interface RoomValues {
   readonly turns?: string | undefined
 }
 
+function formatOf(value: string, room: boolean): RunFormat {
+  const known: readonly RunFormat[] = room ? ROOM_FORMATS : RUN_FORMATS
+  const format = known.find((each) => each === value)
+  if (format !== undefined) return format
+  const where = room ? ' with --room' : ''
+  throw fault(`--format takes ${known.join(' or ')}${where}, not "${value}"`)
+}
+
 function roomWay({ room, browser, https, turns }: RoomValues): RoomWay | undefined {
   if (!room) {
     if (browser !== undefined || https) throw fault('--browser and --https need --room')
@@ -66,6 +99,7 @@ export function runOptions(args: readonly string[]): RunOptions {
       seed: { type: 'string', default: String(DEFAULT_SEED) },
       minutes: { type: 'string', default: String(MINUTES) },
       client: { type: 'string', default: 'old' },
+      format: { type: 'string', default: 'gen9ou' },
       turns: { type: 'string' },
       room: { type: 'boolean', default: false },
       browser: { type: 'string' },
@@ -80,6 +114,7 @@ export function runOptions(args: readonly string[]): RunOptions {
     seed: countOf('seed', values.seed),
     minutes: countOf('minutes', values.minutes),
     client,
+    format: formatOf(values.format, values.room),
     turns: values.turns === undefined ? undefined : countOf('turns', values.turns),
     room: roomWay(values),
   }

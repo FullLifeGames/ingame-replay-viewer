@@ -402,7 +402,7 @@ void ReplayStream_MoveType(u32 type)
     ReplayStream_Op(REPLAY_OP_MOVE_TYPE, REPLAY_OP_MOVE_TYPE_SIZE, operands);
 }
 
-void ReplayStream_Choose(const struct ReplayStreamChoose *choose)
+void ReplayStream_Choose(u32 position, const struct ReplayStreamChoose *choose)
 {
     u8 operands[REPLAY_OP_CHOOSE_SIZE];
     u8 *place;
@@ -420,6 +420,9 @@ void ReplayStream_Choose(const struct ReplayStreamChoose *choose)
     operands[REPLAY_CHOOSE_OFFSET_TERA_TYPE] = choose->teraType;
     operands[REPLAY_CHOOSE_OFFSET_TRAPPED] = choose->trapped;
     memcpy(&operands[REPLAY_CHOOSE_OFFSET_ORDER], choose->order, REPLAY_STREAM_PARTY_SIZE);
+    operands[REPLAY_CHOOSE_OFFSET_POSITION] = position;
+    operands[REPLAY_CHOOSE_OFFSET_TAKEN] = choose->taken;
+    operands[REPLAY_CHOOSE_OFFSET_BACK] = choose->back;
     ReplayStream_Op(REPLAY_OP_CHOOSE, REPLAY_OP_CHOOSE_SIZE, operands);
 }
 

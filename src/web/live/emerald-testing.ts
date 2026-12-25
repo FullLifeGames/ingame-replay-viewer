@@ -5,7 +5,7 @@ import { expect } from 'vitest'
 
 import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
 import { decodeStream } from '../../gen3/stream/decode'
-import { STREAM_OFFSET } from '../../gen3/stream/format'
+import { POSITION, type SpeciesFix, STREAM_OFFSET } from '../../gen3/stream/format'
 import type { Instruction } from '../../gen3/stream/instructions'
 import { decodeText, encodeText } from '../../gen3/text/charset'
 import type { LiveChoice } from '../../live/choice'
@@ -14,7 +14,7 @@ import type { LiveMirror } from '../wasm/live-channel'
 import { emeraldPlayer, type GameChannel } from './emerald-play'
 import type { Words } from './room-words'
 
-const IDLE: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, tera: false }
+const IDLE: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, tera: false, target: 0 }
 
 /** A game that keeps what the page asks of it. */
 function fakeGame() {
@@ -26,6 +26,8 @@ function fakeGame() {
   const parts: Instruction[][] = []
   /** What the page asked, in order: `start`, `append`, `close 3`. */
   const asked: string[] = []
+  /** The foe's species that came with a part, in order (#251). */
+  const corrected: SpeciesFix[] = []
   const take = (more: Uint8Array) => {
     bytes = new Uint8Array([...bytes, ...more])
     const header = new DataView(bytes.buffer)
@@ -40,8 +42,9 @@ function fakeGame() {
       asked.push('start')
       take(stream)
     },
-    append: (part) => {
+    append: (part, species) => {
       asked.push('append')
+      corrected.push(...species)
       take(part)
     },
     close: (menu) => {
@@ -54,6 +57,7 @@ function fakeGame() {
     channel,
     parts,
     asked,
+    corrected,
     /** The op names of the last part. */
     lastOps: () => parts.at(-1)?.map(({ op }) => op) ?? [],
     /** The game played the END. */
@@ -63,8 +67,8 @@ function fakeGame() {
     opens: (menu: number) => {
       mirror = { ...IDLE, menu, state: 'open' }
     },
-    ends: (end: LiveMirror['end'], slot = 0, tera = false) => {
-      mirror = { menu: mirror.menu, state: 'ended', end, slot, tera }
+    ends: (end: LiveMirror['end'], slot = 0, tera = false, target: number = POSITION.near) => {
+      mirror = { menu: mirror.menu, state: 'ended', end, slot, tera, target }
     },
   }
 }
@@ -126,14 +130,35 @@ export function emeraldPage(battle = new Gen9Game(teams(), 'gen9ou'), words?: Wo
   return { live, battle, game, said, chosen, listed, feed, play, opens, picks, rqid }
 }
 
-/** The page at its first menu: both leads sent in, the game ready and playing. */
-export function atFirstMenu(battle?: Gen9Game, words?: Words) {
+/** The page at its first menu: the leads sent in, the game ready and playing. */
+function begun(battle: Gen9Game | undefined, p1: string, p2: string, words?: Words) {
   const page = emeraldPage(battle, words)
   page.live.picked(page.game.channel)
-  page.play('team 123', 'team 1')
+  page.play(p1, p2)
   page.opens(1)
   return page
 }
+
+export const atFirstMenu = (battle?: Gen9Game, words?: Words) =>
+  begun(battle, 'team 123', 'team 1', words)
+
+/** Alice's four and Bob's four in a double, the first two of each in front. Bob's only splash. */
+export const doubleTeams = () => ({
+  p1: [
+    setOf('Mewtwo', ['Psychic', 'Helping Hand', 'Earthquake', 'Splash']),
+    setOf('Smeargle', ['Doodle', 'Tackle', 'Splash', 'Gigaton Hammer']),
+    setOf('Snorlax', ['Splash', 'Tackle']),
+    setOf('Blissey', ['Splash', 'Tackle']),
+  ],
+  p2: ['Chansey', 'Umbreon', 'Clefable', 'Gengar'].map((name) => setOf(name, ['Splash'])),
+})
+
+/** A double with `teams` in place of those of `doubleTeams`. */
+export const doubleGame = (teams: Partial<ReturnType<typeof doubleTeams>> = {}) =>
+  new Gen9Game({ ...doubleTeams(), ...teams }, 'gen9doublescustomgame')
+
+/** The page at the left Pokémon's menu of a double's first turn. */
+export const atDouble = (battle: Gen9Game = doubleGame()) => begun(battle, 'team 1234', 'team 1234')
 
 /** The part that prints `line` as the game's charset reads it and opens a menu again. */
 export const reopened = (line: string) => [

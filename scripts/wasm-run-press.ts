@@ -123,7 +123,9 @@ export class MenuPress {
         `menu ${String(number)} did not end within ${String(this.limits.ended)} frames of its last key`,
       )
     }
-    const got = { end: mirror.end, slot: mirror.slot, tera: mirror.tera }
+    const { end, slot, tera, target } = mirror
+    // The live block holds a target for every move; a pick names one only where the script aimed.
+    const got = { end, slot, tera, ...(want.target === undefined ? {} : { target }) }
     if (!samePick(got, want)) {
       throw new ChooseError(
         `menu ${String(number)}: the game picked ${sayPick(got)}, but the key script picks ${sayPick(want)}`,

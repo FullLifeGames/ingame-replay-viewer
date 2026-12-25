@@ -6,8 +6,16 @@
 // the worker copies the new bytes after the stream's held instructions and raises the stream
 // header's instructions length, which the interpreter reads again at the held end
 // (rom/gen3/README.md); it writes the close word into gReplayLive and mirrors the live block and the
-// battle's outcome into the words. DOM-free.
-import { STREAM_OFFSET } from '../../gen3/stream/format.ts'
+// battle's outcome into the words. A part may correct a foe's species in the stream's far table
+// (#251): the page writes it into the slot's word before the part's bytes, and the worker into the
+// table before it raises the length. DOM-free.
+import {
+  MON_OFFSET,
+  monOffset,
+  type SpeciesFix,
+  STREAM,
+  STREAM_OFFSET,
+} from '../../gen3/stream/format.ts'
 import type { SlotDescription } from '../../patch/slot.ts'
 import type { GameModule } from './game.ts'
 import { closeMenu, END_NAMES, type Live, type LiveLayout, readLive, STATE_NAMES } from './live.ts'
@@ -27,10 +35,14 @@ const WORD = {
   end: 5,
   slot: 6,
   tera: 7,
-  outcome: 8,
+  target: 8,
+  outcome: 9,
+  /** A word for each far party slot: the species a part corrects, 0 for none. The last one, as
+   * it stands for `STREAM.partySize` words. */
+  species: 10,
 } as const
 
-const AREA = 4 * Object.keys(WORD).length
+const AREA = 4 * (WORD.species + STREAM.partySize)
 
 /** The live block as the page sees it after a frame: the close word stays the page's own. */
 export type LiveMirror = Omit<Live, 'close'>
@@ -52,10 +64,15 @@ export function createLiveShared(room: number, memory: RunMemory = 'shared'): Ar
 const wordsOf = (live: ArrayBufferLike) => new Int32Array(live, 0, AREA / 4)
 
 /**
- * The page's side: appends a part after the parts before it. The bytes go first, then the written
- * word, so the worker never reads a part half written. A part past the room is refused whole.
+ * The page's side: appends a part after the parts before it. The species it corrects and its bytes
+ * go first, then the written word, so the worker never reads a part half written. A part past the
+ * room is refused whole.
  */
-export function appendPart(live: ArrayBufferLike, part: Uint8Array): void {
+export function appendPart(
+  live: ArrayBufferLike,
+  part: Uint8Array,
+  species: readonly SpeciesFix[] = [],
+): void {
   const words = wordsOf(live)
   const written = Atomics.load(words, WORD.written)
   const left = live.byteLength - AREA - written
@@ -65,6 +82,7 @@ export function appendPart(live: ArrayBufferLike, part: Uint8Array): void {
         `${String(left)} more. The battle stops here.`,
     )
   }
+  for (const fix of species) Atomics.store(words, WORD.species + fix.slot, fix.species)
   new Uint8Array(live, AREA + written, part.length).set(part)
   Atomics.store(words, WORD.written, written + part.length)
 }
@@ -96,6 +114,7 @@ export function readLiveMirror(live: ArrayBufferLike): LiveMirror {
     end: nameAt(END_NAMES, word('end')),
     slot: word('slot'),
     tera: word('tera') !== 0,
+    target: word('target'),
   }
 }
 
@@ -133,6 +152,7 @@ export function liveSide(
       Atomics.store(words, WORD.end, END_NAMES.indexOf(seen.end))
       Atomics.store(words, WORD.slot, seen.slot)
       Atomics.store(words, WORD.tera, seen.tera ? 1 : 0)
+      Atomics.store(words, WORD.target, seen.target)
       Atomics.store(words, WORD.outcome, OUTCOMES.indexOf(readOutcome(module, ids)))
     },
     afterTick: (module) => {
@@ -145,8 +165,18 @@ export function liveSide(
   }
 }
 
-// The bytes the page wrote since the last frame go after the stream's held instructions, then the
-// header's instructions length grows by them (D3: bytes first, then the length).
+// Each species the page's words hold goes into its record of the far table. A word stays, so it is
+// written again with each later part, which changes nothing.
+function correctSpecies(words: Int32Array, stream: DataView): void {
+  for (let slot = 0; slot < STREAM.partySize; slot += 1) {
+    const species = Atomics.load(words, WORD.species + slot)
+    if (species !== 0) stream.setUint16(monOffset('far', slot) + MON_OFFSET.species, species, true)
+  }
+}
+
+// The species the page's parts correct go into the far table and the bytes it wrote since the last
+// frame after the stream's held instructions, then the header's instructions length grows by them
+// (D3: table and bytes first, then the length).
 function takeParts(module: GameModule, live: ArrayBufferLike, slot: SlotDescription): void {
   const words = wordsOf(live)
   const written = Atomics.load(words, WORD.written)
@@ -156,6 +186,7 @@ function takeParts(module: GameModule, live: ArrayBufferLike, slot: SlotDescript
   const header = new DataView(module.HEAPU8.buffer, module.HEAPU8.byteOffset + stream)
   const offset = header.getUint32(STREAM_OFFSET.instructionsOffset, true)
   const length = header.getUint32(STREAM_OFFSET.instructionsLength, true)
+  correctSpecies(words, header)
   module.HEAPU8.set(new Uint8Array(live, AREA + taken, written - taken), stream + offset + length)
   header.setUint32(STREAM_OFFSET.instructionsLength, length + written - taken, true)
   Atomics.store(words, WORD.taken, written)

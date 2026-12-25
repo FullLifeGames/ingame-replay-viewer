@@ -162,15 +162,12 @@ static bool32 IsName(const volatile u8 *name, u32 length)
     return i < length;
 }
 
-// The flags the ROM knows, a background it has, and zeros in the bytes the format keeps free. Live
-// play runs singles alone.
+// The flags the ROM knows, a background it has, and zeros in the bytes the format keeps free.
 static bool32 HasKnownMarks(const volatile u8 *stream)
 {
-    u32 i, flags = stream[REPLAY_STREAM_OFFSET_FLAGS];
+    u32 i;
 
-    if (flags & ~(REPLAY_STREAM_FLAG_LIVE | REPLAY_STREAM_FLAG_HP_NUMBERS))
-        return FALSE;
-    if ((flags & REPLAY_STREAM_FLAG_LIVE) && stream[REPLAY_STREAM_OFFSET_BATTLE_TYPE] == REPLAY_BATTLE_TYPE_DOUBLE)
+    if (stream[REPLAY_STREAM_OFFSET_FLAGS] & ~(REPLAY_STREAM_FLAG_LIVE | REPLAY_STREAM_FLAG_HP_NUMBERS))
         return FALSE;
     for (i = REPLAY_STREAM_OFFSET_RESERVED; i < REPLAY_STREAM_HEADER_SIZE; i++)
     {
@@ -305,11 +302,26 @@ static enum ReplayError ValidatePrint(const volatile u8 *text, u32 size)
     return text[size - 1] == EOS ? REPLAY_ERROR_NONE : REPLAY_ERROR_OPERAND;
 }
 
+// The place a CHOOSE asks (#251): a near position of the battle, the party slot the other one took or
+// REPLAY_CHOOSE_TAKEN_NONE, and the way back to the left one, which the left one lacks.
+static bool32 HasChoosePlace(const volatile u8 *stream, const volatile u8 *operands)
+{
+    u32 position = operands[REPLAY_CHOOSE_OFFSET_POSITION];
+    u32 back = operands[REPLAY_CHOOSE_OFFSET_BACK];
+
+    if (position != REPLAY_POSITION_NEAR && position != REPLAY_POSITION_NEAR_RIGHT)
+        return FALSE;
+    return HasPosition(stream, position)
+        && operands[REPLAY_CHOOSE_OFFSET_TAKEN] <= REPLAY_CHOOSE_TAKEN_NONE
+        && back <= TRUE
+        && !(back && position == REPLAY_POSITION_NEAR);
+}
+
 // CHOOSE's operands (#191), which hold more than MAX_OPERANDS fields: a menu kind, four move
-// places, a Tera type or TYPE_NONE, the trapped flag and an order of the six party slots. A place
-// holds a move with pp at most maxPp, or MOVE_NONE with no PP; no move follows an empty place, and a
-// turn's menu holds a move.
-static enum ReplayError ValidateChoose(const volatile u8 *operands)
+// places, a Tera type or TYPE_NONE, the trapped flag, an order of the six party slots, and the place
+// that is asked (HasChoosePlace). A move place holds a move with pp at most maxPp, or MOVE_NONE with
+// no PP; no move follows an empty place, and a turn's menu holds a move.
+static enum ReplayError ValidateChoose(const volatile u8 *stream, const volatile u8 *operands)
 {
     const struct ReplayOperandRange *types = &sOperandRanges[OPERAND_TYPE];
     const volatile u8 *place;
@@ -318,6 +330,8 @@ static enum ReplayError ValidateChoose(const volatile u8 *operands)
     u32 teraType = operands[REPLAY_CHOOSE_OFFSET_TERA_TYPE];
     bool32 empty = FALSE;
 
+    if (!HasChoosePlace(stream, operands))
+        return REPLAY_ERROR_OPERAND;
     if (menu > REPLAY_CHOOSE_MENU_REVIVE || operands[REPLAY_CHOOSE_OFFSET_TRAPPED] > TRUE)
         return REPLAY_ERROR_OPERAND;
     if (teraType != TYPE_NONE && (teraType < types->min || teraType > types->max))
@@ -366,7 +380,7 @@ static enum ReplayError ValidateInstruction(const volatile u8 *stream, const vol
     else if (size != format->size)
         error = REPLAY_ERROR_SIZE;
     else if (op == REPLAY_OP_CHOOSE)
-        error = ValidateChoose(instructions + at + REPLAY_INSTRUCTION_HEADER_SIZE);
+        error = ValidateChoose(stream, instructions + at + REPLAY_INSTRUCTION_HEADER_SIZE);
     else
         error = ValidateOperands(stream, instructions + at + REPLAY_INSTRUCTION_HEADER_SIZE, format->operands);
     return error;
@@ -508,17 +522,15 @@ static enum ReplayError ValidateTogether(const volatile u8 *together)
     return REPLAY_ERROR_NONE;
 }
 
-// Rule 8 (#191): CHOOSE stands in a single, whose right positions are PRESENCE_LACKING, and opens
-// its menu for the near left battler. A turn's menu needs that battler out, and so does a revival's
-// list, whose move that battler uses (#231); a switch's list comes for one out (U-turn, before its
-// WITHDRAW) or gone by WITHDRAW or FAINT.
-static enum ReplayError ValidateChooseOrder(const u8 *presence, u32 menu)
+// Rule 8 (#191): CHOOSE opens its menu for the battler of a near position. A turn's menu needs that
+// battler out, and so does a revival's list, whose move that battler uses (#231); a switch's list
+// comes for one out (U-turn, before its WITHDRAW) or gone by WITHDRAW or FAINT.
+static enum ReplayError ValidateChooseOrder(const u8 *presence, const volatile u8 *operands)
 {
-    u32 near = presence[REPLAY_POSITION_NEAR];
+    u32 menu = operands[REPLAY_CHOOSE_OFFSET_MENU];
+    u32 asked = presence[operands[REPLAY_CHOOSE_OFFSET_POSITION]];
 
-    if (presence[REPLAY_POSITION_NEAR_RIGHT] != PRESENCE_LACKING)
-        return REPLAY_ERROR_ORDER;
-    if (near == PRESENCE_OUT || (menu == REPLAY_CHOOSE_MENU_SWITCH && near == PRESENCE_LEFT))
+    if (asked == PRESENCE_OUT || (menu == REPLAY_CHOOSE_MENU_SWITCH && asked == PRESENCE_LEFT))
         return REPLAY_ERROR_NONE;
     return REPLAY_ERROR_ORDER;
 }
@@ -536,7 +548,7 @@ static enum ReplayError ValidateOrderOf(u8 *presence, const volatile u8 *instruc
     if (op == REPLAY_OP_TOGETHER)
         return ValidateTogether(instruction);
     if (op == REPLAY_OP_CHOOSE)
-        return ValidateChooseOrder(presence, operands[REPLAY_CHOOSE_OFFSET_MENU]);
+        return ValidateChooseOrder(presence, operands);
     // Rule 7. Rule 9 puts an instruction after every PRINT_WAIT.
     if (op == REPLAY_OP_PRINT_WAIT)
         return (operands[REPLAY_OP_PRINT_WAIT_SIZE] == REPLAY_OP_PRINT) ? REPLAY_ERROR_NONE : REPLAY_ERROR_ORDER;

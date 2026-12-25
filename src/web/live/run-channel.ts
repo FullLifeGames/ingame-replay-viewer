@@ -22,7 +22,14 @@ import { EMERALD } from './emerald-words'
 import { gameOver } from './game-over'
 
 /** The live block before the worker's first frame. */
-const IDLE_MIRROR: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, tera: false }
+const IDLE_MIRROR: LiveMirror = {
+  menu: 0,
+  state: 'idle',
+  end: 'none',
+  slot: 0,
+  tera: false,
+  target: 0,
+}
 
 export interface RunChannelDeps {
   readonly built: Built
@@ -44,8 +51,8 @@ export function runChannel({ built, sound, failed }: RunChannelDeps) {
       run = startRun(built, { id: 'live', stream, live }, '1x', sound())
       watchRun(run, failed)
     },
-    append: (part) => {
-      if (live !== undefined) appendPart(live, part)
+    append: (part, species) => {
+      if (live !== undefined) appendPart(live, part, species)
     },
     close: (menu) => {
       if (live !== undefined) askClose(live, menu)

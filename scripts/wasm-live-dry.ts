@@ -2,9 +2,14 @@
 // stream the page writes, opens the menu of its last CHOOSE at once, and ends it with the pick once
 // the run pressed the menu's keys. Its parties are what the stream tells Emerald of them. The dry
 // run gives the count of menus that bounds the module's run, and the choices it must repeat.
-import { decodeStream } from '../src/gen3/stream/decode.ts'
-import { sideOf, STREAM_OFFSET } from '../src/gen3/stream/format.ts'
+import {
+  type BattlerPosition,
+  POSITION,
+  sideOf,
+  type SpeciesFix,
+} from '../src/gen3/stream/format.ts'
 import type { Instruction, Stream } from '../src/gen3/stream/instructions.ts'
+import { moveOf } from '../src/gen3/tables/lookup.ts'
 import type { LiveMirror } from '../src/web/wasm/live-channel.ts'
 import type { Progress } from '../src/web/wasm/progress.ts'
 import type { MonRead } from './wasm-live-parties.ts'
@@ -12,6 +17,7 @@ import { STATUS_BITS } from './wasm-live-parties.ts'
 import type { Setup } from './wasm-live-battle.ts'
 import { type GameReads, type LiveResult, LiveRun, type Outcome } from './wasm-live-run.ts'
 import { setupOf } from './wasm-live-revival.ts'
+import { GrowingStream } from './wasm-live-stream.ts'
 import type { Pick } from './wasm-run-choose-keys.ts'
 
 type PartySide = 'near' | 'far'
@@ -26,16 +32,32 @@ const MOST_MENUS = 200
 export class DryGame implements GameReads {
   /** The text of each PRINT, in order. */
   readonly printed: string[] = []
-  private bytes = new Uint8Array()
+  private readonly bytes = new GrowingStream()
+  private stream: Stream
   private readonly held: Instruction[] = []
   private readonly parties: Readonly<Record<PartySide, MonRead[]>>
-  /** The slot on the field. */
-  private readonly field = { near: 0, far: 0 }
+  /** The species a part corrected in the far table, by slot: the game reads it at a switch-in. */
+  private readonly fixed = new Map<number, number>()
+  /** The party slot at each position. */
+  private readonly field: Record<BattlerPosition, number> = {
+    near: 0,
+    far: 0,
+    nearRight: 0,
+    farRight: 0,
+  }
   private menus = 0
-  private live: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, tera: false }
+  private live: LiveMirror = {
+    menu: 0,
+    state: 'idle',
+    end: 'none',
+    slot: 0,
+    tera: false,
+    target: 0,
+  }
 
   constructor(stream: Uint8Array) {
-    const { parties } = this.decode(stream)
+    this.stream = this.bytes.add(stream)
+    const { parties } = this.stream
     const party = (side: PartySide) =>
       parties[side].map((mon) => ({
         species: mon?.species ?? 0,
@@ -64,34 +86,33 @@ export class DryGame implements GameReads {
     return mon
   }
 
+  onField(position: number): number {
+    const names = Object.keys(POSITION) as BattlerPosition[]
+    const name = names.find((at) => POSITION[at] === position)
+    if (name === undefined) throw new Error(`no position ${String(position)}`)
+    return this.field[name]
+  }
+
   outcome(): Outcome {
     const end = this.held.find((instruction): instruction is End => instruction.op === 'end')
     if (end === undefined) return 'none'
     return end.outcome === 'unknown' ? 'tie' : end.outcome
   }
 
-  append(part: Uint8Array): void {
-    this.decode(part)
+  append(part: Uint8Array, species: readonly SpeciesFix[] = []): void {
+    for (const fix of species) this.fixed.set(fix.slot, fix.species)
+    this.stream = this.bytes.add(part)
     this.play()
   }
 
   /** The open menu ends with `pick`. */
-  answer({ end, slot, tera }: Pick): void {
-    this.live = { menu: this.menus, state: 'ended', end, slot, tera }
-  }
-
-  /** Holds `more` after the bytes before it. */
-  private decode(more: Uint8Array): Stream {
-    this.bytes = new Uint8Array([...this.bytes, ...more])
-    const header = new DataView(this.bytes.buffer)
-    const offset = header.getUint32(STREAM_OFFSET.instructionsOffset, true)
-    header.setUint32(STREAM_OFFSET.instructionsLength, this.bytes.length - offset, true)
-    return decodeStream(this.bytes)
+  answer({ end, slot, tera, target = 0 }: Pick): void {
+    this.live = { menu: this.menus, state: 'ended', end, slot, tera, target }
   }
 
   /** Plays the instructions that came. */
   private play(): void {
-    for (const instruction of decodeStream(this.bytes).instructions.slice(this.held.length)) {
+    for (const instruction of this.stream.instructions.slice(this.held.length)) {
       this.held.push(instruction)
       this.note(instruction)
     }
@@ -109,20 +130,36 @@ export class DryGame implements GameReads {
   private noteParty(instruction: Instruction): void {
     const { op } = instruction
     if (op === 'sendOut' || op === 'switchIn') {
-      const { slot, hp, status } = instruction
-      const side = sideOf(instruction.side)
+      const { side, slot, hp, status } = instruction
       this.field[side] = slot
-      this.change(side, slot, { hp, status: wordOf(status) })
+      this.comeIn(sideOf(side), slot)
+      this.change(sideOf(side), slot, { hp, status: wordOf(status) })
     } else if (op === 'hp' || op === 'faint') {
-      const side = sideOf(instruction.side)
-      this.change(side, this.field[side], { hp: op === 'hp' ? instruction.hp : 0 })
+      const { side } = instruction
+      this.change(sideOf(side), this.field[side], { hp: op === 'hp' ? instruction.hp : 0 })
     } else if (op === 'maxHp') {
       const { slot, hp, maxHp } = instruction
       this.change(sideOf(instruction.side), slot, { hp, maxHp })
     } else if (op === 'status') {
       const { slot, status } = instruction
       this.change(sideOf(instruction.side), slot, { status: wordOf(status) })
+    } else if (op === 'move' && instruction.move === moveOf('Ally Switch').number) {
+      this.changePlaces(instruction.user)
     }
+  }
+
+  private comeIn(side: PartySide, slot: number): void {
+    const species = side === 'far' ? this.fixed.get(slot) : undefined
+    if (species !== undefined) this.change(side, slot, { species })
+  }
+
+  /** Ally Switch: the game's move animation changes the two Pokémon of the user's side. */
+  private changePlaces(user: BattlerPosition): void {
+    const [left, right] =
+      sideOf(user) === 'near' ? (['near', 'nearRight'] as const) : (['far', 'farRight'] as const)
+    const slot = this.field[left]
+    this.field[left] = this.field[right]
+    this.field[right] = slot
   }
 
   private change(side: PartySide, slot: number, values: Partial<MonRead>): void {
@@ -147,9 +184,9 @@ export function dryRun(
   const game = gameOf(run.stream)
   for (let frame = 1; ; frame += 1) {
     const view = { frame, mirror: game.mirror(), progress: game.progress() }
-    const { append, done } = run.step(view, game)
+    const { append, species, done } = run.step(view, game)
     if (done) return { result: run.result, printed: game.printed }
-    if (append !== undefined) game.append(append)
+    if (append !== undefined) game.append(append, species)
     else if (run.pressed !== undefined) game.answer(run.pressed)
   }
 }

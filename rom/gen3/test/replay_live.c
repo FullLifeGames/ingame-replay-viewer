@@ -59,7 +59,8 @@ static void Choose(u32 menu, u32 moveCount, u32 teraType, bool32 trapped, const 
     choose.teraType = teraType;
     choose.trapped = trapped;
     memcpy(choose.order, order, REPLAY_STREAM_PARTY_SIZE);
-    ReplayStream_Choose(&choose);
+    choose.taken = REPLAY_CHOOSE_TAKEN_NONE;
+    ReplayStream_Choose(REPLAY_POSITION_NEAR, &choose);
 }
 
 static const u8 sIdentity[REPLAY_STREAM_PARTY_SIZE] = { 0, 1, 2, 3, 4, 5 };
@@ -541,5 +542,26 @@ REPLAY_TEST("Live: the close word takes an open move description down, and the n
         ExpectEnded(REPLAY_LIVE_END_MOVE, 0, 0, 2);
         EXPECT(!ReplayTest_Look(1)->descriptionOpen);
         EXPECT_EQ(ReplayTest_Look(1)->categoryIconSpriteId, 0xFF);
+    }
+}
+
+// A mon that a move locked has one move in its menu, and the cursor stands where the last menu left it
+// (#251): at an empty place A would answer a move that the menu does not show.
+REPLAY_TEST("Live: the menu of a locked mon opens at its one move")
+{
+    static const u16 keys[] = { FIGHT, DPAD_RIGHT, DPAD_DOWN, A_BUTTON, FIGHT, REPLAY_TEST_KEY_LOOK(0), A_BUTTON };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        Choose(REPLAY_CHOOSE_MENU_TURN, 1, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        EXPECT_EQ(ReplayTest_Look(0)->moveCursor, 0);
+        ExpectEnded(REPLAY_LIVE_END_MOVE, 0, 0, 2);
     }
 }

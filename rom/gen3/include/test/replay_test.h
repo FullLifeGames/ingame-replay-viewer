@@ -185,7 +185,7 @@ bool32 ReplayTest_IsHealthboxCurrent(u32 position);
 #define REPLAY_TEST_KEY_WAIT 0x1000
 #define REPLAY_TEST_KEY_AT_ONCE(menu) (0x8000 | (menu))
 #define REPLAY_TEST_KEY_LOOK(n) (0x2000 | (n))
-#define REPLAY_TEST_LOOKS 2
+#define REPLAY_TEST_LOOKS 4
 void ReplayTest_PressKeys(const u16 *keys, u32 count);
 
 // The frame (counted from the first the interpreter ran) on which the key script took its key n,
@@ -197,7 +197,7 @@ u32 ReplayTest_EndedFrame(void);
 MainCallback ReplayTest_Callback2AtEnded(void);
 
 // What the move menu showed at a REPLAY_TEST_KEY_LOOK: the command's ChooseMoveStruct as the menu
-// read it, the count of moves it offers, the near mon's own moves, Tera's trigger sprite (0xFF for
+// read it, the count of moves it offers, the asked mon's own moves, Tera's trigger sprite (0xFF for
 // none) with whether it was visible, and the move description that L opens (#194): the menu's own
 // mark for it, and its category icon (0xFF for none).
 struct ReplayTestLook
@@ -211,8 +211,18 @@ struct ReplayTestLook
     bool8 triggerVisible;
     bool8 descriptionOpen;
     u8 categoryIconSpriteId;
+    u8 position;      // REPLAY_POSITION_*: whose menu is open (#251)
+    bool8 picksTarget; // the cursor of the target pick is up, not the show of a spread's or a field's targets
+    u8 target;        // the position the controller's target cursor holds
+    u8 blinking;      // ReplayTest_BlinkingTargets
+    u8 bouncing;      // ReplayTest_BouncingBattlers
+    u8 moveCursor;    // the move menu's cursor
 };
 const struct ReplayTestLook *ReplayTest_Look(u32 n);
+// A bit for each REPLAY_POSITION_* whose mon blinks as a target now, and for each whose mon or
+// healthbox bounces.
+u32 ReplayTest_BlinkingTargets(void);
+u32 ReplayTest_BouncingBattlers(void);
 
 // The stream writer (replay_stream_writer.c), a second encoder for the tests only.
 // ReplayStream_Begin starts a stream with a trainer (BRENDAN near, MAY far) and one level 100
@@ -288,7 +298,7 @@ void ReplayStream_Terrain(u32 terrain);
 void ReplayStream_Volatile(u32 side, u32 volatileId, bool32 on);
 // show: TRUE shows the ability pop-up, FALSE hides it.
 void ReplayStream_Ability(u32 side, u32 ability, bool32 show);
-// CHOOSE's operands (#191): the near left battler's menu, as replay_stream.h describes them.
+// CHOOSE's operands (#191), as replay_stream.h describes them, but for the position whose menu it is.
 struct ReplayStreamChooseMove
 {
     u16 move; // MOVE_*, MOVE_NONE for an empty place
@@ -303,9 +313,12 @@ struct ReplayStreamChoose
     u8 teraType; // TYPE_*, TYPE_NONE for no Tera
     bool8 trapped;
     u8 order[REPLAY_STREAM_PARTY_SIZE]; // the party slot of each row of the list
+    u8 taken; // the slot the other near battler picked, or REPLAY_CHOOSE_TAKEN_NONE
+    bool8 back;
 };
 
-void ReplayStream_Choose(const struct ReplayStreamChoose *choose);
+// side is a near position.
+void ReplayStream_Choose(u32 side, const struct ReplayStreamChoose *choose);
 // A live stream (#192) grows while the battle plays. ReplayStream_Live sets the header's live flag;
 // ReplayStream_Part ends a part, which ends with CHOOSE or the stream's END (order rule 9). The
 // runner starts the battle with the first part held: the header's instructions length is the

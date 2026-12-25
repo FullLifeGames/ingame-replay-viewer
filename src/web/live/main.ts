@@ -116,6 +116,9 @@ function wireJoin(page: Page, state: State, release: () => void, result: OverLin
     own: (request: number | undefined) => {
       state.session.player.own(request)
     },
+    unread: () => {
+      state.session.player.unread()
+    },
   }
   view.join.addEventListener('click', () => {
     // The press opens the sound, as the viewer's Start does: the resume runs inside the click.

@@ -29,4 +29,15 @@ describe('the words of live play', () => {
     expect(SAID.refusals.kind).toBe(SAID.refusals.version)
     expect(SAID.refusals.kind).toMatch(/Install the add-on again/)
   })
+
+  // Scene: a double asks one Pokémon after the other, and a pick beside the other one's may have no
+  // answer for a reason a single never has.
+  it('has a sentence for each reason of one place alone', () => {
+    const { none, target, twice } = SAID.reasons
+    expect([none, target, twice]).toEqual([
+      'That Pokémon still needs a pick.',
+      'That move cannot aim there. Pick again.',
+      'You already picked that Pokémon for the other place.',
+    ])
+  })
 })

@@ -59,7 +59,8 @@ static void Choose(u32 menu)
         choose.moves[0].pp = choose.moves[0].maxPp = 1;
     }
     memcpy(choose.order, sOrder, sizeof(sOrder));
-    ReplayStream_Choose(&choose);
+    choose.taken = REPLAY_CHOOSE_TAKEN_NONE;
+    ReplayStream_Choose(REPLAY_POSITION_NEAR, &choose);
 }
 
 static void ExpectEnded(u32 end, u32 slot, u32 menu)

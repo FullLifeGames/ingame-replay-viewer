@@ -476,14 +476,55 @@ const struct ReplayTestLook *ReplayTest_Look(u32 n)
     return &sLooks[n];
 }
 
+// ShouldHideBattler is the game's own question for a mon that blinks as a target.
+u32 ReplayTest_BlinkingTargets(void)
+{
+    u32 i, positions = 0;
+
+    for (i = 0; i < gBattlersCount; i++)
+    {
+        if (ShouldHideBattler(i))
+            positions |= 1u << GetBattlerPosition(i);
+    }
+    return positions;
+}
+
+u32 ReplayTest_BouncingBattlers(void)
+{
+    u32 i, positions = 0;
+
+    for (i = 0; i < gBattlersCount; i++)
+    {
+        if (gBattleSpritesDataPtr->healthBoxesData[i].battlerIsBouncing || gBattleSpritesDataPtr->healthBoxesData[i].healthboxIsBouncing)
+            positions |= 1u << GetBattlerPosition(i);
+    }
+    return positions;
+}
+
+// The near battler whose menu is open: CHOOSE gives it the player's controller, one at a time (#251).
+static u32 GetAskedBattler(void)
+{
+    u32 right = Replay_GetBattler(REPLAY_POSITION_NEAR_RIGHT);
+
+    if (IsDoubleBattle() && gBattlerBattleController[right] == BATTLE_CONTROLLER_PLAYER)
+        return right;
+    return Replay_GetBattler(REPLAY_POSITION_NEAR);
+}
+
 static void TakeLook(u32 n)
 {
-    u32 battler = Replay_GetBattler(REPLAY_SIDE_NEAR);
+    u32 battler = GetAskedBattler();
     u8 sprite = gBattleStruct->gimmick.triggerSpriteId;
     struct ReplayTestLook *look = &sLooks[n];
     u32 i;
 
     look->taken = TRUE;
+    look->position = GetBattlerPosition(battler);
+    look->picksTarget = (gBattlerControllerFuncs[battler] == HandleInputChooseTarget);
+    look->target = GetBattlerPosition(gMultiUsePlayerCursor);
+    look->blinking = ReplayTest_BlinkingTargets();
+    look->bouncing = ReplayTest_BouncingBattlers();
+    look->moveCursor = gMoveSelectionCursor[battler];
     look->movesToChoose = gNumberOfMovesToChoose;
     memcpy(&look->info, &gBattleResources->bufferA[battler][4], sizeof(look->info));
     for (i = 0; i < MAX_MON_MOVES; i++)
@@ -507,7 +548,7 @@ static void PressKey(u16 key)
 // the last key did before the next arrives. Only a menu that CHOOSE opened takes keys.
 static void PressNextKey(void)
 {
-    u32 battler = Replay_GetBattler(REPLAY_SIDE_NEAR);
+    u32 battler = GetAskedBattler();
     u16 key;
 
     if (sKeyAt >= sKeyCount || gReplayLive.state != REPLAY_LIVE_STATE_OPEN)

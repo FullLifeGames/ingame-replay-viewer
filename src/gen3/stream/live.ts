@@ -1,6 +1,6 @@
-// What a live stream asks of its ending and its battle type (#192), checked by the encoder and the
-// decoder alike. A replay holds one END, last. A live stream grows by parts, so it ends with END
-// or with the CHOOSE that waits for the next part, and a single alone can be live.
+// What a live stream asks of its ending (#192), checked by the encoder and the decoder alike. A
+// replay holds one END, last. A live stream grows by parts, so it ends with END or with the CHOOSE
+// that waits for the next part.
 import { Gen3Error } from '../errors'
 import type { Instruction, Stream } from './instructions'
 
@@ -20,11 +20,4 @@ export function checkEnding({ live, instructions }: Stream): void {
 export function checkDecodedEnding(live: boolean, instructions: readonly Instruction[]): void {
   if (live && instructions.at(-1)?.op === 'choose') return
   if (instructions.at(-1)?.op !== 'end') throw new Gen3Error('the stream does not end with END')
-}
-
-/** A live stream is a single's: a menu opens in a single alone (order rule 8). */
-export function checkLiveBattleType({ live, battleType }: Stream): void {
-  if (live === true && battleType !== 'single') {
-    throw new Gen3Error('a live stream is a single, this one is a double')
-  }
 }

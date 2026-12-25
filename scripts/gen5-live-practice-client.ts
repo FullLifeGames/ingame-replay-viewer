@@ -58,7 +58,7 @@ export interface ClientFlow {
   /** From the named player to the challenge of `foe`, Practice Foe by default, sent with
    * `team`. */
   readonly challenge: (s: Page, frame: Frame, team: PackedTeam, foe?: string) => Promise<void>
-  /** Team Preview's button of the lead at `place` of the team, from 0. */
+  /** Team Preview's button of the member at `place` of the team, from 0, until it is picked. */
   readonly lead: (place: number) => string
   /** The battle's controls at an open request: the tab is in its battle. */
   readonly controls: string
@@ -145,7 +145,9 @@ const FLOWS: Record<RealClient, ClientFlow> = {
   old: {
     cookies: [],
     challenge: oldChallenge,
-    lead: (place) => `.battle-controls button[name="chooseTeamPreview"] >> nth=${String(place)}`,
+    // The old client swaps its buttons at each pick; the tooltip keeps the team's own place.
+    lead: (place) =>
+      `.battle-controls button[name="chooseTeamPreview"][data-tooltip="switchpokemon|${String(place)}"]`,
     controls: '.battle-controls :is(button[name="chooseMove"], button[name="chooseSwitch"])',
     send: sendThrough('app'),
     name: (s) => s.evaluate(() => (globalThis as unknown as ClientScope).app.user.get('name')),
@@ -266,16 +268,16 @@ async function atPreview(
   return new URL(s.url()).pathname.slice(1)
 }
 
-/** The driver of the client `kind` at `origin`, with `team` in its storage; it leads with the
- * member at `place` of the team. */
+/** The driver of the client `kind` at `origin`, with `team` in its storage; at Team Preview it
+ * picks the members at `places` of the team, the leads first. */
 export function clientTab(
   kind: RealClient,
   origin: string,
   team: PackedTeam,
-  place = 0,
+  places: number | readonly number[] = 0,
 ): ShowdownTab & { preview(tabs: Tabs, folder: string): Promise<BattlePreview> } {
   const flow = FLOWS[kind]
-  const lead = flow.lead(place)
+  const [lead = '', ...rest] = [places].flat().map((place) => flow.lead(place))
   const line = teamLine(team)
   const { into, frame } = numberedFrames()
   const inBattle = async (s: Page, name: string) => {
@@ -290,7 +292,7 @@ export function clientTab(
     try {
       const room = await atPreview(s, { flow, lead, team, frame: (name) => frame(s, name) })
       const pickLead = async () => {
-        await s.locator(lead).first().click()
+        for (const button of [lead, ...rest]) await s.locator(button).first().click()
         await inBattle(s, 'client-joined')
       }
       return { s, room, pickLead }

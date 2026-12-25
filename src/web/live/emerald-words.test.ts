@@ -42,7 +42,7 @@ describe('the status line after an error (#193)', () => {
   // Scene: a multi or free-for-all battle, which the battle script itself refuses.
   it('refuses a game type the battle script does not read', () => {
     expect(errorLine(new GameTypeRefusal(3, 'multi'), false)).toBe(
-      'Emerald plays single battles live, and this one is of the type multi. Play it in your Showdown tab.',
+      'Emerald plays single and double battles live, and this one is of the type multi. Play it in your Showdown tab.',
     )
   })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { STREAM_OFFSET } from '../../gen3/stream/format'
+import { MON_OFFSET, monOffset, STREAM_OFFSET } from '../../gen3/stream/format'
 import type { SlotDescription } from '../../patch/slot'
 import progressHeader from '../../../rom/gen3/include/replay_progress.h?raw'
 import liveHeader from '../../../rom/gen3/include/replay_live.h?raw'
@@ -123,6 +123,41 @@ describe('a part the page appends', () => {
   })
 })
 
+describe('a foe’s species that a part corrects (#251)', () => {
+  const species = (game: GameModule, slot: number) =>
+    new DataView(game.HEAPU8.buffer, STREAM).getUint16(
+      monOffset('far', slot) + MON_OFFSET.species,
+      true,
+    )
+
+  it('stands in the far table once the part shows, and in no other slot', () => {
+    const game = liveGame([1])
+    const { live, onFrame } = liveRun(game, 16)
+    appendPart(live, Uint8Array.of(2), [
+      { slot: 1, species: 0x1234 },
+      { slot: 5, species: 7 },
+    ])
+    expect(species(game, 1)).toBe(0)
+    onFrame(PIXELS)
+    expect([0, 1, 2, 3, 4, 5].map((slot) => species(game, slot))).toEqual([0, 0x1234, 0, 0, 0, 7])
+    expect(heldLength(game)).toBe(2)
+    appendPart(live, Uint8Array.of(3))
+    onFrame(PIXELS)
+    expect(species(game, 1)).toBe(0x1234)
+  })
+
+  it('is not written for a part past the room', () => {
+    const game = liveGame([1])
+    const { live, onFrame } = liveRun(game, 1)
+    expect(() => {
+      appendPart(live, Uint8Array.of(2, 3), [{ slot: 0, species: 9 }])
+    }).toThrow(LiveRoomError)
+    appendPart(live, Uint8Array.of(2))
+    onFrame(PIXELS)
+    expect(species(game, 0)).toBe(0)
+  })
+})
+
 describe('the close word and the mirror', () => {
   it('reach gReplayLive.close after the frame, once for each word the page writes', () => {
     const game = liveGame([1])
@@ -141,7 +176,7 @@ describe('the close word and the mirror', () => {
     expect(readLive(game.HEAPU8, LIVE, LIVE_LAYOUT).close).toBe(4)
   })
 
-  it("show the live block's menu, state, end, slot and tera after the frame", () => {
+  it("show the live block's menu, state, end, slot, tera and target after the frame", () => {
     const game = liveGame([1])
     const { live, onFrame } = liveRun(game, 4)
     expect(readLiveMirror(live)).toEqual({
@@ -150,6 +185,7 @@ describe('the close word and the mirror', () => {
       end: 'none',
       slot: 0,
       tera: false,
+      target: 0,
     })
     const view = new DataView(game.HEAPU8.buffer, LIVE)
     const { offsets, states, ends } = LIVE_LAYOUT
@@ -158,6 +194,7 @@ describe('the close word and the mirror', () => {
     view.setUint8(offsets.end, ends.switch)
     view.setUint8(offsets.slot, 4)
     view.setUint8(offsets.tera, 1)
+    view.setUint8(offsets.target, 3)
     onFrame(PIXELS)
     expect(readLiveMirror(live)).toEqual({
       menu: 2,
@@ -165,7 +202,11 @@ describe('the close word and the mirror', () => {
       end: 'switch',
       slot: 4,
       tera: true,
+      target: 3,
     })
+    view.setUint8(offsets.end, ends.back)
+    onFrame(PIXELS)
+    expect(readLiveMirror(live).end).toBe('back')
   })
 })
 

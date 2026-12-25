@@ -26,9 +26,16 @@ import { tabShot } from './gen5-live-practice-tabs.ts'
 import { log } from './gen5-page.ts'
 import { isLocalRequest, RequestLog } from './gen5-requests.ts'
 import { EMERALD_PREFIX } from './live-emerald-files.ts'
-import { nextMenu, playMenu, type RunCtx, shotOnce } from './live-emerald-practice-menus.ts'
-import type { RunOptions } from './live-emerald-practice-options.ts'
+import {
+  type DoubleRun,
+  nextMenu,
+  playMenu,
+  type RunCtx,
+  shotOnce,
+} from './live-emerald-practice-menus.ts'
+import { runFormat, type RunOptions } from './live-emerald-practice-options.ts'
 import type * as Picks from './live-emerald-practice-picks.ts'
+import { playDoubleMenu } from './live-emerald-practice-rounds.ts'
 import {
   pickFaults,
   runFaults,
@@ -40,6 +47,7 @@ import { EmeraldWatch } from './live-emerald-practice-watch.ts'
 import { refusedHost } from './live-refused.ts'
 import type { Live } from './live-serve.ts'
 import { watchPageErrors } from './live-silent-sounds.ts'
+import { TurnTimes } from './live-turn-times.ts'
 
 const VIEWPORT = { width: 1280, height: 1000 }
 const BUILD_MS = 120_000
@@ -130,7 +138,8 @@ export async function joinPage(p: Page): Promise<void> {
 /** Plays every menu; false when the limit of turns ended the run before the battle's end. */
 async function play(ctx: RunCtx, turns: number | undefined): Promise<boolean> {
   for (let menu = await nextMenu(ctx); menu !== 'ended'; menu = await nextMenu(ctx)) {
-    await playMenu(ctx, menu)
+    if (ctx.double === undefined) await playMenu(ctx, menu)
+    else await playDoubleMenu(ctx, ctx.double, menu)
     if (turns !== undefined && ctx.turn > turns) return false
   }
   return true
@@ -237,6 +246,14 @@ async function openBoth(run: Run, tabs: Tabs, showdown: ShowdownTab, requests: R
   return { ...found, p }
 }
 
+/** The picks of a double's run; none in a single. */
+function doubleRun({ format, seed, picks }: Run): DoubleRun | undefined {
+  const { doubles, leads } = runFormat(format)
+  if (!doubles) return undefined
+  const act = picks.doubleActor(picks.speciesIn(format), seed)
+  return { act, brought: leads.length > 2 ? leads.length : undefined }
+}
+
 /** Plays the run in `browser`; its faults by name, none when it passed. */
 export async function inBrowser(browser: Browser, run: Run): Promise<string[]> {
   const setup = showdownSetup(run.client, run.origin)
@@ -245,13 +262,17 @@ export async function inBrowser(browser: Browser, run: Run): Promise<string[]> {
   const tabs = await openTabs(browser, script, setup.origins, options)
   await countSends(tabs.context, run.client)
   const traffic = watchContext(tabs.context, run.origin, setup.origin)
-  const showdown = showdownTab(run.client, setup.origin, run.picks.RUN_TEAM)
+  const team = run.picks.teamOf(run.format)
+  const { leads } = runFormat(run.format)
+  const showdown = showdownTab(run.client, setup.origin, team, { lead: leads })
   const { s, room, p } = await openBoth(run, tabs, showdown, traffic.requests)
   const ctx: RunCtx = {
     p,
     tabs,
     picks: run.picks,
     act: run.picks.practiceActor(run.seed),
+    double: doubleRun(run),
+    times: new TurnTimes(),
     frames: run.frames,
     deadline: run.deadline,
     watch: new EmeraldWatch(),
@@ -265,6 +286,7 @@ export async function inBrowser(browser: Browser, run: Run): Promise<string[]> {
   faults.push(...(await sentFaults({ run, ctx, s, room })))
   await lastShots(ctx, s)
   log(`${String(ctx.turn)} turns, ${String(ctx.menus)} menus`)
-  for (const line of sceneLines(ctx.seen)) log(line)
+  log(ctx.times.line() ?? 'seconds a turn: no two turns in a row')
+  for (const line of sceneLines(ctx.seen, ctx.double !== undefined)) log(line)
   return [...faults, ...trafficFaults(run, tabs, traffic, setup.origins)]
 }

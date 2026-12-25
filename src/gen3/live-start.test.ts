@@ -1,10 +1,12 @@
 import type { Protocol } from '@pkmn/protocol'
+import type { PokemonSet } from '@pkmn/sim'
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../script/build'
 import { HP_SCALE } from '../script/hp-scale'
-import { doublesScriptOf } from '../script/testing'
+import type { Player } from '../script/types'
 import { Gen3Error } from './errors'
+import { beginLive } from './live'
 import { liveStart } from './live-start'
 import { Gen9Game, setOf } from './live-sim-testing'
 import { LiveStartError } from './live-stop'
@@ -95,14 +97,70 @@ describe('the start of a live battle in Emerald (#192)', () => {
     )
   })
 
-  it('refuses a double by name', () => {
-    expect(() => liveStart(doublesScriptOf('|turn|1'), request)).toThrow(/double/)
-    expect(() => liveStart(doublesScriptOf('|turn|1'), request)).toThrow(LiveStartError)
-  })
-
   it('stops by name on a request member the log’s team lacks', () => {
     const other = { ...request.side.pokemon[0], speciesForme: 'Pikachu' }
     const strange = { ...request, side: { ...request.side, pokemon: [other] } }
     expect(() => liveStart(script, strange as Protocol.MoveRequest)).toThrow(Gen3Error)
+  })
+})
+
+// Scene: a VGC side brings Scizor, Snorlax, Gengar and Garchomp of six, and leaves Blissey and
+// Lucario out.
+describe('the start of a double (#251)', () => {
+  const six = ['Blissey', 'Scizor', 'Snorlax', 'Gengar', 'Lucario', 'Garchomp']
+  const teams = () => six.map((name) => setOf(name, MOVES))
+  const game = new Gen9Game({ p1: teams(), p2: teams() }, 'gen9vgc2025regi')
+  game.choose('team 6234', 'team 1234')
+  const start = liveStart(buildBattleScript(game.live.p1.log, 'p1'), moveRequest(game))
+
+  it('takes a double, with its stream’s battle type', () => {
+    expect(start.tables.battleType).toBe('double')
+  })
+
+  it('holds the brought four without holes, in ascending team index', () => {
+    expect(start.order).toEqual([5, 1, 2, 3])
+    expect(start.brought).toEqual([1, 2, 3, 5])
+    expect(start.tables.parties.near.map((mon) => mon?.species)).toEqual([
+      ...['Scizor', 'Snorlax', 'Gengar', 'Garchomp'].map((name) => speciesOf(name).number),
+      undefined,
+      undefined,
+    ])
+  })
+
+  it('keeps the maximum HP by team index, which the translation reads', () => {
+    const [front] = moveRequest(game).side.pokemon
+    expect(start.nearMaxHp[5]).toBe(front?.maxhp)
+    expect(start.nearMaxHp[0]).toBe(HP_SCALE)
+  })
+
+  // Scene: the foe's Intimidate sets off the Eject Pack of a lead, which goes back before turn 1.
+  it.each(['p1', 'p2'] as const)('takes a double whose lead left before turn 1 (%s)', (player) => {
+    const [first, ...others] = six.slice(0, 4).map((name) => setOf(name, MOVES))
+    const leaving = [{ ...first, item: 'Eject Pack' }, ...others] as PokemonSet[]
+    const scaring = [{ ...first, ability: 'Intimidate' }, ...others] as PokemonSet[]
+    const foe = player === 'p1' ? 'p2' : 'p1'
+    const sides = { [player]: leaving, [foe]: scaring } as Record<Player, PokemonSet[]>
+    const left = new Gen9Game(sides, 'gen9doublescustomgame')
+    left.choose('team 1234', 'team 1234')
+    left.offer(player, 'switch 3, pass')
+    const { log } = left.live.p1
+    const { start: begun } = beginLive(buildBattleScript(log, 'p1'), moveRequest(left)).stream
+    const { tables, order } = begun
+    expect(tables.battleType).toBe('double')
+    expect(order).toEqual(player === 'p1' ? [2, 1, 0, 3] : [0, 1, 2, 3])
+  })
+
+  // The simulator itself cannot start such a double, so the log here is the battle's own with one
+  // lead taken out.
+  it('refuses a double where one side leads a single Pokémon', () => {
+    for (const lead of ['p1b', 'p2b']) {
+      const log = game.live.p1.log
+        .split('\n')
+        .filter((line) => !line.startsWith(`|switch|${lead}:`))
+        .join('\n')
+      const run = () => liveStart(buildBattleScript(log, 'p1'), moveRequest(game))
+      expect(run).toThrow(LiveStartError)
+      expect(run).toThrow('Live play in Emerald needs two Pokémon a side at the start of a double.')
+    }
   })
 })

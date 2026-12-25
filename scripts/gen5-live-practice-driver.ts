@@ -103,10 +103,11 @@ export interface ShowdownTab {
   frame(s: Page, frames: string, name: string): Promise<void>
 }
 
-/** Where the player's team stands in the stand-in's list, and its lead's place in the team. */
+/** Where the player's team stands in the stand-in's list, and its lead's place in the team. A real
+ * client can pick several members at Team Preview, the leads first. */
 export interface TabPlaces {
   readonly at?: number
-  readonly lead?: number
+  readonly lead?: number | readonly number[]
 }
 
 /** One driver per client. */
@@ -114,7 +115,7 @@ const SHOWDOWN_TABS: Record<
   ClientChoice,
   (origin: string, team: PackedTeam, places: TabPlaces) => ShowdownTab
 > = {
-  'stand-in': (origin, _team, { at, lead }) => standInTab(origin, at, lead),
+  'stand-in': (origin, _team, { at, lead }) => standInTab(origin, at, [lead].flat()[0]),
   old: (origin, team, { lead }) => clientTab('old', origin, team, lead),
   new: (origin, team, { lead }) => clientTab('new', origin, team, lead),
 }

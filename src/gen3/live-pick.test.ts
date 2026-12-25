@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest'
 
 import { followOrder } from '../live/party'
 import { buildBattleScript } from '../script/build'
-import { livePick, startOrder } from './live-pick'
+import { livePick, startOrder, targetOf } from './live-pick'
 import { Gen9Game, setOf } from './live-sim-testing'
 import { LiveStopError } from './live-stop'
+import { POSITION } from './stream/format'
 
 const NAMES = ['Blissey', 'Scizor', 'Snorlax', 'Gengar', 'Garchomp', 'Lucario']
 const MOVES = ['Splash', 'U-turn', 'Psystrike']
@@ -124,5 +125,62 @@ describe('the party follower against the requests of a Gen 9 battle', () => {
       'The game picked Lucario, but Showdown holds nobody at that place.',
     )
     expect(() => startOrder([{ species: 'Blissey' }], request)).toThrow('the team holds no')
+  })
+})
+
+// Scene: Garchomp and Cinderace lead a double. The game's pick names a target for every move, also
+// for one that takes none.
+describe('the target of a move (#251)', () => {
+  const left = ['Earthquake', 'Doodle', 'Helping Hand', 'Struggle']
+  const right = ['Acupressure', 'Dragon Darts', 'Splash', 'Tackle']
+  const team = [setOf('Garchomp', left), setOf('Cinderace', right)]
+  const game = new Gen9Game({ p1: team, p2: team }, 'gen9doublescustomgame')
+  game.choose('team 12', 'team 12')
+  const request = requestOf(game) as Protocol.MoveRequest
+  const { near, far, nearRight, farRight } = POSITION
+  const all = [near, far, nearRight, farRight]
+  const at = (place: number, moves: readonly string[], move: string) =>
+    all.map((picked) => targetOf(request, place, moves.indexOf(move), picked))
+
+  it('drops the game’s target where Showdown takes none', () => {
+    expect(at(0, left, 'Earthquake')).toEqual([{}, {}, {}, {}])
+    const struggle = {
+      ...request,
+      active: [{ moves: [{ name: 'Struggle', id: 'struggle', target: 'randomNormal' }] }, null],
+    } as unknown as Protocol.MoveRequest
+    expect(targetOf(struggle, 0, 0, far)).toEqual({})
+  })
+
+  it('keeps a picked position that Showdown allows, as Showdown counts it', () => {
+    expect(at(1, right, 'Dragon Darts')).toEqual([
+      { target: -1 },
+      { target: 1 },
+      { reason: 'target' },
+      { target: 2 },
+    ])
+    expect(at(1, right, 'Acupressure')).toEqual([
+      { target: -1 },
+      { reason: 'target' },
+      { target: -2 },
+      { reason: 'target' },
+    ])
+  })
+
+  it('takes the ally where Showdown allows the ally alone', () => {
+    expect(at(0, left, 'Helping Hand')).toEqual(all.map(() => ({ target: -2 })))
+  })
+
+  it('has no answer for a target that Showdown does not take, such as Doodle on the ally', () => {
+    expect(at(0, left, 'Doodle')).toEqual([
+      { reason: 'target' },
+      { target: 1 },
+      { reason: 'target' },
+      { target: 2 },
+    ])
+  })
+
+  it('names no target in a single', () => {
+    const single = { ...request, active: [request.active[0]] } as Protocol.MoveRequest
+    expect(targetOf(single, 0, left.indexOf('Doodle'), far)).toEqual({})
   })
 })

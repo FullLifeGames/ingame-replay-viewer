@@ -1,6 +1,6 @@
 // The PP that the player's requests showed, for the moves a later request shows without them
 // (#230): a move a Pokémon is locked into, and the stand-in of a recharge turn. A Pokémon goes by
-// its team index, which the order of the request's list gives at row 0, and a move by the
+// its party slot, which the order of the request's list gives at its place, and a move by the
 // expansion's number.
 import type { Protocol } from '@pkmn/protocol'
 
@@ -16,18 +16,22 @@ export type PpSeen = ReadonlyMap<string, Pp>
 
 export const NO_PP_SEEN: PpSeen = new Map()
 
-const keyOf = (front: number, move: number): string => `${String(front)}:${String(move)}`
+const keyOf = (slot: number, move: number): string => `${String(slot)}:${String(move)}`
 
-export const lastPp = (seen: PpSeen, front: number, move: number): Pp | undefined =>
-  seen.get(keyOf(front, move))
+export const lastPp = (seen: PpSeen, slot: number, move: number): Pp | undefined =>
+  seen.get(keyOf(slot, move))
 
-/** `seen` with the PP that `request` shows for the moves of the front, team index `front`. */
-export function ppAfter(seen: PpSeen, request: Protocol.Request, front: number): PpSeen {
+/** `seen` with the PP that `request` shows for the moves of each place; `order` is the party slot
+ * at each row of the request's list. */
+export function ppAfter(seen: PpSeen, request: Protocol.Request, order: readonly number[]): PpSeen {
   if (request.requestType !== 'move') return seen
   const next = new Map(seen)
-  for (const shown of request.active[0]?.moves ?? []) {
-    if (!('maxpp' in shown)) continue
-    next.set(keyOf(front, moveOf(shown.name).number), { pp: shown.pp, maxPp: shown.maxpp })
-  }
+  request.active.forEach((active, place) => {
+    const slot = order[place] ?? 0
+    for (const shown of active?.moves ?? []) {
+      if (!('maxpp' in shown)) continue
+      next.set(keyOf(slot, moveOf(shown.name).number), { pp: shown.pp, maxPp: shown.maxpp })
+    }
+  })
   return next
 }

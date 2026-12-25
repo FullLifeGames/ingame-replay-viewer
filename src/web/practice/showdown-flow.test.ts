@@ -73,7 +73,13 @@ describe('the stand-in’s practice battle', () => {
   it('challenges in the format of the team the player took', () => {
     const [, ready] = run(startFlow('/', NAME), CHALLSTR, NAMED)
     if (ready === undefined) throw new Error('no step')
-    expect(PRACTICE_FORMATS).toEqual(['gen5ou', 'gen9ou', 'gen5doublesou'])
+    expect(PRACTICE_FORMATS).toEqual([
+      'gen5ou',
+      'gen9ou',
+      'gen5doublesou',
+      'gen9doublesou',
+      'gen9vgc2025regi',
+    ])
     const found = findBattle(ready.flow, PACKED, 'gen9ou')
     expect(sent(found)).toEqual([`|/utm ${PACKED}`, `|/challenge ${PRACTICE_FOE}, gen9ou`])
     expect(found.note).toBe('challenged')

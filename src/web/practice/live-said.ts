@@ -2,7 +2,7 @@
 // (live.ts), and the Gen 5 page shows them in its line for the Showdown tab (#178, D3). Below them,
 // the lines that the live pages of Black 2 and Emerald share (#193).
 
-import type { answerTo } from '../../live/answer'
+import type { answerTo, PlaceReason } from '../../live/answer'
 import type { BattleValue, SentValue } from '../../live/relay'
 
 type Reason = Extract<ReturnType<typeof answerTo>, { reason: unknown }>['reason']
@@ -21,6 +21,7 @@ export const SAID = {
   tie: 'The battle ended in a tie.',
   won: (name: string) => `${name} won.`,
   lapsed: 'Press Join my battle again.',
+  unread: 'The game cannot read your battle. Finish it in your Showdown tab.',
   noAnswer: 'Open your Showdown tab once, then come back.',
   lost: 'Your Showdown tab missed that pick. Pick again in the game.',
   leadInShowdown: 'Pick your lead in the Showdown tab.',
@@ -32,11 +33,14 @@ export const SAID = {
     double: 'This page plays single battles only.',
     fainted: 'That Pokémon has fainted.',
     locked: 'Your Pokémon has to use its move again.',
+    none: 'That Pokémon still needs a pick.',
     other: 'Showdown asks for another kind of pick.',
+    target: 'That move cannot aim there. Pick again.',
     tera: 'Your Pokémon cannot terastallize now.',
     trapped: "Your Pokémon can't switch out.",
+    twice: 'You already picked that Pokémon for the other place.',
     wait: 'Wait for the other player.',
-  } satisfies Record<Reason, string>,
+  } satisfies Record<Reason | PlaceReason, string>,
   refusals: {
     late: 'That turn has passed. Pick again.',
     repeat: 'Your Showdown tab sent that pick already.',

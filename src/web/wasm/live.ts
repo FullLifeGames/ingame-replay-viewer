@@ -10,11 +10,12 @@ interface LiveOffsets {
   end: number
   slot: number
   tera: number
+  target: number
 }
 
 /** The live block's states and ends, by the names of replay_live.h's defines. */
 export const STATE_NAMES = ['idle', 'open', 'ended'] as const
-export const END_NAMES = ['none', 'move', 'switch', 'bag', 'run', 'closed'] as const
+export const END_NAMES = ['none', 'move', 'switch', 'bag', 'run', 'closed', 'back'] as const
 
 type LiveState = (typeof STATE_NAMES)[number]
 type LiveEnd = (typeof END_NAMES)[number]
@@ -38,6 +39,9 @@ export interface Live {
   /** A move's place 0 to 3, or the party slot 0 to 5. */
   slot: number
   tera: boolean
+  /** The position a move's pick aims at, a `POSITION` of the stream (#251). Showdown takes one for
+   * some moves alone. */
+  target: number
 }
 
 const HEADER = 'replay_live.h'
@@ -52,6 +56,7 @@ export function readLiveLayout(headerText: string): LiveLayout {
       'end',
       'slot',
       'tera',
+      'target',
     ] as const),
     states: readNumberDefines(headerText, HEADER, 'REPLAY_LIVE_STATE', STATE_NAMES),
     ends: readNumberDefines(headerText, HEADER, 'REPLAY_LIVE_END', END_NAMES),
@@ -75,6 +80,7 @@ export function readLive(memory: Uint8Array, at: number, layout: LiveLayout): Li
     end: nameOf(layout.ends, view.getUint8(offsets.end), 'end'),
     slot: view.getUint8(offsets.slot),
     tera: view.getUint8(offsets.tera) !== 0,
+    target: view.getUint8(offsets.target),
   }
 }
 

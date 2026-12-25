@@ -40,7 +40,9 @@ test('shows the steps, the keys and a line before any battle', async ({ page }) 
   await expect(page.locator('#status')).toHaveText(
     'Pick your US Emerald dump, then press Join my battle.',
   )
-  await expect(page.locator('#live-steps')).toContainText('Pick your lead there too')
+  const steps = page.locator('#live-steps')
+  await expect(steps).toContainText('Pick your lead there too, or both leads of a double')
+  await expect(steps).toContainText('It plays Gen 9 singles and doubles with Team Preview.')
   await expect(page.locator('#join')).toBeDisabled()
 })
 

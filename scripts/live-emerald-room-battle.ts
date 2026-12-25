@@ -13,7 +13,7 @@ import { battleRoom } from './gen5-live-practice-client.ts'
 import { pause } from './gen5-live-waits.ts'
 import { log } from './gen5-page.ts'
 import type * as Picks from './live-emerald-practice-picks.ts'
-import type { RunOptions } from './live-emerald-practice-options.ts'
+import { runFormat, type RunOptions } from './live-emerald-practice-options.ts'
 import { type PageMenu, EmeraldWatch } from './live-emerald-practice-watch.ts'
 import type { EmeraldCheck } from './live-emerald-room-checks.ts'
 import { keysPage, longestGap, readLines, startGap } from './live-emerald-room-game.ts'
@@ -28,6 +28,7 @@ import {
 } from './live-room-game.ts'
 import type { ReportOf } from './live-room-report.ts'
 import { challenge } from './live-room-view.ts'
+import type { TurnTimes } from './live-turn-times.ts'
 
 const LOOK_MS = 250
 const MENU_MS = 10 * 60_000
@@ -48,6 +49,8 @@ export interface EmeraldRun {
   readonly lines: Set<string>
   /** By the run's seed: the near side's picks and Blue's. */
   readonly random: () => number
+  /** The seconds of the first battle's turns. */
+  readonly times: TurnTimes
 }
 
 /** What one battle holds. */
@@ -77,14 +80,18 @@ export async function shot({ red, options }: EmeraldRun, name: string): Promise<
   })
 }
 
-/** Blue in the battle `room`, who picks by the run's seed. */
+/** Blue in the battle `room`, who picks by the run's seed, or by default in a double. */
 export const friendOf = ({ options, blue, random }: EmeraldRun, room: string): Friend =>
-  friendIn(options.client, blue, room, { random: (below) => Math.floor(random() * below) })
+  friendIn(options.client, blue, room, {
+    random: (below) => Math.floor(random() * below),
+    double: runFormat(options.format).doubles,
+  })
 
 /** Red challenges Blue to the run's format, and both stand at Team Preview. */
 export async function challengeFirst({ red, blue, options, picks }: EmeraldRun): Promise<string> {
-  const team = picks.RUN_TEAM
-  await challenge({ red, blue, client: options.client }, team)
+  const team = picks.teamOf(options.format)
+  const blueTeam = picks.foeTeamOf(options.format)
+  await challenge({ red, blue, client: options.client, blueTeam }, team)
   for (const window of [red, blue]) await window.waitForURL(battleRoom(team.format))
   return new URL(red.url()).pathname.slice(1)
 }
@@ -141,8 +148,9 @@ export async function nextMenu(battle: Battle, asks = true): Promise<PageMenu | 
 export async function firstMenu(battle: Battle, pressed: number, lead: boolean): Promise<PageMenu> {
   const { run, game } = battle
   if (lead) {
-    const windows = [run.red, run.blue]
-    await leads(run.options.client, windows, run.picks.RUN_TEAM.format)
+    const { client, format } = run.options
+    const places = runFormat(format).leads
+    await leads(client, [run.red, run.blue], { format, places })
   }
   const menu = await nextMenu(battle, lead)
   if (menu === 'ended') throw new Error('the battle ended before its first menu')
