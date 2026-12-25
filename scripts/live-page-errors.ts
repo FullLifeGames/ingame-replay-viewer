@@ -1,4 +1,5 @@
-// Where a page error of a browser run was thrown (#252): the top frame of its stack. Pure.
+// Where a page error of a browser run was thrown (#252), the top frame of its stack, and the one
+// error of Showdown's client that this place excuses. Pure.
 
 /** A frame as V8 writes it, which Playwright does for Firefox too: `at fn (url:line:column)`. */
 const FRAME = /^\s+at (?:(.*?) \()?(.*?):(\d+):(\d+)\)?$/
@@ -23,4 +24,16 @@ export function placed(message: string, place: Place | undefined): string {
   if (place === undefined) return message
   const fn = place.fn === undefined ? '' : `${place.fn}, `
   return `${message} (at ${fn}${place.file}:${place.at})`
+}
+
+/** Showdown's own, at Team Preview of four from six: the mouse rests on a button that asks for the
+ * tooltip of a Pokémon the request lacks (`battle-tooltips.ts`, `switchpokemon`). */
+const NO_POKEMON = "Cannot read properties of undefined (reading 'gender')"
+
+/** Whether the error is that one, thrown by the client's own tooltip. */
+export function isClientTooltip(message: string, place: Place | undefined): boolean {
+  const fn = place?.fn?.replace(/^.*\./, '')
+  return (
+    message === NO_POKEMON && fn === 'showPokemonTooltip' && place?.file === 'battle-tooltips.js'
+  )
 }

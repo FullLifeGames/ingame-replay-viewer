@@ -3,12 +3,13 @@
 // leaves an error on Showdown's page. A browser also holds a sound back until the player's first press
 // in the tab, with an error of its own. This module holds the one rule for both: an error counts
 // unless it came from a Showdown tab, the frames in it included, and says that the browser held a
-// sound back, or that a sound has no file where one answered 404 in that tab.
+// sound back, or that a sound has no file where one answered 404 in that tab. One error of the
+// client's own tooltip is left out too (live-page-errors.ts).
 // The run through the add-on in Emerald and the specs of the two windows of one PC use it.
 import type { BrowserContext, Page } from '@playwright/test'
 
 import { log } from './gen5-page.ts'
-import { placed, placeOf } from './live-page-errors.ts'
+import { isClientTooltip, placed, placeOf } from './live-page-errors.ts'
 
 /** The browsers' words for a play of a sound that has no file: Chromium's while the load fails and
  * after it, and Firefox's for both. One sound may leave several, since the client keeps its element
@@ -51,7 +52,7 @@ export class SilentSounds<Tab> {
 }
 
 /** Hands `fault` every page error in `context`, with the place it was thrown, but those of
- * Showdown's silent sounds; `isShowdown` tells a Showdown tab by its address. */
+ * Showdown's silent sounds and of its tooltip; `isShowdown` tells a Showdown tab by its address. */
 export function watchPageErrors(
   context: BrowserContext,
   isShowdown: (url: string) => boolean,
@@ -68,8 +69,11 @@ export function watchPageErrors(
     const { message, stack } = error.error()
     const tab = error.page() ?? undefined
     const showdown = tab !== undefined && isShowdown(tab.url())
+    const place = placeOf(stack)
     if (sounds.excuses({ tab, showdown, message })) {
       log(`known: a sound of Showdown's client did not play: ${message}`)
-    } else fault(placed(message, placeOf(stack)))
+    } else if (showdown && isClientTooltip(message, place)) {
+      log(`known: a tooltip of Showdown's client failed: ${placed(message, place)}`)
+    } else fault(placed(message, place))
   })
 }

@@ -137,3 +137,50 @@ describe('the place of a page error (#252)', () => {
     expect(faults).toEqual([said])
   })
 })
+
+// Scene: with four of six picked, the mouse still rests where Team Preview's last button was. The
+// new client's button there asks for the tooltip of a Pokémon that its request lacks.
+describe('the tooltip that Showdown’s client fails on (#252)', () => {
+  const GENDER = "Cannot read properties of undefined (reading 'gender')"
+  const at = (fn: string, file = 'battle-tooltips.js') =>
+    `    at ${fn} (http://127.0.0.1:5192/js/${file}?a1:923:20)`
+  const TOOLTIP = at('BattleTooltips.showPokemonTooltip')
+
+  function threw(message: string, frames: readonly string[], showdown = true) {
+    const context = new EventEmitter()
+    const faults: string[] = []
+    watchPageErrors(
+      context as unknown as BrowserContext,
+      () => showdown,
+      (fault) => faults.push(fault),
+    )
+    const stack = [`TypeError: ${message}`, ...frames].join('\n')
+    context.emit('weberror', {
+      page: () => ({ url: () => SOUND }),
+      error: () => ({ message, stack }),
+    })
+    return faults
+  }
+
+  it.each([TOOLTIP, at('showPokemonTooltip')])('is no fault: %s', (frame) => {
+    expect(threw(GENDER, [frame, at('BattleTooltips.showTooltip')])).toEqual([])
+  })
+
+  it.each([
+    { name: 'another message', message: `${GENDER}!`, frames: [TOOLTIP] },
+    { name: 'another function', message: GENDER, frames: [at('BattleTooltips.showTooltip')] },
+    { name: 'another file', message: GENDER, frames: [at('showPokemonTooltip', 'room.js')] },
+    {
+      name: 'the function below the top',
+      message: GENDER,
+      frames: [at('Pokemon.gender'), TOOLTIP],
+    },
+    { name: 'no stack', message: GENDER, frames: [] },
+  ])('stays a fault: $name', ({ message, frames }) => {
+    expect(threw(message, frames)).toHaveLength(1)
+  })
+
+  it('stays a fault outside Showdown’s tab', () => {
+    expect(threw(GENDER, [TOOLTIP], false)).toHaveLength(1)
+  })
+})
