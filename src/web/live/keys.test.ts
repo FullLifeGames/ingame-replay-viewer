@@ -62,6 +62,13 @@ describe('the keys of the Emerald page (#193)', () => {
     )
   })
 
+  // Scene: the page plays no format with Dynamax.
+  it('says what Enter switches in the move menu, and in a double’s action menu', () => {
+    expect(KEY_TABLE.find((row) => row.code === 'Enter')?.does).toBe(
+      'In the move menu, switches Mega Evolution, a Z-Move or Terastallization on or off. In a double’s action menu, switches between HP bars and numbers.',
+    )
+  })
+
   it('does not map Space, so the page has no pause key', () => {
     const holder = keyHolder()
     expect(holder.press('Space', 0)).toBe(false)
