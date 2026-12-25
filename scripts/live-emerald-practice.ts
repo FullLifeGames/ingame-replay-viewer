@@ -1,11 +1,11 @@
 // The run through the add-on (#194): a whole practice battle in Emerald, as a player plays it, in
 // headless Chromium: Gen 9 OU, or with --format Gen 9 Doubles OU or VGC (#251). Showdown's own
 // client, served on the build machine, takes the first sample team of the format, challenges
-// Practice Foe and picks the leads, or four of six with the first member left at home. The built Emerald page takes the
-// dump and joins through the add-on as the page server writes it, and the near side's picks go in by
-// the page's keys (live-emerald-practice-picks.ts). The local Showdown server, the client, the page
-// and the foe all run on this machine on ports of their own (PRACTICE_PORTS), and the guard sits in
-// this process.
+// Practice Foe and picks the leads, or four of six with the first member left at home. The built
+// Emerald page takes the dump and joins through the add-on as the page server writes it, and the
+// near side's picks go in by the page's keys (live-emerald-practice-picks.ts). The local Showdown
+// server, the client, the page and the foe all run on this machine on ports of their own
+// (PRACTICE_PORTS), and the guard sits in this process.
 // Exit 1, each fault by name, on a winner that Showdown's log, the page's line and the module's
 // outcome do not agree on, on a pick the Showdown tab sent that the page did not hand out, or one it
 // handed out that the tab did not send, on a request or a socket off the two pages' origins, a host
