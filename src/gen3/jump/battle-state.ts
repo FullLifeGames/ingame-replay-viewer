@@ -85,7 +85,7 @@ export interface PlaceState {
 }
 
 export interface BattleState {
-  readonly parties: Readonly<Record<Side, readonly (SlotState | null)[]>>
+  readonly parties: Readonly<Record<Side, (SlotState | null)[]>>
   readonly places: Partial<Record<BattlerPosition, PlaceState>>
   weather: Weather
   terrain: Terrain
@@ -98,19 +98,18 @@ export interface BattleState {
 /** What the state reads of a party table. */
 type Mons = readonly (Pick<StreamMon, 'species' | 'maxHp'> | null)[]
 
-const slotsOf = (party: Mons): (SlotState | null)[] =>
-  party.map(
-    (mon) =>
-      mon && {
-        base: mon.species,
-        tableMaxHp: mon.maxHp,
-        maxHp: mon.maxHp,
-        species: mon.species,
-        hp: mon.maxHp,
-        status: 'none',
-        item: 0,
-      },
-  )
+/** A party slot as the game builds it from a record, a table's or a MON's. */
+export const slotOfMon = ({ species, maxHp }: Pick<StreamMon, 'species' | 'maxHp'>): SlotState => ({
+  base: species,
+  tableMaxHp: maxHp,
+  maxHp,
+  species,
+  hp: maxHp,
+  status: 'none',
+  item: 0,
+})
+
+const slotsOf = (party: Mons): (SlotState | null)[] => party.map((mon) => mon && slotOfMon(mon))
 
 /** The party slot that `position` and `slot` name; the stream's checks refuse an empty one. */
 export const slotAt = (state: BattleState, position: BattlerPosition, slot: number): SlotState =>

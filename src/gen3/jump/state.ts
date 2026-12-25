@@ -30,6 +30,7 @@ const HP_OPS: ReadonlySet<Op> = new Set<Op>([
   'hp',
   'faint',
   'maxHp',
+  'mon',
   // Ally Switch changes who stands where.
   'move',
 ])

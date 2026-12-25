@@ -78,7 +78,8 @@ export function slotOf(brought: readonly number[], index: number): number {
 /** `instruction` with each party slot of the near side, as LAYOUT marks it, in the map's. */
 function inSlot(instruction: Instruction, brought: readonly number[]): Instruction {
   const { op } = instruction
-  if (op === 'print' || op === 'choose') return instruction
+  // MON and SET come from the page with the game's slots already.
+  if (op === 'print' || op === 'choose' || op === 'mon' || op === 'set') return instruction
   const fields = LAYOUT[op satisfies FixedOp] as readonly (readonly [string, unknown])[]
   const values = instruction as unknown as Record<string, unknown>
   const slots = fields.filter(([, kind]) => kind === 'slot')
