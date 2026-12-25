@@ -4,6 +4,7 @@
 // secure context, and nothing in this module needs one but the sound (emerald-room-sound.ts).
 import './emerald-room.css'
 
+import { EMERALD } from '../addon/room-game'
 import { element } from '../practice/elements'
 import { hasBaseSize } from '../rom'
 import { BUILDING_LINE } from '../status'
@@ -123,7 +124,7 @@ export function emeraldRoom({ canvas, audio, session }: EmeraldInRoom): EmeraldR
     if (document.hasFocus() && (at === document.body || at?.id === 'room-file')) focus()
   }
   const room = roomPage({
-    name: 'Emerald',
+    name: EMERALD.name,
     keptAs: 'emerald',
     pickLine:
       'To play this battle here, pick your US Emerald game file, which stays in this browser.',

@@ -54,6 +54,25 @@ describe('which game a battle room gets', () => {
     expect(wrong).toEqual([])
   })
 
+  // The simulator lists no Champions format, so these are the IDs of the pinned server's
+  // config/formats.ts (SHOWDOWN_COMMIT in scripts/live-server.ts): singles with Team Preview that
+  // the rules above would offer, and one of each other kind.
+  it.each([
+    'gen9championsou',
+    'gen9championsnationaldex',
+    'gen9championsbssregmd',
+    'gen9championsbssregmc',
+    'gen9championsuu',
+    'gen9championscustomgame',
+    'gen9championsdraft',
+    'gen9championsnatdexdraft',
+    'gen9championsdoublesou',
+    'gen9championsvgc2026regmd',
+    'gen9championsrandombattle',
+  ])('gives the Champions format %s no button', (format) => {
+    expect(roomGame(`battle-${format}-12`)).toBeUndefined()
+  })
+
   it('says which browsers Emerald needs', () => {
     expect(needsLine('Emerald')).toBe(
       'Emerald needs Firefox 153 or Chrome 137, or a later version.',

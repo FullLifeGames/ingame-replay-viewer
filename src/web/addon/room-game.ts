@@ -11,6 +11,7 @@
 
 import { BATTLE_ROOM } from '../../live/relay'
 import { EMERALD_LIVE_PATH, LIVE_PAGE_PATH } from '../practice/live-names'
+import { FRAME_HEIGHT, FRAME_WIDTH } from '../wasm/frame'
 import { FIRST_SUSPENDING } from '../wasm/suspending'
 import type { Screens } from './room-place'
 
@@ -32,9 +33,9 @@ export const BLACK2: RoomGame = {
   needsSuspension: false,
 }
 
-const EMERALD: RoomGame = {
+export const EMERALD: RoomGame = {
   name: 'Emerald',
-  screens: { count: 1, width: 240, height: 160 },
+  screens: { count: 1, width: FRAME_WIDTH, height: FRAME_HEIGHT },
   page: EMERALD_LIVE_PATH,
   needsSuspension: true,
 }
@@ -50,7 +51,9 @@ const GAMES = [
     generation: 'gen9',
     game: EMERALD,
     // Battle Factory and Challenge Cup 1v1 have Team Preview here.
-    notPlayed: /random|hackmonscup|challengecup6v6|doubles|vgc|2v2|freeforall|triples|multi/,
+    // Nothing has played a Champions format live, and Emerald's menus offer no Mega Evolution.
+    notPlayed:
+      /champions|random|hackmonscup|challengecup6v6|doubles|vgc|2v2|freeforall|triples|multi/,
   },
 ]
 
