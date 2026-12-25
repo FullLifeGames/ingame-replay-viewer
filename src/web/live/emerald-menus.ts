@@ -106,8 +106,9 @@ function pickOf(
   const species = brought.map((index) => Dex.species.get(near[index]?.species ?? '').baseSpecies)
   const asked = livePick(request, pick, { species, order: choose.order })
   if (asked.kind !== 'move' || request.requestType !== 'move') return asked
-  const aimed = targetOf(request, placeOf(choose), asked.slot, target)
   const word = gimmick ? GIMMICK_WORDS[choose.gimmick] : undefined
+  const move = { slot: asked.slot, gimmick: word }
+  const aimed = targetOf(request, placeOf(choose), move, target)
   return {
     ...asked,
     ...(word === undefined ? {} : { gimmick: word }),

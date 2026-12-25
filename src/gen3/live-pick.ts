@@ -8,7 +8,7 @@
 import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
-import { aimsAt, aimsAtAllyOnly, type PlayerPick } from '../live/answer'
+import { aimsAt, aimsAtAllyOnly, type Gimmick, type PlayerPick } from '../live/answer'
 import type { TeamMember } from '../script/types'
 import { Gen3Error } from './errors'
 import { LiveStopError } from './live-stop'
@@ -70,22 +70,26 @@ const AIMED: ReadonlyMap<number, number> = new Map([
   [POSITION.farRight, 2],
 ])
 
+/** A move of the request by its place, with the gimmick that its pick takes. */
+type Aiming = number | { readonly slot: number; readonly gimmick?: Gimmick | undefined }
+
 /**
- * The target Showdown's choice names for the move in `slot` of the request's `place`, given the
- * position `picked` in the game (a `POSITION`). Empty where Showdown takes no target. Where it
+ * The target Showdown's choice names for the `move` of the request's `place`, given the position
+ * `picked` in the game (a `POSITION`). A Z-Move and a Max Move have targets of their own. Empty where Showdown takes no target. Where it
  * allows the ally alone, the ally, whatever the game picked. `target` as the reason where Showdown
  * does not take the picked one.
  */
 export function targetOf(
   request: Protocol.MoveRequest,
   place: number,
-  slot: number,
+  move: Aiming,
   picked: number,
 ): { target?: number } | { reason: 'target' } {
-  const aims = aimsAt(request, place, slot)
+  const { slot, gimmick } = typeof move === 'number' ? { slot: move, gimmick: undefined } : move
+  const aims = aimsAt(request, place, slot, gimmick)
   if (aims.length === 0) return {}
   const target = AIMED.get(picked)
   if (target !== undefined && aims.includes(target)) return { target }
-  if (aimsAtAllyOnly(request, place, slot)) return { target: aims[0] as number }
+  if (aimsAtAllyOnly(request, place, slot, gimmick)) return { target: aims[0] as number }
   return { reason: 'target' }
 }

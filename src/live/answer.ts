@@ -103,8 +103,13 @@ export function answerTo(
 
 /** Whether the move in `slot` of the request's `place` aims at the ally alone: Helping Hand, the
  * moves that cannot take the user's own place. */
-export function aimsAtAllyOnly(request: RequestOf<'move'>, place: number, slot: number): boolean {
-  const aims = aimsAt(request, place, slot)
+export function aimsAtAllyOnly(
+  request: RequestOf<'move'>,
+  place: number,
+  slot: number,
+  gimmick?: Gimmick,
+): boolean {
+  const aims = aimsAt(request, place, slot, gimmick)
   return aims.length > 0 && aims.every((aim) => aim < 0 && aim !== -(place + 1))
 }
 
