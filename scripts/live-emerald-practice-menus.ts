@@ -15,10 +15,10 @@ import { within } from './gen5-live-practice-steps.ts'
 import { pause } from './gen5-live-waits.ts'
 import { log } from './gen5-page.ts'
 import type * as Picks from './live-emerald-practice-picks.ts'
-import type { Scene } from './live-emerald-practice-verdict.ts'
+import { isPicked, type Scene } from './live-emerald-practice-verdict.ts'
 import type { EmeraldWatch, PageMenu } from './live-emerald-practice-watch.ts'
 import type { TurnTimes } from './live-turn-times.ts'
-import { KEY_TIMING } from './wasm-run-choose-keys.ts'
+import { gimmickOf, KEY_TIMING, type MenuKeys } from './wasm-run-choose-keys.ts'
 
 export const LOOK_MS = 250
 /** How long the browser may take for one answer. */
@@ -28,8 +28,8 @@ const CHOICE_FRAMES = 600
 const REOPEN_FRAMES = 1_800
 /** Frames after the last key at which the printed line of a pick with no answer stands. */
 const LINE_FRAMES = 25
-/** Frames after the Tera's pick at which the run keeps pictures. */
-const TERA_FRAMES = [300, 300, 300] as const
+/** Frames after a gimmick's pick at which the run keeps pictures. */
+const GIMMICK_FRAMES = [300, 300, 300] as const
 
 /** What a double's run picks with. */
 export interface DoubleRun {
@@ -176,11 +176,20 @@ export async function opensAgain(
   await menuAgain(ctx, before, menu)
 }
 
-/** Pictures of the turn that terastallizes. */
-export async function teraShots(ctx: RunCtx): Promise<void> {
-  for (const [at, frames] of TERA_FRAMES.entries()) {
+/** The name of the pictures of a menu whose keys switch a gimmick on. */
+export function gimmickLabel(keys: MenuKeys): string | undefined {
+  const gimmick = gimmickOf(keys)
+  return gimmick === 'terastallize' ? 'tera' : gimmick
+}
+
+/** Counts the gimmick that the keys switched on, and keeps pictures of its turn. */
+export async function gimmickShots(ctx: RunCtx, keys: MenuKeys): Promise<void> {
+  const label = gimmickLabel(keys)
+  if (label === undefined) return
+  if (label === 'tera' || isPicked(label)) note(ctx, label)
+  for (const [at, frames] of GIMMICK_FRAMES.entries()) {
     await playFrames(ctx.p, frames)
-    await shotOnce(ctx, `tera-${String(at + 1)}`)
+    await shotOnce(ctx, `${label}-${String(at + 1)}`)
   }
 }
 
@@ -192,7 +201,7 @@ export async function playMenu(ctx: RunCtx, menu: PageMenu): Promise<void> {
   const before = (await lookAt(ctx.p)).choices.length
   const name = `turn ${String(ctx.turn)}, menu ${String(menu.number)}: ${kind}`
   await playFrames(ctx.p, KEY_TIMING.screen)
-  const label = keys.want.gimmick ? 'tera' : kind
+  const label = gimmickLabel(keys) ?? kind
   await pressMenu(ctx.p, keys, (shot) => shotOnce(ctx, `${label}-${shot}`))
   log(`${name} ${choice ?? 'with no answer'}`)
   try {
@@ -203,7 +212,5 @@ export async function playMenu(ctx: RunCtx, menu: PageMenu): Promise<void> {
   }
   // The practice teams hold no Revival Blessing: its list would count as a forced one.
   note(ctx, kind === 'revive' ? 'forced' : kind)
-  if (!keys.want.gimmick) return
-  note(ctx, 'tera')
-  await teraShots(ctx)
+  await gimmickShots(ctx, keys)
 }

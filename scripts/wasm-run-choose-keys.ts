@@ -126,6 +126,13 @@ export function moveKeys(place: number, gimmick?: Gimmick, aim?: Aim, out?: numb
   }
 }
 
+/** The gimmick that the keys of a menu switch on, by the name of their last picture; none for a
+ * pick without one. */
+export const gimmickOf = ({ keys }: MenuKeys): Gimmick | undefined =>
+  keys
+    .map((each) => /^moves-(mega|ultra|zmove|max|terastallize)$/.exec(each.shot ?? '')?.[1])
+    .find((found) => found !== undefined) as Gimmick | undefined
+
 /** B in the right Pokémon's action menu goes back to the left one's. */
 export const backKeys = (): MenuKeys => ({
   keys: [press('B', KEY_TIMING.gap, 'back')],

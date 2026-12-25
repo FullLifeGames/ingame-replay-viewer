@@ -133,4 +133,11 @@ describe('the checks a run wants', () => {
     expect(wantedChecks(false)).not.toContain('tera')
     expect(wantedChecks(false, true)).toEqual(expect.arrayContaining(['aimed', 'tera']))
   })
+
+  it('asks for a gimmick where the format has one, and for Tera where it does (#252)', () => {
+    const mega = { tera: false, gimmicks: ['mega'] }
+    expect(wantedChecks(false, true, mega)).toContain('gimmick')
+    expect(wantedChecks(false, true, mega)).not.toContain('tera')
+    expect(wantedChecks(false, true)).not.toContain('gimmick')
+  })
 })

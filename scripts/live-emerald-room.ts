@@ -239,7 +239,8 @@ export async function runRoom(options: RunOptions, way: RoomWay): Promise<number
   }
   if (configHash() !== before) report.misses.push('the fetched checkout’s config changed')
   log(sampleLine())
-  const code = report.end(wantedChecks(way.https, runFormat(options.format).doubles))
+  const offers = runFormat(options.format)
+  const code = report.end(wantedChecks(way.https, offers.doubles, offers))
   writeFileSync(join(options.frames, 'report.txt'), `${lines.join('\n')}\n`)
   return code
 }
