@@ -37,9 +37,11 @@ async function asksFor({ p }: RunCtx, name: string): Promise<void> {
   }
 }
 
-/** A format that brings part of the team shows the brought Pokémon alone. */
-function checkBrought({ brought }: DoubleRun, request: Protocol.Request): void {
+/** A format that brings part of the team lists the brought Pokémon alone; the first menu writes
+ * the list down, which the game's party list shows in the same order. */
+function checkBrought(ctx: RunCtx, { brought }: DoubleRun, request: Protocol.Request): void {
   const listed = request.side?.pokemon.map(({ name }) => name) ?? []
+  if (ctx.menus === 0) log(`the request lists ${listed.join(', ')}`)
   if (brought === undefined || listed.length === brought) return
   throw new Error(`the request lists ${listed.join(', ')}, not ${String(brought)} brought`)
 }
@@ -74,7 +76,7 @@ export async function playDoubleMenu(
   menu: PageMenu,
 ): Promise<void> {
   const { request, log: lines } = await requestOf(ctx, menu.rqid)
-  checkBrought(double, request)
+  checkBrought(ctx, double, request)
   const act = double.act(request, lines)
   const side = act.place === 0 ? 'left' : 'right'
   ctx.menus += 1
