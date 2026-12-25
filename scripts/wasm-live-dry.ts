@@ -104,8 +104,8 @@ export class DryGame implements GameReads {
   }
 
   /** The open menu ends with `pick`. */
-  answer({ end, slot, tera, target = 0 }: Pick): void {
-    this.live = { menu: this.menus, state: 'ended', end, slot, gimmick: tera, target }
+  answer({ end, slot, gimmick, target = 0 }: Pick): void {
+    this.live = { menu: this.menus, state: 'ended', end, slot, gimmick, target }
   }
 
   /** Plays the instructions that came. */

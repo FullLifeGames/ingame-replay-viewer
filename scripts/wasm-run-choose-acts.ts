@@ -71,11 +71,11 @@ function moveTo({ choose, request }: ActAt, name: string, tera: boolean, count: 
   const place = moves.findIndex((move) => toID(move.id) === toID(name))
   if (place < 0) {
     count.unshown++
-    return moveKeys(0, false)
+    return moveKeys(0)
   }
   const withTera = tera && choose.gimmick === 'tera'
   if (withTera) count.tera++
-  return moveKeys(place, withTera)
+  return moveKeys(place, withTera ? 'terastallize' : undefined)
 }
 
 /** The keys of the menu `at` opens, counted into `count`. */
@@ -84,5 +84,5 @@ export function keysOf(at: ActAt, count: ActCount): MenuKeys {
   if (act.kind === 'switch') return switchTo(at, act, count)
   if (choose.menu === 'switch') throw new Error('a switch’s list with no switch after it')
   if (act.kind === 'move') return moveTo(at, act.name, act.tera, count)
-  return moveKeys(0, false)
+  return moveKeys(0)
 }

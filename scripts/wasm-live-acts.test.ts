@@ -45,7 +45,7 @@ const forced = (fainted: readonly string[]) => {
 describe('the near side’s seeded picks (#194)', () => {
   it('opens the Bag at its second turn, once', () => {
     const actor = new NearActor(TEAM, () => 0)
-    expect(actor.act(turn())).toEqual({ kind: 'move', keys: moveKeys(0, false) })
+    expect(actor.act(turn())).toEqual({ kind: 'move', keys: moveKeys(0) })
     expect(actor.act(turn())).toEqual({ kind: 'bag', keys: bagKeys() })
     expect(actor.act(turn()).kind).toBe('move')
   })
@@ -55,19 +55,19 @@ describe('the near side’s seeded picks (#194)', () => {
     actor.act(turn())
     actor.act(turn())
     const locked = turn({ disabled: [1, 2, 3] })
-    expect(actor.act(locked)).toEqual({ kind: 'locked', keys: moveKeys(1, false) })
-    expect(actor.act(locked)).toEqual({ kind: 'move', keys: moveKeys(0, false) })
+    expect(actor.act(locked)).toEqual({ kind: 'locked', keys: moveKeys(1) })
+    expect(actor.act(locked)).toEqual({ kind: 'move', keys: moveKeys(0) })
   })
 
   it('terastallizes only where the request offers it', () => {
-    expect(new NearActor(TEAM, () => 0).act(turn({ tera: true })).keys.want.tera).toBe(true)
-    expect(new NearActor(TEAM, () => 0).act(turn()).keys.want.tera).toBe(false)
+    expect(new NearActor(TEAM, () => 0).act(turn({ tera: true })).keys.want.gimmick).toBe(true)
+    expect(new NearActor(TEAM, () => 0).act(turn()).keys.want.gimmick).toBe(false)
   })
 
   it('names a switch by its row in the request and its slot in the team', () => {
     const { kind, keys } = new NearActor(TEAM, () => 0.9).act(turn())
     expect(kind).toBe('switch')
-    expect(keys.want).toEqual({ end: 'switch', slot: 2, tera: false })
+    expect(keys.want).toEqual({ end: 'switch', slot: 2, gimmick: false })
     expect(keys.keys.filter((press) => 'key' in press && press.key === 'DOWN')).toHaveLength(3)
   })
 

@@ -32,7 +32,7 @@ describe('the plans of the module run (#192)', () => {
       'closed',
     ])
     expect(plan.menus[6]?.want.slot).toBe(2)
-    expect(plan.menus[0]?.want.tera).toBe(true)
+    expect(plan.menus[0]?.want.gimmick).toBe(true)
     const whole = decodeStream(wholeOf(plan))
     // A live battle's near HP are real, so the near box prints them, and the run looks for that.
     expect(whole).toMatchObject({ live: true, hpNumbers: true })

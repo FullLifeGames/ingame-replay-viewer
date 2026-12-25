@@ -154,7 +154,7 @@ async function bagThenMove(battle: EmeraldBattle): Promise<void> {
   const { BAG_LINE } = await emeraldWords()
   expect((await battle.given()).slice(-2)).toEqual(printed(BAG_LINE))
   expect((await battle.look()).choices).toEqual([])
-  await battle.press(moveKeys(0, false), '2-move')
+  await battle.press(moveKeys(0), '2-move')
   const choice = await battle.sent()
   expect(choice).toBe(`move 1|${rqid}`)
   expect(await battle.serve('p1', choice)).toBe(true)
@@ -166,7 +166,7 @@ async function bagThenMove(battle: EmeraldBattle): Promise<void> {
 /** START turns Tera on in the move menu, and the move goes out with it. */
 async function teraMove(battle: EmeraldBattle): Promise<void> {
   const rqid = await battle.menu(3)
-  await battle.press(moveKeys(0, true), '3-tera')
+  await battle.press(moveKeys(0, 'terastallize'), '3-tera')
   const choice = await battle.sent()
   expect(choice).toBe(`move 1 terastallize|${rqid}`)
   expect(await battle.serve('p1', choice)).toBe(true)
@@ -208,7 +208,7 @@ async function refusedSwitch(battle: EmeraldBattle): Promise<void> {
 
 /** The last move: the page names the winner, and the game plays to its end. */
 async function win(battle: EmeraldBattle, page: Page): Promise<void> {
-  await battle.press(moveKeys(0, false), '6-last')
+  await battle.press(moveKeys(0), '6-last')
   expect(await battle.serve('p1', await battle.sent())).toBe(true)
   await battle.serve('p2', 'move 1')
   // The log holds the result, and the page keeps it back while the game plays the last turn.

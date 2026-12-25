@@ -57,6 +57,8 @@ export interface AskedMenu {
 export interface MenuAct {
   readonly kind: NearAct['kind'] | 'back'
   readonly keys: NearAct['keys']
+  /** The keys leave a Z view before the pick (#252). */
+  readonly out?: true
 }
 
 /** The near side: its pick at each menu, and the scenes it counts. */

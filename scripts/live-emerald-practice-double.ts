@@ -72,13 +72,13 @@ export function standingOf(request: Protocol.Request, log: string): Set<number> 
 
 /** The pick that the menu's keys make, as Showdown's request counts it. */
 function pickOf(at: Place, { keys }: MenuAct): PlacePick {
-  const { end, slot, tera, target } = keys.want
+  const { end, slot, gimmick: started, target } = keys.want
   if (end === 'switch') return { kind: 'switch', slot: at.choose().order.indexOf(slot) }
   const { request, place } = at
   if (end !== 'move' || request.requestType !== 'move') throw new Error(`no pick by ${end}`)
-  const aimed = targetOf(request, place, slot, target ?? -1)
+  const gimmick = started ? GIMMICK_WORDS[at.choose().gimmick] : undefined
+  const aimed = targetOf(request, place, { slot, gimmick }, target ?? -1)
   if ('reason' in aimed) throw new Error(`Showdown does not take the target of ${String(slot)}`)
-  const gimmick = tera ? GIMMICK_WORDS[at.choose().gimmick] : undefined
   return { kind: 'move', slot, ...(gimmick === undefined ? {} : { gimmick }), ...aimed }
 }
 
@@ -184,7 +184,7 @@ export function roomDoubleAct(at: Place, want: RoomWant, random: () => number): 
   if (pick === undefined) throw new Error('the menu has no pick')
   const offered = at.choose().gimmick === 'tera'
   const tera = want === 'aim' && at.place === 1 && pick.kind === 'move' && offered
-  return actOf(at, pick, tera)
+  return actOf(at, tera ? { ...pick, gimmick: 'terastallize' } : pick)
 }
 
 /** The places of a double that the request asks about, the left one first. */

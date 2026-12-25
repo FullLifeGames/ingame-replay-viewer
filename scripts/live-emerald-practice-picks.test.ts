@@ -84,7 +84,7 @@ describe('the near side’s picks of the run through the add-on (#194)', () => {
     const request = game.live.p1.request as Protocol.Request
     const act = practiceActor(DEFAULT_SEED)(request)
     expect(act.kind).toBe('move')
-    expect(act.keys.want.tera).toBe(true)
+    expect(act.keys.want.gimmick).toBe(true)
     const place = String(act.keys.want.slot + 1)
     expect(act.choice).toBe(`move ${place} terastallize|${String(request.rqid)}`)
   })
@@ -155,7 +155,7 @@ describe('the near side’s act in the battle room (#248)', () => {
 
   it('picks a move without Terastallization when a move is wanted', () => {
     const { kind, choice, keys } = roomAct(atTurnOne(), 'move', seededRandom(1))
-    expect([kind, keys.want.tera]).toEqual(['move', false])
+    expect([kind, keys.want.gimmick]).toEqual(['move', false])
     expect(choice).toMatch(/^move [1-4](\||$)/)
   })
 

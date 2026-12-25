@@ -192,7 +192,7 @@ export async function playMenu(ctx: RunCtx, menu: PageMenu): Promise<void> {
   const before = (await lookAt(ctx.p)).choices.length
   const name = `turn ${String(ctx.turn)}, menu ${String(menu.number)}: ${kind}`
   await playFrames(ctx.p, KEY_TIMING.screen)
-  const label = keys.want.tera ? 'tera' : kind
+  const label = keys.want.gimmick ? 'tera' : kind
   await pressMenu(ctx.p, keys, (shot) => shotOnce(ctx, `${label}-${shot}`))
   log(`${name} ${choice ?? 'with no answer'}`)
   try {
@@ -203,7 +203,7 @@ export async function playMenu(ctx: RunCtx, menu: PageMenu): Promise<void> {
   }
   // The practice teams hold no Revival Blessing: its list would count as a forced one.
   note(ctx, kind === 'revive' ? 'forced' : kind)
-  if (!keys.want.tera) return
+  if (!keys.want.gimmick) return
   note(ctx, 'tera')
   await teraShots(ctx)
 }

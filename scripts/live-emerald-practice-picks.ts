@@ -9,7 +9,7 @@ import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
 import { startOrder } from '../src/gen3/live-pick.ts'
-import { answerTo, type PlayerPick } from '../src/live/answer.ts'
+import { answerTo, offerOf, type PlayerPick } from '../src/live/answer.ts'
 import { hasEnded } from '../src/live/battle.ts'
 import { battleOf, keysLeft, storedMessages } from './gen5-live-practice-picks.ts'
 import { seededRandom } from './live-opponent.ts'
@@ -107,11 +107,12 @@ function steered(random: () => number): Wish {
 /** The choice Showdown gets for the act's keys, with the request's ID. */
 function choiceOf(request: Protocol.Request, { kind, keys }: NearAct): string | undefined {
   if (kind === 'bag' || kind === 'locked') return undefined
-  const { slot, tera } = keys.want
+  const { slot, gimmick: started } = keys.want
+  const gimmick = started ? offerOf(request, 0, []) : undefined
   const team = SPECIES.map((species) => ({ species }))
   const pick: PlayerPick =
     kind === 'move'
-      ? { kind: 'move', slot, ...(tera ? ({ gimmick: 'terastallize' } as const) : {}) }
+      ? { kind: 'move', slot, ...(gimmick === undefined ? {} : { gimmick }) }
       : { kind: 'switch', slot: startOrder(team, request).indexOf(slot) }
   const answer = answerTo(request, pick)
   if ('reason' in answer) throw new Error(`the act ${kind} has no answer: ${answer.reason}`)

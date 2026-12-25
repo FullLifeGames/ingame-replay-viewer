@@ -94,7 +94,7 @@ export async function playDoubleMenu(
   }
   note(ctx, SCENE_OF[act.kind])
   if (forcedTwo(request)) note(ctx, 'forced two')
-  if (!act.keys.want.tera) return
+  if (!act.keys.want.gimmick) return
   note(ctx, 'tera')
   await teraShots(ctx)
 }

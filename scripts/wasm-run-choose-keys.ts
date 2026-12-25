@@ -4,6 +4,7 @@
 // wrap, so each script first walks to the top left with UP and LEFT. The party list opens on its
 // first row; A on a row opens its small menu, whose first entry, SHIFT, sends the member in.
 import { POSITION } from '../src/gen3/stream/format.ts'
+import type { Gimmick } from '../src/live/answer.ts'
 import type { KEY } from '../src/web/wasm/keys.ts'
 import type { LiveMirror } from '../src/web/wasm/live-channel.ts'
 
@@ -21,7 +22,8 @@ export type Press =
 export interface Pick {
   readonly end: LiveMirror['end']
   readonly slot: number
-  readonly tera: boolean
+  /** START was on: Mega Evolution, Ultra Burst, a Z-Move, Dynamax or Terastallization. */
+  readonly gimmick: boolean
   /** The position a double's target pick ends on (`POSITION`), where the script walked there. */
   readonly target?: number
 }
@@ -81,27 +83,44 @@ function aimKeys(aim: Aim): Press[] {
   return [...walk, press('A', KEY_TIMING.gap, 'aimed')]
 }
 
-/** FIGHT, then the move at `place` (0 to 3), with START for Tera, and what a double asks next. */
-export function moveKeys(place: number, tera: boolean, aim?: Aim): MenuKeys {
+/** From the top left of the move menu to the move at `place` (0 to 3). */
+const toMove = (place: number): Press[] => [
+  ...(place & 1 ? [press('RIGHT')] : []),
+  ...(place & 2 ? [press('DOWN')] : []),
+]
+
+/** START at the move at `out` opens its Z view, and B leaves it for the four moves. */
+const viewAndBack = (out: number): Press[] => [
+  ...toMove(out),
+  press('START', KEY_TIMING.gap, 'moves'),
+  press('B', KEY_TIMING.gap, 'moves-z-view'),
+  ...toTopLeft('moves-z-left'),
+]
+
+/** FIGHT, then the move at `place`, with START for a `gimmick`, and what a double asks next. With
+ * `out`, START and B at that place come first: the Z view opened and left. A Z-Move's view is what
+ * the frame before the A shows. */
+export function moveKeys(place: number, gimmick?: Gimmick, aim?: Aim, out?: number): MenuKeys {
+  const on = gimmick !== undefined
   const toPlace = [
-    ...(place & 1 ? [press('RIGHT')] : []),
-    ...(place & 2 ? [press('DOWN')] : []),
-    ...(tera ? [press('START', KEY_TIMING.gap, 'moves')] : []),
+    ...(out === undefined ? [] : viewAndBack(out)),
+    ...toMove(place),
+    ...(on ? [press('START', KEY_TIMING.gap, 'moves')] : []),
   ]
   const after = aim === undefined ? KEY_TIMING.gap : KEY_TIMING.screen
   return {
     keys: [
       ...toTopLeft('action'),
       press('A', KEY_TIMING.screen),
-      ...toTopLeft(tera ? undefined : 'moves'),
+      ...toTopLeft(on || out !== undefined ? undefined : 'moves'),
       ...toPlace,
-      press('A', after, tera ? 'moves-tera' : undefined),
+      press('A', after, on ? `moves-${gimmick}` : undefined),
       ...(aim === undefined ? [] : aimKeys(aim)),
     ],
     want: {
       end: 'move',
       slot: place,
-      tera,
+      gimmick: on,
       ...(aim?.kind === 'pick' ? { target: aim.target } : {}),
     },
   }
@@ -110,7 +129,7 @@ export function moveKeys(place: number, tera: boolean, aim?: Aim): MenuKeys {
 /** B in the right Pokémon's action menu goes back to the left one's. */
 export const backKeys = (): MenuKeys => ({
   keys: [press('B', KEY_TIMING.gap, 'back')],
-  want: { end: 'back', slot: 0, tera: false },
+  want: { end: 'back', slot: 0, gimmick: false },
 })
 
 /** Where a member stands: its row in the list and its party slot. */
@@ -138,20 +157,20 @@ export function switchKeys({ row, slot, fromTurn }: SwitchTo): MenuKeys {
       press('A', KEY_TIMING.screen, row === 0 ? 'list' : undefined),
       press('A', KEY_TIMING.gap, 'submenu'),
     ],
-    want: { end: 'switch', slot, tera: false },
+    want: { end: 'switch', slot, gimmick: false },
   }
 }
 
 /** BAG, top right of the action menu. */
 export const bagKeys = (): MenuKeys => ({
   keys: [...toTopLeft('action'), press('RIGHT'), press('A')],
-  want: { end: 'bag', slot: 0, tera: false },
+  want: { end: 'bag', slot: 0, gimmick: false },
 })
 
 /** RUN, bottom right of the action menu. */
 export const runKeys = (): MenuKeys => ({
   keys: [...toTopLeft('action'), press('RIGHT'), press('DOWN'), press('A')],
-  want: { end: 'run', slot: 0, tera: false },
+  want: { end: 'run', slot: 0, gimmick: false },
 })
 
 /**
@@ -165,13 +184,13 @@ export const reviveKeys = ({ row, slot }: MemberAt): MenuKeys => ({
     ...Array.from({ length: row }, () => press('DOWN')),
     press('A', KEY_TIMING.gap, 'row'),
   ],
-  want: { end: 'switch', slot, tera: false },
+  want: { end: 'switch', slot, gimmick: false },
 })
 
 /** No key: the page's close word, as when the other tab answered. `shot` names what is open. */
 export const closeKeys = (shot = 'action'): MenuKeys => ({
   keys: [{ close: true, gap: KEY_TIMING.gap, shot }],
-  want: { end: 'closed', slot: 0, tera: false },
+  want: { end: 'closed', slot: 0, gimmick: false },
 })
 
 /** Bag, Run and a closed menu carry no slot: only a move's or a switch's is compared. */
@@ -179,16 +198,16 @@ export function samePick(got: Pick, want: Pick): boolean {
   if (got.end !== want.end) return false
   if (want.end === 'move') {
     const aimed = want.target === undefined || got.target === want.target
-    return got.slot === want.slot && got.tera === want.tera && aimed
+    return got.slot === want.slot && got.gimmick === want.gimmick && aimed
   }
   return want.end !== 'switch' || got.slot === want.slot
 }
 
 /** A pick in words, for a failure's message. */
-export function sayPick({ end, slot, tera, target }: Pick): string {
+export function sayPick({ end, slot, gimmick, target }: Pick): string {
   if (end === 'move') {
     const at = target === undefined ? '' : ` at position ${String(target)}`
-    return `the move at place ${String(slot)}${tera ? ' with Tera' : ''}${at}`
+    return `the move at place ${String(slot)}${gimmick ? ' with START' : ''}${at}`
   }
   if (end === 'switch') return `a switch to party slot ${String(slot)}`
   return end === 'none' ? 'nothing' : end
