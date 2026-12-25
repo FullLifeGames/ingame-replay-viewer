@@ -31,8 +31,8 @@ export interface EmeraldRoom extends Pick<Room, 'ready' | 'takeKept'> {
   readonly built: () => void
   /** The page cannot play, or its run failed, for the reason `line`. */
   readonly failed: (line: string) => void
-  /** The sound for the run, which holds its start for a moment at most. */
-  readonly sound: Promise<Sound>
+  /** The sound for the run, asked for at the game's start, which it holds for a moment at most. */
+  readonly sound: () => Promise<Sound>
   /** Whether a key that goes down at `target` is the game's. */
   readonly takesKey: (target: EventTarget | null) => boolean
 }

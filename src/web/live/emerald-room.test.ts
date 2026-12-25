@@ -186,7 +186,7 @@ describe('the sound of the frame', () => {
   it('is off over plain http, with the reason on its button', async () => {
     const { page, room, starts, note } = inFrame({ secure: false })
     page.connect()
-    await expect(room.sound).resolves.toHaveProperty('reason')
+    await expect(room.sound()).resolves.toHaveProperty('reason')
     starts()
     await looks()
     expect(note()).toEqual(['sound', HTTP_LINE])

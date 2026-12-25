@@ -87,7 +87,7 @@ function takeDumps(page: Page, state: State): void {
     return
   }
   const built = (done: Built) => {
-    void room.sound.then((sound) => {
+    void room.sound().then((sound) => {
       state.sound = sound
       room.built()
       attach(page, state, done)

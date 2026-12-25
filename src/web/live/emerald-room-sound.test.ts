@@ -48,8 +48,11 @@ function audio(sound: Sound | Promise<Sound>, { secure = true } = {}) {
   const openNow = vi.fn(() => Promise.resolve(sound))
   const made = roomAudio({ openNow }, secure, () => (game.started ? game : undefined))
   const ready = vi.fn()
-  void made.ready.then(ready)
-  return { ...made, ready, game, openNow }
+  /** The game's start asks for the sound. */
+  const start = () => {
+    void made.ready().then(ready)
+  }
+  return { ...made, start, ready, game, openNow }
 }
 
 const passes = (ms = 0) => vi.advanceTimersByTimeAsync(ms)
@@ -65,7 +68,9 @@ describe('the sound of Emerald in the battle room (#248)', () => {
   it('is there at once where the browser lets it play', async () => {
     const { context, lets } = heldContext()
     lets()
-    const { ready, note, game } = audio(context)
+    const { start, ready, note, game } = audio(context)
+    await passes()
+    start()
     await passes()
     expect(ready).toHaveBeenCalledExactlyOnceWith(context)
     game.started = true
@@ -75,23 +80,90 @@ describe('the sound of Emerald in the battle room (#248)', () => {
   // Scene: the browser holds the sound until a click, or the machine has no audio device.
   it('holds the game for three seconds at most', async () => {
     const { context } = heldContext()
-    const { ready } = audio(context)
+    const { start, ready } = audio(context)
+    start()
     await passes(HELD_MS - 1)
     expect(ready).not.toHaveBeenCalled()
     await passes(1)
     expect(ready).toHaveBeenCalledExactlyOnceWith(context)
   })
 
-  it('goes without sound when no context comes in that time, and closes a late one', async () => {
+  it('counts the three seconds of a held sound from its own coming', async () => {
+    const { context } = heldContext()
+    const { start, ready } = audio(context)
+    await passes(1000)
+    start()
+    await passes(HELD_MS - 1001)
+    expect(ready).not.toHaveBeenCalled()
+    await passes(1)
+    expect(ready).toHaveBeenCalledExactlyOnceWith(context)
+  })
+
+  it('holds no start for a sound that has been held for longer', async () => {
+    const { context } = heldContext()
+    const { start, ready } = audio(context)
+    await passes(10 * HELD_MS)
+    start()
+    await passes()
+    expect(ready).toHaveBeenCalledExactlyOnceWith(context)
+  })
+
+  // Scene: the first page of a cold run, whose audio takes long to open; the player still picks
+  // the file.
+  it('keeps a sound that opened before the start, however late', async () => {
+    const { context, lets } = heldContext()
+    lets()
     let come: (sound: Sound) => void = () => undefined
-    const { ready, silent } = audio(new Promise<Sound>((resolve) => (come = resolve)))
+    const { start, ready, silent } = audio(new Promise<Sound>((resolve) => (come = resolve)))
+    await passes(10 * HELD_MS)
+    // The bar's button does not go off for a sound on its way.
+    expect(silent()).toBeUndefined()
+    come(context)
     await passes(HELD_MS)
+    start()
+    await passes()
+    expect(ready).toHaveBeenCalledExactlyOnceWith(context)
+    expect(silent()).toBeUndefined()
+  })
+
+  it('takes a sound that comes while the start waits', async () => {
+    const { context, lets } = heldContext()
+    lets()
+    let come: (sound: Sound) => void = () => undefined
+    const { start, ready } = audio(new Promise<Sound>((resolve) => (come = resolve)))
+    await passes(10 * HELD_MS)
+    start()
+    await passes(HELD_MS - 1)
+    come(context)
+    await passes()
+    expect(ready).toHaveBeenCalledExactlyOnceWith(context)
+  })
+
+  it('goes without sound when none comes in that time, and closes a late one', async () => {
+    let come: (sound: Sound) => void = () => undefined
+    const { start, ready, silent } = audio(new Promise<Sound>((resolve) => (come = resolve)))
+    await passes(10 * HELD_MS)
+    start()
+    await passes(HELD_MS - 1)
+    expect(ready).not.toHaveBeenCalled()
+    await passes(1)
     expect(ready).toHaveBeenCalledOnce()
     expect(silent()).toBe(withoutSound('the page could not open its audio in time'))
     const late = { close: vi.fn(() => Promise.resolve()) }
     come(late as unknown as AudioContext)
     await passes()
     expect(late.close).toHaveBeenCalledOnce()
+    expect(ready).toHaveBeenCalledOnce()
+  })
+
+  it('says why a sound failed to open, and holds no start for it', async () => {
+    const refused = { reason: 'the audio did not open', words: '' }
+    const { start, ready, silent } = audio(refused)
+    await passes()
+    expect(silent()).toBe(withoutSound(refused.reason))
+    start()
+    await passes()
+    expect(ready).toHaveBeenCalledExactlyOnceWith(refused)
   })
 
   it('asks for a click once the game runs, and never again after it', async () => {
@@ -141,8 +213,10 @@ describe('the sound of Emerald in the battle room (#248)', () => {
   it('stays silent when the context comes after the page went out of sight', async () => {
     const { context, lets, now } = heldContext()
     lets()
-    const { hush, ready } = audio(context)
+    const { hush, start, ready } = audio(context)
     hush()
+    await passes()
+    start()
     await passes()
     expect(now.state).toBe('suspended')
     expect(ready).toHaveBeenCalledOnce()
@@ -151,7 +225,10 @@ describe('the sound of Emerald in the battle room (#248)', () => {
 
 describe('Emerald without sound', () => {
   it('says over plain http why, once, and opens no audio', async () => {
-    const { ready, silent, note, game, openNow } = audio(heldContext().context, { secure: false })
+    const { start, ready, silent, note, game, openNow } = audio(heldContext().context, {
+      secure: false,
+    })
+    start()
     await passes()
     expect(openNow).not.toHaveBeenCalled()
     expect(ready).toHaveBeenCalledOnce()

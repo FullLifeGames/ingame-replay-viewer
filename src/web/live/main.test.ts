@@ -93,9 +93,10 @@ async function opens(room?: Partial<EmeraldRoom>, way = 'page') {
 function fakeRoom() {
   let come: () => void = () => undefined
   let plays: (sound: Sound) => void = () => undefined
+  const coming = new Promise<Sound>((resolve) => (plays = resolve))
   const room = {
     ready: new Promise<void>((resolve) => (come = resolve)),
-    sound: new Promise<Sound>((resolve) => (plays = resolve)),
+    sound: vi.fn(() => coming),
     built: vi.fn(),
     failed: vi.fn(),
     picked: vi.fn(),
@@ -155,8 +156,11 @@ describe('Emerald’s page in the battle room (#248)', () => {
   it('starts the built game once the sound had its moment', async () => {
     const { room, sounds } = fakeRoom()
     await opens(room)
+    // The wait for the sound counts from the start, so nothing asks for it before.
+    expect(room.sound).not.toHaveBeenCalled()
     dump().built({} as Built)
     await settled()
+    expect(room.sound).toHaveBeenCalledOnce()
     expect(parts.asked).not.toContain('attach')
     sounds()
     await settled()

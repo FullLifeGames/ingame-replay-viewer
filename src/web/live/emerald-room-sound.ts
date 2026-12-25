@@ -1,13 +1,15 @@
 // Emerald's sound in Showdown's battle room (#248). There the player pressed a button of Showdown's
 // page and none of ours, so the browser may hold the sound until a press in the frame, and a
-// machine without an audio device holds it for good. Neither holds the game: it waits three seconds
-// at most, then runs on in silence under a note that a click or any key ends. Over plain http a
+// machine without an audio device holds it for good. Neither holds the game: from the moment its
+// start needs the sound it waits three seconds at most, then runs on in silence under a note that a
+// click or any key ends. The audio opens at the page's load, and what opened before the start is
+// kept, however late. Over plain http a
 // browser has no audio worklet: Emerald plays without sound there and says so once, in the same
 // place, until a press or for ten seconds. The bar's sound button keeps the sentence as its title.
 import { type AudioOpener, type Silence, silenceOf, type Sound } from '../wasm/audio-opener'
 import type { Note } from './room-note'
 
-/** How long the game's start waits for the sound, from the page's load on. */
+/** How long the game's start waits for the sound at most. */
 export const HELD_MS = 3000
 /** How long the sentence on a game without sound stands over the game. */
 export const READ_MS = 10_000
@@ -25,8 +27,9 @@ interface RoomAudio {
   readonly hush: () => void
   readonly restore: () => void
   readonly silent: () => string | undefined
-  /** The sound for the run: once it plays, and after HELD_MS in any case. */
-  readonly ready: Promise<Sound>
+  /** The sound for the run, asked for at the game's start: a sound that plays at once, one that
+   * the browser holds HELD_MS after it came at the latest, and none after HELD_MS. */
+  readonly ready: () => Promise<Sound>
   /** One look: the sentence over the game, if any. */
   readonly note: () => Note | undefined
   /** The player's press, which ends the note for good. */
@@ -38,40 +41,51 @@ const ask = (context: AudioContext, what: 'resume' | 'suspend'): void => {
   context[what]().catch(() => undefined)
 }
 
-/** Resolves with the opener's sound once it plays, or after HELD_MS with what there is by then. A
- * context goes to `came` as soon as it exists; one that comes later is closed. */
-function soundInTime(
+/** `sound` once it plays, and after HELD_MS in any case. */
+function played(sound: Sound): Promise<Sound> {
+  if ('reason' in sound) return Promise.resolve(sound)
+  return new Promise((resolve) => {
+    const done = () => {
+      resolve(sound)
+    }
+    setTimeout(done, HELD_MS)
+    // A second ask, for its promise alone: it settles once the context plays.
+    sound.resume().then(done, done)
+  })
+}
+
+/** Opens the sound at once and returns the start's call for it. A context goes to `came` as soon
+ * as it exists; one that comes after the start gave up is closed. */
+function soundAtStart(
   opener: Pick<AudioOpener, 'openNow'>,
   came: (sound: Sound) => void,
-): Promise<Sound> {
-  return new Promise((resolve) => {
-    let held: Sound | undefined
-    let late = false
-    setTimeout(() => {
-      late = true
-      if (held === undefined) came(TOO_LATE)
-      resolve(held ?? TOO_LATE)
-    }, HELD_MS)
-    const take = (sound: Sound) => {
-      if (late) {
-        if (!('reason' in sound)) sound.close().catch(() => undefined)
-        return
-      }
-      held = sound
-      if ('reason' in sound) resolve(sound)
-      else {
-        const plays = () => {
-          resolve(sound)
-        }
-        // A second ask, for its promise alone: it settles once the context plays.
-        sound.resume().then(plays, plays)
-      }
-      came(sound)
+): () => Promise<Sound> {
+  let held: Sound | undefined
+  let late = false
+  const take = (sound: Sound) => {
+    if (late) {
+      if (!('reason' in sound)) sound.close().catch(() => undefined)
+      return Promise.resolve(TOO_LATE)
     }
-    opener.openNow().then(take, (error: unknown) => {
-      take(silenceOf('the page could not open its audio', error))
+    held = sound
+    const plays = played(sound)
+    came(sound)
+    return plays
+  }
+  const plays = opener
+    .openNow()
+    .then(take, (error: unknown) => take(silenceOf('the page could not open its audio', error)))
+  return () =>
+    new Promise((resolve) => {
+      setTimeout(() => {
+        if (held === undefined) {
+          late = true
+          came(TOO_LATE)
+        }
+        resolve(held ?? TOO_LATE)
+      }, HELD_MS)
+      void plays.then(resolve)
     })
-  })
 }
 
 /** The page's sound; `secure` says whether the page has an audio worklet at all, and `run` gives
@@ -103,7 +117,7 @@ export function roomAudio(
     return performance.now() - saidAt < READ_MS ? { kind: 'sound', text } : undefined
   }
   return {
-    ready: secure ? soundInTime(opener, came) : Promise.resolve(INSECURE),
+    ready: secure ? soundAtStart(opener, came) : () => Promise.resolve(INSECURE),
     hush: () => {
       hushed = true
       const opened = context()
