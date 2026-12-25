@@ -137,6 +137,14 @@ export const CLIENT_FILES: readonly ClientFile[] = [
         text: '$wrapper.html(innerHTML).appendTo(document.body)',
         role: 'the info box goes to the end of the body at each opening, behind our frame',
       },
+      {
+        text: "$elem.on('mouseover.battleTooltips', '.has-tooltip'",
+        role: 'the elements that open the info box',
+      },
+      {
+        text: "$('#tooltipwrapper').addClass('tooltip-locked')",
+        role: 'the info box that the player locked, which the add-on leaves in sight',
+      },
     ],
   },
   {

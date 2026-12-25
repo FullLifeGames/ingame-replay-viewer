@@ -128,7 +128,7 @@ describe('the check of Showdown’s client', () => {
   })
 
   // The add-on hides the info box over its frame by its ID and its place on the body
-  // (src/web/addon/room-still.ts).
+  // (src/web/addon/room-info-box.ts).
   it('watches the client’s info box and where it goes into the page', () => {
     const texts = CLIENT_FILES.find(({ path }) =>
       path.endsWith('/src/battle-tooltips.ts'),
@@ -136,6 +136,8 @@ describe('the check of Showdown’s client', () => {
     expect(texts).toEqual([
       'id="tooltipwrapper"',
       '$wrapper.html(innerHTML).appendTo(document.body)',
+      "$elem.on('mouseover.battleTooltips', '.has-tooltip'",
+      "$('#tooltipwrapper').addClass('tooltip-locked')",
     ])
   })
 
