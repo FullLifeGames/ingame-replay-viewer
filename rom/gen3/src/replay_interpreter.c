@@ -578,6 +578,11 @@ static bool32 Op_Intro(const volatile u8 *operands, u32 step)
     return FALSE;
 }
 
+bool32 Replay_FollowsDisguise(void)
+{
+    return sReplay.lastOp == REPLAY_OP_DISGUISE;
+}
+
 // SEND_OUT: the trainer throws the mon's ball at the start of the battle, as DoBattleIntro does
 // for each side (BATTLE_INTRO_STATE_TRAINER_1_SEND_OUT_ANIM, _PRINT_PLAYER_1_SEND_OUT_TEXT). In a
 // double the throw of the left battler brings both mons of the side out (TwoMonsAtSendOut in

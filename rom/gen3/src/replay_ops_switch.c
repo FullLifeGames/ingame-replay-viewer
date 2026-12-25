@@ -38,9 +38,12 @@ void Replay_KeepIllusionOff(u32 battler)
     gBattleStruct->illusion[battler].state = ILLUSION_OFF;
 }
 
+// The state alone does not tell a DISGUISE from a pick of the game's own. Before a lead's SEND_OUT
+// its battler points at party slot 0, and the intro asks for that mon's look, so a mon with Illusion
+// there has the state on already. A DISGUISE stands right before the entry it is for (order rule 11).
 void Replay_KeepDisguiseAlone(u32 battler)
 {
-    if (gBattleStruct->illusion[battler].state != ILLUSION_ON)
+    if (!Replay_FollowsDisguise())
         Replay_KeepIllusionOff(battler);
 }
 

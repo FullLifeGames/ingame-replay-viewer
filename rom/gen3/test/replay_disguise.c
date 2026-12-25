@@ -265,6 +265,30 @@ REPLAY_TEST("Double: DISGUISE of the right mon's SEND_OUT, and Ally Switch takes
     }
 }
 
+REPLAY_TEST("Double: a DISGUISE is for the entry right behind it, and the left mon with Illusion has none")
+{
+    STREAM
+    {
+        ReplayStream_Double();
+        ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_WYNAUT, 100);
+        WriteParty();
+        ReplayStream_Mon(REPLAY_SIDE_NEAR, 3, SPECIES_ZORUA, 100);
+        ReplayStream_Mon(REPLAY_SIDE_NEAR, 4, SPECIES_WYNAUT, 100);
+        ReplayStream_Intro();
+        ReplayStream_SendOut(REPLAY_POSITION_FAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+        ReplayStream_SendOut(FAR, 0, 100, REPLAY_STATUS_NONE);
+        ReplayStream_Disguise(NEAR_RIGHT, 1);
+        ReplayStream_SendOut(NEAR_RIGHT, 0, ZOROARK_HP, REPLAY_STATUS_NONE);
+        ReplayStream_SendOut(NEAR, 3, 100, REPLAY_STATUS_NONE);
+        End();
+    }
+    THEN
+    {
+        ExpectDisguisedAs(NEAR_RIGHT, 1);
+        ExpectNoDisguise(NEAR, 3);
+    }
+}
+
 // The battle's sprites and boxes load again when the party list closes (ReshowBattleScreenAfterMenu),
 // and the list has moved the party's mons about in the meantime (OpenPartyMenuInBattle).
 REPLAY_TEST("DISGUISE stands after the party list closes over it")
@@ -286,6 +310,30 @@ REPLAY_TEST("DISGUISE stands after the party list closes over it")
         EXPECT_EQ(ReplayTest_Look(0)->partySpecies[1], SPECIES_STARMIE);
         EXPECT_EQ(gReplayLive.end, REPLAY_LIVE_END_CLOSED);
         ExpectDisguisedAs(NEAR, 1);
+    }
+}
+
+// Every load of the sprite and the box asks for the disguise, and the game would pick Starmie.
+REPLAY_TEST("Zoroark without a DISGUISE gets none when the party list closes over it")
+{
+    static const u16 keys[] = {
+        DPAD_DOWN, A_BUTTON, REPLAY_TEST_KEY_LOOK(0), B_BUTTON, REPLAY_TEST_KEY_WAIT, REPLAY_TEST_KEY_WAIT, REPLAY_TEST_KEY_CLOSE(1),
+    };
+    struct ReplayStreamChoose choose = { .menu = REPLAY_CHOOSE_MENU_TURN, .moves = { { MOVE_TACKLE, 35, 35 } }, .order = { 0, 2, 1, 3, 4, 5 }, .taken = REPLAY_CHOOSE_TAKEN_NONE };
+
+    STREAM
+    {
+        WriteTeam();
+        ReplayStream_SendOut(NEAR, 0, ZOROARK_HP, REPLAY_STATUS_NONE);
+        ReplayStream_Choose(NEAR, &choose);
+        End();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        EXPECT_EQ(ReplayTest_Look(0)->partySpecies[1], SPECIES_STARMIE);
+        EXPECT_EQ(gReplayLive.end, REPLAY_LIVE_END_CLOSED);
+        ExpectNoDisguise(NEAR, 0);
     }
 }
 

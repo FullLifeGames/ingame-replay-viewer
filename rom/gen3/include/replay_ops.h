@@ -67,6 +67,9 @@ bool32 Replay_PrintText(const volatile u8 *text, u32 frames);
 // then waitmessage 1. FLUSH_TEXT_BOX and ITEM_POP_UP share it. Returns as Replay_PrintText.
 bool32 Replay_FlushTextBox(void);
 
+// The op that ended last is a DISGUISE, so the entry that asks is the one it stands for.
+bool32 Replay_FollowsDisguise(void);
+
 // replay_ops_damage.c
 bool32 Replay_OpMove(const volatile u8 *operands, u32 step);
 bool32 Replay_OpHit(const volatile u8 *operands, u32 step);
@@ -82,7 +85,7 @@ void Replay_ReturnMonToBall(u32 position);
 bool32 Replay_OpSwitchIn(const volatile u8 *operands, u32 step);
 // The game's own Illusion is off for the battler.
 void Replay_KeepIllusionOff(u32 battler);
-// The same for a mon that SEND_OUT or SWITCH_IN puts on the field, unless a DISGUISE came before it.
+// The same for a mon that SEND_OUT or SWITCH_IN puts on the field, unless the op follows a DISGUISE.
 void Replay_KeepDisguiseAlone(u32 battler);
 // Under a DISGUISE the battler's party slot holds the copied mon, for an animation that draws the
 // party mon, until the mon comes back. Without one both do nothing.
