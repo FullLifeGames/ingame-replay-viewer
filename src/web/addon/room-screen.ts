@@ -8,6 +8,7 @@ import { roomFrame } from './room-frame'
 import type { RoomHalf } from './room-half'
 import { pagesAt, roomPage } from './room-pages'
 import { showdownSound } from './room-sound'
+import { watchStill } from './room-still'
 import type { ViewButton, ViewParts } from './room-view'
 import { sightOf, typingIn } from './room-watch'
 import { suspendingApi } from '../wasm/suspending'
@@ -46,6 +47,7 @@ export function roomScreen(win: ShowdownPage, half: RoomHalf, pages: readonly st
   const style = document.createElement('style')
   style.textContent = ROOM_CSS
   document.head.append(style)
+  watchStill(document)
   return {
     half,
     sight: (room) => sightOf(document, room),
