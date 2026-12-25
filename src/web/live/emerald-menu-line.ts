@@ -1,12 +1,15 @@
 // What Emerald's page says about a menu that needs a line of its own: the list for reviving that
 // Revival Blessing opens (#231), and a menu that cannot show a request as Showdown asks it (#230),
 // which is a recharge turn, whose one entry names no move, or more moves than the game's four
-// places. The names come from the request.
+// places. In a double the line names the Pokémon that is asked, since both menus look alike (#251).
+// The names come from the request.
 import type { Protocol } from '@pkmn/protocol'
 
+import type { ChooseOperands } from '../../gen3/stream/choose'
 import { CHOOSE } from '../../gen3/stream/format'
 import { asksRevival } from '../../live/revival'
-import { EMERALD, moreMovesLine, rechargeLine } from './emerald-words'
+import { placesOf } from '../../live/answer'
+import { askLine, EMERALD, moreMovesLine, rechargeLine } from './emerald-words'
 
 interface MenuLines {
   /** Emerald prints it before the menu opens. */
@@ -15,12 +18,30 @@ interface MenuLines {
   readonly open?: string
 }
 
-export function menuLines(request: Protocol.Request): MenuLines {
+const nameAt = (request: Protocol.Request, place: number): string =>
+  request.side?.pokemon[place]?.name ?? ''
+
+/** Who a double's menu asks, and that B goes back; nothing in a single, which has one menu. */
+function askedLine(request: Protocol.Request, place: number, back: boolean): MenuLines {
+  if (placesOf(request) < 2) return {}
+  const forced = request.requestType === 'switch'
+  const first = back ? { first: nameAt(request, 0) } : {}
+  return { open: askLine(nameAt(request, place), { forced, ...first }) }
+}
+
+/** The lines of the menu that asks `place` of `request`; with `back`, B in it goes back to the
+ * first Pokémon. */
+export function menuLines(
+  request: Protocol.Request,
+  place: number,
+  { back }: Pick<ChooseOperands, 'back'> = { back: false },
+): MenuLines {
   if (asksRevival(request)) return { open: EMERALD.revive }
-  if (request.requestType !== 'move') return {}
-  const moves = request.active[0]?.moves ?? []
-  const name = request.side.pokemon[0]?.name ?? ''
-  if (moves[0]?.id === 'recharge') return { before: rechargeLine(name) }
-  if (moves.length <= CHOOSE.moveCount) return {}
+  const lines = askedLine(request, place, back)
+  if (request.requestType !== 'move') return lines
+  const moves = request.active[place]?.moves ?? []
+  const name = nameAt(request, place)
+  if (moves[0]?.id === 'recharge') return { ...lines, before: rechargeLine(name) }
+  if (moves.length <= CHOOSE.moveCount) return lines
   return { open: moreMovesLine(name, CHOOSE.moveCount, moves.length) }
 }
