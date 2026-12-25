@@ -15,7 +15,6 @@ import { NO_PORT } from './room-note'
 const REFUSED: { readonly [K in EmeraldRefusal['kind']]: EmeraldRefusal & { kind: K } } = {
   gen: { kind: 'gen', gen: 5 },
   preview: { kind: 'preview' },
-  illusion: { kind: 'illusion', name: 'Zoroark' },
 }
 
 const ANSWERS = [...Object.keys(shared.SAID.refusals), 'lost', 'something new']

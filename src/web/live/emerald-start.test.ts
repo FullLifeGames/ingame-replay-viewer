@@ -79,23 +79,26 @@ describe('the start of a live battle in Emerald (#193)', () => {
     )
   })
 
-  // Scene: the ability decides, whatever Pokémon has it.
-  it.each([
-    ['Zoroark', 'Zoroark'],
-    ['Zoroark-Hisui', 'Zoroark'],
-    ['Zorua', 'Zorua'],
-    ['Mew', 'Mew'],
-  ])('refuses a team whose %s has Illusion', (species, name) => {
-    const fox = { ...setOf(species, ['Splash']), ability: 'Illusion' }
-    const battle = started('gen9customgame', [setOf('Mewtwo', ['Splash']), fox])
-    expect(refusal(battle)).toBe(
-      `Emerald cannot follow ${name}: Illusion hides it in the log. Play it in your Showdown tab.`,
-    )
-  })
+  // Scene: the ability decides, whatever Pokémon has it, and the last of the team is the disguise.
+  it.each(['Zoroark', 'Zoroark-Hisui', 'Zorua', 'Mew'])(
+    'starts with a lead %s under Illusion’s disguise (#258)',
+    (species) => {
+      const fox = { ...setOf(species, ['Splash']), ability: 'Illusion' }
+      const battle = started('gen9customgame', [fox, setOf('Mewtwo', ['Splash'])], 'team 12')
+      expect(startLive(battle)?.stream.held).toContainEqual({
+        op: 'disguise',
+        side: 'near',
+        slot: 1,
+      })
+    },
+  )
 
-  // Scene: the player joined with the battle at turn 2.
-  it('refuses a battle past turn 1', () => {
-    const game = new Gen9Game(teams(), 'gen9ou')
+  // Scene: the player joined with the battle at turn 2, with or without a Zoroark on the bench.
+  it.each([
+    ['', []],
+    [' with a Zoroark', [{ ...setOf('Zoroark', ['Splash']), ability: 'Illusion' }]],
+  ])('refuses a battle past turn 1%s', (_, foxes) => {
+    const game = new Gen9Game({ ...teams(), p1: [...teams().p1, ...foxes] }, 'gen9ou')
     game.choose(PREVIEW, PREVIEW)
     game.choose('move 2', 'move 1')
     expect(refusal(game.live.p1)).toBe(

@@ -98,13 +98,11 @@ describe('the Emerald live player before the first menu (#193)', () => {
   })
 
   it('refuses a battle by its sentence and starts nothing', () => {
-    const fox = { ...setOf('Zoroark', ['Splash']), ability: 'Illusion' }
-    const { p2 } = teams()
-    const page = emeraldPage(new Gen9Game({ p1: [setOf('Mewtwo', ['Splash']), fox], p2 }))
+    const page = emeraldPage(new Gen9Game(teams(), 'gen9customgame@@@!Team Preview'))
     page.live.picked(page.game.channel)
-    page.play('team 12', 'team 1')
+    page.feed()
     expect(page.game.asked).toEqual([])
-    expect(page.said.at(-1)).toContain('Zoroark: Illusion')
+    expect(page.said.at(-1)).toContain('with Team Preview only')
     expect(page.live.progress()).toEqual({ phase: 'stopped', stopped: page.said.at(-1) })
   })
 })

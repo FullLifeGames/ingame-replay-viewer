@@ -9,15 +9,17 @@
 // prints why and opens its menu again. A choice that the add-on or Showdown refused prints why and
 // asks for each pick of the open request again. An error of the build, of the channel or in a
 // message stops the play with its sentence.
+// The battle's script comes from live-script.ts, which knows who stands under a Zoroark's disguise.
+// Where the log leaves that open, the part waits for the request.
 // A part has to end with CHOOSE or END, so the lines before a request that opens no menu wait for the
 // next part while the foe decides.
 import { type LivePart, type LiveStream, nextPart } from '../../gen3/live'
 import { askedPlace } from '../../gen3/live-choose'
+import { partySpecies } from '../../gen3/live-pick'
+import { LiveScripts, type PosedScript } from '../../gen3/live-script'
 import { type LiveBattle, NO_BATTLE, receive } from '../../live/battle'
 import type { LiveChoice } from '../../live/choice'
 import { ownStands } from '../../live/own-pick'
-import { buildBattleScript } from '../../script/build'
-import type { BattleScript } from '../../script/events'
 import { gen3Rows } from '../gen3-rows'
 import type { NotShownRow } from '../not-shown-list'
 import { SENT_LINE, showdownLine } from '../practice/live-said'
@@ -80,7 +82,9 @@ class EmeraldPlayer {
   private battle: LiveBattle = NO_BATTLE
   private stopped: string | undefined
   private stream: LiveStream | undefined
-  private built: { readonly log: string; readonly script: BattleScript } | undefined
+  private readonly scripts = new LiveScripts()
+  /** The battle's script, or none while the log leaves open who came in. */
+  private script: PosedScript | undefined
   private game: GameChannel | undefined
   private started = false
   /** The parts the game does not hold yet, the first one with the stream's header and tables. */
@@ -228,6 +232,7 @@ class EmeraldPlayer {
     this.reopening = undefined
     if (this.stopped === undefined) {
       this.guarded(() => {
+        this.script = this.scripts.at(this.battle)
         const round = roundAt(this.battle, reopening?.round ?? this.menus.unspent?.round)
         const part = this.due(
           round,
@@ -244,11 +249,12 @@ class EmeraldPlayer {
 
   /** The part the battle asks for: its start, its next menu, a menu again after `why`, or its end. */
   private due(round: Round | undefined, why: string | undefined): LivePart | undefined {
-    const { battle, stream } = this
+    const { battle, stream, script } = this
     if (stream === undefined) return (this.deps.start ?? startLive)(battle)
+    // The next request names who came in.
+    if (script === undefined) return undefined
     if (round === undefined) {
-      if (endedIn(battle.log) === undefined) return undefined
-      return nextPart(stream, this.script(), undefined)
+      return endedIn(battle.log) === undefined ? undefined : nextPart(stream, script, undefined)
     }
     const { request, picks } = round
     if (this.standing(this.menus.count) !== undefined || request.rqid === this.handed) {
@@ -256,7 +262,7 @@ class EmeraldPlayer {
     }
     // Why a menu opens again comes before what the menu itself has to say.
     const line = why ?? menuLines(request, askedPlace(request, picks.length) ?? 0).before
-    return nextPart(stream, this.script(), request, { line: this.printed(line), picks })
+    return nextPart(stream, script, request, { line: this.printed(line), picks })
   }
 
   /** `line` as Emerald prints it, in the words of where the page stands. */
@@ -264,22 +270,20 @@ class EmeraldPlayer {
     return line === undefined ? undefined : (this.deps.words?.(line) ?? line)
   }
 
-  private script(): BattleScript {
-    const { log, player } = this.battle
-    if (this.built?.log !== log) this.built = { log, script: buildBattleScript(log, player) }
-    return this.built.script
-  }
-
   private take(part: LivePart, round: Round | undefined): void {
     const { stream } = this
     if (round !== undefined && this.renewed(part, round)) return
     this.stream = part.stream
-    this.rows = gen3Rows(this.battle.log, this.script().dropped, part.fallbacks)
+    this.rows = this.rowsOf(part)
     const own = part.stream.whole.at(-1)
     if (own?.op === 'choose' && round !== undefined) this.menus.add(own, round)
     const bytes = stream === undefined ? part.stream.bytes : part.part
     this.waiting.push(bytes)
     if (this.started) this.hand(part.stream.ended ? EMERALD.ended : EMERALD.playing)
+  }
+
+  private rowsOf({ fallbacks }: LivePart): NotShownRow[] {
+    return gen3Rows(this.battle.log, this.script?.dropped ?? [], fallbacks)
   }
 
   /** Whether the last menu serves the request of `round` as well: Showdown sends a new request for a
@@ -347,8 +351,9 @@ class EmeraldPlayer {
   /** Hands out the choice once each asked place has its pick, or opens the round's next menu, or the
    * same one again after a line that says why. */
   private answer(menu: Menu, mirror: LiveMirror): void {
-    const { near } = this.script().teams
-    const next = stepAfter(menu, mirror, { near, brought: this.stream?.start.brought ?? [] })
+    const { stream, script } = this
+    if (stream === undefined || script === undefined) return
+    const next = stepAfter(menu, mirror, partySpecies(stream.start, script))
     if ('picks' in next) {
       this.reopening = { line: next.line, round: { ...menu.round, picks: next.picks } }
       return

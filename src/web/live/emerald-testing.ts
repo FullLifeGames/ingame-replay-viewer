@@ -12,6 +12,7 @@ import type { LiveChoice } from '../../live/choice'
 import type { NotShownRow } from '../not-shown-list'
 import type { LiveMirror } from '../wasm/live-channel'
 import { emeraldPlayer, type GameChannel } from './emerald-play'
+import type { Starter } from './emerald-start'
 import type { Words } from './room-words'
 
 const IDLE: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, gimmick: false, target: 0 }
@@ -79,8 +80,13 @@ export const teams = () => ({
 
 export const ROOM = 'battle-gen9ou-1'
 
-/** The live player with the battle that feeds it and a game that is not ready yet. */
-export function emeraldPage(battle = new Gen9Game(teams(), 'gen9ou'), words?: Words) {
+/** The live player with the battle that feeds it and a game that is not ready yet, with the words of
+ * where the page stands or a start of its own. */
+export function emeraldPage(
+  battle = new Gen9Game(teams(), 'gen9ou'),
+  words?: Words,
+  start?: Starter['start'],
+) {
   const said: string[] = []
   const chosen: LiveChoice[] = []
   /** Each list the page got, the newest last. */
@@ -96,6 +102,7 @@ export function emeraldPage(battle = new Gen9Game(teams(), 'gen9ou'), words?: Wo
       listed.push(rows)
     },
     words,
+    ...(start === undefined ? {} : { start }),
   })
   const game = fakeGame()
   let fed = 0
