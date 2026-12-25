@@ -1,7 +1,6 @@
 // Showdown's view around a battle in the run with a real game in the battle room (#247, #248): what
-// differs from before the press once the game is closed, and the next battle of the same two
-// windows. Its challenge goes out as the client's own commands, since the forms are the first
-// battle's.
+// differs from before the press once the game is closed, and a challenge between the two
+// windows by the client's own commands.
 import type { Page } from '@playwright/test'
 
 import type { Seen } from '../e2e/live-room-seen.ts'
@@ -38,18 +37,26 @@ export function viewFaults(before: Seen, after: Seen): string[] {
   return faults
 }
 
-/** Red challenges Blue again, and both pick their leads; gives the new battle's room. */
-export async function challengeAgain(
-  { red, blue, client }: Windows,
-  team: PackedTeam,
-  last: string,
-): Promise<string> {
+/** Red challenges Blue with `team` and Blue accepts, both by the client's own commands. The
+ * forms of the old client take the first team of a window's storage alone. */
+export async function challenge({ red, blue, client }: Windows, team: PackedTeam): Promise<void> {
   const flow = clientFlow(client)
   await flow.send(red, `/utm ${team.team}`, '')
   await flow.send(red, `/challenge Blue, ${team.format}`, '')
   await pause(CHALLENGE_MS)
   await flow.send(blue, `/utm ${team.team}`, '')
   await flow.send(blue, '/accept Red', '')
+}
+
+/** A further battle of the two windows, past the room `last`: both pick their leads; gives the new
+ * battle's room. */
+export async function challengeAgain(
+  windows: Windows,
+  team: PackedTeam,
+  last: string,
+): Promise<string> {
+  const { red, blue, client } = windows
+  await challenge(windows, team)
   await leads(client, [red, blue], team.format, last)
   return new URL(red.url()).pathname.slice(1)
 }
