@@ -6,6 +6,7 @@
 import type { Protocol } from '@pkmn/protocol'
 
 import type { BattleScript } from '../script/events'
+import { placeOf } from '../script/places'
 import type { Side } from '../script/types'
 import { HP_SCALE } from '../script/hp-scale'
 import { GenerationRefusal } from './errors'
@@ -40,12 +41,16 @@ const GENDERS = { M: 'male', F: 'female' } as const
 const turnOf = ({ events }: BattleScript): number =>
   events.findLast((event) => event.kind === 'turn')?.number ?? 0
 
-/** How many Pokémon of `side` came in before turn 1. */
+/** How many places of `side` got a Pokémon before turn 1. A lead may leave again before it, as by
+ * an Eject Pack. */
 function leadsOf({ events }: BattleScript, side: Side): number {
   const turnOne = events.findIndex((event) => event.kind === 'turn')
-  return events
+  const places = events
     .slice(0, turnOne)
-    .filter((event) => event.kind === 'switchIn' && event.who.side === side).length
+    .flatMap((event) =>
+      event.kind === 'switchIn' && event.who.side === side ? [placeOf(event.who)] : [],
+    )
+  return new Set(places).size
 }
 
 /** A double's game starts with two Pokémon a side. */
