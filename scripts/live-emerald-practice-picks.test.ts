@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { Gen9Game } from '../src/gen3/live-sim-testing.ts'
 import { RELAY_KEYS, RELAY_VERSION } from '../src/live/relay.ts'
 import {
+  doubleActorOf,
   foeTeamOf,
   hasEnded,
   partyOf,
@@ -205,6 +206,20 @@ describe('the near side of a Random Battle (#258)', () => {
     const request = started().live.p1.request
     if (request === undefined) throw new Error('no request at turn 1')
     expect(party(request)).toEqual(speciesIn('gen9ou'))
+  })
+
+  it('asks each Pokémon of a random double at the first menu', () => {
+    const teams = { p1: [...GEN9_TEAM_A], p2: [...GEN9_TEAM_B] }
+    const game = new Gen9Game(teams, 'gen9randomdoublesbattle', '1,2,3,4')
+    const actor = doubleActorOf('gen9randomdoublesbattle', DEFAULT_SEED)
+    const { request, log } = game.live.p1
+    if (request === undefined) throw new Error('no request at turn 1')
+    const first = actor(request, log)
+    expect([first.place, first.name]).toEqual([0, request.side?.pokemon[0]?.name])
+    // The next menu is the second Pokémon's, unless the first one's was the Bag or a locked move.
+    const second = actor(request, log)
+    expect([second.place, second.name]).toEqual([1, request.side?.pokemon[1]?.name])
+    expect(game.offer('p1', bare(second.choice ?? '')), second.choice).toBe(true)
   })
 
   it('picks for a whole battle of turns, each taken by the simulator', () => {
