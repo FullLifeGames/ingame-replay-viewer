@@ -97,6 +97,27 @@ describe('the frame over Showdown’s lead buttons', () => {
     expect(where(showdown)).toEqual(THERE)
   })
 
+  // Scene: the player looks at Showdown's view at the prompt and comes back, then picks the file.
+  it('still clears the view after a way back that was pressed before the frame ever did', () => {
+    const showdown = playing()
+    showdown.see(ROOM, IN_SCENE)
+    showdown.frame.heard.back()
+    showdown.press()
+    expect(where(showdown)).toEqual(THERE)
+    showdown.frame.heard.waits(true)
+    showdown.look()
+    expect(where(showdown)).toEqual(AWAY)
+  })
+
+  it('keeps the frame for good once the player brought a cleared one back', () => {
+    const showdown = waiting()
+    showdown.press()
+    showdown.frame.heard.back()
+    showdown.press()
+    showdown.look()
+    expect(where(showdown)).toEqual(THERE)
+  })
+
   it('goes again when the player then sends it away, and stays away at the start', () => {
     const showdown = waiting()
     showdown.press()

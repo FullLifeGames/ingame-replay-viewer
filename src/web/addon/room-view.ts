@@ -14,7 +14,7 @@
 //
 // Before turn 1 the lead's buttons must stay free. Where Showdown draws them into the scene, the
 // frame clears the view by itself while our page waits for the battle to begin, and the button
-// takes the player back to it. A frame that the player asked for that way stays.
+// takes the player back to it. A frame brought back that way stays.
 //
 // Who has the focus gets the keys. The game takes it at a press of the button, once when the battle
 // begins unless the player is typing, and again when the room comes back into sight if it had it
@@ -123,7 +123,7 @@ interface Held {
   off: boolean
   /** The page's game waits for the battle to begin. */
   waits: boolean
-  /** The player pressed the way back to the game, which the frame then keeps in sight. */
+  /** The player brought a cleared frame back, which then stays in sight. */
   stays: boolean
   /** The frame is away by itself, off the lead's buttons. */
   cleared: boolean
@@ -280,7 +280,8 @@ function look(view: View): void {
     parts.button(startButton(view, offer, start))
   } else if (held !== undefined && back !== undefined) {
     const press = () => {
-      Object.assign(held, { off: false, stays: true, keys: true })
+      // Only a press that brings a cleared frame back keeps it: one before that asked for no stay.
+      Object.assign(held, { off: false, stays: held.stays || held.cleared, keys: true })
       look(view)
     }
     parts.button({ text: `Back to ${held.game.name}`, ...buttonPlace(back), press })
