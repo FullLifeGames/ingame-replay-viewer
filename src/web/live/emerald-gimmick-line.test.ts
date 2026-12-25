@@ -1,59 +1,70 @@
-// The status line of a menu whose request offers what Emerald's menu cannot pick yet (#252): Mega
-// Evolution, a Z-Move or Ultra Burst, which the player picks on Showdown's own buttons.
+// The status line of a menu whose request offers what that menu cannot show (#252): a Z-Move with
+// a crystal that the expansion lacks, and the second kind of a place that has two, which Mix and
+// Mega allows. The player picks it on Showdown's own buttons.
 import type { Protocol } from '@pkmn/protocol'
 import { describe, expect, it } from 'vitest'
 
-import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
+import { gameOf, held, requestIn } from '../../gen3/live-gimmick-testing'
+import type { ChooseOperands } from '../../gen3/stream/choose'
+import type { PlacePick } from '../../live/answer'
 import { menuLines } from './emerald-menu-line'
 import { roomWords } from './room-words'
 
 const MEGA = "To Mega Evolve, pick this turn on Showdown's own buttons."
 const Z_MOVE = "To use a Z-Move, pick this turn on Showdown's own buttons."
-const BURST = "To Ultra Burst, pick this turn on Showdown's own buttons."
 
 /** The request of a National Dex battle in which the `species`, holding `item`, leads. */
-function requestOf(species: string, item: string, doubles = false): Protocol.MoveRequest {
-  const set = { ...setOf(species, ['Tackle', 'Flamethrower', 'Photon Geyser']), item }
-  const team = [set, setOf('Snorlax', ['Tackle'])]
-  const format = doubles ? 'gen9nationaldexdoubles' : 'gen9nationaldex'
-  const game = new Gen9Game({ p1: team, p2: team }, format)
-  game.choose('team 12', 'team 12')
-  const { request } = game.live.p1
-  if (request?.requestType !== 'move') throw new Error('no move request is open')
-  return request
+function requestOf(species: string, item: string, format = 'gen9nationaldex') {
+  const set = held(species, item, ['Tackle', 'Flamethrower', 'Photon Geyser'])
+  return requestIn(gameOf([set, held('Snorlax', 'Normalium Z', ['Tackle'])], format))
 }
 
 const offered = (request: Protocol.MoveRequest, active: object): Protocol.MoveRequest =>
   ({ ...request, active: [{ ...request.active[0], ...active }] }) as Protocol.MoveRequest
 
-describe('the line of a menu with an offer that Emerald lacks', () => {
+const menu = (gimmick: ChooseOperands['gimmick']) => ({ back: false, gimmick })
+
+describe('the line of a menu with an offer that it cannot show', () => {
   it.each([
-    ['a Mega Evolution', 'Charizard', 'Charizardite X', MEGA],
-    ['a Z-Move', 'Charizard', 'Firium Z', Z_MOVE],
-    ['Ultra Burst', 'Necrozma-Dusk-Mane', 'Ultranecrozium Z', BURST],
-  ])('names Showdown’s buttons for %s', (_, species, item, line) => {
-    expect(menuLines(requestOf(species, item), 0)).toEqual({ open: line })
+    ['a Mega Evolution', 'Charizard', 'Charizardite X', 'mega'],
+    ['a Z-Move', 'Charizard', 'Firium Z', 'zMove'],
+    ['Ultra Burst', 'Necrozma-Dusk-Mane', 'Ultranecrozium Z', 'ultraBurst'],
+    ['nothing', 'Charizard', 'Leftovers', 'none'],
+  ] as const)('says nothing where the menu offers %s', (_, species, item, gimmick) => {
+    expect(menuLines(requestOf(species, item), 0, menu(gimmick))).toEqual({})
   })
 
-  it('says nothing without an offer, and nothing for Terastallization', () => {
-    const request = requestOf('Charizard', 'Leftovers')
-    expect(menuLines(request, 0)).toEqual({})
-    expect(menuLines(offered(request, { canTerastallize: 'Steel' }), 0)).toEqual({})
+  it('names Showdown’s buttons for a Z-Move that the menu lacks', () => {
+    const request = requestOf('Charizard', 'Firium Z')
+    expect(menuLines(request, 0, menu('none'))).toEqual({ open: Z_MOVE })
+  })
+
+  // Scene: in Mix and Mega a place can have Ultra Burst and a Z-Move at once.
+  it('names them for the second kind of a place', () => {
+    const request = offered(requestOf('Necrozma-Dusk-Mane', 'Ultranecrozium Z'), {
+      zMoves: [{ name: 'Menacing Moonraze Maelstrom', id: 'x', target: 'normal' }],
+    })
+    expect(menuLines(request, 0, menu('ultraBurst'))).toEqual({ open: Z_MOVE })
+    const both = offered(requestOf('Charizard', 'Charizardite X'), { canUltraBurst: true })
+    expect(menuLines(both, 0, menu('ultraBurst'))).toEqual({ open: MEGA })
+  })
+
+  it('says nothing for a kind that the first Pokémon took, which Showdown refuses', () => {
+    const request = requestOf('Charizard', 'Charizardite X', 'gen9nationaldexdoubles')
+    const took: PlacePick[] = [{ kind: 'move', slot: 0, gimmick: 'zmove' }]
+    expect(menuLines(request, 1, menu('none'), took)).toEqual({ open: 'Pick for Snorlax.' })
   })
 
   it('says it after the words of who is asked in a double, of that Pokémon alone', () => {
-    const request = requestOf('Charizard', 'Charizardite X', true)
-    expect(menuLines(request, 0)).toEqual({ open: `Pick for Charizard. ${MEGA}` })
-    expect(menuLines(request, 1, { back: true })).toEqual({
-      open: 'Pick for Snorlax. Z goes back to Charizard.',
-    })
+    const request = requestOf('Charizard', 'Firium Z', 'gen9nationaldexdoubles')
+    expect(menuLines(request, 0, menu('none'))).toEqual({ open: `Pick for Charizard. ${Z_MOVE}` })
   })
 
   it('gives way to the line of a Pokémon with more moves than the game shows', () => {
-    const request = requestOf('Charizard', 'Charizardite X')
+    const request = requestOf('Charizard', 'Firium Z')
     const moves = request.active[0]?.moves ?? []
     const many = offered(request, { moves: [...moves, ...moves] })
-    expect(menuLines(many, 0).open).toBe(
+    expect(menuLines(many, 0, menu('none')).open).toBe(
       "Emerald shows 4 of Charizard's 6 moves. Pick another one in your Showdown tab.",
     )
   })

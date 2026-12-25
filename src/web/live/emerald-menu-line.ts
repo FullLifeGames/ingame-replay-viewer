@@ -2,14 +2,17 @@
 // Revival Blessing opens (#231), and a menu that cannot show a request as Showdown asks it (#230),
 // which is a recharge turn, whose one entry names no move, or more moves than the game's four
 // places. In a double the line names the Pokémon that is asked, since both menus look alike (#251).
-// The names come from the request. Until Emerald's menu offers Mega Evolution, Z-Moves and Ultra
-// Burst (#252), the line also sends the player to Showdown's own buttons for them.
+// The names come from the request. Where the request offers a Mega Evolution, a Z-Move or Ultra
+// Burst that the menu does not (#252), the line sends the player to Showdown's own buttons: a
+// Z-Crystal that the expansion lacks, and the second kind of a place in Mix and Mega.
 import type { Protocol } from '@pkmn/protocol'
 
 import type { ChooseOperands } from '../../gen3/stream/choose'
 import { CHOOSE } from '../../gen3/stream/format'
+import { GIMMICK_WORDS } from '../../gen3/live-gimmick'
+import { gimmickTaken, type PlacePick, placesOf } from '../../live/answer'
+import { offers } from '../../live/answer-gimmick'
 import { asksRevival } from '../../live/revival'
-import { placesOf } from '../../live/answer'
 import { askLine, EMERALD, moreMovesLine, OWN_BUTTONS, rechargeLine } from './emerald-words'
 
 interface MenuLines {
@@ -30,20 +33,40 @@ function askedLine(request: Protocol.Request, place: number, back: boolean): Men
   return { open: askLine(nameAt(request, place), { forced, ...first }) }
 }
 
-/** The line for what `active` offers beside its moves and Emerald cannot pick. A request offers one
- * of these at a time, but for Mix and Mega's Ultra Burst beside a Z-Move. */
-function ownButtonsLine(active: Protocol.Request.ActivePokemon | null | undefined) {
-  if (active?.canUltraBurst) return OWN_BUTTONS.ultra
-  if (active?.canMegaEvo) return OWN_BUTTONS.mega
-  return active?.zMoves ? OWN_BUTTONS.zmove : undefined
+/** The kinds that have a line, in the order of the menu's own offer. */
+const BEYOND = ['ultra', 'mega', 'zmove'] as const
+
+/** The line for a kind that the request offers at `place` and the menu, which offers `gimmick`,
+ * does not. A kind that an earlier place took gets none: Showdown refuses it a second time, but in
+ * Mix and Mega, which the request does not name. */
+function ownButtonsLine(
+  request: Protocol.Request,
+  place: number,
+  { gimmick, picks }: { gimmick: ChooseOperands['gimmick']; picks: readonly PlacePick[] },
+) {
+  const kind = BEYOND.find(
+    (kind) =>
+      kind !== GIMMICK_WORDS[gimmick] &&
+      offers(request, place, kind) &&
+      !gimmickTaken(picks, place, kind),
+  )
+  return kind === undefined ? undefined : OWN_BUTTONS[kind]
 }
 
-/** The lines of the menu that asks `place` of `request`; with `back`, B in it goes back to the
- * first Pokémon. */
+/** `lines` with `offer` behind what the status line says already. */
+function withOffer(lines: MenuLines, offer: string | undefined): MenuLines {
+  return offer === undefined
+    ? lines
+    : { ...lines, open: [lines.open, offer].filter(Boolean).join(' ') }
+}
+
+/** The lines of the menu that asks `place` of `request` beside the `picks` of the places before
+ * it. With `back`, B in it goes back to the first Pokémon. */
 export function menuLines(
   request: Protocol.Request,
   place: number,
-  { back }: Pick<ChooseOperands, 'back'> = { back: false },
+  { back, gimmick }: Pick<ChooseOperands, 'back' | 'gimmick'> = { back: false, gimmick: 'none' },
+  picks: readonly PlacePick[] = [],
 ): MenuLines {
   if (asksRevival(request)) return { open: EMERALD.revive }
   const lines = askedLine(request, place, back)
@@ -54,7 +77,5 @@ export function menuLines(
   if (moves.length > CHOOSE.moveCount) {
     return { open: moreMovesLine(name, CHOOSE.moveCount, moves.length) }
   }
-  const offer = ownButtonsLine(request.active[place])
-  if (offer === undefined) return lines
-  return { ...lines, open: [lines.open, offer].filter(Boolean).join(' ') }
+  return withOffer(lines, ownButtonsLine(request, place, { gimmick, picks }))
 }

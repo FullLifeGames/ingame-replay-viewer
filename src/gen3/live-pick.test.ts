@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { followOrder } from '../live/party'
 import { buildBattleScript } from '../script/build'
+import { gameOf, held, requestIn } from './live-gimmick-testing'
 import { livePick, startOrder, targetOf } from './live-pick'
 import { Gen9Game, setOf } from './live-sim-testing'
 import { LiveStopError } from './live-stop'
@@ -182,5 +183,18 @@ describe('the target of a move (#251)', () => {
   it('names no target in a single', () => {
     const single = { ...request, active: [request.active[0]] } as Protocol.MoveRequest
     expect(targetOf(single, 0, left.indexOf('Doodle'), far)).toEqual({})
+  })
+})
+
+describe('the target of a Z-Move (#252)', () => {
+  // Scene: Earthquake hits everyone beside the user, and as a Z-Move it takes one foe or the ally.
+  const garchomp = held('Garchomp', 'Groundium Z', ['Earthquake'])
+  const team = [garchomp, garchomp]
+  const request = requestIn(gameOf(team, 'gen9nationaldexdoubles', team))
+
+  it('is the one that the game names, and none without the Z-Move', () => {
+    const { far } = POSITION
+    expect(targetOf(request, 0, { slot: 0, gimmick: 'zmove' }, far)).toEqual({ target: 1 })
+    expect(targetOf(request, 0, 0, far)).toEqual({})
   })
 })
