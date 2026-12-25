@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { Protocol } from '@pkmn/protocol'
 import { describe, expect, it } from 'vitest'
 
 import { Gen9Game } from '../src/gen3/live-sim-testing'
@@ -135,28 +134,16 @@ describe('the check of a party against Showdown’s request (#194)', () => {
     ])
   })
 
-  // Scene: Showdown's request doubles the HP of a Dynamaxed Pokémon; the game keeps the usual one.
-  it('halves the numbers of a Dynamaxed Pokémon’s request', () => {
+  // Scene: Showdown's request doubles the HP of a Dynamaxed Pokémon, and so does the game (#258).
+  it('compares the doubled numbers of a Dynamaxed Pokémon as they are', () => {
     const big = [member('Great Tusk', { hp: 411, maxhp: 600 }), ...MEMBERS.slice(0, 2)]
-    const party = { team: TEAM, members: big, maxed: new Set(['Great Tusk']) }
-    const game = [read('Great Tusk', { hp: 206 }), ...GAME.slice(1)]
+    const party = { team: TEAM, members: big }
+    const game = [read('Great Tusk', { hp: 411, maxHp: 600 }), ...GAME.slice(1)]
     expect(compareParty('near', game, party).differences).toEqual([])
     expect(compareParty('near', GAME, party).differences).toEqual([
-      'near slot 1 (Great Tusk): HP 300 in the game, 206 in Showdown’s request',
+      'near slot 1 (Great Tusk): HP 300 in the game, 411 in Showdown’s request',
+      'near slot 1 (Great Tusk): max HP 300 in the game, 600 in Showdown’s request',
     ])
-  })
-
-  it('names the Pokémon that is Dynamaxed now from the request', () => {
-    const active = [{ maxMoves: [] }]
-    const side = { pokemon: [member('Great Tusk')] }
-    const request = { requestType: 'move', active, side } as unknown as Protocol.Request
-    expect(partyOf('near', [{ species: 'Great Tusk' }], request).maxed).toEqual(
-      new Set(['Great Tusk']),
-    )
-    const offered = { ...request, active: [{ maxMoves: [], canDynamax: true }] }
-    expect(partyOf('near', [{ species: 'Great Tusk' }], offered as Protocol.Request).maxed).toEqual(
-      new Set(),
-    )
   })
 
   it('compares the far side on the log’s scale: rounded up, 99 at most below full HP', () => {

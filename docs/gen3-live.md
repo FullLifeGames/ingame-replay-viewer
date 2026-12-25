@@ -316,7 +316,6 @@ Plays a recorded battle live, with a stand-in request at each cut (`docs/wasm-sp
 ### What the runs do not compare or cover
 
 - The status and maximum HP of fainted Pokémon, the form of one that Mega Evolved or burst, and the parties after the last menu (`wasm:live`).
-- The doubled HP of a Dynamax (`wasm:live`): the game keeps the HP numbers undoubled, so the run halves the request's.
 - The parties and the four Pokémon on the field: `wasm:live` compares both parties and the four positions at every menu, `live:emerald` compares neither.
 - The audio worklet's fetch: the browser's request list does not show a worklet's file.
 - Showdown's own refusal of a pick, which only `wasm:live` meets.

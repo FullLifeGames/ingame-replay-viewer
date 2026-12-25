@@ -18,20 +18,42 @@ interface Numbers {
   readonly hp: number
 }
 
+/** How a translation differs for a live battle (#192). */
+export interface TranslateOptions {
+  /**
+   * The maximum HP of each near team member at the start, by team index: the near side's HP then
+   * plays on it, and on each new one the log brings (#258), and the foe's on `HP_SCALE`, as in
+   * Black 2 (#177).
+   */
+  readonly nearMaxHp?: readonly number[]
+  /** The battle goes on: a log with no result ends the translation where it is, with no END. */
+  readonly live?: boolean
+}
+
+/** The first maximum that a replay's log gives each member of its `exact` sides, by team index. */
+function firstMaxima(script: BattleScript, exact: Readonly<Record<Side, boolean>>) {
+  const first = firstMaxHp(script)
+  const of = (side: Side) =>
+    script.teams[side].map((_, index) => (exact[side] ? first[side].get(index) : undefined))
+  return { near: of('near'), far: of('far') }
+}
+
 export class HeldHp {
-  /** Which sides play on the log's real HP; a live battle's start fixes its scale itself. */
+  /** Which sides play on the log's real HP. In a live battle that is the near side alone, on the
+   * maxima its first request gave: the log has the foe's as percentages. */
   readonly exact: Readonly<Record<Side, boolean>>
   private readonly state: BattleState
   /** The maximum of before its Dynamax, by the Pokémon as it stands. */
   private readonly usual = new WeakMap<PlaceState, number>()
 
-  constructor(script: BattleScript, live: boolean) {
-    this.exact = live ? { near: false, far: false } : exactSides(script)
-    const first = firstMaxHp(script)
+  constructor(script: BattleScript, { live, nearMaxHp }: TranslateOptions) {
+    const started = live === true || nearMaxHp !== undefined
+    this.exact = started ? { near: nearMaxHp !== undefined, far: false } : exactSides(script)
+    const first = started ? { near: nearMaxHp ?? [], far: [] } : firstMaxima(script, this.exact)
     const party = (side: Side) =>
       script.teams[side].map(({ species }, index) => ({
         species: speciesOf(species).number,
-        maxHp: (this.exact[side] ? first[side].get(index) : undefined) ?? HP_SCALE,
+        maxHp: first[side][index] ?? HP_SCALE,
       }))
     this.state = freshState({ near: party('near'), far: party('far') })
   }

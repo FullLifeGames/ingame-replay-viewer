@@ -11,7 +11,7 @@ import { splitForPrint } from '../text/charset'
 import { type Mon, type NamedMon, nameMon } from '../text/names'
 import type { Said } from '../text/phrases'
 import { Active, namedPosition } from './active'
-import { HeldHp } from './held-hp'
+import { HeldHp, type TranslateOptions } from './held-hp'
 import { type LineWait, printWaitOf } from './line-wait'
 import type { SpreadHit, Spreads } from './spread-order'
 
@@ -106,17 +106,6 @@ export interface Player {
   readonly avatar: string | undefined
 }
 
-/** How a translation differs for a live battle (#192). */
-export interface TranslateOptions {
-  /**
-   * The real maximum HP of each near team member by team index: the near side's HP then plays on
-   * it and the foe's on `HP_SCALE`, as in Black 2 (#177).
-   */
-  readonly nearMaxHp?: readonly number[]
-  /** The battle goes on: a log with no result ends the translation where it is, with no END. */
-  readonly live?: boolean
-}
-
 export class Context {
   readonly instructions: Placed[] = []
   private sink: Placed[] = this.instructions
@@ -172,7 +161,7 @@ export class Context {
     this.script = script
     this.spreads = spreads
     this.options = options
-    this.held = new HeldHp(script, options.live === true || options.nearMaxHp !== undefined)
+    this.held = new HeldHp(script, options)
     const nameTeam = (side: Side) =>
       script.teams[side].map((member, index) => {
         const named = nameMon(side, member)
@@ -216,10 +205,9 @@ export class Context {
     if (fallback !== undefined) this.fallbacks.push({ line, ...fallback })
   }
 
-  /** The HP a team member plays on: a live battle's for a near one, else what the ROM holds. */
+  /** The HP a team member plays on: the maximum that the ROM holds of it now. */
   hpScale(ref: PlacedRef): number {
-    const live = ref.side === 'near' ? this.options.nearMaxHp?.[ref.index] : undefined
-    return live ?? this.held.numbersAt(this.slotPositionOf(ref), ref.index).maxHp
+    return this.held.numbersAt(this.slotPositionOf(ref), ref.index).maxHp
   }
 
   /** The team member as names and the party table show it. */

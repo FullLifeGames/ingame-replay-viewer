@@ -3,14 +3,14 @@
 // is the foe's own, which the page never sees; the game holds that side on the log's scale of 100.
 // A party slot is the Pokémon's place in its team and never moves, while a request moves the
 // Pokémon on the field to the front, so each slot looks up its own Pokémon by species. A request
-// doubles the HP of a Dynamaxed Pokémon, and gives a fainted one its base form back; the game keeps
-// the usual HP, and the form the Pokémon took (#252).
+// gives a fainted one its base form back, and the game keeps the form the Pokémon took (#252). The
+// near side's maximum HP follows the log, also the doubled one of a Dynamax (#258).
 import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
 import { speciesOf } from '../src/gen3/tables/lookup.ts'
 import statuses from '../src/gen3/tables/statuses.json'
-import { HP_SCALE, scaleHp } from '../src/script/hp-scale.ts'
+import { HP_SCALE } from '../src/script/hp-scale.ts'
 import type { Side } from '../src/script/types.ts'
 import type { readMon } from '../src/web/wasm/reads.ts'
 
@@ -30,8 +30,6 @@ export interface PartyNow {
   /** The members whose forme Team Preview hid and that never came in: the game holds their base
    * species, as nobody knows more. */
   readonly hidden?: ReadonlySet<string>
-  /** The members that are Dynamaxed now, by the forme the request names. */
-  readonly maxed?: ReadonlySet<string>
   /** The base species that Mega Evolved or burst in this battle. */
   readonly changed?: ReadonlySet<string>
 }
@@ -61,7 +59,7 @@ export function partyOf(
     side === 'near' && members.length < species.length
       ? species.filter((name) => members.some(isOf(name)))
       : species
-  return { team: brought, members, maxed: maxedIn(request, members), changed: changedIn(log, side) }
+  return { team: brought, members, changed: changedIn(log, side) }
 }
 
 /** Who of `side` Mega Evolved or burst, by the lines of `log`. */
@@ -69,18 +67,6 @@ function changedIn(log: string, side: Side): ReadonlySet<string> {
   const player = side === 'near' ? 'p1' : 'p2'
   const line = new RegExp(`^\\|-(?:mega|burst)\\|${player}[ab]: [^|]*\\|([^|\\n]*)`, 'gm')
   return new Set([...log.matchAll(line)].map(([, species = '']) => baseOf(species)))
-}
-
-/** A Dynamaxed Pokémon's request lists Max Moves and offers no Dynamax. */
-function maxedIn(request: Protocol.Request | undefined, members: readonly Member[]) {
-  const active = request?.requestType === 'move' ? request.active : []
-  return new Set(
-    active.flatMap((shown, place) => {
-      const running = shown?.maxMoves !== undefined && shown.canDynamax !== true
-      const member = members[place]
-      return running && member !== undefined ? [member.speciesForme] : []
-    }),
-  )
 }
 
 /** The party slot in `team` of the member of this forme. */
@@ -116,20 +102,16 @@ export function farHp({ hp, maxhp }: Pick<Member, 'hp' | 'maxhp'>): number {
 const inWords = (game: string, showdown: string): string =>
   `${game} in the game, ${showdown} in Showdown’s request`
 
-/** The HP and maximum HP that the game holds for `member`: its own on the near side, halved while it
- * is Dynamaxed, and on the far side those of the log's scale. */
-function heldHp(side: Side, member: Member, maxed: boolean): [hp: number, max: number] {
-  if (side === 'far') return [farHp(member), HP_SCALE]
-  if (!maxed) return [member.hp, member.maxhp]
-  const max = member.maxhp / 2
-  return [scaleHp({ hp: member.hp, max: member.maxhp }, max), max]
-}
+/** The HP and maximum HP that the game holds for `member`: its own on the near side, and on the far
+ * side those of the log's scale. */
+const heldHp = (side: Side, member: Member): [hp: number, max: number] =>
+  side === 'far' ? [farHp(member), HP_SCALE] : [member.hp, member.maxhp]
 
 /** Each value of `mon` that differs from its member's. A fainted one has 0 HP in both, and the game
  * keeps its status, where Showdown writes none: that one is not compared. */
-function valuesOff(side: Side, mon: MonRead, member: Member, maxed: boolean): string[] {
+function valuesOff(side: Side, mon: MonRead, member: Member): string[] {
   if (member.fainted) return mon.hp === 0 ? [] : [`HP ${inWords(String(mon.hp), '0')}`]
-  const [hp, max] = heldHp(side, member, maxed)
+  const [hp, max] = heldHp(side, member)
   const off: string[] = []
   if (mon.hp !== hp) off.push(`HP ${inWords(String(mon.hp), String(hp))}`)
   if (mon.maxHp !== max) off.push(`max HP ${inWords(String(mon.maxHp), String(max))}`)
@@ -177,7 +159,7 @@ function slotOff(
   side: Side,
   mon: MonRead,
   name: string,
-  { team, members, hidden, maxed, changed }: PartyNow,
+  { team, members, hidden, changed }: PartyNow,
 ): { off: string[]; member: Member | undefined; compared: boolean } {
   const member = members.find(isOf(name))
   const known = (forme: string) => speciesOf(hidden?.has(name) ? baseOf(name) : forme).number
@@ -191,8 +173,7 @@ function slotOff(
   if (!forms.some((forme) => mon.species === known(forme))) {
     return { off: ['another species in the game'], member, compared: false }
   }
-  const off = valuesOff(side, mon, member, maxed?.has(member.speciesForme) === true)
-  return { off, member, compared: true }
+  return { off: valuesOff(side, mon, member), member, compared: true }
 }
 
 /** The party of `side` as the game holds it, by slot, against Showdown's request. */
