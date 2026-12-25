@@ -192,12 +192,12 @@ static void TintTeraMon(u32 battler)
 // ILLUSION_OFF: the disguise ends in place, as BattleScript_IllusionOff plays it before
 // STRINGID_ILLUSIONWOREOFF, which comes as PRINT. B_ANIM_ILLUSION_OFF's AnimTask_TransformMon
 // draws the species of the battler's party mon (HandleSpeciesGfxDataChange) and reads no Illusion
-// state. A DISGUISE's state goes off right before it, as the game turns it off there, and a foe's is
-// off all along; a substitute that is swapped away first still shows the disguise. A mon behind a substitute swaps it away first and back after, and a
-// Terastallized one gets its tint between the morph and that, so the doll keeps its own colors. Then the
-// healthbox shows the real mon: the game's updatenick redraws the name alone, as its level and HP
-// were the real mon's all along, and the stream's were the disguise's, so the whole healthbox is
-// redrawn (Replay_RedrawHealthbox).
+// state. A DISGUISE's state goes off right before it, as the game turns it off there, and a foe's
+// is off all along; a substitute that is swapped away first still shows the disguise. A mon behind
+// a substitute swaps it away first and back after, and a Terastallized one gets its tint between
+// the morph and that, so the doll keeps its own colors. Then the healthbox shows the real mon: the
+// game's updatenick redraws the name alone, as its level and HP were the real mon's all along, and
+// the stream's were the disguise's, so the whole healthbox is redrawn (Replay_RedrawHealthbox).
 bool32 Replay_OpIllusionOff(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
