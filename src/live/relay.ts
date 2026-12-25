@@ -55,8 +55,8 @@ export interface ChoiceValue {
   readonly room: string
   /** Counts the player's presses: each press sends one choice at most. */
   readonly press: number
-  /** The choice with the request's ID, as `answerTo` gives it: a move, with or without Tera, a
-   * switch, or a double's two choices. */
+  /** The choice with the request's ID, as `answerTo` gives it: a move, with or without Tera, Mega
+   * Evolution, Ultra Burst, a Z-Move or Dynamax, a switch, or a double's two choices. */
   readonly choice: string
 }
 
@@ -129,8 +129,11 @@ export const WANTED_FOR = 2 * 60 * 60 * 1000
 /** A battle room's ID: `battle-<format>-<number>`, with a password part for a hidden battle. */
 export const BATTLE_ROOM = /^battle-[a-z0-9]+-\d+(?:-[a-z0-9]+)?$/
 
-/** One part of a choice: a move (with a target and Tera), a switch, or a pass. */
-const SLOT = 'move [1-4](?: -?[12])?(?: terastallize)?|switch [1-6]'
+/** The word that may follow a move and its target: Showdown takes one a part. */
+const GIMMICK = 'terastallize|mega|ultra|zmove|max'
+
+/** One part of a choice: a move (with a target and a gimmick), a switch, or a pass. */
+const SLOT = `move [1-4](?: -?[12])?(?: (?:${GIMMICK}))?|switch [1-6]`
 const PART = `${SLOT}|pass`
 
 /**
