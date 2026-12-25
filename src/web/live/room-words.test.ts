@@ -74,6 +74,11 @@ describe('the words of the battle room', () => {
     )
   })
 
+  // The line stands for a moment while the page joins, and the player sits in the battle then.
+  it('says that the page reads the battle while it has none yet', () => {
+    expect(roomWords(shared.SAID.noBattle)).toBe('Reading your battle from Showdown.')
+  })
+
   it('leaves a sentence without the tab as it is, and a player’s name', () => {
     for (const line of ['', shared.LIVE_WAITING, shared.SAID.won('the tab'), shared.SENT_LINE]) {
       expect(roomWords(line)).toBe(line)

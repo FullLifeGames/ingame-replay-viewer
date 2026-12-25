@@ -8,6 +8,7 @@ import { LIVE_WAITING } from '../practice/live-said'
 import { BUILDING_LINE } from '../status'
 import { JOIN_AGAIN } from '../wasm/failures'
 import { EMERALD, RUN_LINE, UNKNOWN_REFUSAL } from './emerald-words'
+import { VISITOR_LINES } from '../visitor'
 import { roomWords, type Words } from './room-words'
 
 const BUILDING = 'Building Emerald from your file. This takes a few seconds.'
@@ -32,6 +33,9 @@ const IN_ROOM: readonly (readonly [string, string])[] = [
   // The two remedies for a refused memory (../wasm/failures.ts).
   [`Close other tabs or apps, then ${JOIN_AGAIN}.`, CLOSE_OTHERS],
   ['Close other tabs or apps, then load the page again and pick your dump.', CLOSE_OTHERS],
+  // The prompt there asks for the game file, so no sentence says dump.
+  [VISITOR_LINES.wrongDump.text, 'This file is not US Emerald. Pick your US Emerald game file.'],
+  ['your dump', 'your game file'],
 ]
 
 /** `line` as Emerald's page says it in the battle room. */
