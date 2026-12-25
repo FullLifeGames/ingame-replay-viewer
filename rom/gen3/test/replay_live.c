@@ -544,3 +544,24 @@ REPLAY_TEST("Live: the close word takes an open move description down, and the n
         EXPECT_EQ(ReplayTest_Look(1)->categoryIconSpriteId, 0xFF);
     }
 }
+
+// A mon that a move locked has one move in its menu, and the cursor stands where the last menu left it
+// (#251): at an empty place A would answer a move that the menu does not show.
+REPLAY_TEST("Live: the menu of a locked mon opens at its one move")
+{
+    static const u16 keys[] = { FIGHT, DPAD_RIGHT, DPAD_DOWN, A_BUTTON, FIGHT, REPLAY_TEST_KEY_LOOK(0), A_BUTTON };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        Choose(REPLAY_CHOOSE_MENU_TURN, 1, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        EXPECT_EQ(ReplayTest_Look(0)->moveCursor, 0);
+        ExpectEnded(REPLAY_LIVE_END_MOVE, 0, 0, 2);
+    }
+}
