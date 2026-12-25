@@ -80,6 +80,8 @@ REPLAY_TEST("Ball-row: a double's foe that brings four of six shows four balls")
         ReplayStream_SendOut(REPLAY_POSITION_FAR, 4, 100, REPLAY_STATUS_NONE);
         ReplayStream_SendOut(REPLAY_POSITION_NEAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
         ReplayStream_SendOut(REPLAY_POSITION_NEAR, 0, 100, REPLAY_STATUS_NONE);
+        // The line gives the balls' colour fade on the mons the time to end before the battle does.
+        ReplayStream_Print(COMPOUND_STRING("The leads are in."));
         ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
     }
     THEN
