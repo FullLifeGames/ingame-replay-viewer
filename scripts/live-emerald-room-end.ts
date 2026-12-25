@@ -11,6 +11,7 @@ import { EMERALD_LIVE_PATH } from '../src/web/practice/live-names.ts'
 import { linkLine } from './gen5-live-practice-steps.ts'
 import { ENDED } from './gen5-live-practice-verdict.ts'
 import { pause } from './gen5-live-waits.ts'
+import { runFormat } from './live-emerald-practice-options.ts'
 import { joinPage } from './live-emerald-practice-steps.ts'
 import { EmeraldWatch, type PageMenu } from './live-emerald-practice-watch.ts'
 import {
@@ -51,7 +52,16 @@ export async function endBattle({ run, room, game, keys, friend, before }: Battl
   await shot(run, 'closed')
 }
 
-const windows = ({ red, blue, options }: EmeraldRun) => ({ red, blue, client: options.client })
+/** A further challenge of the two windows with the run's team, up to both players' leads. */
+function again({ red, blue, options, picks }: EmeraldRun, last: string): Promise<string> {
+  const windows = { red, blue, client: options.client }
+  return challengeAgain(
+    windows,
+    picks.teamOf(options.format),
+    last,
+    runFormat(options.format).leads,
+  )
+}
 
 /** A second battle up to its first pick: the press starts the game from the kept file. */
 export async function secondBattle(
@@ -59,7 +69,7 @@ export async function secondBattle(
   last: string,
   pick: (battle: Battle, menu: PageMenu) => Promise<boolean>,
 ): Promise<Battle> {
-  const room = await challengeAgain(windows(run), run.picks.RUN_TEAM, last)
+  const room = await again(run, last)
   const pressed = Date.now()
   const battle = await pressPlay(run, room)
   const menu = await firstMenu(battle, pressed, false)
@@ -102,7 +112,7 @@ async function inTab(run: EmeraldRun, tabs: Tabs, url: string, room: string): Pr
  * of its own. A fault there is a note: it judges nothing of the room. */
 export async function workerWay(run: EmeraldRun, tabs: Tabs, page: string, last: string) {
   try {
-    const room = await challengeAgain(windows(run), run.picks.RUN_TEAM, last)
+    const room = await again(run, last)
     await inTab(run, tabs, `${page}${EMERALD_LIVE_PATH}`, room)
   } catch (error) {
     run.report.note(`no counts of the worker's way: ${String(error).split('\n')[0] ?? ''}`)

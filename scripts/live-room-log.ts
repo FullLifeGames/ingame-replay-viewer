@@ -15,12 +15,12 @@ export type Shown = Made | { readonly kind: 'none'; readonly why: string }
 
 const speciesOf = (details: string) => details.split(',')[0] ?? ''
 
-/** What `choice` (`move 2`, `switch 3`) picks in `request`, whose number may stand behind it
- * (`move 2|4`). */
-export function madeOf(request: Protocol.Request, choice: string): Made {
+/** What `choice` (`move 2`, `switch 3`, a double's `move 1 2` for its `place`) picks in
+ * `request`, whose number may stand behind it (`move 2|4`). */
+export function madeOf(request: Protocol.Request, choice: string, side = 0): Made {
   const [kind, at] = choice.replace(/\|\d+$/, '').split(' ')
   const place = Number(at) - 1
-  const move = request.requestType === 'move' ? request.active[0]?.moves[place] : undefined
+  const move = request.requestType === 'move' ? request.active[side]?.moves[place] : undefined
   if (kind === 'move' && move !== undefined) return { kind, name: move.name }
   const mon = request.side?.pokemon[place]
   if (kind === 'switch' && mon !== undefined) return { kind, name: mon.speciesForme }
@@ -39,24 +39,43 @@ function linesOf(
   return end < 0 ? { lines: rest, over: false } : { lines: rest.slice(0, end), over: true }
 }
 
-/** What a line shows of the pick of `side` (`p1`). */
-function shownBy(line: string, side: string): Shown | undefined {
+/** Whose lines are read: a side (`p1`) or a double's place (`p1a`), and with `name` the Pokémon of
+ * that nickname alone, since Ally Switch moves it to the other place. */
+export interface By {
+  readonly side: string
+  readonly name?: string | undefined
+}
+
+const isBy = (who: string, { side, name }: By): boolean =>
+  who.startsWith(side) && (name === undefined || who.endsWith(`: ${name}`))
+
+/** What a line shows of the pick of `by`. */
+function shownBy(line: string, by: By): Shown | undefined {
   const [, type = '', who = '', what = ''] = line.split('|')
-  if (!who.startsWith(side)) return undefined
+  if (!isBy(who, by)) return undefined
   if (type === 'move') return { kind: 'move', name: what }
   if (type === 'switch') return { kind: 'switch', name: speciesOf(what) }
   if (type === 'cant') return { kind: 'none', why: `could not move (${what})` }
   return type === 'faint' ? { kind: 'none', why: 'fainted before its move' } : undefined
 }
 
-/** What the log shows of the pick of `side` in turn `turn`; none while the turn has not shown it. */
-export function shownIn(log: readonly string[], turn: number, side: string): Shown | undefined {
+/** What the log shows of the pick of `by` in turn `turn`; none while the turn has not shown it. */
+export function shownIn(log: readonly string[], turn: number, by: string | By): Shown | undefined {
   const { lines, over } = linesOf(log, turn)
   for (const line of lines) {
-    const shown = shownBy(line, side)
+    const shown = shownBy(line, typeof by === 'string' ? { side: by } : by)
     if (shown !== undefined) return shown
   }
   return over ? { kind: 'none', why: 'no line of its own' } : undefined
+}
+
+/** Whom the move of `by` aimed at in turn `turn`, and whether it terastallized. */
+export function marksOf(log: readonly string[], turn: number, by: By) {
+  const own = linesOf(log, turn)
+    .lines.map((line) => line.split('|'))
+    .filter(([, , who = '']) => isBy(who, by))
+  const move = own.find(([, type]) => type === 'move')
+  return { target: move?.[4], tera: own.some(([, type]) => type === '-terastallize') }
 }
 
 /** The request names Hidden Power with its type and power, the log without. */

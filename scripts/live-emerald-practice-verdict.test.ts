@@ -122,6 +122,7 @@ describe('the scenes (#194)', () => {
     ])
     for (const scene of ['tera', 'refused']) seen.set(scene, 1)
     expect(sceneLines(seen)).toHaveLength(1)
+    expect(sceneLines(seen, true)[1]).toBe('NOT IN THIS BATTLE: back, forced two')
   })
 })
 

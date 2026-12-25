@@ -7,9 +7,10 @@ import {
   hasEnded,
   practiceActor,
   roomAct,
-  RUN_TEAM,
   runRandom,
+  speciesIn,
   storedIn,
+  teamOf,
 } from './live-emerald-practice-picks.ts'
 import { DEFAULT_SEED } from './live-emerald-practice-options.ts'
 import { pickChoice, seededRandom } from './live-opponent.ts'
@@ -106,12 +107,15 @@ describe('the near side’s picks of the run through the add-on (#194)', () => {
 })
 
 describe('the run’s team and the stored battle', () => {
-  it('takes the first Gen 9 OU sample team, whose lead the Showdown tab picks', () => {
-    expect(RUN_TEAM).toEqual(packedTeams().find(({ format }) => format === 'gen9ou'))
+  it('takes the first sample team of its format, and its species in the team’s order', () => {
+    expect(teamOf('gen9ou')).toEqual(packedTeams().find(({ format }) => format === 'gen9ou'))
+    expect(teamOf('gen9doublesou').name).toContain('Incineroar')
+    expect(speciesIn('gen9vgc2025regi')[0]).toBe('Flutter Mane')
+    expect(speciesIn('gen9ou')).toEqual(GEN9_TEAM_A.map(({ species }) => species))
   })
 
   it('reads the turn, the open request and each refusal from the add-on’s store', () => {
-    const none = { request: undefined, turn: 0, refusals: [], keys: [] }
+    const none = { request: undefined, log: '', turn: 0, refusals: [], keys: [] }
     expect(storedIn(new Map())).toEqual(none)
     const request = '{"requestType":"wait","side":{"name":"A","id":"p1","pokemon":[]},"rqid":8}'
     const error = "|error|[Unavailable choice] Can't switch: The active Pokémon is trapped"

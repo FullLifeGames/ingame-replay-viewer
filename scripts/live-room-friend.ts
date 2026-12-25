@@ -1,7 +1,8 @@
 // The other player of the run in Showdown's battle room (#247): Blue in a window of Showdown without
 // the add-on. Every pick is a click on Showdown's own button: a move when the run says so, and a
-// Pokémon to send in as soon as Showdown asks for one. Blue's window also gives the battle's log,
-// since it knows nothing of our page.
+// Pokémon to send in as soon as Showdown asks for one. In a double (#251) Blue's picks are
+// Showdown's own `default` for both Pokémon. Blue's window also gives the battle's log, since it
+// knows nothing of our page.
 import type { Page } from '@playwright/test'
 
 import { SHOWDOWN_BUTTONS } from '../e2e/live-room-windows.ts'
@@ -44,13 +45,19 @@ export function friendIn(
   client: RealClient,
   blue: Page,
   room: string,
-  prng: { random(below: number): number },
+  prng: { random(below: number): number; readonly double?: boolean },
 ): Friend {
   const { moves, switches } = SHOWDOWN_BUTTONS[client]
   const flow = clientFlow(client)
   let answered: number | undefined
+  const byDefault = () => flow.send(blue, '/choose default', room)
   return {
     move: async () => {
+      if (prng.double === true) {
+        await byDefault()
+        log('Blue picks by default')
+        return 'default'
+      }
       const buttons = blue.locator(moves)
       await buttons.first().waitFor({ timeout: BUTTONS_MS })
       const button = buttons.nth(prng.random(await buttons.count()))
@@ -62,6 +69,12 @@ export function friendIn(
     sendIn: async () => {
       const request = await blue.evaluate(requestIn, room)
       if (request?.forceSwitch === undefined || request.rqid === answered) return
+      if (prng.double === true) {
+        await byDefault()
+        answered = request.rqid
+        log('Blue sends in by default')
+        return
+      }
       const button = blue.locator(switches).first()
       if (!(await button.isVisible())) return
       // The client may redraw its buttons under the click; the next look tries again.

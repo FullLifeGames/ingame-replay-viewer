@@ -48,15 +48,16 @@ export async function challenge({ red, blue, client }: Windows, team: PackedTeam
   await flow.send(blue, '/accept Red', '')
 }
 
-/** A further battle of the two windows, past the room `last`: both pick their leads; gives the new
- * battle's room. */
+/** A further battle of the two windows, past the room `last`: both pick at Team Preview the members
+ * at `places` of the team, the first one by default; gives the new battle's room. */
 export async function challengeAgain(
   windows: Windows,
   team: PackedTeam,
   last: string,
+  places?: readonly number[],
 ): Promise<string> {
   const { red, blue, client } = windows
   await challenge(windows, team)
-  await leads(client, [red, blue], team.format, last)
+  await leads(client, [red, blue], { format: team.format, last, places })
   return new URL(red.url()).pathname.slice(1)
 }
