@@ -2,9 +2,10 @@
 // request that opens a menu, and a log with a result, gives the next part: the new instructions of
 // the translation, then a CHOOSE or the END. The game holds the earlier translation already, so
 // the new one must open with it unchanged, or the battle stops by name. The tables stay as the
-// start fixed them, but for a foe's species that Team Preview hid (live-forme.ts). The page writes `part` after the held bytes, then the new length (D3). A part
-// may hold a line of the page before its CHOOSE, such as why a pick has no answer (#193). A double's
-// request gives a part for each place that is asked (#251): the second holds its CHOOSE alone.
+// start fixed them, but for a foe's species that Team Preview hid (live-forme.ts). The page writes
+// `part` after the held bytes, then the new length (D3). A part may hold a line of the page before
+// its CHOOSE, such as why a pick has no answer (#193). A double's request gives a part for each
+// place that is asked (#251): the second holds its CHOOSE alone.
 import type { Protocol } from '@pkmn/protocol'
 
 import type { PlacePick } from '../live/answer'
