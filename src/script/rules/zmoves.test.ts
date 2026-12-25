@@ -65,6 +65,17 @@ describe('the Z-Move rules', () => {
     ])
   })
 
+  // Showdown marks only a damaging Z-Move that it used itself. Eevee's Z-Move is a status move,
+  // and the Z-Move that a Z-Sleep Talk calls comes with no mark either.
+  it.each([
+    ['Extreme Evoboost', 'p1a: Kyurem|Extreme Evoboost|p1a: Kyurem'],
+    ['Breakneck Blitz', 'p1a: Kyurem|Breakneck Blitz|p2a: Victini|[from] move: Sleep Talk'],
+  ])('marks %s, a Z-Move that the log gives no [zeffect]', (move, line) => {
+    const script = zScriptOf(`|move|${line}`)
+
+    expect(eventsAt(script, NEXT + 2)).toMatchObject([{ kind: 'move', move, zMove: true }])
+  })
+
   it('keeps a move whose name starts with Z- but names no move after it', () => {
     const script = zScriptOf('|move|p1a: Kyurem|Zen Headbutt|p2a: Victini')
 

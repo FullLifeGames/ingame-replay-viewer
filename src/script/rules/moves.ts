@@ -26,15 +26,17 @@ import type { PlacedRef } from '../types'
 import type { RuleInput, Rules } from './index'
 
 /**
- * The move a move line names, and whether it is a Z-Move: a damaging Z-Move carries `[zeffect]`;
- * a status move used with Z-Power is named `Z-<move>`, a name @pkmn's Dex lacks, and takes off
- * its `Z-` as @pkmn/client reads it.
+ * The move a move line names, and whether it is a Z-Move: a status move used with Z-Power is named
+ * `Z-<move>`, a name @pkmn's Dex lacks, and takes off its `Z-` as @pkmn/client reads it. A move
+ * that @pkmn's Dex calls a Z-Move is one. `[zeffect]` marks a damaging one only, so Eevee's
+ * Extreme Evoboost and the Z-Move that a Z-Sleep Talk calls come with no mark.
  */
 function zMoveOf(name: string, zeffect: unknown): { move: string; zMove?: true } {
   const base = name.slice('Z-'.length)
   const status = name.startsWith('Z-') && !Dex.moves.get(name).exists && Dex.moves.get(base).exists
   if (status) return { move: base, zMove: true }
-  return zeffect === true ? { move: name, zMove: true } : { move: name }
+  const zMove = zeffect === true || Boolean(Dex.moves.get(name).isZ)
+  return zMove ? { move: name, zMove: true } : { move: name }
 }
 
 /**
