@@ -1,6 +1,7 @@
 // Emerald's real module in the battle room of Showdown's own client (#248), old and new, in Chromium
-// and Firefox: two turns picked in the game and checked against the battle's log, and the sentence a
-// player gets where Showdown came over plain http. It needs the dump and the module's outputs beside
+// and Firefox: picks made in the game until the battle's log reaches turn 3 with a move of the
+// player's in it, and the sentence a player gets where Showdown came over plain http. Which pick the
+// log holds is not compared with the key pressed. It needs the dump and the module's outputs beside
 // Showdown's local server and client. The times are printed, not asserted.
 import { readFileSync } from 'node:fs'
 
