@@ -1,6 +1,6 @@
-// The Gen 9 OU battle of the module's live run (scripts/wasm-live.ts, #194) without the game: the
+// The Gen 9 battle of the module's live run (scripts/wasm-live.ts, #194) without the game: the
 // simulator (src/gen3/live-sim-testing.ts) plays the two teams of a setup, by default the practice
-// battle's sample teams, the page's own player (src/web/live/emerald-play.ts) turns the near side's
+// battle's sample teams in a single (a double's setup: wasm-live-doubles.ts), the page's own player (src/web/live/emerald-play.ts) turns the near side's
 // messages into parts and its picks into choices, and the foe answers at random. `look` is one look
 // of the page at the live block after a frame. One seed gives the simulator's rolls and both sides'
 // picks.
@@ -8,49 +8,79 @@ import type { Protocol } from '@pkmn/protocol'
 import type { PokemonSet } from '@pkmn/sim'
 
 import { Gen9Game } from '../src/gen3/live-sim-testing.ts'
-import { asksRevival } from '../src/live/revival.ts'
+import { POSITION } from '../src/gen3/stream/format.ts'
 import type { Player, Side } from '../src/script/types.ts'
 import { emeraldPlayer } from '../src/web/live/emerald-play.ts'
 import type { LiveMirror } from '../src/web/wasm/live-channel.ts'
 import { pickChoice, seededRandom } from './live-opponent.ts'
 import { GEN9_TEAM_A, GEN9_TEAM_B } from './live-teams-gen9.ts'
-import { type NearAct, NearActor } from './wasm-live-acts.ts'
-import { type PartyNow, partyOf } from './wasm-live-parties.ts'
+import type { NearAct } from './wasm-live-acts.ts'
+import { DoubleSide } from './wasm-live-doubles.ts'
+import { type PartyNow, hiddenIn, partyOf, slotOfMember } from './wasm-live-parties.ts'
+import { SinglesSide } from './wasm-live-singles.ts'
+import { type ChooseOp, GrowingStream } from './wasm-live-stream.ts'
 
-const ROOM = 'battle-gen9ou-1'
 const PLAYER_OF = { near: 'p1', far: 'p2' } as const satisfies Record<Side, Player>
+const SIDES = ['near', 'far'] as const
+const FIELD = {
+  near: [POSITION.near, POSITION.nearRight],
+  far: [POSITION.far, POSITION.farRight],
+} as const
 /** The foe's own row of random numbers, apart from the near side's. */
 const FOE_SEED = 1_000_003
 
-/** The battle a run plays: both teams, and whether Revival Blessing is one of its scenes. */
+/** A format of the module's live battles; all but the first are doubles. */
+type Format = 'gen9ou' | 'gen9doublesou' | 'gen9vgc2025regi'
+
+/** The battle a run plays: its format and both teams, what the near side picks at Team Preview
+ * where the seed does not decide it, and whether Revival Blessing is one of its scenes. */
 export interface Setup {
   readonly teams: Readonly<Record<Player, readonly PokemonSet[]>>
+  readonly format?: Format
+  readonly preview?: string
   readonly revival?: boolean
 }
 
 /** The practice battle's two sample teams. */
 export const PRACTICE: Setup = { teams: { p1: GEN9_TEAM_A, p2: GEN9_TEAM_B } }
 
-/** What the near side did, counted as the simulator took it or a menu ended. */
-export interface Scenes {
-  moves: number
-  switches: number
-  /** Switches from the list that a faint or U-turn opened. */
-  forced: number
-  teras: number
-  /** The Bag, which the page answers with its line. */
-  bag: number
-  /** A move the Choice Band locks, which the page answers with its line. */
-  locked: number
-  /** A pick Showdown refused. */
-  refused: number
-  /** A Pokémon revived from the list for reviving, counted in a run with Revival Blessing. */
-  revived?: number
+/** A menu as the game opened it: the request it answers, and the CHOOSE and the positions with a
+ * Pokémon standing, read as they are asked for. */
+export interface AskedMenu {
+  readonly request: Protocol.Request
+  readonly turn: number
+  choose(): ChooseOp
+  standing(): ReadonlySet<number>
+}
+
+/** A menu's act: a single's, or a double's B back to the left Pokémon. */
+export interface MenuAct {
+  readonly kind: NearAct['kind'] | 'back'
+  readonly keys: NearAct['keys']
+}
+
+/** The near side: its pick at each menu, and the scenes it counts. */
+export interface NearSide {
+  readonly scenes: Readonly<Record<string, number>>
+  /** The turn at which each scene came first, where the run names it. */
+  readonly when?: Readonly<Record<string, number>>
+  act(menu: AskedMenu): MenuAct
+  /** The simulator took `choice`. */
+  took(choice: string, request: Protocol.Request, turn: number): void
+  /** Showdown refused a choice, where that is a scene of the run. */
+  refused?(): void
+}
+
+/** The near side of the battle of `setup`. */
+function nearSide({ teams, format, revival }: Setup, random: () => number): NearSide {
+  if (format !== undefined && format !== 'gen9ou') return new DoubleSide(random)
+  const species = teams.p1.map((set) => set.species)
+  return new SinglesSide(species, random, revival === true)
 }
 
 const IDLE: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, tera: false, target: 0 }
 
-interface OpenMenu extends NearAct {
+interface OpenMenu extends MenuAct {
   readonly number: number
 }
 
@@ -78,15 +108,20 @@ export const turnOf = (log: string): number =>
 export class LiveDuel {
   /** The stream's first part, which the game starts with. */
   readonly stream: Uint8Array
-  readonly scenes: Scenes
   /** Each choice of the near side in order, the refused ones marked. */
   readonly choices: string[] = []
+  /** The choices Showdown refused. */
+  refusals = 0
   private readonly teams: Setup['teams']
+  /** The Pokémon of a side on the field. */
+  private readonly places: number
+  private readonly room: string
   private readonly sim: Gen9Game
-  private readonly actor: NearActor
+  private readonly near: NearSide
   private readonly foe: () => number
   private readonly sent: string[] = []
   private readonly parts: Uint8Array[] = []
+  private readonly held = new GrowingStream()
   private closing: number | undefined
   private mirror = IDLE
   private fed = 0
@@ -97,29 +132,19 @@ export class LiveDuel {
     notShown: () => undefined,
   })
 
-  constructor(seed: number, { teams: sets, revival }: Setup = PRACTICE) {
+  constructor(seed: number, setup: Setup = PRACTICE) {
+    const { teams: sets, format = 'gen9ou', preview } = setup
     const near = seededRandom(seed)
     this.foe = seededRandom(seed + FOE_SEED)
     this.teams = sets
-    this.scenes = {
-      moves: 0,
-      switches: 0,
-      forced: 0,
-      teras: 0,
-      bag: 0,
-      locked: 0,
-      refused: 0,
-      ...(revival === true ? { revived: 0 } : {}),
-    }
-    this.actor = new NearActor(
-      sets.p1.map(({ species }) => species),
-      near,
-    )
+    this.room = `battle-${format}-1`
+    this.places = format === 'gen9ou' ? 1 : 2
+    this.near = nearSide(setup, near)
     const teams = { p1: [...sets.p1], p2: [...sets.p2] }
-    this.sim = new Gen9Game(teams, 'gen9ou', `${String(seed) as `${number}`},2,3,4`)
-    // Team Preview: the player picks the lead in the Showdown tab, before Emerald starts.
+    this.sim = new Gen9Game(teams, format, `${String(seed) as `${number}`},2,3,4`)
+    // Team Preview: the player picks in the Showdown tab, before Emerald starts.
     const lead = this.request('p1')
-    this.sim.offer('p1', withoutId(pickChoice(lead, near) ?? ''))
+    this.sim.offer('p1', preview ?? withoutId(pickChoice(lead, near) ?? ''))
     this.settle()
     const started: Uint8Array[] = []
     this.player.picked({
@@ -133,6 +158,15 @@ export class LiveDuel {
     const [stream] = started
     if (stream === undefined) throw new Error('the first part never came')
     this.stream = stream
+    this.held.add(stream)
+  }
+
+  get scenes(): NearSide['scenes'] {
+    return this.near.scenes
+  }
+
+  get when(): NearSide['when'] {
+    return this.near.when
   }
 
   /** The winner, once the simulator's battle ended. */
@@ -147,7 +181,9 @@ export class LiveDuel {
 
   party(side: Side): PartyNow {
     const player = PLAYER_OF[side]
-    return partyOf(this.teams[player], this.sim.live[player].request)
+    const party = partyOf(side, this.teams[player], this.sim.live[player].request)
+    if (side === 'near') return party
+    return { ...party, hidden: hiddenIn(this.sim.live.p1.log, party.team) }
   }
 
   /** One look of the page after a frame, at the live block `mirror`. */
@@ -160,8 +196,10 @@ export class LiveDuel {
     const { closing } = this
     this.closing = undefined
     const opens = progress.phase === 'menu' && progress.menu !== this.opened
+    const append = this.parts.length === 0 ? undefined : joined(this.parts.splice(0))
+    if (append !== undefined) this.held.add(append)
     return {
-      ...(this.parts.length === 0 ? {} : { append: joined(this.parts.splice(0)) }),
+      ...(append === undefined ? {} : { append }),
       ...(closing === undefined ? {} : { close: closing }),
       ...(opens ? { menu: this.openMenu(progress.menu) } : {}),
     }
@@ -175,26 +213,46 @@ export class LiveDuel {
 
   private openMenu(number: number): OpenMenu {
     this.opened = number
-    const act = this.actor.act(this.request('p1'))
-    if (act.kind === 'bag' || act.kind === 'locked') this.scenes[act.kind] += 1
+    const act = this.near.act({
+      request: this.request('p1'),
+      turn: this.turn,
+      choose: () => this.held.lastChoose(),
+      standing: () => this.standing(),
+    })
     return { number, ...act }
+  }
+
+  /** Each position with a Pokémon standing and its party slot, by both requests: a side lists
+   * those on the field first, the left one before the right one. */
+  field(): { position: number; slot: number }[] {
+    const places = this.sim.live.p1.request
+    const count = places?.requestType === 'move' ? places.active.length : this.places
+    return SIDES.flatMap((side) => {
+      const { team, members } = this.party(side)
+      return FIELD[side].slice(0, count).flatMap((position, place) => {
+        const member = members[place]
+        if (member === undefined || member.fainted) return []
+        return [{ position, slot: slotOfMember(team, member.speciesForme) }]
+      })
+    })
+  }
+
+  private standing(): ReadonlySet<number> {
+    return new Set(this.field().map(({ position }) => position))
   }
 
   /** The near side's choice reaches the simulator, and what follows reaches the page. */
   private hand(choice: string): void {
     const request = this.request('p1')
+    const { turn } = this
     const taken = this.sim.offer('p1', withoutId(choice))
     this.choices.push(`${withoutId(choice)}${taken ? '' : ' (refused)'}`)
-    if (taken) this.count(choice, request)
-    else this.scenes.refused += 1
+    if (taken) this.near.took(choice, request, turn)
+    else {
+      this.refusals += 1
+      this.near.refused?.()
+    }
     this.settle()
-  }
-
-  private count(choice: string, request: Protocol.Request): void {
-    if (choice.startsWith('move')) this.scenes.moves += 1
-    else if (asksRevival(request)) this.scenes.revived = (this.scenes.revived ?? 0) + 1
-    else this.scenes[request.requestType === 'move' ? 'switches' : 'forced'] += 1
-    if (choice.includes('terastallize')) this.scenes.teras += 1
   }
 
   /** The foe answers each request it has, then the page takes the messages that came. */
@@ -207,7 +265,7 @@ export class LiveDuel {
     while (this.fed < p1.length) {
       const text = p1[this.fed] ?? ''
       this.fed += 1
-      this.player.receive(ROOM, text)
+      this.player.receive(this.room, text)
     }
   }
 }

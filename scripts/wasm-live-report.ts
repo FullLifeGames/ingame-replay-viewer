@@ -2,6 +2,12 @@
 // scenes it must have held (#230).
 import type { LiveResult } from './wasm-live-run.ts'
 
+/** The turn at which each scene came first, for a run that names them. */
+const turnsOf = (when: NonNullable<LiveResult['when']>): string =>
+  `each scene’s first turn: ${Object.entries(when)
+    .map(([scene, turn]) => `${scene} ${String(turn)}`)
+    .join(', ')}`
+
 const missingIn = (scenes: LiveResult['scenes']): string[] =>
   Object.entries(scenes).flatMap(([scene, count]) => (count === 0 ? [scene] : []))
 
@@ -12,6 +18,7 @@ export function report({ scenes, parties, ...result }: LiveResult): string[] {
   return [
     `${String(turns)} turns, ${String(menus)} menus, ${JSON.stringify(scenes)}`,
     ...(missing.length === 0 ? [] : [`NOT IN THIS BATTLE: ${missing.join(', ')}`]),
+    ...(result.when === undefined ? [] : [turnsOf(result.when)]),
     `the parties equal Showdown’s requests at all ${String(parties.menus)} menus: ` +
       `${String(parties.compared)} Pokémon by species, HP, maximum HP and status`,
     `NOT COMPARED: the status and the maximum HP of ${String(parties.faintedStatuses)} fainted Pokémon, ` +
