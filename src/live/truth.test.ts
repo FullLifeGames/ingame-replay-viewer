@@ -259,6 +259,47 @@ describe('a double', () => {
   })
 })
 
+// Scene (#258): Rabsca brings its partner back with Revival Blessing. The partner fainted in place b,
+// and Showdown sends it in there again. In a single the revived one waits on the bench, and a drag
+// can bring it in before the next request.
+describe('Revival Blessing', () => {
+  const RABSCA = mon('Rabsca', { condition: '230/230' })
+  const DOWN = { ...JIRACHI, condition: '0 fnt' }
+  const HEAL = '|-heal|p2: Jirachi|170/340|[from] move: Revival Blessing'
+  const RABSCA_IN = '|switch|p2a: Rabsca|Rabsca, M|230/230'
+
+  it('sends the partner in where it fainted', () => {
+    const active = [ACTIVE.active[0], ACTIVE.active[0]]
+    const lead = [RABSCA_IN, '|switch|p2b: Jirachi|Jirachi|340/340'].join('\n')
+    const request = requestLine({ active }, [RABSCA, JIRACHI, DRAGONITE])
+    const battle = [[...HEAD, lead, '|turn|1'].join('\n'), request].reduce(receive, NO_BATTLE)
+    const reviving = requestLine({ forceSwitch: [true, false] }, [RABSCA, DOWN, DRAGONITE])
+    const back = [HEAL, '|switch|p2b: Jirachi|Jirachi|170/340']
+    const now = after(battle, part('|faint|p2b: Jirachi'), reviving, part(...back))
+    expect(now.truth.order).toEqual([0, 1, 2])
+    expect(now.truth.sendIns).toEqual([0, 1, 1])
+    expect(now.truth.down.size).toBe(0)
+    expect(nearLines(now.truth, now.battle).slice(-2)).toEqual(back)
+  })
+
+  it('lets a drag bring the revived one in before the next request', () => {
+    const battle = begun(RABSCA_IN, RABSCA, DOWN, DRAGONITE)
+    const fainted = after(battle, asksMove(RABSCA, DOWN, DRAGONITE))
+    expect([...fainted.truth.down]).toEqual([1])
+    const drag = receive(fainted.battle, part(HEAL, '|drag|p2a: Jirachi|Jirachi|170/340'))
+    expect(truthAfter(fainted.truth, drag)?.order).toEqual([1, 0, 2])
+  })
+
+  // Scene: the foe's Rabsca revives, and a heal on Bob's side names one that never fainted.
+  it('brings back no one but the fainted one it names', () => {
+    const battle = begun(RABSCA_IN, RABSCA, DOWN, DRAGONITE)
+    const { truth } = after(battle, asksMove(RABSCA, DOWN, DRAGONITE))
+    for (const heal of [HEAL.replace('p2', 'p1'), '|-heal|p2: Dragonite|310/310']) {
+      expect([...(truthAfter(truth, receive(battle, part(heal)))?.down ?? [])]).toEqual([1])
+    }
+  })
+})
+
 describe('a log the request does not fit', () => {
   const battle = begun(DRAGONITE_IN, DRAGONITE, SKARMORY)
 

@@ -54,6 +54,8 @@ export interface Truth {
   readonly order: readonly number[]
   /** The members that fainted. */
   readonly down: ReadonlySet<number>
+  /** The members that Revival Blessing brought back and that have not come in since. */
+  readonly revived: ReadonlySet<number>
   /** Who came in at each of the side's send-ins, in the log's order, the leads first. */
   readonly sendIns: readonly number[]
   /** How many steps of the log (`stepsOf`) the truth holds. */
@@ -63,13 +65,15 @@ export interface Truth {
 }
 
 /** What a line of the log does to who stands in a place of the side: a switch or a drag brings a
- * Pokémon in, with the name and the HP it shows, one faints, or two allies swap their places. */
+ * Pokémon in, with the name and the HP it shows, one faints, two allies swap their places, or
+ * Revival Blessing brings one back, which stands in no place. */
 type Change =
   | { readonly kind: 'in'; readonly name: string; readonly hp: string }
   | { readonly kind: 'faint' }
   | { readonly kind: 'swap'; readonly to: number }
+  | { readonly kind: 'revive'; readonly name: string }
 
-/** A change at a place of the side. */
+/** A change at a place of the side, or at -1 for one off the field. */
 export type Step = Change & { readonly place: number }
 
 /** The letters by which an ident names the places of a side. */
@@ -81,19 +85,23 @@ export const placeIn = (ident: string): number => PLACES.indexOf(ident.charAt(2)
 /** The HP of a condition such as `120/262 par`, without the status. */
 const hpOf = (condition: string): string => condition.split(' ', 1)[0] ?? ''
 
+/** The name in an ident, with a place (`p1b: Zapdos`) or without one (`p1: Zapdos`). */
+const nameIn = (ident: string): string => ident.slice(ident.indexOf(': ') + 2)
+
 /** A send-in's line by its fields: the kind, the ident, the details, the condition. */
 const arrival = ([, , ident = '', , condition = '']: readonly string[]): Change => ({
   kind: 'in',
-  name: ident.slice(ident.indexOf(': ') + 2),
+  name: nameIn(ident),
   hp: hpOf(condition),
 })
 
 /** The change each kind of line makes, from its fields. A swap names the other place by its number
- * or by the ally in it. */
+ * or by the ally in it. A heal off the field is Revival Blessing's (`stepOf`). */
 const CHANGES: ReadonlyMap<string | undefined, (fields: readonly string[]) => Change> = new Map([
   ['switch', arrival],
   ['drag', arrival],
   ['faint', (): Change => ({ kind: 'faint' })],
+  ['-heal', ([, , ident = '']): Change => ({ kind: 'revive', name: nameIn(ident) })],
   [
     'swap',
     ([, , , to = '']): Change => ({ kind: 'swap', to: /^\d/.test(to) ? Number(to) : placeIn(to) }),
@@ -106,8 +114,9 @@ export function stepOf(line: string, player: Player): Step | undefined {
   const [, kind, ident = ''] = fields
   const change = CHANGES.get(kind)
   const place = placeIn(ident)
-  if (change === undefined || place === -1 || !ident.startsWith(player)) return undefined
-  return { ...change(fields), place }
+  if (change === undefined || !ident.startsWith(player)) return undefined
+  const made = change(fields)
+  return (place === -1) === (made.kind === 'revive') ? { ...made, place } : undefined
 }
 
 const stepsOf = (log: string, player: Player): Step[] =>
@@ -130,6 +139,7 @@ export function truthOf({ log, player, request }: LiveBattle): Truth {
     fronts: request.active.length,
     order: members.map((_, at) => at),
     down: new Set(),
+    revived: new Set(),
     sendIns: steps.flatMap((step) => (step.kind === 'in' ? [step.place] : [])),
     steps: steps.length,
     hp: members.map(({ mon }) => hpOf(mon.condition)),
@@ -141,30 +151,59 @@ export function truthOf({ log, player, request }: LiveBattle): Truth {
 interface Route {
   readonly order: readonly number[]
   readonly down: ReadonlySet<number>
+  readonly revived: ReadonlySet<number>
   readonly sendIns: readonly number[]
   readonly fits: number
 }
 
-/** The ways `route` can go on by `step`: each benched member that can show the step's name. */
-function goOn({ members, fronts, hp }: Truth, route: Route, step: Step): Route[] {
-  const { order, down, sendIns, fits } = route
+const without = (members: ReadonlySet<number>, who: number): ReadonlySet<number> =>
+  new Set([...members].filter((other) => other !== who))
+
+/** The ways a send-in at `step` can go on from `route`: each benched member that can show the
+ * step's name, and the one that fainted in the place itself and is back (#258). */
+function sentIn({ members, fronts, hp }: Truth, route: Route, step: Step): Route[] {
+  const { order, down, revived, sendIns, fits } = route
   const { place } = step
-  if (step.kind === 'swap') return [{ ...route, order: sendInSwap(order, place, step.to) }]
-  if (step.kind === 'faint') {
-    return [{ ...route, down: new Set([...down, ...order.slice(place, place + 1)]) }]
-  }
+  if (step.kind !== 'in') return []
   return order.flatMap((who, slot) => {
     const member = members[who]
-    if (slot < fronts || down.has(who) || !member || !canShowAs(member, step.name)) return []
+    const free = slot >= fronts || (slot === place && revived.has(who))
+    if (!free || down.has(who) || !member || !canShowAs(member, step.name)) return []
     return [
       {
         order: sendInSwap(order, place, slot),
         down,
+        revived: without(revived, who),
         sendIns: [...sendIns, who],
         fits: fits + (hp[who] === step.hp ? 1 : 0),
       },
     ]
   })
+}
+
+/** The ways Revival Blessing can go on from `route`: each fainted member by `name`, or none where
+ * the heal is another's. */
+function broughtBack({ members }: Truth, route: Route, name: string): Route[] {
+  const { down, revived } = route
+  const back = [...down].filter((who) => members[who]?.name === name)
+  if (back.length === 0) return [route]
+  return back.map((who) => ({
+    ...route,
+    down: without(down, who),
+    revived: new Set([...revived, who]),
+  }))
+}
+
+/** The ways `route` can go on by `step`. */
+function goOn(truth: Truth, route: Route, step: Step): Route[] {
+  const { order, down } = route
+  const { place } = step
+  if (step.kind === 'swap') return [{ ...route, order: sendInSwap(order, place, step.to) }]
+  if (step.kind === 'revive') return broughtBack(truth, route, step.name)
+  if (step.kind === 'faint') {
+    return [{ ...route, down: new Set([...down, ...order.slice(place, place + 1)]) }]
+  }
+  return sentIn(truth, route, step)
 }
 
 /** The routes that end in different parties, the one with the most fitting HP for each. */
@@ -181,7 +220,8 @@ function distinct(routes: readonly Route[]): Route[] {
 /** The ways `steps` can have gone since `truth`; throws by the name of a Pokémon that no benched
  * member can be. `sure` says whether the steps leave one way alone. */
 function routesOf(truth: Truth, steps: readonly Step[]): { routes: Route[]; sure: boolean } {
-  let routes: Route[] = [{ order: truth.order, down: truth.down, sendIns: [], fits: 0 }]
+  const { order, down, revived } = truth
+  let routes: Route[] = [{ order, down, revived, sendIns: [], fits: 0 }]
   let sure = true
   for (const step of steps) {
     const next = routes.flatMap((route) => goOn(truth, route, step))
@@ -216,11 +256,12 @@ export function truthAfter(truth: Truth, battle: LiveBattle): Truth | undefined 
   const party = request?.side?.pokemon
   const { routes, sure } = routesOf(truth, steps)
   if (!sure && party === undefined && !hasEnded(log)) return undefined
-  const { order, down, sendIns } = bestOf(truth, routes, party)
+  const { order, down, revived, sendIns } = bestOf(truth, routes, party)
   const now = {
     ...truth,
     order,
     down,
+    revived,
     sendIns: [...truth.sendIns, ...sendIns],
     steps: truth.steps + steps.length,
   }
