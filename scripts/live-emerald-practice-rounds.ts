@@ -10,6 +10,8 @@ import { log } from './gen5-page.ts'
 import {
   ANSWER_MS,
   type DoubleRun,
+  gimmickLabel,
+  gimmickShots,
   handedOut,
   LOOK_MS,
   lookAt,
@@ -19,7 +21,6 @@ import {
   requestOf,
   type RunCtx,
   shotOnce,
-  teraShots,
 } from './live-emerald-practice-menus.ts'
 import type * as Picks from './live-emerald-practice-picks.ts'
 import type { Scene } from './live-emerald-practice-verdict.ts'
@@ -84,7 +85,7 @@ export async function playDoubleMenu(
   await asksFor(ctx, act.name)
   const before = (await lookAt(ctx.p)).choices.length
   await playFrames(ctx.p, KEY_TIMING.screen)
-  const label = forcedTwo(request) ? 'forced-two' : act.kind
+  const label = forcedTwo(request) ? 'forced-two' : (gimmickLabel(act.keys) ?? act.kind)
   await pressMenu(ctx.p, act.keys, (shot) => shotOnce(ctx, `${label}-${side}-${shot}`))
   log(`${name} ${act.choice ?? 'with nothing sent'}`)
   try {
@@ -94,7 +95,5 @@ export async function playDoubleMenu(
   }
   note(ctx, SCENE_OF[act.kind])
   if (forcedTwo(request)) note(ctx, 'forced two')
-  if (!act.keys.want.tera) return
-  note(ctx, 'tera')
-  await teraShots(ctx)
+  await gimmickShots(ctx, act.keys)
 }

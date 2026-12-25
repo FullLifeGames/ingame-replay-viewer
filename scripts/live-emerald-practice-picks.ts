@@ -12,9 +12,11 @@ import { startOrder } from '../src/gen3/live-pick.ts'
 import { answerTo, type PlayerPick } from '../src/live/answer.ts'
 import { hasEnded } from '../src/live/battle.ts'
 import { battleOf, keysLeft, storedMessages } from './gen5-live-practice-picks.ts'
+import { gimmickWish } from './live-emerald-practice-gimmick.ts'
 import { seededRandom } from './live-opponent.ts'
 import { type PackedTeam, packedTeams, PRACTICE_TEAMS } from './live-teams.ts'
 import { type NearAct, NearActor, type Wish } from './wasm-live-acts.ts'
+import { gimmickOf } from './wasm-run-choose-keys.ts'
 import { turnOf } from './wasm-live-battle.ts'
 import { runFormat, type RunFormat } from './live-emerald-practice-options.ts'
 
@@ -53,10 +55,10 @@ export function foeTeamOf(format: string): PackedTeam {
 export const speciesIn = (format: string): string[] =>
   PRACTICE_TEAMS.find((team) => team.format === format)?.sets.map(({ species }) => species) ?? []
 
-/** The species of each party slot in a single, which the team order gives. */
-const SPECIES = speciesIn('gen9ou')
-
 export * from './live-emerald-practice-double.ts'
+
+/** The single's format without `--format`. */
+const SINGLE = 'gen9ou'
 
 /** An act in a menu, and the choice the page must hand out for it: none for the Bag and for a locked
  * move, which have no answer. */
@@ -72,14 +74,22 @@ type Shown = Protocol.Request.ActivePokemon['moves'][number]
 const isUsable = (move: Shown): boolean => !('disabled' in move && move.disabled)
 const staysIn = ({ id }: Shown): boolean => !Dex.moves.get(id).selfSwitch
 
-/** A turn's wish: a Tera as soon as one is on offer, then the holder of a Choice item. */
+/** The places of the moves that may be picked and keep their user in. */
+const stayingPlaces = (moves: readonly Shown[]): number[] =>
+  moves.flatMap((move, at) => (isUsable(move) && staysIn(move) ? [at] : []))
+
+/** A turn's wish: a Mega Evolution, a Z-Move or a Tera as soon as one is on offer, then the holder
+ * of a Choice item. */
 function turnWish(
-  { active: [front], side }: Protocol.MoveRequest,
+  request: Protocol.MoveRequest,
   locked: boolean,
   random: () => number,
 ): PlayerPick | undefined {
-  const moves = front?.moves ?? []
-  const places = moves.flatMap((move, at) => (isUsable(move) && staysIn(move) ? [at] : []))
+  const {
+    active: [front],
+    side,
+  } = request
+  const places = stayingPlaces(front?.moves ?? [])
   const slot = places[Math.floor(random() * places.length)]
   const tera = front?.canTerastallize !== undefined
   if (tera && slot !== undefined) return { kind: 'move', slot, gimmick: 'terastallize' }
@@ -93,25 +103,36 @@ function turnWish(
   return first === undefined ? undefined : { kind: 'move', slot: first }
 }
 
+/** The turn's move with the Mega Evolution or Z-Move on offer, if any. */
+function gimmickTurn(request: Protocol.Request): PlayerPick | undefined {
+  const pick = gimmickWish({ request, place: 0, picks: [] })
+  return pick?.kind === 'move' ? pick : undefined
+}
+
 /** The wish of a whole battle; a wish that Showdown's request does not allow is left to chance. */
 function steered(random: () => number): Wish {
   let locked = false
   return (request) => {
     if (request.requestType !== 'move') return undefined
     locked ||= request.active[0]?.moves.some((move) => !isUsable(move)) === true
-    const pick = turnWish(request, locked, random)
+    const pick = gimmickTurn(request) ?? turnWish(request, locked, random)
     return pick !== undefined && 'choice' in answerTo(request, pick) ? pick : undefined
   }
 }
 
 /** The choice Showdown gets for the act's keys, with the request's ID. */
-function choiceOf(request: Protocol.Request, { kind, keys }: NearAct): string | undefined {
+function choiceOf(
+  request: Protocol.Request,
+  { kind, keys }: NearAct,
+  species: readonly string[],
+): string | undefined {
   if (kind === 'bag' || kind === 'locked') return undefined
-  const { slot, tera } = keys.want
-  const team = SPECIES.map((species) => ({ species }))
+  const { slot } = keys.want
+  const gimmick = gimmickOf(keys)
+  const team = species.map((name) => ({ species: name }))
   const pick: PlayerPick =
     kind === 'move'
-      ? { kind: 'move', slot, ...(tera ? ({ gimmick: 'terastallize' } as const) : {}) }
+      ? { kind: 'move', slot, ...(gimmick === undefined ? {} : { gimmick }) }
       : { kind: 'switch', slot: startOrder(team, request).indexOf(slot) }
   const answer = answerTo(request, pick)
   if ('reason' in answer) throw new Error(`the act ${kind} has no answer: ${answer.reason}`)
@@ -122,19 +143,18 @@ function choiceOf(request: Protocol.Request, { kind, keys }: NearAct): string | 
 const benchRows = ({ side }: Protocol.MoveRequest): number[] =>
   side.pokemon.flatMap((mon, row) => (row > 0 && !mon.fainted ? [row] : []))
 
-/** The pick of the wanted kind that the request allows, if any: a move without Tera that keeps its
- * user in, or a switch. */
+/** The pick of the wanted kind that the request allows, if any: a move that keeps its user in,
+ * with a Mega Evolution or a Z-Move where one is on offer and without Tera, or a switch. */
 function roomWish(
   request: Protocol.Request,
   want: 'move' | 'switch',
   random: () => number,
 ): PlayerPick | undefined {
   if (request.requestType !== 'move') return undefined
-  const moves = request.active[0]?.moves ?? []
+  const gimmick = want === 'move' ? gimmickTurn(request) : undefined
+  if (gimmick !== undefined) return gimmick
   const places =
-    want === 'switch'
-      ? benchRows(request)
-      : moves.flatMap((move, at) => (isUsable(move) && staysIn(move) ? [at] : []))
+    want === 'switch' ? benchRows(request) : stayingPlaces(request.active[0]?.moves ?? [])
   const slot = places[Math.floor(random() * places.length)]
   if (slot === undefined) return undefined
   const pick: PlayerPick = want === 'move' ? { kind: 'move', slot } : { kind: 'switch', slot }
@@ -147,19 +167,25 @@ export function roomAct(
   request: Protocol.Request,
   want: 'move' | 'switch',
   random: () => number,
+  format: string = SINGLE,
 ): RunAct {
+  const species = speciesIn(format)
   const wish = () => roomWish(request, want, random)
   // A new actor opens no Bag: that comes with its second turn alone.
-  const act = new NearActor(SPECIES, random, wish).act(request)
-  return { ...act, choice: choiceOf(request, act) }
+  const act = new NearActor(species, random, wish).act(request)
+  return { ...act, choice: choiceOf(request, act, species) }
 }
 
 /** The near side's act for each request, by `seed`. */
-export function practiceActor(seed: number): (request: Protocol.Request) => RunAct {
+export function practiceActor(
+  seed: number,
+  format: string = SINGLE,
+): (request: Protocol.Request) => RunAct {
   const random = seededRandom(seed)
-  const actor = new NearActor(SPECIES, random, steered(random))
+  const species = speciesIn(format)
+  const actor = new NearActor(species, random, steered(random))
   return (request) => {
     const act = actor.act(request)
-    return { ...act, choice: choiceOf(request, act) }
+    return { ...act, choice: choiceOf(request, act, species) }
   }
 }

@@ -17,24 +17,65 @@ export const DEFAULT_SEED = 5
 const MINUTES = 70
 
 /** The formats of the sample teams that the run plays. */
-const RUN_FORMATS = ['gen9ou', 'gen9doublesou', 'gen9vgc2025regi'] as const
+const RUN_FORMATS = [
+  'gen9ou',
+  'gen9doublesou',
+  'gen9vgc2025regi',
+  'gen9championsvgc2026regmd',
+  'gen9nationaldex',
+  'gen9nationaldexdoubles',
+] as const
 export type RunFormat = (typeof RUN_FORMATS)[number]
-/** The run in the battle room plays all of them but the one that brings part of the team. */
-const ROOM_FORMATS: readonly RunFormat[] = ['gen9ou', 'gen9doublesou']
+/** The run in the battle room plays all of them but Gen 9 VGC, which Champions' VGC stands for. */
+const ROOM_FORMATS: readonly RunFormat[] = RUN_FORMATS.filter((each) => each !== 'gen9vgc2025regi')
 /** A sample team's size. */
 const TEAM = 6
 
-/** What the run needs of a format: whether two Pokémon stand on a side, and the places of the team
- * that Team Preview picks, the leads first. A format that brings part of the team leaves the first
+/** The places of the team that Team Preview picks where the plain order would miss the run's
+ * gimmick: Champions brings four of six with its Mega's holder first, and National Dex leads with
+ * the holder of Groundium Z, beside the Mega's in a double. */
+const LEADS: Partial<Record<RunFormat, readonly number[]>> = {
+  gen9championsvgc2026regmd: [0, 2, 3, 4],
+  gen9nationaldex: [1],
+  gen9nationaldexdoubles: [1, 0],
+}
+
+export interface FormatNeeds {
+  /** Whether two Pokémon stand on a side. */
+  readonly doubles: boolean
+  /** The places of the team that Team Preview picks, the leads first. */
+  readonly leads: number[]
+  /** Whether the format has Terastallization. */
+  readonly tera: boolean
+  /** The gimmicks beside it that the run's team can switch on. */
+  readonly gimmicks: readonly ('mega' | 'zmove')[]
+}
+
+const CHAMPIONS_VGC = 'gen9championsvgc2026regmd'
+
+/** @pkmn/sim has no Champions rules: its VGC is a double without Terastallization or Z-Moves. */
+const champions: FormatNeeds = {
+  doubles: true,
+  leads: [...(LEADS[CHAMPIONS_VGC] ?? [])],
+  tera: false,
+  gimmicks: ['mega'],
+}
+
+/** What the run needs of a format. A format of Gen 9 that brings part of the team leaves the first
  * member at home, so that the game's party differs from the team. */
-export function runFormat(format: RunFormat): { doubles: boolean; leads: number[] } {
+export function runFormat(format: RunFormat): FormatNeeds {
+  if (format === CHAMPIONS_VGC) return champions
   const found = Dex.formats.get(format)
+  const rules = Dex.formats.getRuleTable(found)
   const doubles = found.gameType === 'doubles'
-  const picked = Dex.formats.getRuleTable(found).pickedTeamSize
+  const picked = rules.pickedTeamSize
   const places = Array.from({ length: picked ?? (doubles ? 2 : 1) }, (_, at) => at)
+  const home = picked !== null ? places.map((at) => (at === 0 ? TEAM - 1 : at)) : places
   return {
     doubles,
-    leads: picked !== null ? places.map((at) => (at === 0 ? TEAM - 1 : at)) : places,
+    leads: [...(LEADS[format] ?? home)],
+    tera: !rules.has('terastalclause'),
+    gimmicks: found.id.includes('nationaldex') ? ['mega', 'zmove'] : [],
   }
 }
 

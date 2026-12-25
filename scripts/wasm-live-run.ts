@@ -39,11 +39,11 @@ const ENDS = {
   tie: { outcome: 'tie', name: 'nobody' },
 } as const satisfies Record<Player | 'tie', { outcome: Outcome; name: string }>
 
-/** The frames after a pick at which the run keeps one: a refusal's line, the Tera, and the lines
+/** The frames after a pick at which the run keeps one: a refusal's line, a gimmick, and the lines
  * of a revival. */
 const SHOTS = {
   line: [60, 110, 160],
-  tera: [150, 300, 450, 600, 750, 900],
+  gimmick: [150, 300, 450, 600, 750, 900],
   revived: [60, 150, 300],
 } as const
 
@@ -161,15 +161,15 @@ export class LiveRun {
     })
   }
 
-  /** The frames after a pick with no answer, whose line the game prints, and after a Tera. */
-  private keepShots({ tera }: Pick, refused: boolean, frame: number): void {
+  /** The frames after a pick with no answer, whose line the game prints, and after a gimmick. */
+  private keepShots({ gimmick }: Pick, refused: boolean, frame: number): void {
     const menu = String(this.parties.menus)
     const keep = (name: string, frames: readonly number[]) => {
       for (const after of frames) {
         this.due.push({ name: `${menu}-${name}-${String(after)}`, frame: frame + after })
       }
     }
-    if (tera) keep('tera', SHOTS.tera)
+    if (gimmick) keep('gimmick', SHOTS.gimmick)
     if (refused) keep('refused', SHOTS.line)
     else if (this.kind === 'bag' || this.kind === 'locked') keep(this.kind, SHOTS.line)
     else if (this.kind === 'revive') keep('revived', SHOTS.revived)

@@ -27,7 +27,7 @@ import type { LiveMirror } from '../wasm/live-channel'
 import { menuLines } from './emerald-menu-line'
 import { asksTheSame, EmeraldMenus, type Menu, placeOf, stepAfter } from './emerald-menus'
 import { type Round, roundAt } from './emerald-round'
-import { startLive } from './emerald-start'
+import { type Starter, startLive } from './emerald-start'
 import { StatusLine } from './emerald-status'
 import { addonLine, EMERALD, errorLine, UNREAD } from './emerald-words'
 import type { Words } from './room-words'
@@ -47,7 +47,7 @@ export interface GameChannel {
   finished(): boolean
 }
 
-export interface EmeraldDeps {
+export interface EmeraldDeps extends Starter {
   /** Writes the page's status line. */
   readonly say: (line: string) => void
   /** Takes each choice as the player makes it, for the add-on. */
@@ -247,7 +247,7 @@ class EmeraldPlayer {
   /** The part the battle asks for: its start, its next menu, a menu again after `why`, or its end. */
   private due(round: Round | undefined, why: string | undefined): LivePart | undefined {
     const { battle, stream } = this
-    if (stream === undefined) return startLive(battle)
+    if (stream === undefined) return (this.deps.start ?? startLive)(battle)
     if (round === undefined) {
       if (endedIn(battle.log) === undefined) return undefined
       return nextPart(stream, this.script(), undefined)

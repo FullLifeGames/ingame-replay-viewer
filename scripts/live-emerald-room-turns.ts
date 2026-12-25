@@ -14,10 +14,11 @@ import { log } from './gen5-page.ts'
 import type { RunAct } from './live-emerald-practice-picks.ts'
 import type { PageMenu } from './live-emerald-practice-watch.ts'
 import { type Battle, nextMenu, shot } from './live-emerald-room-battle.ts'
+import { gimmickShown, isPicked } from './live-emerald-practice-verdict.ts'
 import { pickVerdict } from './live-emerald-room-checks.ts'
 import { refreshStore, waitFor } from './live-room-game.ts'
 import { type By, type Made, madeOf, shownIn, type Shown } from './live-room-log.ts'
-import { KEY_TIMING } from './wasm-run-choose-keys.ts'
+import { gimmickOf, KEY_TIMING, type MenuKeys } from './wasm-run-choose-keys.ts'
 
 /** The menus after which the run gives up on its picks. */
 const MENUS = 12
@@ -97,12 +98,20 @@ export async function handedOut({ keys }: Battle, before: number, wanted: string
   return got.choice
 }
 
+/** Holds the server's log to the Mega Evolution or Z-Move that the keys switched on. */
+export async function judgeGimmick({ run, friend }: Battle, keys: MenuKeys): Promise<void> {
+  const gimmick = gimmickOf(keys)
+  if (!isPicked(gimmick)) return
+  const shown = gimmickShown(gimmick, await friend.log())
+  run.report.check('gimmick', shown, `${gimmick} by the keys, ${shown ? 'in' : 'not in'} the log`)
+}
+
 /** A menu's pick by the keys, checked in the log; true where the log shows it as made and it is
  * of the wanted kind. A forced switch is of any. */
 async function keyTurn(battle: Battle, menu: PageMenu, want: 'move' | 'switch'): Promise<boolean> {
   const { run, friend } = battle
   const { request, turn } = await requestAt(battle, menu)
-  const act = run.picks.roomAct(request, want, run.random)
+  const act = run.picks.roomAct(request, want, run.random, run.options.format)
   const from = (await friend.log()).length
   const before = await pressKeys(battle, act, 'menu')
   const choice = await handedOut(battle, before, act.choice)
@@ -117,6 +126,8 @@ async function keyTurn(battle: Battle, menu: PageMenu, want: 'move' | 'switch'):
     : (lines: readonly string[]) => shownIn(lines, turn, 'p1')
   const shown = await shownAfter(battle, read)
   const found = judge(battle, made, shown, forced ? undefined : act.kind)
+  // A Pokémon that fainted first shows no gimmick.
+  if (found) await judgeGimmick(battle, act.keys)
   // Where the request allows no switch, the act is another.
   return found && (forced || act.kind === want)
 }

@@ -37,6 +37,7 @@ import { runFormat, type RunOptions } from './live-emerald-practice-options.ts'
 import type * as Picks from './live-emerald-practice-picks.ts'
 import { playDoubleMenu } from './live-emerald-practice-rounds.ts'
 import {
+  gimmickFaults,
   pickFaults,
   runFaults,
   sceneLines,
@@ -270,7 +271,7 @@ export async function inBrowser(browser: Browser, run: Run): Promise<string[]> {
     p,
     tabs,
     picks: run.picks,
-    act: run.picks.practiceActor(run.seed),
+    act: run.picks.practiceActor(run.seed, run.format),
     double: doubleRun(run),
     times: new TurnTimes(),
     frames: run.frames,
@@ -284,9 +285,11 @@ export async function inBrowser(browser: Browser, run: Run): Promise<string[]> {
   }
   const faults = await battleFaults({ run, ctx, s, room })
   faults.push(...(await sentFaults({ run, ctx, s, room })))
+  const { gimmicks } = runFormat(run.format)
+  faults.push(...gimmickFaults(gimmicks, ctx.seen, await clientFlow(run.client).log(s, room)))
   await lastShots(ctx, s)
   log(`${String(ctx.turn)} turns, ${String(ctx.menus)} menus`)
   log(ctx.times.line() ?? 'seconds a turn: no two turns in a row')
-  for (const line of sceneLines(ctx.seen, ctx.double !== undefined)) log(line)
+  for (const line of sceneLines(ctx.seen, ctx.double !== undefined, gimmicks)) log(line)
   return [...faults, ...trafficFaults(run, tabs, traffic, setup.origins)]
 }

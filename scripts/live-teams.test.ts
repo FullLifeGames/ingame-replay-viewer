@@ -49,11 +49,15 @@ describe('the practice battle’s sample teams', () => {
       'gen9championsou',
       'gen9championsvgc2026regmd',
       'gen9championsvgc2026regmd',
+      'gen9nationaldex',
+      'gen9nationaldex',
+      'gen9nationaldexdoubles',
+      'gen9nationaldexdoubles',
     ])
     // @pkmn/sim has no Champions rules: live-teams-server.test.ts asks the server's validator
     // for those teams, and live-teams-gen9-champions.test.ts holds what else they must be.
     const known = PRACTICE_TEAMS.filter(({ format }) => Dex.formats.get(format).exists)
-    expect(known).toHaveLength(10)
+    expect(known).toHaveLength(14)
     for (const { name, format, sets } of known) {
       // The validator writes into the sets it gets: VGC sets every level to 50.
       expect(new TeamValidator(format).validateTeam(structuredClone([...sets])), name).toBeNull()

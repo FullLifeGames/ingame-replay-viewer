@@ -20,14 +20,21 @@ const BAG_AT = 2
 export interface NearAct {
   readonly kind: 'move' | 'switch' | 'forced' | 'revive' | 'bag' | 'locked'
   readonly keys: MenuKeys
+  /** The keys leave a Z view before the pick. */
+  readonly out?: true
 }
 
 /** The first move place the request shows as disabled, or -1. */
 const lockedPlace = ({ active }: Protocol.MoveRequest): number =>
   (active[0]?.moves ?? []).findIndex((move) => 'disabled' in move && move.disabled)
 
+/** The pick a run wants, with the move place whose Z view it opens and leaves first (#252). */
+interface Wished extends PlayerPick {
+  readonly out?: number | undefined
+}
+
 /** The pick a run wants at a request, or none to leave it to chance. */
-export type Wish = (request: Protocol.Request) => PlayerPick | undefined
+export type Wish = (request: Protocol.Request) => Wished | undefined
 
 export class NearActor {
   private turns = 0
@@ -57,15 +64,16 @@ export class NearActor {
     const locked = lockedPlace(request)
     if (this.lockTried || locked < 0) return undefined
     this.lockTried = true
-    return { kind: 'locked', keys: moveKeys(locked, false) }
+    return { kind: 'locked', keys: moveKeys(locked) }
   }
 
   private allowed(request: Protocol.Request): NearAct {
-    const pick = this.wish(request) ?? allowedPick(request, this.random)
+    const pick: Wished | undefined = this.wish(request) ?? allowedPick(request, this.random)
     if (pick === undefined) throw new Error(`no pick for the request ${JSON.stringify(request)}`)
-    return pick.kind === 'move'
-      ? { kind: 'move', keys: moveKeys(pick.slot, pick.gimmick !== undefined) }
-      : this.switchTo(request, pick)
+    if (pick.kind !== 'move') return this.switchTo(request, pick)
+    const { slot, gimmick, out } = pick
+    const keys = moveKeys(slot, gimmick, undefined, out)
+    return { kind: 'move', keys, ...(out === undefined ? {} : { out: true }) }
   }
 
   private switchTo(request: Protocol.Request, { slot: row }: PlayerPick): NearAct {

@@ -17,6 +17,7 @@ import {
   clickFirst,
   handedOut,
   judge,
+  judgeGimmick,
   pressKeys,
   requestAt,
   shownAfter,
@@ -24,6 +25,7 @@ import {
   type TurnsWay,
 } from './live-emerald-room-turns.ts'
 import { waitFor } from './live-room-game.ts'
+import type { MenuKeys } from './wasm-run-choose-keys.ts'
 import { type By, type Made, madeOf, marksOf, shownIn } from './live-room-log.ts'
 
 /** Into the turn's playback, for its picture. */
@@ -59,6 +61,8 @@ interface Sent {
   readonly request: Protocol.Request
   readonly turn: number
   readonly choice: string
+  /** The keys of each menu, by the place it asked. */
+  readonly keys: ReadonlyMap<number, MenuKeys>
   /** The lines of the log before the picks. */
   readonly from: number
 }
@@ -68,6 +72,7 @@ async function makeRound(battle: Battle, menu: PageMenu, want: RoomWant): Promis
   const { run, friend } = battle
   const round = new run.picks.DoubleRound(run.picks.speciesIn(run.options.format))
   const from = (await friend.log()).length
+  const keys = new Map<number, MenuKeys>()
   let current = menu
   for (;;) {
     const { request, turn, log: lines } = await requestAt(battle, current)
@@ -75,10 +80,11 @@ async function makeRound(battle: Battle, menu: PageMenu, want: RoomWant): Promis
     await asksFor(battle, run.picks.nameAt(at))
     const act = run.picks.roomDoubleAct(at, want, run.random)
     const before = await pressKeys(battle, act, `menu-${SIDE[at.place] ?? ''}`)
+    keys.set(at.place, act.keys)
     const choice = round.made(at, act)
     if (choice !== undefined) {
       await handedOut(battle, before, choice)
-      return { request, turn, choice, from }
+      return { request, turn, choice, keys, from }
     }
     current = await secondMenu(battle, current, before)
   }
@@ -126,7 +132,11 @@ async function keyRound(battle: Battle, menu: PageMenu, want: RoomWant): Promise
   let all = true
   const words = sent.choice.replace(/\|\d+$/, '').split(', ')
   for (const [place, word] of words.entries()) {
-    if (word !== 'pass') all = (await judgePlace(battle, sent, place, word)) && all
+    if (word === 'pass') continue
+    const found = await judgePlace(battle, sent, place, word)
+    const pressed = sent.keys.get(place)
+    if (found && pressed !== undefined) await judgeGimmick(battle, pressed)
+    all = found && all
   }
   return all && WANTED[want](words)
 }

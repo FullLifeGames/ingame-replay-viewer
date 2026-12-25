@@ -147,9 +147,11 @@ describe('the scenes of a double’s choice (#251)', () => {
 
   it('knows what the game shows behind each move of the player’s teams', () => {
     const near = [...DOUBLES.teams.p1, ...VGC.teams.p1].flatMap(({ moves }) => moves)
-    expect(() => near.map(gameShows)).not.toThrow()
+    expect(() => near.map((move) => gameShows(move))).not.toThrow()
     expect(
-      ['Fake Out', 'Rock Slide', 'Earthquake', 'Helping Hand', 'Struggle'].map(gameShows),
+      ['Fake Out', 'Rock Slide', 'Earthquake', 'Helping Hand', 'Struggle'].map((move) =>
+        gameShows(move),
+      ),
     ).toEqual(['pick', 'show', 'show', 'none', 'pick'])
   })
 })

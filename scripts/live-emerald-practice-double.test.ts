@@ -51,7 +51,7 @@ function played(format: RunFormat, rolls: number): Set<string> {
       const act = actor(request, log)
       expect(act.name).toBe(request.side?.pokemon[act.place]?.name)
       seen.add(`${act.kind} ${String(act.place)}`)
-      if (act.keys.want.tera) seen.add('tera')
+      if (act.keys.want.gimmick) seen.add('tera')
       if (act.choice !== undefined) game.choose(bare(act.choice))
     }
     foeAnswers(game, foe)

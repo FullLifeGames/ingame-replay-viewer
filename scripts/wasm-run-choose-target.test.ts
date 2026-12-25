@@ -34,29 +34,20 @@ describe('the target cursor of a double (#251)', () => {
 
 describe('the keys of a double’s menus (#251)', () => {
   it('walks to the target and confirms it', () => {
-    const keys = moveKeys(1, false, { kind: 'pick', steps: 2, target: nearRight })
+    const keys = moveKeys(1, undefined, { kind: 'pick', steps: 2, target: nearRight })
     const picked = ['UP', 'LEFT', 'A', 'UP', 'LEFT', 'RIGHT', 'A', 'LEFT', 'LEFT', 'A']
     expect(pressed(keys)).toEqual(picked)
-    expect(keys.want).toEqual({ end: 'move', slot: 1, tera: false, target: nearRight })
+    expect(keys.want).toEqual({ end: 'move', slot: 1, gimmick: false, target: nearRight })
   })
 
   it('presses one more A for a move that shows whom it hits, and names no target', () => {
-    const keys = moveKeys(0, true, { kind: 'show' })
+    const keys = moveKeys(0, 'terastallize', { kind: 'show' })
     expect(pressed(keys)).toEqual(['UP', 'LEFT', 'A', 'UP', 'LEFT', 'START', 'A', 'A'])
-    expect(keys.want).toEqual({ end: 'move', slot: 0, tera: true })
+    expect(keys.want).toEqual({ end: 'move', slot: 0, gimmick: true })
   })
 
   it('keeps a single’s keys, without a target', () => {
-    expect(pressed(moveKeys(3, false))).toEqual([
-      'UP',
-      'LEFT',
-      'A',
-      'UP',
-      'LEFT',
-      'RIGHT',
-      'DOWN',
-      'A',
-    ])
+    expect(pressed(moveKeys(3))).toEqual(['UP', 'LEFT', 'A', 'UP', 'LEFT', 'RIGHT', 'DOWN', 'A'])
   })
 
   it('goes back with B', () => {
@@ -65,10 +56,10 @@ describe('the keys of a double’s menus (#251)', () => {
   })
 
   it('fails a pick at another target, where the script aimed', () => {
-    const want = { end: 'move', slot: 0, tera: false, target: farRight } as const
+    const want = { end: 'move', slot: 0, gimmick: false, target: farRight } as const
     expect(samePick({ ...want, target: far }, want)).toBe(false)
     expect(samePick(want, want)).toBe(true)
-    expect(samePick({ ...want, target: far }, { end: 'move', slot: 0, tera: false })).toBe(true)
+    expect(samePick({ ...want, target: far }, { end: 'move', slot: 0, gimmick: false })).toBe(true)
     expect(sayPick(want)).toBe('the move at place 0 at position 3')
   })
 })

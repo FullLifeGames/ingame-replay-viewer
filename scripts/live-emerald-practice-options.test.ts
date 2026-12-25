@@ -70,8 +70,36 @@ describe('the format of the run through the add-on (#251)', () => {
   })
 
   it('leads as the format asks, and leaves the first member of VGC at home', () => {
-    expect(runFormat('gen9ou')).toEqual({ doubles: false, leads: [0] })
-    expect(runFormat('gen9doublesou')).toEqual({ doubles: true, leads: [0, 1] })
-    expect(runFormat('gen9vgc2025regi')).toEqual({ doubles: true, leads: [5, 1, 2, 3] })
+    const plain = { tera: true, gimmicks: [] }
+    expect(runFormat('gen9ou')).toEqual({ ...plain, doubles: false, leads: [0] })
+    expect(runFormat('gen9doublesou')).toEqual({ ...plain, doubles: true, leads: [0, 1] })
+    expect(runFormat('gen9vgc2025regi')).toEqual({ ...plain, doubles: true, leads: [5, 1, 2, 3] })
+  })
+})
+
+// Scene: the run picks a Mega Evolution or a Z-Move in the game (#252).
+describe('the formats with a Mega Evolution or a Z-Move (#252)', () => {
+  const FORMATS = [
+    'gen9championsvgc2026regmd',
+    'gen9nationaldex',
+    'gen9nationaldexdoubles',
+  ] as const
+
+  it('run in the page’s own tab and in the battle room', () => {
+    for (const format of FORMATS) {
+      for (const more of ['', ' --room']) {
+        const args = `--frames out${more} --format ${format}`.split(' ')
+        expect(runOptions(args).format).toBe(format)
+      }
+    }
+  })
+
+  it('bring the holder first, with the gimmicks the run can switch on', () => {
+    expect(FORMATS.map((format) => runFormat(format))).toEqual([
+      { doubles: true, leads: [0, 2, 3, 4], tera: false, gimmicks: ['mega'] },
+      // National Dex has Terastal Clause in singles alone.
+      { doubles: false, leads: [1], tera: false, gimmicks: ['mega', 'zmove'] },
+      { doubles: true, leads: [1, 0], tera: true, gimmicks: ['mega', 'zmove'] },
+    ])
   })
 })

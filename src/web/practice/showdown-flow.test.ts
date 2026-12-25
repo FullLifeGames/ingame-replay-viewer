@@ -81,6 +81,8 @@ describe('the stand-in’s practice battle', () => {
       'gen9vgc2025regi',
       'gen9championsou',
       'gen9championsvgc2026regmd',
+      'gen9nationaldex',
+      'gen9nationaldexdoubles',
     ])
     const found = findBattle(ready.flow, PACKED, 'gen9ou')
     expect(sent(found)).toEqual([`|/utm ${PACKED}`, `|/challenge ${PRACTICE_FOE}, gen9ou`])

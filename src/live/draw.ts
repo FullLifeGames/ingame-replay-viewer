@@ -16,7 +16,7 @@ export type Sample = <T>(list: readonly T[]) => T
 export const isDouble = (request: Protocol.Request): boolean => placesOf(request) > 1
 
 /** The picks of the move in `slot` with `gimmick`, one for each target where it asks for one. */
-function movePicks(
+export function movePicks(
   request: Protocol.MoveRequest,
   place: number,
   slot: number,

@@ -60,7 +60,7 @@ const MENUS: readonly [readonly Instruction[], MenuKeys | undefined][] = [
       { op: 'turn', number: 1 },
       choose({ gimmick: 'tera', gimmickValue: TURN.gimmickValue }),
     ],
-    moveKeys(1, true),
+    moveKeys(1, 'terastallize'),
   ],
   [
     [{ op: 'print', text: 'The move was picked.' }, { op: 'turn', number: 2 }, choose({})],

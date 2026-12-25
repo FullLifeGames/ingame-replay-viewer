@@ -25,6 +25,7 @@ export const EMERALD_CHECKS = {
   store: 'nothing stays in the script manager’s store',
   aimed: 'in a double, an aimed move by the keys hits the foe’s side',
   tera: 'in a double, Terastallization by the keys happens at the Pokémon that picked it',
+  gimmick: 'a Mega Evolution or a Z-Move by the keys stands in the server’s log',
 } as const
 
 export type EmeraldCheck = keyof typeof EMERALD_CHECKS
@@ -32,10 +33,25 @@ export type EmeraldCheck = keyof typeof EMERALD_CHECKS
 /** The checks that a double's run alone makes. */
 const DOUBLE_CHECKS: ReadonlySet<EmeraldCheck> = new Set(['aimed', 'tera'])
 
-export const wantedChecks = (https: boolean, doubles = false): EmeraldCheck[] =>
-  (Object.keys(EMERALD_CHECKS) as EmeraldCheck[]).filter(
-    (name) => (https || name !== 'secure') && (doubles || !DOUBLE_CHECKS.has(name)),
-  )
+/** What a format's battle can show: Terastallization, and the gimmicks beside it (#252). */
+export interface Offers {
+  readonly tera: boolean
+  readonly gimmicks: readonly string[]
+}
+
+export function wantedChecks(
+  https: boolean,
+  doubles = false,
+  { tera, gimmicks }: Offers = { tera: true, gimmicks: [] },
+): EmeraldCheck[] {
+  const unwanted: ReadonlySet<EmeraldCheck> = new Set([
+    ...(https ? [] : (['secure'] as const)),
+    ...(doubles ? [] : DOUBLE_CHECKS),
+    ...(tera ? [] : (['tera'] as const)),
+    ...(gimmicks.length > 0 ? [] : (['gimmick'] as const)),
+  ])
+  return (Object.keys(EMERALD_CHECKS) as EmeraldCheck[]).filter((name) => !unwanted.has(name))
+}
 
 export interface PickVerdict {
   /** `unseen`: no line can show the pick, so the run picks again. */
