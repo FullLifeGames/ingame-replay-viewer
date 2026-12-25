@@ -1,7 +1,8 @@
-// The real HP on screen of a replay (#218) and of a live battle's near side (#258): the ROM keeps every HP within a maximum it holds, so each
-// maximum the log changes goes ahead of the op that shows it, as MAX_HP. That op draws nothing. The
-// redraw of DYNAMAX, DYNAMAX_END or FORM_CHANGE, or the next HP's bar, shows both numbers. A side
-// on percentages keeps 100 and gets none, as a live battle's far side does.
+// The real HP on screen of a replay (#218) and of a live battle's near side (#258): the ROM keeps
+// every HP within a maximum it holds, so each maximum the log changes goes ahead of the op that
+// shows it, as MAX_HP. That op draws nothing. The redraw of DYNAMAX, DYNAMAX_END or FORM_CHANGE,
+// or the next HP's bar, shows both numbers. A side on percentages keeps 100 and gets none, as a
+// live battle's far side does.
 //
 // - An entry takes the maximum its own line logs, since a Pokémon can enter by the slot that a
 //   disguised Zoroark played by.
