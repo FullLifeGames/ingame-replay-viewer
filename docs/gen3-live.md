@@ -302,10 +302,12 @@ In the room one thread plays, draws and takes the messages, so it needs more of 
 
 Four runs of #252 on the build machine:
 
-- Champions VGC in the battle room, Firefox, old client, http: RUN_E1
-- Champions VGC in the battle room, Chromium, new client, https: RUN_E2
-- National Dex in the battle room, Chromium, new client, http: RUN_E3
-- National Dex Doubles in the page's own tab, Chromium, old client: RUN_E4
+- Champions VGC in the battle room, Firefox, old client, http: passed. First menus after 36.6 s and 30.2 s, a median of 72.0 s a turn, a Mega Evolution by the keys.
+- Champions VGC in the battle room, Chromium, new client, https: passed. First menus after 35.7 s and 30.9 s, a median of 68.5 s a turn, a Mega Evolution by the keys.
+- National Dex in the battle room, Chromium, new client, http: passed. First menus after 23.3 s and 17.3 s, a median of 25.8 s a turn, a Z-Move by the keys.
+- National Dex Doubles in the page's own tab, Chromium, old client: passed. 19 turns and 46 menus to the end, a median of 61.2 s a turn, a Mega Evolution, a Terastallization and a Z-Move by the keys.
+
+The three in the room played at 59.7 frames a second over a minute at 1x, in the room and in the tab, with the sound at 1.000 of the mixer's rate.
 
 ### `node scripts/wasm-run-choose.ts <run> --out <dir>`
 
