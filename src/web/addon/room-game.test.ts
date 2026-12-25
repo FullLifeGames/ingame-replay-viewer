@@ -76,6 +76,10 @@ describe('which game a battle room gets', () => {
     expect(roomGame(`battle-${format}-12`)).toBeUndefined()
   })
 
+  it('gives Battle Factory, which has Team Preview, its button', () => {
+    expect(roomGame('battle-gen9battlefactory-12')?.name).toBe('Emerald')
+  })
+
   it('says which browsers Emerald needs', () => {
     expect(needsLine('Emerald')).toBe(
       'Emerald needs Firefox 153 or Chrome 137, or a later version.',
@@ -94,6 +98,14 @@ describe('which game a battle room gets', () => {
     ['a multi battle', 'battle-gen5multibattle-12'],
     ['a Gen 9 random battle', 'battle-gen9randombattle-12'],
     ['a Gen 9 double', 'battle-gen9doublesou-12'],
+    // The pinned server's formats that the simulator does not list.
+    ['a 1v2 Switch double', 'battle-gen912switch-12'],
+    ['a Partners in Crime double', 'battle-gen9partnersincrime-12'],
+    ['a Metronome Battle double', 'battle-gen9metronomebattle-12'],
+    ['a Draft Factory battle', 'battle-gen9draftfactory-12'],
+    ['a Broken Cup battle', 'battle-gen9brokencup-12'],
+    ['a Super Staff Bros battle', 'battle-gen9superstaffbrosultimate-12'],
+    ['a Chat Bats battle', 'battle-gen9chatbats-12'],
     ['a Gen 9 Battle Stadium single', 'battle-gen9bssregi-12'],
     ['a Gen 9 battle of one against one', 'battle-gen91v1-12'],
     ['a Gen 8 battle', 'battle-gen8ou-12'],

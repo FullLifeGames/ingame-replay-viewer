@@ -8,6 +8,9 @@
 // team in the battle. The spec holds both rules against the simulator's formats. A page refuses the rest by name from the battle itself: a turn past the
 // first, and for Black 2 a move Gen 5 lacks or a team that no IVs, EVs and nature give, for Emerald
 // an Illusion in the player's team.
+//
+// The ID alone decides, so a new format whose ID the patterns do not know can get a button, and the
+// page then refuses it by name.
 
 import { BATTLE_ROOM } from '../../live/relay'
 import { EMERALD_LIVE_PATH, LIVE_PAGE_PATH } from '../practice/live-names'
@@ -40,6 +43,12 @@ export const EMERALD: RoomGame = {
   needsSuspension: true,
 }
 
+/** Gen 9's formats that Emerald does not play, by words of their IDs: first those that no game of
+ * ours plays live or whose team Emerald cannot take, then the doubles. */
+const EMERALD_UNPLAYED =
+  /champions|random|hackmonscup|challengecup|1v1|bss|freeforall|triples|multi|draftfactory|brokencup|superstaffbros|chatbats/
+const EMERALD_DOUBLES = /doubles|vgc|2v2|12switch|partnersincrime|metronomebattle/
+
 /** Each generation's game, and the words in a format's ID that say its page does not play it. */
 const GAMES = [
   {
@@ -53,8 +62,7 @@ const GAMES = [
     // Battle Factory has Team Preview here. 1v1 and Battle Stadium Singles (BSS) leave some of the
     // team at Team Preview.
     // Nothing has played a Champions format live, and Emerald's menus offer no Mega Evolution.
-    notPlayed:
-      /champions|random|hackmonscup|challengecup|1v1|bss|doubles|vgc|2v2|freeforall|triples|multi/,
+    notPlayed: new RegExp(`${EMERALD_UNPLAYED.source}|${EMERALD_DOUBLES.source}`),
   },
 ]
 
