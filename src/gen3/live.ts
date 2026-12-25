@@ -16,6 +16,7 @@ import type { Fallback } from './fallbacks'
 import { chooseOf } from './live-choose'
 import { arrivals } from './live-arrivals'
 import { NO_PP_SEEN, ppAfter, type PpSeen } from './live-pp'
+import { partyRecords } from './live-sets'
 import { inSlots, placesOf, slotOf } from './live-slots'
 import { liveStart, type LiveStart } from './live-start'
 import { LiveChangedError } from './live-stop'
@@ -30,7 +31,7 @@ export interface LiveStream {
   readonly start: LiveStart
   /** The translation's instructions that the game holds, without the page's own CHOOSEs. */
   readonly held: readonly Instruction[]
-  /** Every instruction of the stream: the held ones, and the page's MONs and CHOOSEs. */
+  /** Every instruction of the stream: the held ones, and the page's own, such as CHOOSE. */
   readonly whole: readonly Instruction[]
   /** The whole stream's bytes, header and tables first; empty before the first part. */
   readonly bytes: Uint8Array
@@ -87,10 +88,10 @@ export interface Ask {
   readonly picks?: readonly PlacePick[]
 }
 
-/** The page's own instructions at the end of a part, the line and the menu `request` opens, with
- * the PP seen from that request on. */
+/** The page's own instructions at the end of a part, the records of the player's party that changed,
+ * the line and the menu `request` opens, with the PP seen from that request on. */
 function asked(
-  { start, pp }: LiveStream,
+  { start, whole, pp }: LiveStream,
   script: BattleScript,
   request: Protocol.Request | undefined,
   { line = '', picks }: Ask,
@@ -102,8 +103,10 @@ function asked(
   )
   const choose = chooseOf(request, order, { seen: pp, ...(picks === undefined ? {} : { picks }) })
   if (choose === undefined) return undefined
-  const own: Instruction[] = [...printsOf(line), { op: 'choose', ...choose }]
-  return { own, pp: ppAfter(pp, request, order) }
+  const seen = ppAfter(pp, request, order)
+  const records = partyRecords(whole, { request, order, seen })
+  const own: Instruction[] = [...records, ...printsOf(line), { op: 'choose', ...choose }]
+  return { own, pp: seen }
 }
 
 /** The translation of `script` with the near party's slots, which opens with what the game holds,
