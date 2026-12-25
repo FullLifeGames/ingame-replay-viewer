@@ -89,11 +89,26 @@ describe('Emerald in the battle room (#248)', () => {
     const { page, canvas } = inFrame()
     Object.assign(page.get('stage'), { clientWidth: 640, clientHeight: 320 })
     await looks()
-    expect(canvas.style).toEqual({ left: '80px', top: '0px', width: '480px', height: '320px' })
+    expect(canvas.style).toMatchObject({
+      left: '80px',
+      top: '0px',
+      width: '480px',
+      height: '320px',
+    })
     // Out of sight without a size, the picture keeps its place.
     Object.assign(page.get('stage'), { clientWidth: 0, clientHeight: 0 })
     await looks()
     expect(canvas.style.width).toBe('480px')
+  })
+
+  // An empty canvas is a black box on the stage, across the prompt's sentence.
+  it('shows no picture before the game started', async () => {
+    const { canvas, starts } = inFrame()
+    await looks()
+    expect(canvas.style.opacity).toBe('0')
+    starts()
+    await looks()
+    expect(canvas.style.opacity).toBe('')
   })
 
   // Scene: a browser that cannot suspend the module. The add-on waits ten seconds for the port.

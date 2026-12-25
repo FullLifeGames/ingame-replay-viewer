@@ -117,9 +117,12 @@ export function emeraldRoom({ canvas, audio, session }: EmeraldInRoom): EmeraldR
     canvas.focus()
   }
   canvas.tabIndex = 0
+  // Before the game the empty canvas is a black box on the stage. It can take the keys all the same.
+  canvas.style.opacity = '0'
   // A frame that takes the focus by itself would take it from Showdown's chat. The prompt's button
   // may hold it still, out of sight.
   const began = () => {
+    canvas.style.opacity = ''
     const at = document.activeElement
     if (document.hasFocus() && (at === document.body || at?.id === 'room-file')) focus()
   }
