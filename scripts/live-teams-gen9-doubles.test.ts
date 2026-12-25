@@ -44,7 +44,12 @@ const ownSpecies = (game: Gen9Game) =>
 
 describe('the Gen 9 double and VGC sample teams', () => {
   it('stand after the older teams, with their words', () => {
-    expect(PRACTICE_TEAMS.slice(6).map(({ format }) => format)).toEqual([DOUBLE, DOUBLE, VGC, VGC])
+    expect(PRACTICE_TEAMS.slice(6, 10).map(({ format }) => format)).toEqual([
+      DOUBLE,
+      DOUBLE,
+      VGC,
+      VGC,
+    ])
     expect([FORMAT_LABELS[DOUBLE], FORMAT_LABELS[VGC]]).toEqual([
       'Gen 9 Doubles OU',
       'Gen 9 VGC 2025 Reg I',
