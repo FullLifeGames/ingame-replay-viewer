@@ -551,7 +551,7 @@ Since #185 the build machine serves Showdown's own client beside the stand-in, s
 
 ### Over https
 
-Emerald's frame needs a secure context, and a frame has one only under an https page (#248). For that, put a proxy with HTTPS in front of the page server and another in front of the client's server, each keeping the `Host` header and sending `X-Forwarded-Proto: https`, and name every address the player opens. The names and addresses here are invented:
+Emerald's sound needs https: a framed page is a secure context only under an https page or one on this machine, and only there does a browser give it an audio worklet. The game itself plays over plain http, without sound (#248). For the sound from another device, put a proxy with HTTPS in front of the page server and another in front of the client's server, each keeping the `Host` header and sending `X-Forwarded-Proto: https`, and name every address the player opens. The names and addresses here are invented:
 
 ```
 node scripts/gen5-serve.ts --built --live --host \
