@@ -27,6 +27,28 @@ html.in-room #room-bar {
   font-size: 13px;
   white-space: nowrap;
 }
+/* One screen on a scene of full width leaves a strip beside it (#257): the bar stands there from the
+ * top to the foot, right of the picture. The game's own page sets the class and the stage's width. */
+html.bar-beside body {
+  flex-direction: row-reverse;
+}
+html.bar-beside #room-bar {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  padding: 0.5rem;
+}
+html.bar-beside #stage {
+  flex: none;
+}
+html.bar-beside #room-lines {
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
 html.in-room #room-pick button {
   font: inherit;
   padding: 0.25rem 0.5rem;
@@ -54,6 +76,21 @@ html.in-room #room-bar button:disabled {
   cursor: default;
 }
 html.in-room #room-bar button[hidden] {
+  display: none;
+}
+html.bar-beside .room-column {
+  gap: 0.375rem;
+}
+html.bar-beside .room-column a {
+  align-self: center;
+}
+html.bar-beside #room-bar button {
+  height: auto;
+  min-height: 24px;
+  white-space: normal;
+}
+/* No view to offer yet, and an add-on that never says where Showdown's buttons stand: no gap either. */
+.room-column:has(> #room-view[hidden]) {
   display: none;
 }
 /* The game's name: plain until the browser has something to say of its game file, then a button. */

@@ -18,11 +18,11 @@ const LOOKED_UP = new Set(
   ),
 )
 
-const { bar, stage } = roomHtml({
-  name: 'Tin',
-  pickLine: 'Pick your Tin file.',
-  licences: './papers.html',
-})
+const TIN = { name: 'Tin', pickLine: 'Pick your Tin file.', licences: './papers.html' }
+
+/** The markup for a game with one view, such as Emerald, and for one with two (#257). */
+const { bar, stage } = roomHtml(TIN)
+const withViews = roomHtml({ ...TIN, views: {} })
 
 const idsOf = (html: string) => [...html.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id)
 
@@ -30,7 +30,7 @@ describe("the markup of a game's page in the battle room", () => {
   it('holds each of the room’s elements that a module looks up, once', () => {
     const looked = [...LOOKED_UP].filter((id) => id?.startsWith('room-'))
     expect(looked.length).toBeGreaterThan(10)
-    const ids = idsOf(bar + stage)
+    const ids = idsOf(withViews.bar + withViews.stage)
     for (const id of looked) expect(ids.filter((each) => each === id)).toEqual([id])
   })
 
@@ -57,6 +57,23 @@ describe("the markup of a game's page in the battle room", () => {
     ])
   })
 
+  // The button changes between the top screen and both, so it stands before the ways out.
+  it('has the button of the views for a game that has them, and is the same without it', () => {
+    expect(idsOf(withViews.bar)).toEqual([
+      'room-bar',
+      'room-name',
+      'room-lines',
+      'room-view',
+      'room-back',
+      'room-not-shown',
+      'room-sound',
+      'room-full',
+    ])
+    const column = /\s*<div class="room-column">\s*<button id="room-view"[^>]*><\/button>\s*<\/div>/
+    expect(withViews.bar.replace(column, '')).toBe(bar)
+    expect(withViews.stage).toBe(stage)
+  })
+
   it('says the name, the sentence and the licences of the given game', () => {
     expect(bar).toMatch(/<button\s+id="room-name"[^>]*>\s*Tin\s*<\/button>/)
     expect(bar).toContain('<a href="./papers.html" target="_blank"')
@@ -72,7 +89,7 @@ describe("the markup of a game's page in the battle room", () => {
   it('leaves to Black 2’s page the elements that it has without the room', () => {
     const ids = idsOf(black2Page)
     const own = [...LOOKED_UP].filter((id) => !id?.startsWith('room-'))
-    expect(own.sort()).toEqual(['beside', 'dump', 'status'])
+    expect(own.sort()).toEqual(['beside', 'dump', 'stage', 'status'])
     for (const id of own) expect(ids.filter((each) => each === id)).toEqual([id])
     expect(ids.filter((id) => id?.startsWith('room-'))).toEqual([])
   })

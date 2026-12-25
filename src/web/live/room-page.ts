@@ -1,19 +1,20 @@
 // A game's live page in a frame in Showdown's battle room (#247, #248), without the game: its page
 // gives that as a `GameInRoom`. The add-on hands the page a port (room-port.ts), and the page makes
-// `window.irvAddon` from it, so the rest of the page joins and plays as in a tab of its own. It shows
-// a bar and the game alone (room-html.ts, room.css): the live lines, the way back to Showdown's
-// view, the list of what the game does not show (room-list.ts), the sound and full screen
-// (room-bar.ts). It tells the add-on when its game waits for the battle (room-waits.ts). The browser
-// keeps the picked game file for the next battle (room-kept.ts). It may keep no Web Locks, no
-// `crypto.subtle` and no wake lock here: a frame in a page over plain http is no secure context.
-// Nothing in this module needs one.
+// `window.irvAddon` from it, so the rest of the page joins and plays as in a tab of its own. It
+// shows a bar and the game alone (room-html.ts, room.css): the live lines, the way back to
+// Showdown's view, the list of what the game does not show (room-list.ts), the sound and full
+// screen (room-bar.ts). A game of two screens can show its top one alone there (room-views.ts). It
+// tells the add-on when its game waits for the battle (room-waits.ts). The browser keeps the picked
+// game file for the next battle (room-kept.ts). It may keep no Web Locks, no `crypto.subtle` and no
+// wake lock here: a frame in a page over plain http is no secure context. Nothing in this module
+// needs one.
 //
 // The page itself holds #stage with the list #beside in it, the file input #dump and the line
 // #status.
 import './room.css'
 
 import { addonOf } from '../addon/page.ts'
-import { portStore, type PortStore } from '../addon/port-store.ts'
+import { type Port, portStore, type PortStore } from '../addon/port-store.ts'
 import { indexedBox, keptFile } from '../kept-file.ts'
 import { element } from '../practice/elements.ts'
 import { wayBack, wireFullScreen, wireKept, wireSound } from './room-bar.ts'
@@ -22,9 +23,11 @@ import { roomKept } from './room-kept.ts'
 import { roomList } from './room-list.ts'
 import type { Note } from './room-note.ts'
 import { roomPanels, type RoomPanels } from './room-panel.ts'
+import { type GameViews, roomViews } from './room-views.ts'
 import { waitWord } from './room-waits.ts'
 import {
   hearWords,
+  isButtons,
   isRoomFrame,
   PORT_MS,
   ROOM_BAR,
@@ -34,8 +37,8 @@ import {
 } from './room-port.ts'
 import { type RoomSilence, roomSilence, type Sound } from './room-silence.ts'
 
-// A game's page may replace `Date.now` with the game's clock after its imports ran. The Showdown tab
-// compares the time of the join with its own.
+// A game's page may replace `Date.now` with the game's clock after its imports ran. The Showdown
+// tab compares the time of the join with its own.
 const browserNow = Date.now.bind(Date)
 
 const LOOK_MS = 500
@@ -71,6 +74,8 @@ export interface GameInRoom {
   wake(): void
   /** Fits the picture into #stage, once the bar stands; what it returns looks again. */
   fit(): { look(): void }
+  /** The two views of a game with two screens; none for a game with one. */
+  readonly views?: GameViews | undefined
 }
 
 export interface Room {
@@ -207,19 +212,17 @@ function showBar(game: GameInRoom): void {
   box('room-lines').append(...game.lines.map(box))
 }
 
-/** Connects `store` to the add-on once it hands its port, and the bar's way back with it. */
+/** Connects `store` to the add-on once it hands its port, and with it the parts that speak. */
 function connected(
   store: PortStore,
-  back: ReturnType<typeof wayBack>,
-  waits: ReturnType<typeof waitWord>,
+  parts: readonly { connect(port: Port): void }[],
   heard: (word: ToPage) => void,
 ): Promise<void> {
   return new Promise((resolve) => {
     takePort(window, (port) => {
       hearWords(port, TO_PAGE, heard)
       store.connect(port)
-      back.connect(port)
-      waits.connect(port)
+      for (const part of parts) part.connect(port)
       resolve()
     })
   })
@@ -247,6 +250,7 @@ export function roomPage(game: GameInRoom): Room | undefined {
   const silence = roomSilence(game.sound)
   const { panels, sound, back } = bar(game, silence)
   const { keys } = panels
+  const views = roomViews(game.views, keys)
   const file = gameFile(game, panels)
   const waits = waitWord(() => game.started())
   const seen = (found: Found) => {
@@ -262,11 +266,12 @@ export function roomPage(game: GameInRoom): Room | undefined {
   window.addEventListener('focus', () => {
     if (document.activeElement === document.body) keys()
   })
-  const port = connected(store, back, waits, (word) => {
+  const port = connected(store, [back, waits, views], (word) => {
     if (word === 'focus') {
       window.focus()
       keys()
-    } else silence.away(word === 'hidden')
+    } else if (isButtons(word)) views.heard(word)
+    else silence.away(word === 'hidden')
   })
   void port.then(watch.came)
   const { came, takeKept } = file

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ROOM_BAR } from '../live/room-port'
-import { buttonPlace, cutAbove, fitScreens, placeRoom } from './room-place'
+import { buttonPlace, cutAbove, fitScreens, fitTop, placeRoom } from './room-place'
 import type { Box, RoomView, Screens } from './room-place'
 
 const BOTH: Screens = { count: 2, width: 256, height: 192 }
@@ -146,5 +146,29 @@ describe('the button over the scene', () => {
 
   it('grows no larger than at the scene’s own size', () => {
     expect(buttonPlace(box(0, 0, 1280, 720))).toEqual({ left: 400, top: 20, scale: 1 })
+  })
+})
+
+// One screen above Showdown's buttons (#257): the frame's bar goes where it costs the picture
+// least.
+describe('the top screen alone in the frame', () => {
+  const TOP: Screens = { ...BOTH, count: 1 }
+  const fit = (width: number, height: number) => fitTop({ width, height }, TOP, ROOM_BAR)
+
+  it('takes the whole height with the bar beside it on a scene of full width', () => {
+    const { bar, picture } = fit(636, 364)
+    expect(bar).toBe('beside')
+    expect(Math.floor(picture.width)).toBe(485)
+    expect(picture).toMatchObject({ left: 0, top: 0, height: 364 })
+  })
+
+  it('keeps the bar beside it on a scene that the client scaled a little', () => {
+    expect(fit(516, 288)).toEqual({ bar: 'beside', picture: box(0, 0, 384, 288) })
+  })
+
+  it('has the bar above it where the strip beside it would be too narrow for the buttons', () => {
+    const { bar, picture } = fit(396, 221)
+    expect(bar).toBe('above')
+    expect(picture).toEqual(box(80, 0, 236, 177))
   })
 })

@@ -1,16 +1,18 @@
 // What the add-on and our live page say to each other in Showdown's battle room (#247), for each
-// game. The page stands in a frame at ROOM_QUERY. When the frame has loaded, the add-on hands it one
-// end of a `MessageChannel`, to our origin alone; the page takes the first port, from its own parent
-// window alone. Over that port runs the tab's store (`src/web/addon/port-store.ts`), and beside it
-// the few words of this module, in a shape that the store leaves out.
+// game. The page stands in a frame at ROOM_QUERY. When the frame has loaded, the add-on hands it
+// one end of a `MessageChannel`, to our origin alone; the page takes the first port, from its own
+// parent window alone. Over that port runs the tab's store (`src/web/addon/port-store.ts`), and
+// beside it the few words of this module, in a shape that the store leaves out.
 //
-// The add-on says `shown` when the frame comes into sight and `hidden` when it goes, and `focus` when
-// the game shall take the keys. The page says `back` when the player presses "Back to Showdown's
-// view", and `close` when the player presses "Close the game", which stands there once the game
-// played the battle to its end or stopped. It says `waiting` while its game has the file and only
-// the battle's start is missing, and `show` once that ends (room-waits.ts). Each end calls
-// `hearWords` before the store's `connect`, which starts the port, and leaves out a word that its
-// build does not know.
+// The add-on says `shown` when the frame comes into sight and `hidden` when it goes, and `focus`
+// when the game shall take the keys. The page says `back` when the player presses "Back to
+// Showdown's view", and `close` when the player presses "Close the game", which stands there once
+// the game played the battle to its end or stopped. It says `waiting` while its game has the file
+// and only the battle's start is missing, and `show` once that ends (room-waits.ts). For a game of
+// two screens (#257) the add-on says where Showdown's own buttons stand, `under` the scene or
+// `inside` it, and the page says which screens it shows, `top` or `both` (room-views.ts). Each end
+// calls `hearWords` before the store's `connect`, which starts the port, and leaves out a word that
+// its build does not know.
 import { isRecord } from '../../live/relay.ts'
 import type { Port } from '../addon/port-store'
 
@@ -27,13 +29,32 @@ export const SHOWDOWNS_VIEW = "Back to Showdown's view"
 /** How long each end waits for the other before it says so to the player. */
 export const PORT_MS = 10_000
 
+/** Where Showdown's own buttons stand: under the scene, or drawn into it. */
+const BUTTONS = ['under', 'inside'] as const
+
+export type Buttons = (typeof BUTTONS)[number]
+
+/** Which screens the page shows: the top one alone, or both. */
+const VIEW_WORDS = ['top', 'both'] as const
+
+export type ViewWord = (typeof VIEW_WORDS)[number]
+
+/** Whether `word` is one of `words`, for the type. */
+const among =
+  <Word extends string>(words: readonly Word[]) =>
+  (word: string): word is Word =>
+    words.some((each) => each === word)
+
+export const isButtons = among(BUTTONS)
+export const isView = among(VIEW_WORDS)
+
 /** What the add-on says to the page. */
-export const TO_PAGE = ['shown', 'hidden', 'focus'] as const
+export const TO_PAGE = ['shown', 'hidden', 'focus', ...BUTTONS] as const
 
 export type ToPage = (typeof TO_PAGE)[number]
 
 /** What the page says to the add-on. */
-export const TO_SHOWDOWN = ['back', 'close', 'waiting', 'show'] as const
+export const TO_SHOWDOWN = ['back', 'close', 'waiting', 'show', ...VIEW_WORDS] as const
 
 type RoomWord = ToPage | (typeof TO_SHOWDOWN)[number]
 

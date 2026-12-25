@@ -2,11 +2,12 @@
 // place of the game's screens inside it. Pure: the caller measures.
 //
 // The frame stands on Showdown's scene. Once the battle began, a game of two screens reaches from
-// the scene's top to the room's foot, over Showdown's buttons; before that the buttons stay free for
-// the lead, and a game of one screen never covers them: on a scene of full width it takes no more
-// than the strip between the scene and those buttons. `Stand` is the user's choice between this
-// (`over`) and the scene alone (`beside`, the two screens beside each other on it). The frame ends
-// at the window's foot at the latest.
+// the scene's top to the room's foot, over Showdown's buttons; before that the buttons stay free
+// for the lead, and a game of one screen never covers them: on a scene of full width it takes no
+// more than the strip between the scene and those buttons. A game of two screens whose page shows
+// the top one alone counts as a game of one (room-stand.ts, #257). `Stand` is the user's choice
+// between this (`over`) and the scene alone (`beside`, the two screens beside each other on it).
+// The frame ends at the window's foot at the latest.
 //
 // The screens always show whole, in their own aspect and as large as the area below the frame's bar
 // takes them. Two screens stand in the layout that gives the larger ones, stacked on a tie, so they
@@ -65,6 +66,25 @@ export function fitScreens(area: Size, { count, width, height }: Screens): Fit {
   const left = (area.width - size.width) / 2
   const top = (area.height - size.height) / 2
   return { layout, picture: { left, top, ...size } }
+}
+
+/** The narrowest strip beside the picture that holds the bar's buttons and its lines. */
+const BAR_STRIP = 120
+
+/** The place of the one screen `screens` in the frame's whole `area`, and that of the bar: beside
+ * the picture, on its right, where that leaves the bar enough, else above it with a height of
+ * `bar` (#257). The screen is wider than high, so the area's height is what it lacks. */
+export function fitTop(
+  area: Size,
+  screens: Screens,
+  bar: number,
+): { readonly bar: 'beside' | 'above'; readonly picture: Box } {
+  const width = (area.height * screens.width) / screens.height
+  if (area.width - width >= BAR_STRIP) {
+    return { bar: 'beside', picture: { left: 0, top: 0, width, height: area.height } }
+  }
+  const { picture } = fitScreens({ width: area.width, height: area.height - bar }, screens)
+  return { bar: 'above', picture }
 }
 
 /** A box without a size, or left of or above the window: the room is out of sight. */

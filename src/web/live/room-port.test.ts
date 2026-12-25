@@ -134,14 +134,14 @@ describe('the words both ends say', () => {
     showdown.connect(port1)
     page.connect(port2)
     for (const word of TO_PAGE) sayWord(port1, word)
-    sayWord(port2, 'back')
+    for (const word of TO_SHOWDOWN) sayWord(port2, word)
     const wanted = { version: RELAY_VERSION, at: 1 }
     page.set(RELAY_KEYS.wanted, wanted)
     await vi.waitFor(() => {
       expect(showdown.get(RELAY_KEYS.wanted)).toEqual(wanted)
-      expect(atPage).toEqual(['shown', 'hidden', 'focus'])
+      expect(atPage).toEqual(['shown', 'hidden', 'focus', 'under', 'inside'])
     })
-    expect(atShowdown).toEqual(['back'])
+    expect(atShowdown).toEqual(['back', 'close', 'waiting', 'show', 'top', 'both'])
   })
 
   it('leave out a word of the other direction and one of no meaning', async () => {
@@ -167,9 +167,24 @@ describe('the words both ends say', () => {
     port2.start()
     sayWord(port1, 'waiting')
     sayWord(port1, 'show')
+    sayWord(port1, 'top')
     sayWord(port1, 'back')
     await vi.waitFor(() => {
       expect(heard).toEqual(['back'])
+    })
+  })
+
+  // Scene: the add-on is newer than the page server's page.
+  it('leave out where the buttons stand at a page that does not know it', async () => {
+    const { port1, port2 } = channel()
+    const heard: string[] = []
+    hearWords(port2, ['shown', 'hidden', 'focus'], (word) => heard.push(word))
+    port2.start()
+    sayWord(port1, 'under')
+    sayWord(port1, 'inside')
+    sayWord(port1, 'shown')
+    await vi.waitFor(() => {
+      expect(heard).toEqual(['shown'])
     })
   })
 })

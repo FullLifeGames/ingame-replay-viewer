@@ -11,9 +11,16 @@ interface RoomNames {
   readonly pickLine: string
   /** The address of the page's licences. */
   readonly licences: string
+  /** The game has two views, and the bar the button that changes them (room-views.ts). */
+  readonly views?: object | undefined
 }
 
-const barHtml = ({ name, licences }: RoomNames): string => `
+const VIEW_COLUMN = `
+      <div class="room-column">
+        <button id="room-view" type="button" hidden></button>
+      </div>`
+
+const barHtml = ({ name, licences, views }: RoomNames): string => `
     <header id="room-bar" hidden>
       <div class="room-column">
         <button
@@ -27,7 +34,7 @@ const barHtml = ({ name, licences }: RoomNames): string => `
         </button>
         <a href="${licences}" target="_blank" title="Licences and source code">Licences</a>
       </div>
-      <div id="room-lines"></div>
+      <div id="room-lines"></div>${views === undefined ? '' : VIEW_COLUMN}
       <div class="room-column">
         <button id="room-back" type="button" disabled></button>
         <button
