@@ -26,7 +26,7 @@ The add-on calls one more function of Showdown's client: it turns the client's o
 - The frame belongs to one room. It hides in any other room while the game runs on, and it goes when that room closes or the player presses the button in another battle. A frame whose page has not joined also goes once the tab follows another battle, since its join would take that one.
 - The page server writes the live page's addresses into the add-on, so the player installs the add-on from the server whose page it frames.
 - Showdown has to allow frames in its page, which its client's source does today.
-- The change check watches the names of the room, the scene, the list of rooms and the sound.
+- The change check watches the names of the room, the scene, the new client's controls in it, the list of rooms and the sound.
 
 ## Note of 25.12.2026 (#248)
 

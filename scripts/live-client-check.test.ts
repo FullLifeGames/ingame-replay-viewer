@@ -69,6 +69,12 @@ describe('the check of Showdown’s client', () => {
     expect(page('index-new.html').some(({ text }) => text.includes(newScript))).toBe(true)
   })
 
+  // The frame makes way for the lead's buttons by it (src/web/addon/room-watch.ts).
+  it('watches the element of the controls that the new client draws into the scene', () => {
+    const texts = CLIENT_FILES.flatMap(({ anchors }) => anchors.map(({ text }) => text))
+    expect(texts).toContain('class="overlay-controls"')
+  })
+
   // The add-on sends no pick through a client that says it is offline (src/web/addon/client.ts).
   it('watches how each client says that it is offline', () => {
     const texts = CLIENT_FILES.flatMap(({ anchors }) => anchors.map(({ text }) => text)).join('\n')
