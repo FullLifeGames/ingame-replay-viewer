@@ -26,6 +26,12 @@ const BATTLES: readonly (readonly [scene: string, RandomPair, seed: number, line
     /^\|switch\|p1a: Morpeko\|Morpeko-Hangry/m,
   ],
   [
+    'a double in which Zoroark stands beside the member it copies',
+    'ownZoroarkDouble',
+    20,
+    /^\|replace\|p1[ab]: Zoroark\|/m,
+  ],
+  [
     'a double in which Terapagos turns Stellar',
     'terapagosDouble',
     1,
@@ -38,6 +44,9 @@ const BATTLES: readonly (readonly [scene: string, RandomPair, seed: number, line
     /^\|-heal\|p1: ([^|]*)\|.*Revival Blessing\n\|switch\|p1[ab]: \1\|/m,
   ],
 ]
+
+/** How many members Zoroark shows as, one after the other. */
+const COPIED: Partial<Record<RandomPair, number>> = { ownZoroark: 1, ownZoroarkDouble: 2 }
 
 describe('a random battle to its end', () => {
   it.each(BATTLES)('plays %s', (_, pair, seed, line) => {
@@ -54,5 +63,7 @@ describe('a random battle to its end', () => {
     expect(compared).toBe(requests * 6)
     expect(stream?.ended).toBe(true)
     expect(disguised > 0).toBe(pair.startsWith('ownZoroark'))
+    const copied = stream?.held.flatMap((one) => (one.op === 'disguise' ? [one.slot] : []))
+    expect(new Set(copied).size).toBe(COPIED[pair] ?? 0)
   })
 })

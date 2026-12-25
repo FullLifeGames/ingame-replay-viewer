@@ -7,6 +7,7 @@ const PAIRS: readonly (readonly [RandomPair, lead: string])[] = [
   ['plain', 'Orthworm'],
   ['plainDouble', 'Entei'],
   ['ownZoroark', 'Zoroark'],
+  ['ownZoroarkDouble', 'Pelipper'],
   ['morpeko', 'Morpeko'],
   ['terapagos', 'Terapagos'],
   ['terapagosDouble', 'Terapagos'],

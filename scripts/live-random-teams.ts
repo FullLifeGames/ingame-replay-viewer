@@ -143,6 +143,27 @@ const PAIRS = {
     Phione||Leftovers|Hydration|scald,icebeam,takeheart,protect||85,,85,85,85,85|N|,0,,,,||90|,,,,,Grass`,
     ],
   },
+  /** The player's Zoroark in a double. */
+  ownZoroarkDouble: {
+    format: DOUBLE,
+    seeds: ['4081,42305,2612,37209', '33525,15389,2612,15261'],
+    teams: [
+      `
+    Pelipper||SitrusBerry|Drizzle|protect,tailwind,hurricane,weatherball||85,,85,85,85,85|F|,0,,,,||83|,,,,,Steel
+    Mienshao||ChoiceBand|InnerFocus|tripleaxel,uturn,closecombat,knockoff||85,85,85,85,85,85|F|||84|,,,,,Steel
+    Banette||LifeOrb|Frisk|poltergeist,gunkshot,shadowsneak,protect||85,85,85,85,85,85|F|||94|,,,,,Poison
+    Zoroark||LifeOrb|Illusion|sludgebomb,protect,nastyplot,darkpulse||85,,85,85,85,85|M|,0,,,,||84|,,,,,Poison
+    Rampardos||ChoiceScarf|SheerForce|firepunch,headsmash,zenheadbutt,rockslide||85,85,85,85,85,85|M|||87|,,,,,Rock
+    Breloom||FocusSash|Technician|bulletseed,spore,machpunch,closecombat||85,85,85,85,85,85|F|||83|,,,,,Fighting`,
+      `
+    Bronzong||Leftovers|Levitate|bodypress,trickroom,irondefense,psychicnoise||85,,85,85,85,|N|,0,,,,0||87|,,,,,Fighting
+    Dusknoir||LifeOrb|Frisk|poltergeist,trickroom,leechlife,protect||85,85,85,85,85,|M|,,,,,0||89|,,,,,Dark
+    Terrakion||LifeOrb|Justified|stoneedge,protect,rockslide,closecombat||85,85,85,85,85,85|N|||78|,,,,,Rock
+    Cloyster||WhiteHerb|SkillLink|hydropump,shellsmash,iciclespear,protect||85,85,85,85,85,85|M|||87|,,,,,Ice
+    Oricorio|OricorioSensu|SitrusBerry|Dancer|tailwind,hurricane,protect,revelationdance||85,,85,85,85,85|M|,0,,,,||87|,,,,,Ground
+    Yanmega||FocusSash|TintedLens|bugbuzz,airslash,tailwind,protect||85,,85,85,85,85|F|,0,,,,|S|84|,,,,,Steel`,
+    ],
+  },
   /** The player's lead Pawmot has Revival Blessing. */
   revival: {
     format: DOUBLE,
