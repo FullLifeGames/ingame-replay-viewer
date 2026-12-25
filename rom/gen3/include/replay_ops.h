@@ -31,10 +31,17 @@ void Replay_GiveSlotToPartner(u32 battler, u32 slot);
 // Waits this many frames before the op's next step.
 void Replay_Wait(u32 frames);
 
-// A party mon takes the field: its party slot gets the species and the shininess of the stream's
-// team table, the HP, at most its max HP, and the status (REPLAY_STATUS_*), and the battler's battle
+// A party mon takes the field: its party slot gets the species and the shininess of its record, the
+// team table's or a MON's, the HP, at most its max HP, and the status (REPLAY_STATUS_*), and the battler's battle
 // mon is made from it. A Mega keeps its species, and a slot with a lasting form gets that form.
 void Replay_PutMonOnField(u32 battler, u32 slot, u32 hp, u32 status);
+
+// The party slot's mon is that of record from now on, in place of the team table's (MON).
+void Replay_KeepRecord(u32 side, u32 slot, const volatile u8 *record);
+
+// replay_setup.c: builds the mon of a MON's record.
+struct Pokemon;
+void Replay_CreateMonOfSlot(struct Pokemon *mon, const volatile u8 *record, u32 side, u32 slot);
 
 // The battler's party slot keeps species as its lasting form (FORM_CHANGE's lasting mark, #171)
 // until the replay ends: Replay_PutMonOnField brings the mon back in it.
@@ -73,8 +80,14 @@ bool32 Replay_OpWithdraw(const volatile u8 *operands, u32 step);
 // The position's mon goes back into its ball, for WITHDRAW and the outro.
 void Replay_ReturnMonToBall(u32 position);
 bool32 Replay_OpSwitchIn(const volatile u8 *operands, u32 step);
-// The game's own Illusion stays off for a mon that SEND_OUT or SWITCH_IN puts on the field.
+// The game's own Illusion is off for the battler.
 void Replay_KeepIllusionOff(u32 battler);
+// The same for a mon that SEND_OUT or SWITCH_IN puts on the field, unless a DISGUISE came before it.
+void Replay_KeepDisguiseAlone(u32 battler);
+// Under a DISGUISE the battler's party slot holds the copied mon, for an animation that draws the
+// party mon, until the mon comes back. Without one both do nothing.
+void Replay_LendDisguise(u32 battler);
+void Replay_TakeDisguiseBack(u32 battler);
 bool32 Replay_OpDisguise(const volatile u8 *operands, u32 step);
 bool32 Replay_OpIllusionOff(const volatile u8 *operands, u32 step);
 

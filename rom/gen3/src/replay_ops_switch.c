@@ -32,13 +32,20 @@ void Replay_ReturnMonToBall(u32 position)
 // ILLUSION_OFF. The game's own Illusion would pick a disguise of its own, the last alive party
 // member (SetIllusionMon), the first time a sprite, a healthbox or a message asks for it
 // (GetIllusionMonPtr). So the mon that enters has it off before its animation reads it, as after
-// B_ANIM_ILLUSION_OFF.
+// B_ANIM_ILLUSION_OFF. The player's own Zoroark alone comes in with the state on (DISGUISE).
 void Replay_KeepIllusionOff(u32 battler)
 {
     gBattleStruct->illusion[battler].state = ILLUSION_OFF;
 }
 
+void Replay_KeepDisguiseAlone(u32 battler)
+{
+    if (gBattleStruct->illusion[battler].state != ILLUSION_ON)
+        Replay_KeepIllusionOff(battler);
+}
+
 // WITHDRAW: the mon goes back into its ball. A party slot it shared is the partner's from then on.
+// Its disguise goes last, as a substitute's end loads the mon's sprite before the ball takes it.
 bool32 Replay_OpWithdraw(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
@@ -46,6 +53,7 @@ bool32 Replay_OpWithdraw(const volatile u8 *operands, u32 step)
     if (step != 0)
     {
         Replay_GiveSlotToPartner(battler, gBattlerPartyIndexes[battler]);
+        Replay_KeepIllusionOff(battler);
         return TRUE;
     }
     Replay_ReturnMonToBall(operands[0]);
@@ -60,7 +68,8 @@ bool32 Replay_OpWithdraw(const volatile u8 *operands, u32 step)
 // SwitchInClearSetData gives the mon the substitute, and switchinanim keeps the doll.
 // Either move counts only for the switch of its user, and only once: the engine clears gCurrentMove
 // when the action ends (HandleAction_ActionFinished), and so does this op, before
-// SwitchInClearSetData reads it for any other switch and after it for theirs.
+// SwitchInClearSetData reads it for any other switch and after it for theirs. SwitchInClearSetData
+// clears the Illusion state too, so a DISGUISE's is put back after it.
 bool32 Replay_OpSwitchIn(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
@@ -69,6 +78,7 @@ bool32 Replay_OpSwitchIn(const volatile u8 *operands, u32 step)
     bool32 batonPass = (isUser && GetMoveEffect(gCurrentMove) == EFFECT_BATON_PASS);
     bool32 keepsDoll = (batonPass || (isUser && GetMoveEffect(gCurrentMove) == EFFECT_SHED_TAIL));
     struct BattlePokemon old;
+    struct Illusion disguise = gBattleStruct->illusion[battler];
 
     if (step != 0)
         return TRUE;
@@ -80,15 +90,54 @@ bool32 Replay_OpSwitchIn(const volatile u8 *operands, u32 step)
         gCurrentMove = MOVE_NONE;
     SwitchInClearSetData(battler, &old.volatiles);
     gCurrentMove = MOVE_NONE;
-    Replay_KeepIllusionOff(battler);
+    gBattleStruct->illusion[battler] = disguise;
+    Replay_KeepDisguiseAlone(battler);
     BtlController_EmitSwitchInAnim(battler, B_COMM_TO_CONTROLLER, slot, FALSE, keepsDoll);
     MarkBattlerForControllerExec(battler);
     return FALSE;
 }
 
+// DISGUISE (#258): the player's own Zoroark comes in as the party mon in the slot. The menus show its
+// real slot, HP and moves, so the entry behind this op names that slot, and the look alone is the
+// copied mon's, by the game's own Illusion state: the name and the ball, the sprite, the cry of the
+// entry and each later load of the sprite read it (GetIllusionMonPtr).
 bool32 Replay_OpDisguise(const volatile u8 *operands, u32 step)
 {
+    u32 battler = Replay_GetBattler(operands[0]);
+
+    gBattleStruct->illusion[battler].mon = &GetBattlerParty(battler)[operands[1]];
+    gBattleStruct->illusion[battler].state = ILLUSION_ON;
     return TRUE;
+}
+
+// B_ANIM_TERA_ACTIVATE and B_ANIM_FORM_CHANGE draw the battler's party mon and read no Illusion state
+// (HandleSpeciesGfxDataChange): the game ends a disguise before either plays. Showdown keeps it, so
+// the slot holds the copied mon while the animation runs. Its HP, status and Tera type stay the
+// slot's own.
+static EWRAM_DATA struct Pokemon sDisguisedMon = {0};
+static EWRAM_DATA bool8 sDisguiseLent = FALSE;
+
+void Replay_LendDisguise(u32 battler)
+{
+    struct Pokemon *mon = GetBattlerMon(battler);
+    struct Pokemon *copied = GetIllusionMonPtr(battler);
+    u32 teraType;
+
+    sDisguiseLent = (copied != NULL);
+    if (!sDisguiseLent)
+        return;
+    sDisguisedMon = *mon;
+    *mon = *copied;
+    Replay_GiveSlotStateOfBattler(battler);
+    teraType = GetMonData(&sDisguisedMon, MON_DATA_TERA_TYPE);
+    SetMonData(mon, MON_DATA_TERA_TYPE, &teraType);
+}
+
+void Replay_TakeDisguiseBack(u32 battler)
+{
+    if (sDisguiseLent)
+        *GetBattlerMon(battler) = sDisguisedMon;
+    sDisguiseLent = FALSE;
 }
 
 // The real mon behind a disguise takes the position from its party slot, as Replay_PutMonOnField
@@ -97,7 +146,8 @@ bool32 Replay_OpDisguise(const volatile u8 *operands, u32 step)
 // status over too. A Dynamax or a Tera that it took in the disguise goes with it from the copied
 // mon's slot, the Tera with its type: Showdown keeps a disguise through both. One that the copied mon
 // took itself, beside it or on an earlier visit, stays with that slot. A slot that both shared is the
-// partner's from then on.
+// partner's from then on. The player's own Zoroark (DISGUISE) keeps its slot, and all of this gives
+// it back what it has.
 static void TakeOffDisguise(u32 battler, u32 slot)
 {
     struct BattlePokemon disguise = gBattleMons[battler];
@@ -142,7 +192,8 @@ static void TintTeraMon(u32 battler)
 // ILLUSION_OFF: the disguise ends in place, as BattleScript_IllusionOff plays it before
 // STRINGID_ILLUSIONWOREOFF, which comes as PRINT. B_ANIM_ILLUSION_OFF's AnimTask_TransformMon
 // draws the species of the battler's party mon (HandleSpeciesGfxDataChange) and reads no Illusion
-// state, which stays off. A mon behind a substitute swaps it away first and back after, and a
+// state. A DISGUISE's state goes off right before it, as the game turns it off there, and a foe's is
+// off all along; a substitute that is swapped away first still shows the disguise. A mon behind a substitute swaps it away first and back after, and a
 // Terastallized one gets its tint between the morph and that, so the doll keeps its own colors. Then the
 // healthbox shows the real mon: the game's updatenick redraws the name alone, as its level and HP
 // were the real mon's all along, and the stream's were the disguise's, so the whole healthbox is
@@ -157,6 +208,8 @@ bool32 Replay_OpIllusionOff(const volatile u8 *operands, u32 step)
 
     if (step == 0)
         TakeOffDisguise(battler, operands[1]);
+    if (first + step == 1)
+        Replay_KeepIllusionOff(battler);
     // The step behind the morph, which is the second of sIllusionOffAnims.
     if (first + step == 2 && GetActiveGimmick(battler) == GIMMICK_TERA)
         TintTeraMon(battler);

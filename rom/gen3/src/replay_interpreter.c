@@ -49,6 +49,7 @@ struct ReplayState
     void (*upstreamIntro)(void);
     u16 wait;
     u16 printWait; // the frames the next PRINT waits after its text: B_WAIT_TIME_LONG or a PRINT_WAIT's
+    const volatile u8 *records[NUM_BATTLE_SIDES][PARTY_SIZE]; // the record of each party slot that a MON gave, or NULL for the table's
     u16 lastingForms[NUM_BATTLE_SIDES][PARTY_SIZE]; // the lasting form of each party slot, or SPECIES_NONE
     u8 takenGimmicks[MAX_BATTLERS_COUNT]; // the Dynamax or the Tera each battler took since it entered, or GIMMICK_NONE
     u8 step;
@@ -406,25 +407,37 @@ u32 Replay_GetStatus1(u32 status)
     return sStatus1[status];
 }
 
+// A live stream only grows, so a MON's record stays where it is.
+void Replay_KeepRecord(u32 side, u32 slot, const volatile u8 *record)
+{
+    sReplay.records[side][slot] = record;
+}
+
+static const volatile u8 *GetRecord(u32 side, u32 slot)
+{
+    if (sReplay.records[side][slot] != NULL)
+        return sReplay.records[side][slot];
+    return Replay_GetMon(sReplay.stream, side, slot);
+}
+
 // As the engine does when a mon enters: the battle mon is a copy of the party mon. The party mon
-// takes the species of the stream's team table first, so a mon that left the field in another
+// takes the species of its record first, the team table's or that of a MON (#258), so a mon that left the field in another
 // form (FORM_CHANGE) enters in its own, as the game's Castform does after a switch; Showdown logs
 // no change back. That holds unless its party slot Mega Evolved (MEGA_EVOLVE): the game reverts a
 // Mega only when it faints or the battle ends (CanBattlerFormChange), so a Mega enters as the
-// Mega. It takes the table's shininess too: in a live stream the page corrects both for a foe that
-// Team Preview showed in part (#251, #252). A mon on the field keeps what it has. The side is the
-// battler's (REPLAY_SIDE_NEAR is B_SIDE_PLAYER, replay_setup.c).
+// Mega. It takes the record's shininess too. The side is the battler's (REPLAY_SIDE_NEAR is
+// B_SIDE_PLAYER, replay_setup.c).
 void Replay_PutMonOnField(u32 battler, u32 slot, u32 hp, u32 status)
 {
     struct Pokemon *mon = &GetBattlerParty(battler)[slot];
     u32 side = GetBattlerSide(battler);
-    const volatile u8 *entry = Replay_GetMon(sReplay.stream, side, slot);
+    const volatile u8 *record = GetRecord(side, slot);
     u32 species = sReplay.lastingForms[side][slot];
     u32 status1 = sStatus1[status];
-    u8 shiny = entry[REPLAY_MON_OFFSET_SHINY];
+    u8 shiny = record[REPLAY_MON_OFFSET_SHINY];
 
     if (species == SPECIES_NONE)
-        species = Replay_ReadU16(entry + REPLAY_MON_OFFSET_SPECIES);
+        species = Replay_ReadU16(record + REPLAY_MON_OFFSET_SPECIES);
     gBattlerPartyIndexes[battler] = slot;
     if (GetActiveGimmick(battler) != GIMMICK_MEGA)
         SetMonData(mon, MON_DATA_SPECIES, &species);
@@ -576,7 +589,7 @@ static bool32 Op_SendOut(const volatile u8 *operands, u32 step)
     if (step != 0)
         return TRUE;
     Replay_PutMonOnField(battler, operands[1], Replay_ReadU16(operands + 2), operands[4]);
-    Replay_KeepIllusionOff(battler);
+    Replay_KeepDisguiseAlone(battler);
     if (operands[0] & BIT_FLANK)
         return TRUE;
     BtlController_EmitIntroTrainerBallThrow(battler, B_COMM_TO_CONTROLLER);
