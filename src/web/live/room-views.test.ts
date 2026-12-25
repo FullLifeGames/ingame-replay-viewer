@@ -8,6 +8,18 @@ import { type GameInRoom, roomPage } from './room-page'
 import type { Buttons, ViewWord } from './room-port'
 import { IN_SCENE_TITLE, viewOf } from './room-views'
 
+/** The browser's store for one spec, over its visits. */
+function memory(first?: string) {
+  const kept = new Map(first === undefined ? [] : [['irv-room-view', first]])
+  return {
+    kept,
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: string) => void kept.set(key, value),
+  }
+}
+
+let store = memory()
+
 vi.mock('../kept-file.ts', () => ({
   indexedBox: () => undefined,
   keptFile: () => ({
@@ -18,9 +30,11 @@ vi.mock('../kept-file.ts', () => ({
 }))
 
 /** The page of a game called Tin with two views, and the add-on's port in its hand. */
-function tin({ views = true } = {}) {
+function tin({ views = true, browser = (): unknown => vi.stubGlobal('localStorage', store) } = {}) {
   const page = fakePage(true, ['tin'])
+  browser()
   const turned: ViewWord[] = []
+  const laid: (string | undefined)[] = []
   const focus = vi.fn()
   const game: GameInRoom = {
     name: 'Tin',
@@ -38,14 +52,17 @@ function tin({ views = true } = {}) {
     ...(views && {
       views: {
         place: page.get('tin') as unknown as HTMLElement,
-        turned: (view: ViewWord) => turned.push(view),
+        turned: (view: ViewWord, layout?: string) => {
+          if (turned.at(-1) !== view) turned.push(view)
+          laid.push(layout)
+        },
       },
     }),
   }
   roomPage(game)
   const { heard, say } = page.connect()
   const words = () => heard.flatMap((each) => (isRecord(each) && each.room ? [each.room] : []))
-  return { page, turned, focus, words, say }
+  return { page, turned, laid, focus, words, say }
 }
 
 /** The same once the add-on said where Showdown's buttons stand. */
@@ -59,6 +76,7 @@ beforeEach(() => {
   vi.useFakeTimers()
 })
 afterEach(() => {
+  store = memory()
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
@@ -103,7 +121,7 @@ describe('the top screen', () => {
   it('comes by itself where the buttons stand under the scene, and shuts the game off', () => {
     const { page, turned, focus, words, button } = told('under')
     expect(turned).toEqual(['top'])
-    expect(words()).toEqual(['top'])
+    expect(words()).toEqual(['top', 'auto'])
     expect([button.hidden, button.disabled, button.textContent]).toEqual([
       false,
       false,
@@ -126,7 +144,7 @@ describe('the top screen', () => {
   it('is said again to an add-on that asks again', () => {
     const { words, say, turned } = told('under')
     say('under')
-    expect(words()).toEqual(['top', 'top'])
+    expect(words()).toEqual(['top', 'auto', 'top', 'auto'])
     expect(turned).toEqual(['top'])
   })
 })
@@ -142,13 +160,13 @@ describe('the button of the views', () => {
     expect(button.textContent).toBe('Both screens')
     expect(focus).toHaveBeenCalledOnce()
     expect(turned).toEqual(['top', 'both', 'top'])
-    expect(words()).toEqual(['top', 'both', 'top'])
+    expect(words()).toEqual(['top', 'auto', 'both', 'auto', 'top', 'auto'])
   })
 
   it('is off with its reason where the buttons lie in the scene', () => {
     const { words, turned, button } = told('inside')
     expect([button.hidden, button.disabled, button.title]).toEqual([false, true, IN_SCENE_TITLE])
-    expect([turned, words()]).toEqual([[], ['both']])
+    expect([turned, words()]).toEqual([[], ['both', 'auto']])
   })
 
   // Scene: the player makes a low window higher, and lower again.
@@ -183,4 +201,103 @@ describe('the views in full screen', () => {
     expect(document.fullscreenElement).toBeNull()
     expect(turned).toEqual(['top', 'both', 'top'])
   })
+})
+
+/** A page in the view of both screens, to which the add-on said where they stand. */
+function atBoth(stand: 'beside' | 'over') {
+  const made = told('under')
+  made.button.click()
+  made.say(stand)
+  return { ...made, stand: made.page.get('room-stand') }
+}
+
+describe('the button of where both screens stand', () => {
+  // An add-on of step 1 knows the buttons' place and nothing of this.
+  it('stays away until the add-on said where they stand, and in the top screen', () => {
+    const { page, button, say, laid } = told('under')
+    const stand = page.get('room-stand')
+    button.click()
+    expect(stand.hidden).toBe(true)
+    say('over')
+    expect(stand.hidden).toBe(false)
+    button.click()
+    expect(stand.hidden).toBe(true)
+    expect(laid.filter(Boolean)).toEqual([])
+  })
+
+  it('offers the other way and sends it, and the page lays the screens that way', () => {
+    const { say, words, laid, stand } = atBoth('beside')
+    expect(stand.textContent).toBe('Stacked')
+    expect(laid.at(-1)).toBe('side')
+    stand.click()
+    expect(words().slice(-2)).toEqual(['both', 'stacked'])
+    say('over')
+    expect([stand.textContent, laid.at(-1)]).toEqual(['Side by side', 'stacked'])
+    stand.click()
+    expect(words().at(-1)).toBe('side')
+    say('beside')
+    expect([stand.textContent, laid.at(-1)]).toEqual(['Stacked', 'side'])
+  })
+
+  it('leaves the layout to the frame’s shape where the window alone put it over', () => {
+    const { laid, stand } = atBoth('over')
+    expect([stand.textContent, laid.at(-1)]).toEqual(['Side by side', undefined])
+  })
+
+  it('is away in full screen and where the buttons lie in the scene', () => {
+    const { page, say, laid, stand } = atBoth('beside')
+    page.fullScreen(true)
+    expect([stand.hidden, laid.at(-1)]).toEqual([true, undefined])
+    page.fullScreen(false)
+    expect([stand.hidden, laid.at(-1)]).toEqual([false, 'side'])
+    say('inside')
+    expect(stand.hidden).toBe(true)
+  })
+
+  it('gives the game the keys back after its press', () => {
+    const { focus, stand } = atBoth('beside')
+    focus.mockClear()
+    stand.click()
+    expect(focus).toHaveBeenCalledOnce()
+  })
+})
+
+describe('what the browser keeps of the views', () => {
+  it('opens the next battle as the player left this one', () => {
+    const first = atBoth('beside')
+    first.stand.click()
+    const next = told('under')
+    expect(next.turned).toEqual([])
+    expect(next.words()).toEqual(['both', 'stacked'])
+    expect(next.button.textContent).toBe('Top screen')
+  })
+
+  const throwing = () => {
+    throw new Error('refused')
+  }
+
+  it.each([
+    ['its getter', undefined],
+    ['its read', { getItem: throwing, setItem: () => undefined }],
+    ['its write', { getItem: () => null, setItem: throwing }],
+  ])('gives the default and no error where the store throws at %s', (_, broken) => {
+    const getter = () => {
+      vi.stubGlobal('localStorage', undefined)
+      Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: throwing })
+    }
+    const made = tin({ browser: broken ? () => vi.stubGlobal('localStorage', broken) : getter })
+    made.say('under')
+    const button = made.page.get('room-view')
+    expect(made.words()).toEqual(['top', 'auto'])
+    button.click()
+    expect(button.textContent).toBe('Top screen')
+  })
+
+  it.each(['both', '{', 'null', '7', '{"view":"left","stand":"up"}'])(
+    'takes %s for no choice',
+    (value) => {
+      store = memory(value)
+      expect(told('under').words()).toEqual(['top', 'auto'])
+    },
+  )
 })

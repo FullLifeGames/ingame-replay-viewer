@@ -64,12 +64,14 @@ describe("the markup of a game's page in the battle room", () => {
       'room-name',
       'room-lines',
       'room-view',
+      'room-stand',
       'room-back',
       'room-not-shown',
       'room-sound',
       'room-full',
     ])
-    const column = /\s*<div class="room-column">\s*<button id="room-view"[^>]*><\/button>\s*<\/div>/
+    const column =
+      /\s*<div class="room-column">(\s*<button id="room-(view|stand)"[^>]*><\/button>)+\s*<\/div>/
     expect(withViews.bar.replace(column, '')).toBe(bar)
     expect(withViews.stage).toBe(stage)
   })

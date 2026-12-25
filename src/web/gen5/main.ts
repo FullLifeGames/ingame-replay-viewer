@@ -200,6 +200,7 @@ const live =
     chose: panel.chose,
     disc: disc.read,
     words,
+    picksElsewhere: () => room?.picksElsewhere() === true,
   })
 
 window.gen5 = pageHook({

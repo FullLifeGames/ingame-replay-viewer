@@ -1,9 +1,10 @@
 // Black 2 in Showdown's battle room (#247): what the room's page (../live/room-page.ts) asks of the
 // game. The top screen shows alone over Showdown's scene, with the bar beside it where there is
-// room, or both screens show, stacked or beside each other, whichever is larger
-// (../live/room-views.ts, ../addon/room-place.ts, #257). The screens show whole at every size of
-// the frame. A frame in a page over plain http is no secure context, and nothing in this module
-// needs one.
+// room, or both screens show, stacked or beside each other, by the player's choice, else whichever
+// is larger (../live/room-views.ts, ../addon/room-place.ts, #257). The screens show whole at every
+// size of the frame. While the top screen shows alone, or while the page presses keys, the player's
+// own presses reach no game (room-input.ts). A frame in a page over plain http is no secure
+// context, and nothing in this module needs one.
 import './in-room.css'
 
 import { BLACK2 } from '../addon/room-game.ts'
@@ -14,6 +15,7 @@ import { roomWords } from '../live/room-words.ts'
 import { element } from '../practice/elements.ts'
 import { isBlack2 } from './dump-header.ts'
 import { gameSound } from './jump-sound.ts'
+import { roomInput } from './room-input.ts'
 import { aboveLine, pickLine } from './room-lines.ts'
 import { isOver, type Look, roomNote } from './room-note.ts'
 
@@ -29,19 +31,26 @@ const TOP_SCREEN = { ...BLACK2.screens, count: 1 } as const
 
 const box = (id: string) => element('the Gen 5 page in the battle room', id, HTMLElement)
 
-/** Lays the bar and the stage out for `view` in a page of `area`; the picture's place in the stage. */
-function layOut(area: Size, view: ViewWord): { layout: Layout | 'top'; picture: Box } {
+/** What the page shows: the view, and the layout of both screens where one is asked for. */
+interface Shown {
+  readonly view: ViewWord
+  readonly asked: Layout | undefined
+}
+
+/** Lays the bar and the stage out for `shown` in a page of `area`; the picture's place in the
+ * stage. */
+function layOut(area: Size, { view, asked }: Shown): { layout: Layout | 'top'; picture: Box } {
   const top = view === 'top' ? fitTop(area, TOP_SCREEN, ROOM_BAR) : undefined
   document.documentElement.classList.toggle('bar-beside', top?.bar === 'beside')
   const stage = box('stage')
   stage.style.width = top?.bar === 'beside' ? `${String(Math.floor(top.picture.width))}px` : ''
   if (top !== undefined) return { layout: 'top', picture: top.picture }
-  return fitScreens({ width: area.width, height: area.height - ROOM_BAR }, BLACK2.screens)
+  return fitScreens({ width: area.width, height: area.height - ROOM_BAR }, BLACK2.screens, asked)
 }
 
 /** Fits the screens into the stage at each size of the frame and each view; `look` hands the layout
  * to the core once it runs, and again after each change. */
-function fitGame(viewNow: () => ViewWord): { look: () => void } {
+function fitGame(shownNow: () => Shown): { look: () => void } {
   let layout: Layout | 'top' | undefined
   let told: Layout | 'top' | undefined
   const tell = () => {
@@ -55,7 +64,7 @@ function fitGame(viewNow: () => ViewWord): { look: () => void } {
     const { clientWidth: width, clientHeight: height } = document.documentElement
     // A frame without a size is out of sight: the game keeps its place.
     if (width === 0 || height === 0) return
-    const fit = layOut({ width, height }, viewNow())
+    const fit = layOut({ width, height }, shownNow())
     layout = fit.layout
     for (const side of ['left', 'top', 'width', 'height'] as const) {
       box('screen').style[side] = `${String(Math.floor(fit.picture[side]))}px`
@@ -141,14 +150,28 @@ function roomLines(viewNow: () => ViewWord) {
 export interface Black2Room extends Room {
   /** Live play's line above the game. */
   readonly above: (line: string) => void
+  /** The player picks among Showdown's own buttons, and the game's menu does not show. */
+  readonly picksElsewhere: () => boolean
 }
+
+/** The player's presses, shut off where `view` or live play asks for it. */
+const inputTo = (hidden: () => boolean) =>
+  roomInput({
+    emulator: () => window.EJS_emulator,
+    hidden,
+    progress: () => window.gen5.live?.progress(),
+    place: box('game'),
+    window,
+  })
 
 /** Sets the page up for Showdown's battle room; undefined in a tab of its own. */
 export function inRoom(): Black2Room | undefined {
-  let view: ViewWord = 'both'
-  const viewNow = () => view
+  let shown: Shown = { view: 'both', asked: undefined }
+  const viewNow = () => shown.view
+  const hidden = () => viewNow() === 'top'
   const lines = roomLines(viewNow)
   const { look, wake } = watchGame()
+  const input = inputTo(hidden)
   const room = roomPage({
     name: BLACK2.name,
     keptAs: 'black2',
@@ -160,23 +183,25 @@ export function inRoom(): Black2Room | undefined {
     started: () => window.gen5.started(),
     focus: () => window.EJS_emulator?.elements?.parent.focus(),
     sound: gameSound(() => window.EJS_emulator),
-    fit: () => fitGame(viewNow),
+    fit: () => fitGame(() => shown),
     views: {
       place: box('game'),
-      turned: (next) => {
-        view = next
+      turned: (view, asked) => {
+        shown = { view, asked }
         lines.look()
+        input.look()
         // The page fits the screens at it, and the core reads its canvas anew.
         window.dispatchEvent(new Event('resize'))
       },
     },
     look: (alone) => {
       lines.look()
+      input.look()
       return look(alone)
     },
     wake,
   })
   if (room === undefined) return undefined
   lines.enter()
-  return { ...room, above: lines.above }
+  return { ...room, above: lines.above, picksElsewhere: hidden }
 }

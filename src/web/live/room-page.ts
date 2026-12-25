@@ -28,6 +28,7 @@ import { waitWord } from './room-waits.ts'
 import {
   hearWords,
   isButtons,
+  isStand,
   isRoomFrame,
   PORT_MS,
   ROOM_BAR,
@@ -270,7 +271,7 @@ export function roomPage(game: GameInRoom): Room | undefined {
     if (word === 'focus') {
       window.focus()
       keys()
-    } else if (isButtons(word)) views.heard(word)
+    } else if (isButtons(word) || isStand(word)) views.heard(word)
     else silence.away(word === 'hidden')
   })
   void port.then(watch.came)
