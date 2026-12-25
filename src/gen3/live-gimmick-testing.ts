@@ -12,7 +12,7 @@ export const held = (name: string, item: string, moves: readonly string[]): Poke
   teraType: 'Water',
 })
 
-export const FOES = [
+const FOES = [
   held('Blissey', '', ['Taunt', 'Splash', 'Soft-Boiled', 'Seismic Toss']),
   held('Skarmory', '', ['Roost', 'Splash', 'Spikes', 'Whirlwind']),
 ]
