@@ -20,9 +20,6 @@ const GMAX = { ...held('Charizard', '', ['Flamethrower']), gigantamax: true }
 
 const firstOf = (set: typeof SNORLAX, format: string) => requestIn(gameOf([set, CHARIZARD], format))
 
-const active = (request: Protocol.MoveRequest, more: object): Protocol.MoveRequest =>
-  ({ ...request, active: [{ ...request.active[0], ...more }] }) as Protocol.MoveRequest
-
 describe('the stream’s gimmicks', () => {
   it('each has Showdown’s word, and none has none', () => {
     expect(Object.keys(GIMMICK_WORDS).sort()).toEqual(Object.keys(GIMMICK).sort())
@@ -94,9 +91,17 @@ describe('CHOOSE’s gimmick from a request', () => {
     expect(chooseOf(requestIn(game), ORDER)).toMatchObject(running)
   })
 
-  it('offers none at a Pokémon that must recharge or is locked', () => {
-    const request = firstOf(SNORLAX, 'gen9nationaldex')
-    const locked = active(request, { zMoves: undefined })
-    expect(chooseOf(locked, ORDER)).toMatchObject(NO_GIMMICK)
+  // Scene: Charizard holds its Mega Stone and spends the first turn without it.
+  it.each([
+    ['must recharge', 'Hyper Beam', 'recharge'],
+    ['is locked in its move', 'Outrage', 'outrage'],
+  ])('offers none at a Pokémon that %s', (_, name, id) => {
+    const charizard = held('Charizard', 'Charizardite X', [name, 'Splash'])
+    const game = gameOf([charizard, CHARIZARD], 'gen9nationaldex')
+    expect(chooseOf(requestIn(game), ORDER)).toMatchObject({ gimmick: 'mega' })
+    game.choose('move 1', 'move 2')
+    const request = requestIn(game)
+    expect(request.active[0]?.moves.map((move) => move.id)).toEqual([id])
+    expect(chooseOf(request, ORDER)).toMatchObject(NO_GIMMICK)
   })
 })
