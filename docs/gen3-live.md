@@ -48,13 +48,14 @@ If the player picks in the Showdown tab first, the game's menu stays open until 
 
 Emerald's move menu offers what Showdown offers your Pokémon, with the game's own trigger beside the health box. Showdown offers one kind at a time, so one key serves all: Enter in the move menu switches the kind on and off, and X picks the move with it.
 
-| Formats                                                     | Mega Evolution | Z-Move | Ultra Burst | Terastallization |
-| ----------------------------------------------------------- | -------------- | ------ | ----------- | ---------------- |
-| Scarlet and Violet: OU, Doubles OU, Ubers, VGC and the rest | no             | no     | no          | yes              |
-| Champions, its National Dex among them                      | yes            | no     | no          | no               |
-| National Dex, its UU, RU and Monotype                       | yes            | yes    | no          | no               |
-| National Dex Doubles, National Dex Ubers UU                 | yes            | yes    | no          | yes              |
-| National Dex Ubers, National Dex Doubles Ubers              | yes            | yes    | yes         | yes              |
+| Formats                                                                                       | Mega Evolution | Z-Move | Ultra Burst | Terastallization |
+| --------------------------------------------------------------------------------------------- | -------------- | ------ | ----------- | ---------------- |
+| Scarlet and Violet: OU, Doubles OU, Ubers, VGC and most others                                | no             | no     | no          | yes              |
+| Scarlet and Violet: Monotype, 1v1, 2v2 Doubles, NFE, STABmons and others with Terastal Clause | no             | no     | no          | no               |
+| Champions, its National Dex among them                                                        | yes            | no     | no          | no               |
+| National Dex, its UU, RU and Monotype                                                         | yes            | yes    | no          | no               |
+| National Dex Doubles, National Dex Ubers UU                                                   | yes            | yes    | no          | yes              |
+| National Dex Ubers, National Dex Doubles Ubers                                                | yes            | yes    | yes         | yes              |
 
 The team decides what a turn offers: a Mega Stone, a Z-Crystal or Necrozma with its own crystal. No Gen 9 format has Dynamax, and Emerald plays Gen 9 alone.
 
@@ -62,7 +63,7 @@ The team decides what a turn offers: a Mega Stone, a Z-Crystal or Necrozma with 
 - **Z-Moves.** The trigger comes only at a move that your crystal fits and that has PP. Enter shows the Z-Move in place of the four moves, X picks it, and Z brings the four moves back. A Z-Move may use a move that Taunt or Encore disables, as on Showdown.
 - **A Z-Move's target.** In a double a Z-Move that does damage asks for one target with the game's cursor, also where its base move hits both foes. A status Z-Move aims as its base move does. Z in the target pick brings the plain moves back with the trigger off.
 
-Where Showdown offers a kind that the menu lacks, the status line says so: "To Mega Evolve, pick this turn on Showdown's own buttons.", or the same for a Z-Move or Ultra Burst. That happens with a Z-Crystal that the game lacks, and in Mix and Mega where one Pokémon gets two kinds at once: the menu offers Ultra Burst, and the Z-Move waits for Showdown's buttons. Pick that turn on Showdown, and the game plays it.
+Where Showdown offers a kind that the menu lacks, the status line says so: "To Mega Evolve, pick this turn on Showdown's own buttons.", or the same for a Z-Move or Ultra Burst. That happens with a Z-Crystal that the game lacks. Pick that turn on Showdown, and the game plays it.
 
 A Champions battle plays as any other Gen 9 battle, at level 50 and by Champions' own rules. Its VGC brings four of your six, and Team Preview stays in the Showdown tab.
 
@@ -146,7 +147,6 @@ Emerald refuses these before the game starts, with a sentence that says to play 
 
 These stop or limit the battle later:
 
-- **Mix and Mega in a double.** Once your left Pokémon took a Mega Evolution or an Ultra Burst, the right one's menu offers no second one, and no line says so. Pick on Showdown's own buttons for a second one.
 - **A fainted Mega.** A Pokémon that fainted as a Mega or after its Ultra Burst keeps that form in the party list, while Showdown names its base form.
 - **More than four moves** (custom games). Emerald shows the first four and says so; you pick the others in your Showdown tab.
 - **The foe's names.** The foe's nickname stays as Team Preview gives it, since no later request updates it.
@@ -243,7 +243,7 @@ Seed 86 played 32 moves, 2 switches and 4 forced switches, one Tera, Bag, a lock
 
 It fails by name on another pick than expected, a wrong species, HP or status, an outcome that differs from the simulator's winner, a menu that does not end within 600 frames of its last key, 3,600 frames with no new op while no menu is open, no END within 4,000 frames and 2,000 more per menu, a refused part, a child that prints no line for 180 seconds, and a scene its battle did not hold, whatever the seed.
 
-It does not compare the status and maximum HP of fainted Pokémon (the game keeps a status word at 0 HP where Showdown says `fnt`), and the parties after the last menu (the requests close with the win). It prints both.
+It does not compare the status and maximum HP of fainted Pokémon (the game keeps a status word at 0 HP where Showdown says `fnt`), the form of one that fainted after a Mega Evolution or an Ultra Burst, and the parties after the last menu (the requests close with the win). It prints what it left out.
 
 `--suspend` plays the same battle without shared memory, as a frame in another site's page does (`docs/wasm-spike.md`, "Without shared memory").
 
@@ -277,7 +277,7 @@ A page error with exactly these words is exempt: Showdown's client plays a sound
 Plays in Showdown's battle room (`scripts/live-emerald-room.ts`), in Gen 9 OU or the format of `--format`; of VGC it plays Champions' alone: two windows from the start page, Red with the add-on and Blue without, in Showdown's own client on the local server. It needs the fetches and outputs of steps 1 and 2 in "Trying the room on one machine" and the game file, and uses ports 5186, 5187 and 5191 to 5193, with `--https` also 5194 and 5195. `--browser` defaults to Chromium, which runs without a window. Firefox needs a window, on the build machine under `xvfb-run` with `LIBGL_ALWAYS_SOFTWARE=1`. `--turns` has no use here.
 
 - **The battles.** Red challenges Blue to the run's format, presses "Play in Emerald" at Team Preview and picks the game file. Then come a move, a switch and a move by the game's keys. After them Red goes back to Showdown's view, picks a move on Showdown's own button and returns with "Back to Emerald". Blue forfeits and Red closes the game. A second battle starts from the kept file and goes up to its first pick. A third battle has the page in a tab of its own, whose game plays in a worker.
-- **In a double** the keys play a turn in which both Pokémon aim at a foe and the right one terastallizes where the format allows it, then one in which the left one switches, and the turn on Showdown's buttons picks for both. Blue picks by Showdown's default with the format's other sample team.
+- **In a double** the keys play a turn in which both Pokémon aim at a foe and the right one terastallizes where the format allows it and its teams hold no Mega Stone and no Z-Crystal, then one in which the left one switches, and the turn on Showdown's buttons picks for both. Blue picks by Showdown's default with the format's other sample team.
 - **Mega Evolution and Z-Moves.** In a Champions or National Dex format the keys take the first one a menu offers, and the report's check `gimmick` reads it in Showdown's log.
 - **The picks** are read in Showdown's log in Blue's window. A pick that no line can show, such as that of a Pokémon that fainted first, is made again at a later menu.
 - **The figures**, in the report: the time from the press to the first menu in both battles, the median and longest seconds a turn, frames a second over a minute at 1x, the longest stand-still of Showdown's page during each start, the browser's memory at its highest, and the sound's counts in the frame and, over the same time, in the tab.
@@ -312,7 +312,7 @@ Plays a recorded battle live, with a stand-in request at each cut (`docs/wasm-sp
 
 ### What the runs do not compare or cover
 
-- The status, maximum HP and form of fainted Pokémon, and the parties after the last menu (`wasm:live`).
+- The status and maximum HP of fainted Pokémon, the form of one that Mega Evolved or burst, and the parties after the last menu (`wasm:live`).
 - The doubled HP of a Dynamax (`wasm:live`): the game keeps the HP numbers undoubled, so the run halves the request's.
 - The parties and the four Pokémon on the field: `wasm:live` compares both parties and the four positions at every menu, `live:emerald` compares neither.
 - The audio worklet's fetch: the browser's request list does not show a worklet's file.

@@ -18,7 +18,7 @@
 // Usage: npm run live:emerald -- --frames <dir> [--format gen9ou|gen9doublesou|gen9vgc2025regi|
 //        gen9championsvgc2026regmd|gen9nationaldex|gen9nationaldexdoubles]
 //        [--client old|new] [--seed <n>] [--turns <n>] [--minutes 70]
-//        [--room [--browser chromium|firefox] [--https]], without VGC
+//        [--room [--browser chromium|firefox] [--https]], without VGC 2025 Reg I
 import type { Server } from 'node:http'
 import { mkdirSync } from 'node:fs'
 

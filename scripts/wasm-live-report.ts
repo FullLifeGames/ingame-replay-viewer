@@ -14,8 +14,9 @@ const missingIn = (scenes: LiveResult['scenes']): string[] =>
 /** The checks at the menus that could not compare something, by what they left out. */
 function leftOut({ faintedStatuses }: LiveResult['parties']): string {
   return (
-    `NOT COMPARED: the status, maximum HP and form of ${String(faintedStatuses)} fainted Pokémon, ` +
-    'and the parties after the last menu, which has no request'
+    `NOT COMPARED: the status and maximum HP of ${String(faintedStatuses)} fainted Pokémon, ` +
+    'the form of one that Mega Evolved or burst, and the parties after the last menu, which has ' +
+    'no request'
   )
 }
 
