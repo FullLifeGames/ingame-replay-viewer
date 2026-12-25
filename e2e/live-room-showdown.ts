@@ -216,3 +216,33 @@ export async function forfeit({ s, room, client }: RoomPlayer): Promise<void> {
     .poll(async () => (await flow.log(s, room)).some((each) => each.startsWith('|win|')))
     .toBe(true)
 }
+
+/** The ways Showdown's new client comes to draw the lead's buttons into the scene: a window too low
+ * for them under it, and a layout of the player's choice in a high one. */
+export const IN_SCENE = [
+  { how: 'in a low window', size: { width: 1280, height: 560 }, layout: null },
+  {
+    how: 'by an overlay layout in a high window',
+    size: { width: 1600, height: 900 },
+    layout: 'side-by-side-overlay',
+  },
+] as const
+
+/** The first of the lead's buttons where the new client draws them into the scene. */
+export const leadInScene = ({ s, room }: RoomPlayer) =>
+  s.locator(`#room-${room} .overlay-controls .switchmenu button[data-cmd^="/switch "]`).first()
+
+/** Gives Showdown's window `way` of drawing the controls, at Team Preview. */
+export async function drawInScene(player: RoomPlayer, way: (typeof IN_SCENE)[number]) {
+  await player.s.setViewportSize(way.size)
+  await setLayout(player, way.layout)
+  await expect(leadInScene(player)).toBeVisible()
+}
+
+/** The frame is gone from the lead's buttons, and the first takes the player's press. */
+export async function pickLeadInScene(player: RoomPlayer): Promise<void> {
+  await expect.poll(async () => (await seen(player)).frame).toBeUndefined()
+  expect(await seen(player)).toMatchObject({ line: false, muted: false })
+  // A click that anything of ours lay over would wait here.
+  await leadInScene(player).click({ timeout: 10_000 })
+}
