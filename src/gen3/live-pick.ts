@@ -75,9 +75,9 @@ type Aiming = number | { readonly slot: number; readonly gimmick?: Gimmick | und
 
 /**
  * The target Showdown's choice names for the `move` of the request's `place`, given the position
- * `picked` in the game (a `POSITION`). A Z-Move and a Max Move have targets of their own. Empty where Showdown takes no target. Where it
- * allows the ally alone, the ally, whatever the game picked. `target` as the reason where Showdown
- * does not take the picked one.
+ * `picked` in the game (a `POSITION`). A Z-Move and a Max Move have targets of their own. Empty
+ * where Showdown takes no target. Where it allows the ally alone, the ally, whatever the game
+ * picked. `target` as the reason where Showdown does not take the picked one.
  */
 export function targetOf(
   request: Protocol.MoveRequest,

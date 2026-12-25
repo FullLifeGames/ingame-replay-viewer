@@ -1,7 +1,7 @@
 // CHOOSE from Showdown's request (#192, D11): the menu the player's request opens in Emerald, with
 // the moves in the order of the request's active list, so a move place is the request's move
-// index, their PP, the gimmick on offer (#252), whether the mon is trapped, and the list's rows. A double's request opens one menu for each place that is asked, the left one first
-// (#251).
+// index, their PP, the gimmick on offer (#252), whether the mon is trapped, and the list's rows. A
+// double's request opens one menu for each place that is asked, the left one first (#251).
 import type { Protocol } from '@pkmn/protocol'
 
 import { asksPlace, offerOf, type PlacePick, placesOf } from '../live/answer'
