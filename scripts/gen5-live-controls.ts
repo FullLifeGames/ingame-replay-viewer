@@ -9,12 +9,18 @@
 // EmulatorJS's controls and plays on once, with the reason in the log, and stops with the reason
 // when the frames stay still. The keys wait on frames the same way, so the simulated and the
 // practice runs, single and double, press and wait through this module alone.
-import type { Page } from '@playwright/test'
-
 import type { Gen5Global } from '../src/gen5/hook.ts'
 import { BUTTON, type Button } from '../src/gen5/macro.ts'
 import { pointOf, type Tap } from './gen5-live-keys.ts'
-import { KEY_FRAMES, livePage, LOOK_MS, SCREEN_FRAMES, TOUCH_FRAMES } from './gen5-live-page.ts'
+import {
+  type GamePage,
+  KEY_FRAMES,
+  livePage,
+  LOOK_MS,
+  type Point,
+  SCREEN_FRAMES,
+  TOUCH_FRAMES,
+} from './gen5-live-page.ts'
 import { log } from './gen5-page.ts'
 
 /** How long a key is held, in wall time: a few frames at the machine's pace. */
@@ -83,13 +89,13 @@ function barMissed(found: readonly Found[], where: string): void {
 }
 
 /** Closes EmulatorJS's open controls and plays on; gives what stood open. */
-export const clearControls = (p: Page): Promise<Found[]> => p.evaluate(closeInPage)
+export const clearControls = (p: GamePage): Promise<Found[]> => p.evaluate(closeInPage)
 
 const said = (found: readonly Found[]) => found.map((one) => FOUND[one].said).join(', ')
 const done = (found: readonly Found[]) => found.map((one) => FOUND[one].done).join(' and ')
 
 /** Closes EmulatorJS's controls and logs why, when any stood open. */
-export async function recoverControls(p: Page, why: string): Promise<void> {
+export async function recoverControls(p: GamePage, why: string): Promise<void> {
   const found = await clearControls(p)
   if (found.length > 0) log(`EmulatorJS: ${said(found)}; ${done(found)} (${why})`)
 }
@@ -104,7 +110,7 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`
 
 /** A watch over the game's frames: once they stood still STALL_MS, it plays on and logs why;
  * when they stand still again, or nothing of EmulatorJS's stood open, it throws the reason. */
-export function stallWatch(p: Page, stallMs = STALL_MS) {
+export function stallWatch(p: GamePage, stallMs = STALL_MS) {
   let last = -1
   let since = Date.now()
   let played = false
@@ -133,7 +139,7 @@ export function stallWatch(p: Page, stallMs = STALL_MS) {
 
 /** Waits until the game played `n` frames more; throws when they stand still (stallWatch). Every
  * wait of a live run on frames goes through here. */
-export async function waitFrames(p: Page, n: number, stallMs = STALL_MS): Promise<void> {
+export async function waitFrames(p: GamePage, n: number, stallMs = STALL_MS): Promise<void> {
   const live = livePage(p)
   const watch = stallWatch(p, stallMs)
   const end = (await live.frames()) + n
@@ -169,6 +175,13 @@ function underInPage([x, y]: readonly [number, number]): Under {
   return { game, name: `${found.tagName.toLowerCase()}.${found.className}` }
 }
 
+/** What lies under the window's point `at`; a game in a frame can lie under the page around it. */
+async function underAt(p: GamePage, at: Point): Promise<Under> {
+  const inside = (await p.inside?.(at)) ?? at
+  if (typeof inside === 'string') return { game: false, name: inside }
+  return p.evaluate(underInPage, [inside.x, inside.y] as const)
+}
+
 /** What a pick's taps did: a line per tap, and the element that covered the point of the tap that
  * was not pressed (the taps ended there). */
 export interface Tapped {
@@ -196,17 +209,20 @@ interface ScrollsIntoView {
   scrollIntoView(options: { block: 'end' }): void
 }
 
-/** Scrolls the game's foot into the window: the run's window is lower than the page. */
-export const showLower = (p: Page): Promise<void> =>
-  p
+/** Scrolls the game's foot into the window: the run's window is lower than the page. A game in a
+ * frame shows whole. */
+export async function showLower(p: GamePage): Promise<void> {
+  if (p.inside !== undefined) return
+  await p
     .locator('#game canvas')
     .first()
     .evaluate((canvas) => {
       ;(canvas as unknown as ScrollsIntoView).scrollIntoView({ block: 'end' })
     })
+}
 
 /** The last click can bring the bar up too, after the tap's own look. */
-async function lookForBar(p: Page, last: Tap | undefined): Promise<void> {
+async function lookForBar(p: GamePage, last: Tap | undefined): Promise<void> {
   if (last) barMissed(await clearControls(p), `after ${last.name}`)
 }
 
@@ -215,7 +231,7 @@ async function lookForBar(p: Page, last: Tap | undefined): Promise<void> {
  * point another element covers is not pressed, and the taps end there. `opened` runs after the
  * first tap's screen. */
 export async function tapPick(
-  p: Page,
+  p: GamePage,
   taps: readonly Tap[],
   opened?: () => Promise<void>,
 ): Promise<Tapped> {
@@ -225,7 +241,7 @@ export async function tapPick(
     await p.mouse.move(at.x, at.y)
     const found = await clearControls(p)
     if (found.some((one) => one !== 'bar')) log(`EmulatorJS: ${said(found)}; ${done(found)}`)
-    const under = await p.evaluate(underInPage, [at.x, at.y] as const)
+    const under = await underAt(p, at)
     if (!under.game) {
       hits.push(`${tap.name} not pressed: ${inTheWay(under.name)}`)
       return { hits, covered: under.name }
@@ -245,7 +261,7 @@ export async function tapPick(
 
 /** Presses `keys` one at a time; `opened` runs once the first A opened the next screen. */
 export async function pressKeys(
-  p: Page,
+  p: GamePage,
   keys: readonly Button[],
   opened?: () => Promise<void>,
 ): Promise<void> {

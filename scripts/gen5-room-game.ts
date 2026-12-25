@@ -1,0 +1,105 @@
+// The game in Showdown's battle room as the run reads and presses it (#247): the frame as a
+// `GamePage`, so every step of the live runs works on it, and what the room's page shows around the
+// game. The battle comes from the page's own `irvAddon`, over the add-on's port.
+import type { Frame, Page } from '@playwright/test'
+
+import { RELAY_KEYS } from '../src/live/relay.ts'
+import type { GamePage, Point } from './gen5-live-page.ts'
+import { LOOK_MS, pause } from './gen5-live-waits.ts'
+
+const FRAME = '#irv-room iframe'
+const PORT_MS = 60_000
+
+/** Looks until `look` gives something but `false` and undefined; throws that `what` did not come
+ * within `ms`. */
+export async function waitFor<T>(
+  what: string,
+  look: () => Promise<T | false | undefined>,
+  ms = PORT_MS,
+): Promise<T> {
+  const until = Date.now() + ms
+  for (;;) {
+    const got = await look()
+    if (got !== false && got !== undefined) return got
+    if (Date.now() >= until) throw new Error(`${what} did not come within ${String(ms / 1000)} s`)
+    await pause(LOOK_MS)
+  }
+}
+
+/** The page of the game in the frame, with what the room adds. */
+export interface RoomGame extends GamePage {
+  readonly frame: Frame
+  inside(at: Point): Promise<Point | string>
+}
+
+interface PointScope {
+  document: {
+    elementFromPoint(
+      x: number,
+      y: number,
+    ): { id: string; tagName: string; className: string } | null
+    querySelector(selector: string): unknown
+  }
+}
+
+/** Runs in Showdown's page: the element over the frame at a point, or none. */
+function overFrame([x, y, frame]: readonly [number, number, string]): string | undefined {
+  const { document } = globalThis as unknown as PointScope
+  const top = document.elementFromPoint(x, y)
+  if (top !== null && top === document.querySelector(frame)) return undefined
+  return top === null ? 'nothing' : `${top.tagName.toLowerCase()}.${top.className}`
+}
+
+/** The frame in the window `red`, once it stands there. */
+export async function roomGame(red: Page): Promise<RoomGame> {
+  const element = red.locator(FRAME)
+  const handle = await element.elementHandle({ timeout: PORT_MS })
+  const frame = await handle.contentFrame()
+  if (!frame) throw new Error("the battle room has no frame with the game's page")
+  return {
+    frame,
+    evaluate: frame.evaluate.bind(frame),
+    locator: frame.locator.bind(frame),
+    mouse: red.mouse,
+    inside: async ({ x, y }) => {
+      const over = await red.evaluate(overFrame, [x, y, FRAME] as const)
+      if (over !== undefined) return over
+      const box = await element.boundingBox()
+      return box === null ? 'nothing' : { x: x - box.x, y: y - box.y }
+    },
+  }
+}
+
+/** The page's end of the add-on, as `evaluate` sees it. */
+interface AddonScope {
+  irvAddon: { battle(): unknown; sent(): { press: number } | undefined }
+}
+
+/** Brings `store` to the battle that the frame's page holds now. */
+export async function refreshStore(game: GamePage, store: Map<string, unknown>): Promise<void> {
+  const battle = await game.evaluate(() => (globalThis as unknown as AddonScope).irvAddon.battle())
+  if (battle === undefined) store.delete(RELAY_KEYS.battle)
+  else store.set(RELAY_KEYS.battle, battle)
+}
+
+/** The number of the last pick of the game that the add-on answered; none before the first. */
+export const lastSent = (game: GamePage): Promise<number | undefined> =>
+  game.evaluate(() => (globalThis as unknown as AddonScope).irvAddon.sent()?.press)
+
+/** The line above the game. */
+export const lineAbove = async (game: GamePage): Promise<string> =>
+  (await game.locator('#above-game p').textContent()) ?? ''
+
+/** Whether the page asks for the game file: no picture of the run may show that. */
+export const asksForFile = (game: GamePage): Promise<boolean> =>
+  game.locator('#room-pick').isVisible()
+
+/** Whether the room's page waits for a click to open the sound. */
+export const asksForClick = (game: GamePage): Promise<boolean> =>
+  game.locator('#room-note[data-kind="sound"]').isVisible()
+
+/** The page's sentence that the game failed or stopped, if it shows one. */
+export async function failedNote(game: GamePage): Promise<string | undefined> {
+  const note = game.locator('#room-note:is([data-kind="failed"], [data-kind="stopped"])')
+  return (await note.isVisible()) ? ((await note.textContent()) ?? '').trim() : undefined
+}

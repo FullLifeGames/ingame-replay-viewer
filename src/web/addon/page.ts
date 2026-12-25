@@ -50,7 +50,8 @@ function current(store: Store, key: string): unknown {
   return ofThisVersion ? value : undefined
 }
 
-function addonOf(store: Store, now: () => number): Addon {
+/** The page half's API over `store`; `now` gives the time of a press. */
+export function addonOf(store: Store, now: () => number): Addon {
   let press = 0
   const battle = () => current(store, RELAY_KEYS.battle) as BattleValue | undefined
   return {

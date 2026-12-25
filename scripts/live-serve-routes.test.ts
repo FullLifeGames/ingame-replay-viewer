@@ -1,16 +1,18 @@
 import { createServer } from 'node:http'
 import { join } from 'node:path'
+import { runInNewContext } from 'node:vm'
 
 import { describe, expect, it } from 'vitest'
 
 import { folder, get, portOf, servers } from './live-serve-helpers.ts'
 import { liveRoutes } from './live-serve-routes.ts'
+import { LIVE_PORTS } from './live-serve.ts'
 
-/** The page server's live routes alone, with Showdown's client on `clientPort` if given; every
- * other path answers 418. */
-async function pageServer(clientPort?: number): Promise<number> {
+/** The page server's live routes alone, with Showdown's client on `clientPort` if given and
+ * `addonCode` as the add-on's bundle; every other path answers 418. */
+async function pageServer(clientPort?: number, addonCode = '/* the add-on */'): Promise<number> {
   const routes = liveRoutes({
-    addonCode: '/* the add-on */',
+    addonCode,
     builtAt: 0,
     standInPort: 5185,
     ...(clientPort === undefined ? {} : { clientPort }),
@@ -28,6 +30,15 @@ async function pageServer(clientPort?: number): Promise<number> {
 }
 
 describe('the live routes of the page server', () => {
+  // Scene: the start page of the two windows (#247). The add-on runs in your window, start page
+  // included, and in no page of the friend's.
+  it('matches the client’s port, its start page with it, and never the friend’s', async () => {
+    const port = await pageServer(LIVE_PORTS.client)
+    const { body } = await get(port, '/live/addon.user.js', '192.0.2.10:5184')
+    expect(body).toContain('// @match       http://192.0.2.10:5189/*\n')
+    expect(body).not.toContain(String(LIVE_PORTS.friend))
+  })
+
   it('serves the script for our live page, the stand-in and Showdown’s client alone', async () => {
     const port = await pageServer()
     const script = await get(port, '/live/addon.user.js', '192.0.2.10:5184')
@@ -55,6 +66,22 @@ describe('the live routes of the page server', () => {
       '// @match       http://192.0.2.10:5189/*',
       '// @match       https://play.pokemonshowdown.com/*',
     ])
+  })
+
+  // The add-on's frame in the battle room takes the page's address from this line (#247).
+  it('names the live page’s address in a line before the bundle', async () => {
+    const script = await get(await pageServer(5189), '/live/addon.user.js', '192.0.2.10:5184')
+    const code = script.body.split('// ==/UserScript==\n')[1] ?? ''
+    expect(code).toBe('const irvPages = ["http://192.0.2.10:5184/live/"];\n/* the add-on */')
+  })
+
+  // The bundle opens with a bracket, which a line without its semicolon would call.
+  it('keeps the bundle after that line a statement of its own', async () => {
+    const port = await pageServer(5189, '(() => { seen.push(irvPages.length) })()')
+    const { body } = await get(port, '/live/addon.user.js', '192.0.2.10:5184')
+    const seen: number[] = []
+    runInNewContext(body, { seen })
+    expect(seen).toEqual([1])
   })
 
   it('answers the Gen 5 page at /live/ and the bare page beside it, and no other file', async () => {

@@ -14,11 +14,12 @@ import type { Protocol } from '@pkmn/protocol'
 import { type LivePart, type LiveStream, nextPart } from '../../gen3/live'
 import { type LiveBattle, NO_BATTLE, receive } from '../../live/battle'
 import type { LiveChoice } from '../../live/choice'
+import { ownStands } from '../../live/own-pick'
 import { buildBattleScript } from '../../script/build'
 import type { BattleScript } from '../../script/events'
 import { gen3Rows } from '../gen3-rows'
 import type { NotShownRow } from '../not-shown-list'
-import { SENT_LINE, showdownLine } from '../practice/live-said'
+import { OWN_LINE, SENT_LINE, showdownLine } from '../practice/live-said'
 import { endedIn } from '../practice/live-state'
 import type { LiveMirror } from '../wasm/live-channel'
 import { menuLines } from './emerald-menu-line'
@@ -89,6 +90,9 @@ class EmeraldPlayer {
   /** The status line the player wrote last, and the one the last menu it saw open asked for. */
   private line: string | undefined
   private menuLine: string | undefined
+  /** The request a pick on Showdown answers (#247), and the line that stands without one. */
+  private ownRqid: number | undefined
+  private under: string = EMERALD.playing
   private reopening: Reopening | undefined
   /** The request that is answered, so that no menu opens for it: by a pick of the game that went
    * out and was not refused, or by the Showdown tab (`late`). */
@@ -154,6 +158,24 @@ class EmeraldPlayer {
     // The Showdown tab holds a newer request, which its next message brings.
     this.late = true
     this.say(EMERALD.late)
+  }
+
+  /** The request that a pick on Showdown answers, or none; the open menu stays as it is. */
+  own(request: number | undefined): void {
+    this.ownRqid = request
+    if (!this.started || this.stopped !== undefined) return
+    if (this.owned()) this.say(OWN_LINE)
+    else if (this.line === OWN_LINE) this.say(this.under)
+  }
+
+  private owned(): boolean {
+    return ownStands(this.ownRqid, this.battle.request?.rqid, this.handed)
+  }
+
+  /** Writes `line`, or the line of a pick on Showdown over it. */
+  private tell(line: string): void {
+    this.under = line
+    this.say(this.owned() ? OWN_LINE : line)
   }
 
   /** Says that the pick went out, unless the battle moved on before the answer came. */
@@ -259,7 +281,7 @@ class EmeraldPlayer {
   private hand(line: string): void {
     for (const part of this.waiting.splice(0)) this.game?.append(part)
     this.deps.notShown(this.rows)
-    this.say(line)
+    this.tell(line)
   }
 
   /** Starts the game once the first part and the dump's module are there, and says what is missing
@@ -300,13 +322,14 @@ class EmeraldPlayer {
   private opened(number: number, { request }: Menu): void {
     if (!this.menus.firstSight(number)) return
     this.menuLine = menuLines(request).open
-    this.say(this.menuLine ?? EMERALD.playing)
+    this.tell(this.menuLine ?? EMERALD.playing)
   }
 
   /** Closes a menu the battle left behind. The foe may still decide, so that no part follows: a
    * status line that asks for something in this menu goes with it. */
   private leave(game: GameChannel, number: number): void {
     this.menus.close(game, number)
+    if (this.under === this.menuLine) this.under = EMERALD.playing
     if (this.line !== undefined && this.line === this.menuLine) this.say(EMERALD.playing)
   }
 
@@ -352,6 +375,9 @@ export function emeraldPlayer(deps: EmeraldDeps) {
     },
     answered: (press: number, refusal?: string) => {
       player.answered(press, refusal)
+    },
+    own: (request: number | undefined) => {
+      player.own(request)
     },
     picked: (game: GameChannel) => {
       player.picked(game)

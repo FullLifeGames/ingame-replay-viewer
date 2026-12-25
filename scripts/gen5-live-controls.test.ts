@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import type * as LivePage from './gen5-live-page.ts'
+import type { GamePage } from './gen5-live-page.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -195,6 +196,39 @@ describe('a tap with the control bar in the way', () => {
     expect(coveredMiss('t2', covered ?? '')).toBe(
       't2: a tap was not pressed, its point lies outside the window; keys once more',
     )
+  })
+})
+
+// Scene (#247): the game stands in a frame in Showdown's battle room, 40 px from the window's top.
+// The mouse counts in the window, the frame's page from its own corner.
+describe('a tap on a game in a frame', () => {
+  const framed = (inside: NonNullable<GamePage['inside']>): GamePage =>
+    Object.assign(fakePage(), { inside })
+
+  it('looks at the point as the frame counts it', async () => {
+    const looked: number[][] = []
+    vi.stubGlobal('document', {
+      elementFromPoint: (x: number, y: number) => {
+        looked.push([x, y])
+        return canvas
+      },
+    })
+    await tapPick(
+      framed(({ x, y }) => Promise.resolve({ x, y: y - 40 })),
+      [SHIFT],
+    )
+    expect(looked).toEqual([[50, 10]])
+    expect(state.downs).toEqual(['canvas'])
+  })
+
+  it('presses nothing while the page around the frame covers it', async () => {
+    const { hits, covered } = await tapPick(
+      framed(() => Promise.resolve('div.ps-popup')),
+      [SHIFT],
+    )
+    expect(state.downs).toEqual([])
+    expect(covered).toBe('div.ps-popup')
+    expect(hits).toEqual(['SHIFT not pressed: div.ps-popup lies over the canvas'])
   })
 })
 

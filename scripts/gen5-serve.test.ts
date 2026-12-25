@@ -11,7 +11,7 @@ import { isFileLoadingAllowed, type Plugin, resolveConfig, type ViteDevServer } 
 
 import { archiveName, SOURCES } from './gen5-manifest'
 import { GEN5_PATHS } from './gen5-paths'
-import { buildMount, gen5ServerConfig, licencesMount, unpackerMount } from './gen5-serve'
+import { buildMount, gen5ServerConfig, licencesMount, startLine, unpackerMount } from './gen5-serve'
 import { UNPACKER_PATH } from '../src/gen5/unpacker'
 
 /** Runs `url` through the mount with an invented page; gives the answer, or 'next'. */
@@ -37,6 +37,13 @@ function answer(url: string, page: () => string) {
 }
 
 // Scene: the dev server answers the licences page as the build writes it (#79).
+describe('the line for two players on one PC', () => {
+  it('names the start page on the client’s port', () => {
+    expect(startLine(false)).toContain('http://127.0.0.1:5189/start')
+    expect(startLine(true)).toContain('http://<this machine>:5189/start')
+  })
+})
+
 describe('licencesMount', () => {
   it('answers /licences.html with the page as HTML', () => {
     expect(answer('/licences.html', () => '<h1>invented</h1>')).toMatchObject({

@@ -1,7 +1,10 @@
 // The add-on's entry. It runs on every page of Showdown's client, of our stand-in for it and of our
 // live page; `start.ts` chooses the half once the document has loaded.
 
-import { managerStore, managerWindow } from './gm'
+import { livePages, managerStore, managerWindow } from './gm'
+import { roomScreen } from './room-screen'
+import type { ShowdownPage } from './room-screen'
+import { startRoomView } from './room-view'
 import { startAddon } from './start'
 
 const win = managerWindow()
@@ -9,6 +12,7 @@ const win = managerWindow()
 // src/web/gen5/core-runtime.ts). The add-on starts before the page's scripts, so it keeps the
 // browser's clock for the time it writes: the Showdown tab compares that time with its own.
 const browserNow = Date.now.bind(Date)
+const pages = livePages()
 
 startAddon(win, managerStore(), {
   showdown: {
@@ -21,4 +25,10 @@ startAddon(win, managerStore(), {
     },
   },
   page: browserNow,
+  room:
+    pages.length === 0
+      ? undefined
+      : (half) => {
+          startRoomView(roomScreen(win as unknown as ShowdownPage, half, pages))
+        },
 })

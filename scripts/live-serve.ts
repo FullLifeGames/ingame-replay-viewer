@@ -16,6 +16,7 @@ import { BUILT_PORT, type LiveRoutes } from './gen5-built.ts'
 import { bundleAddon } from './live-addon.ts'
 import { CLIENT_PATHS } from './live-client.ts'
 import { startBuiltClient } from './live-client-serve.ts'
+import { teamLine } from './live-team-line.ts'
 import type * as LiveOpponent from './live-opponent.ts'
 import type { EmeraldFolders } from './live-emerald-files.ts'
 import { liveRoutes } from './live-serve-routes.ts'
@@ -30,11 +31,19 @@ interface LivePorts {
   standIn: number
   showdown: number
   client?: number
+  /** The client's second address, for the friend's window on one PC (#247). */
+  friend?: number
 }
 
 /** The page server, the stand-in for Showdown's client, the local Showdown server and Showdown's
- * own client (scripts/live-client-serve.ts). */
-export const LIVE_PORTS = { page: BUILT_PORT, standIn: 5185, showdown: 5190, client: 5189 }
+ * own client at both of its addresses (scripts/live-client-serve.ts). */
+export const LIVE_PORTS = {
+  page: BUILT_PORT,
+  standIn: 5185,
+  showdown: 5190,
+  client: 5189,
+  friend: 5188,
+}
 
 const LIVE_PATHS = {
   pages: join(REPO_DIR, 'src', 'web', 'practice'),
@@ -158,12 +167,25 @@ function closeServer(server: Server | undefined): void {
   server?.close()
 }
 
-/** Starts Showdown's own client when `ports` names its port (the e2e's ports do not) and its build
- * is there; else resolves to undefined, and `say` hears how to build it. */
+/** The two windows of one PC, when `ports` names the friend's port: the sample teams for both and
+ * the page server's port for the add-on. */
+function twoWindows({ friend, page }: LivePorts, teams: readonly LiveTeams.PackedTeam[]) {
+  if (friend === undefined) return {}
+  return { start: { friendPort: friend, pagePort: page, teamLines: teams.map(teamLine) } }
+}
+
+interface LiveClientOptions {
+  host: boolean
+  signInKey: KeyObject
+  /** The sample teams a new window gets. */
+  teams: readonly LiveTeams.PackedTeam[]
+}
+
+/** Starts Showdown's own client when `ports` names its port (the stand-in's runs do not) and its
+ * build is there; else resolves to undefined, and `say` hears how to build it. */
 export async function startLiveClient(
   ports: LivePorts,
-  host: boolean,
-  signInKey: KeyObject,
+  { host, signInKey, teams }: LiveClientOptions,
   say: (line: string) => void,
 ): Promise<Server | undefined> {
   if (ports.client === undefined) return undefined
@@ -176,6 +198,7 @@ export async function startLiveClient(
       serverCheckout: CLIENT_PATHS.server,
       sources: CLIENT_PATHS.sources,
       signInKey,
+      ...twoWindows(ports, teams),
     },
     say,
   )
@@ -199,8 +222,9 @@ export async function startLive(options: LiveOptions): Promise<Live> {
   let client: Server | undefined
   try {
     await showdown.ready
-    client = await startLiveClient(ports, options.host, showdown.signInKey, say)
     const { teams, foe, picked } = await practiceTeams()
+    const clientOptions = { host: options.host, signInKey: showdown.signInKey, teams }
+    client = await startLiveClient(ports, clientOptions, say)
     opponent = await startPlayer(showdown, options, ports.showdown, foe)
     const { code } = await bundleAddon()
     const { folder } = options

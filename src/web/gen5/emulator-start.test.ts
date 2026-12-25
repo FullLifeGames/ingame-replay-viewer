@@ -145,4 +145,25 @@ describe("the focus at the game's start", () => {
       expect(config.noAutoFocus).toBe(false)
     },
   )
+
+  // Scene: the page stands in Showdown's battle room, and the player types in the chat while Black 2
+  // loads (#247).
+  it.each([
+    ['stays outside a frame that does not hold it', false, 0],
+    ['goes to the game in a frame that holds it', true, 1],
+  ])('%s', (_, held, focused) => {
+    const { page, gameStarted } = starting(true)
+    const focus = vi.fn<() => void>()
+    const config = { noAutoFocus: page.EJS_noAutoFocus }
+    Object.assign(page.EJS_emulator as object, { config, elements: { parent: { focus } } })
+    Object.assign(page, { self: page, top: {} })
+    vi.stubGlobal('document', {
+      activeElement: null,
+      hasFocus: () => held,
+      querySelector: () => null,
+    })
+    gameStarted()
+    expect(focus).toHaveBeenCalledTimes(focused)
+    expect(config.noAutoFocus).toBe(false)
+  })
 })

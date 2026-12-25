@@ -33,33 +33,29 @@ import {
   readParties,
   settleMenu,
 } from './gen5-live-waits.ts'
-import { livePage, shot } from './gen5-live-page.ts'
+import { type GamePage, livePage, shot } from './gen5-live-page.ts'
 import { doubleIn, doubleRetry } from './gen5-live-practice-double.ts'
 import { hook } from './gen5-moment-follow.ts'
 import { pageTouch, pressLine } from './gen5-live-practice-touch.ts'
 import { log, logSave } from './gen5-page.ts'
 import { logStorage } from './gen5-requests.ts'
+import { KEPT_DATABASE } from '../src/web/kept-name.ts'
 
 /** The page's width on a phone, for the frames of its lines. */
 const PHONE = { width: 390, height: 844 }
 
-/** What the run plays with and counts. */
-export interface PracticeCtx {
-  readonly tabs: Tabs
-  /** The Showdown tab; a scene that closes it opens another. */
-  s: Page
+/** What playing the game's menus needs, in a tab of its own or in a frame, and what it counts. */
+export interface GameCtx {
+  /** The add-on's store, which holds the battle. */
+  readonly tabs: { readonly store: ReadonlyMap<string, unknown> }
   /** The Gen 5 page in live play. */
-  readonly p: Page
-  /** The driver of the Showdown tab: the stand-in or Showdown's own client. */
-  readonly showdown: ShowdownTab
+  readonly p: GamePage
   readonly room: string
   readonly module: typeof Picks
-  readonly prng: PRNG
   readonly numbers: Bw2Numbers
   readonly frames: string
   readonly deadline: number
   readonly seen: Set<string>
-  readonly played: Set<Picks.PracticeScene>
   readonly misses: string[]
   readonly at: { server?: number }
   battle?: Picks.PracticeBattle
@@ -67,14 +63,27 @@ export interface PracticeCtx {
   keys: number
   taps: number
   parties: { checked: number; same: number }
-  /** The next pick goes by touch, whatever the menu (the crash scene, R48). */
-  touch?: boolean
+  /** The next pick goes by touch (the crash scene, R48) or by keys, whatever the menu's turn; by
+   * `byTouch` without one. A pick by touch takes it back. */
+  touch?: boolean | undefined
+  /** Called at each look for the next menu and at each menu it opens (the chance scenes). */
+  watch?: { round(): Promise<void>; menu(open: OpenMenu): void }
+}
+
+/** What the practice run plays with and counts beside the game. */
+export interface PracticeCtx extends GameCtx {
+  readonly tabs: Tabs
+  /** The Showdown tab; a scene that closes it opens another. */
+  s: Page
+  readonly p: Page
+  /** The driver of the Showdown tab: the stand-in or Showdown's own client. */
+  readonly showdown: ShowdownTab
+  readonly prng: PRNG
+  readonly played: Set<Picks.PracticeScene>
   /** The picks of the game that stand in Showdown's battle, counted in a short run. */
   stood?: number
   /** The page's sentence, once it stopped following the battle. */
   stopped?: string | undefined
-  /** Called at each look for the next menu and at each menu it opens (the chance scenes). */
-  watch?: { round(): Promise<void>; menu(open: OpenMenu): void }
 }
 
 /** An open menu of the game: the request it answers and its kind. */
@@ -102,7 +111,8 @@ export async function within<T>(promise: Promise<T>, ms: number, what: string): 
 }
 
 /** The line for the Showdown tab on the Gen 5 page. */
-export const linkLine = async (p: Page) => (await p.locator('#link').textContent()) ?? ''
+export const linkLine = async (p: Pick<Page, 'locator'>) =>
+  (await p.locator('#link').textContent()) ?? ''
 
 /** The whole page's frame at a phone's width, then at the run's: both lines and the game. The
  * dump's picker is masked, since it shows the file's name. */
@@ -121,7 +131,7 @@ export async function pageShot(ctx: PracticeCtx, name: string): Promise<void> {
 
 /** The battle as the add-on's store holds it now; the run's battle follows it once it is ready
  * for its first menu. */
-export function stored(ctx: PracticeCtx) {
+export function stored(ctx: GameCtx) {
   const messages = ctx.module.storedMessages(ctx.tabs.store)
   if (ctx.battle === undefined) {
     const ready = ctx.module.PracticeBattle.ready(messages, ctx.room)
@@ -132,7 +142,7 @@ export function stored(ctx: PracticeCtx) {
 }
 
 /** The open menu of `request`, named by the turn, the menu and the request's ID. */
-function openOf(ctx: PracticeCtx, request: Picks.Request, rqid: number): OpenMenu | undefined {
+function openOf(ctx: GameCtx, request: Picks.Request, rqid: number): OpenMenu | undefined {
   const menu = ctx.module.menuOf(request)
   if (menu === undefined) return undefined
   const turn = ctx.battle?.turn() ?? 0
@@ -140,7 +150,7 @@ function openOf(ctx: PracticeCtx, request: Picks.Request, rqid: number): OpenMen
 }
 
 /** The menu the page stands at, when it is the one the stored request opens. */
-async function menuNow(ctx: PracticeCtx): Promise<OpenMenu | 'stopped' | 'ended' | undefined> {
+async function menuNow(ctx: GameCtx): Promise<OpenMenu | 'stopped' | 'ended' | undefined> {
   const now = await livePage(ctx.p).progress()
   if (now?.phase === 'stopped' || now?.phase === 'ended') return now.phase
   const request = stored(ctx)?.request
@@ -149,11 +159,11 @@ async function menuNow(ctx: PracticeCtx): Promise<OpenMenu | 'stopped' | 'ended'
 }
 
 /** The chance scenes' watch at a look, and at a menu that opened. */
-const looked = (ctx: PracticeCtx) => ctx.watch?.round()
-const opened = (ctx: PracticeCtx, open: OpenMenu) => ctx.watch?.menu(open)
+const looked = (ctx: GameCtx) => ctx.watch?.round()
+const opened = (ctx: GameCtx, open: OpenMenu) => ctx.watch?.menu(open)
 
 /** The stall watch's look; none at a page that stopped, whose paused game it would play on. */
-async function lookUnlessStopped(ctx: PracticeCtx, watch: ReturnType<typeof stallWatch>) {
+async function lookUnlessStopped(ctx: GameCtx, watch: ReturnType<typeof stallWatch>) {
   if ((await livePage(ctx.p).progress())?.phase === 'stopped') return
   await watch.look(await livePage(ctx.p).frames())
 }
@@ -161,7 +171,7 @@ async function lookUnlessStopped(ctx: PracticeCtx, watch: ReturnType<typeof stal
 /** Waits for the game's next menu, then the frames it takes to draw; `end` once the battle ended.
  * Throws when the page stopped, the menu took MENU_WAIT_MS or past the deadline, or the
  * frames stood still (stallWatch). */
-export async function waitMenu(ctx: PracticeCtx): Promise<OpenMenu | 'end'> {
+export async function waitMenu(ctx: GameCtx): Promise<OpenMenu | 'end'> {
   const until = Math.min(ctx.deadline, Date.now() + MENU_WAIT_MS)
   const watch = stallWatch(ctx.p)
   for (;;) {
@@ -186,14 +196,14 @@ export async function waitMenu(ctx: PracticeCtx): Promise<OpenMenu | 'end'> {
 }
 
 /** Both parties at the menu, read from main RAM and compared, once the battle is known. */
-export async function checkParties(ctx: PracticeCtx, name: string): Promise<void> {
+export async function checkParties(ctx: GameCtx, name: string): Promise<void> {
   const { battle } = ctx
   if (battle !== undefined) await readParties(ctx.p, ctx, (numbers) => battle.orders(numbers), name)
 }
 
 /** Taps `pick` in `menu`; gives the taps' targets and what the canvas got of them. */
-async function tapIn(ctx: PracticeCtx, menu: Menu, pick: GamePick): Promise<Input> {
-  ctx.touch = false
+async function tapIn(ctx: GameCtx, menu: Menu, pick: GamePick): Promise<Input> {
+  ctx.touch = undefined
   const taps = tapsOf(menu, pick)
   ctx.taps += taps.length
   const before = await pageTouch(ctx.p)
@@ -204,13 +214,12 @@ async function tapIn(ctx: PracticeCtx, menu: Menu, pick: GamePick): Promise<Inpu
 
 /** Picks `option` in the open menu by keys or taps, with the game's lower screen in view: a
  * double's presses for both Pokémon, or a single's pick. */
-async function input(ctx: PracticeCtx, open: OpenMenu, option: Picks.Option): Promise<Input> {
+async function input(ctx: GameCtx, open: OpenMenu, option: Picks.Option): Promise<Input> {
   const { menu } = open
   const pick = option.game
   await showLower(ctx.p)
   if (option.double !== undefined) return doubleIn(ctx, open, option.double)
-  // The crash scene asks for touch whatever the menu.
-  if (ctx.touch === true || byTouch(ctx.menus, menu)) return tapIn(ctx, menu, pick)
+  if (ctx.touch ?? byTouch(ctx.menus, menu)) return tapIn(ctx, menu, pick)
   const keys = keysOf(pick)
   ctx.keys += keys.length
   await pressKeys(ctx.p, keys)
@@ -219,7 +228,7 @@ async function input(ctx: PracticeCtx, open: OpenMenu, option: Picks.Option): Pr
 
 /** Picks `option` by taps once more: a double's presses go by touch, and a single's party list
  * always does. */
-async function inputByTouch(ctx: PracticeCtx, open: OpenMenu, option: Picks.Option) {
+async function inputByTouch(ctx: GameCtx, open: OpenMenu, option: Picks.Option) {
   ctx.touch = true
   return input(ctx, open, option)
 }
@@ -234,7 +243,7 @@ const retryOf = ({ menu }: OpenMenu, { game, double }: Picks.Option) =>
  * no choice either, the game stands somewhere the run does not know: it stops with the reason,
  * since asking the same menu again would only repeat it. EmulatorJS's own controls are closed
  * before each input (gen5-live-controls.ts). */
-export async function pickIn(ctx: PracticeCtx, open: OpenMenu, option: Picks.Option) {
+export async function pickIn(ctx: GameCtx, open: OpenMenu, option: Picks.Option) {
   const count = (await livePage(ctx.p).choices()).length
   const wanted = `${option.choice}|${String(open.rqid)}`
   await recoverControls(ctx.p, open.name)
@@ -284,12 +293,13 @@ export async function fault(ctx: PracticeCtx, error: unknown): Promise<void> {
   await within(pageShot(ctx, 'fault'), LOOK_LIMIT_MS, 'the fault frame').catch(() => undefined)
 }
 
-/** The save and the storage at the end, within LOOK_LIMIT_MS. */
+/** The save and the storage at the end, within LOOK_LIMIT_MS. The one database that may stay is the
+ * one of the battle room's game file (#247); this run plays in a tab of its own, which writes none. */
 export async function saveAndStorage(ctx: PracticeCtx): Promise<void> {
   const check = async () => {
     await logSave(ctx.p, 'at the end')
-    return logStorage(ctx.p)
+    return logStorage(ctx.p, [KEPT_DATABASE])
   }
   const clean = await within(check(), LOOK_LIMIT_MS, 'the storage check').catch(() => false)
-  if (!clean) miss(ctx, 'the save folder is in IndexedDB, or the page did not answer')
+  if (!clean) miss(ctx, 'IndexedDB holds more than may stay, or the page did not answer')
 }

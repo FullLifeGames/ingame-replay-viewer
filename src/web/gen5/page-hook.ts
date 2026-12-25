@@ -16,12 +16,16 @@ export interface GameManager extends SaveManager {
   getFrameNum(): number
   screenshot(): Promise<Uint8Array>
   getCoreOptions(): string
+  setVariable(option: string, value: string): void
   simulateInput(player: number, button: number, value: number): void
   setFastForwardRatio(ratio: number): void
   toggleFastForward(active: number): void
   setVSync(enabled: number): void
   getState(): Uint8Array
-  Module: { HEAPU8: Uint8Array; AL?: { currentCtx?: { sources?: object } } }
+  Module: {
+    HEAPU8: Uint8Array
+    AL?: { currentCtx?: { sources?: object; audioCtx?: AudioContext } }
+  }
 }
 
 export interface Emulator extends LiveEmulator, SpeedGame {
@@ -30,6 +34,8 @@ export interface Emulator extends LiveEmulator, SpeedGame {
   paused?: boolean
   play?: () => void
   muted?: boolean
+  /** EmulatorJS gave up on the game's start and says so on its own box alone. */
+  failedToStart?: boolean
   /** EmulatorJS reads it at each of its own focusings (emulator-start.ts). */
   config?: { noAutoFocus?: boolean }
   /** `dontUpdate` leaves the Play and Pause buttons as they are. */

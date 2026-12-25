@@ -1,0 +1,73 @@
+// The player's picks against Showdown's own log of the battle (#247): what a choice names in the
+// open request, and what the log says the player's Pokémon did in that turn. The run reads the log in
+// the other player's window, which knows nothing of our page. Pure.
+import { toID } from '@pkmn/dex'
+import type { Protocol } from '@pkmn/protocol'
+
+/** A pick by the names of Showdown's log: the move, or the species sent in. */
+export interface Made {
+  readonly kind: 'move' | 'switch'
+  readonly name: string
+}
+
+/** What the log shows of a player's turn: the pick, or why no line shows it. */
+export type Shown = Made | { readonly kind: 'none'; readonly why: string }
+
+const speciesOf = (details: string) => details.split(',')[0] ?? ''
+
+/** What `choice` (`move 2`, `switch 3`) picks in `request`. */
+export function madeOf(request: Protocol.Request, choice: string): Made {
+  const [kind, at] = choice.split(' ')
+  const place = Number(at) - 1
+  const move = request.requestType === 'move' ? request.active[0]?.moves[place] : undefined
+  if (kind === 'move' && move !== undefined) return { kind, name: move.name }
+  const mon = request.side?.pokemon[place]
+  if (kind === 'switch' && mon !== undefined) return { kind, name: mon.speciesForme }
+  throw new Error(`the request holds no ${choice}`)
+}
+
+/** The lines of turn `turn`, and whether the log went past it. */
+function linesOf(
+  log: readonly string[],
+  turn: number,
+): { lines: readonly string[]; over: boolean } {
+  const start = log.lastIndexOf(`|turn|${String(turn)}`)
+  if (start < 0) return { lines: [], over: false }
+  const rest = log.slice(start + 1)
+  const end = rest.findIndex((line) => /^\|(?:turn|win|tie)(?:\||$)/.test(line))
+  return end < 0 ? { lines: rest, over: false } : { lines: rest.slice(0, end), over: true }
+}
+
+/** What a line shows of the pick of `side` (`p1`). */
+function shownBy(line: string, side: string): Shown | undefined {
+  const [, type = '', who = '', what = ''] = line.split('|')
+  if (!who.startsWith(side)) return undefined
+  if (type === 'move') return { kind: 'move', name: what }
+  if (type === 'switch') return { kind: 'switch', name: speciesOf(what) }
+  if (type === 'cant') return { kind: 'none', why: `could not move (${what})` }
+  return type === 'faint' ? { kind: 'none', why: 'fainted before its move' } : undefined
+}
+
+/** What the log shows of the pick of `side` in turn `turn`; none while the turn has not shown it. */
+export function shownIn(log: readonly string[], turn: number, side: string): Shown | undefined {
+  const { lines, over } = linesOf(log, turn)
+  for (const line of lines) {
+    const shown = shownBy(line, side)
+    if (shown !== undefined) return shown
+  }
+  return over ? { kind: 'none', why: 'no line of its own' } : undefined
+}
+
+/** The request names Hidden Power with its type and power, the log without. */
+const HIDDEN_POWER = 'hiddenpower'
+
+/** Whether the log shows `made`: `as made`, `other`, or `unseen` where no line can. */
+export function standing(made: Made, shown: Shown): 'as made' | 'other' | 'unseen' {
+  if (shown.kind === 'none') return 'unseen'
+  const [want, got] = [toID(made.name), toID(shown.name)]
+  const same = want === got || (got === HIDDEN_POWER && want.startsWith(HIDDEN_POWER))
+  return made.kind === shown.kind && same ? 'as made' : 'other'
+}
+
+export const saidOf = (one: Shown): string =>
+  one.kind === 'none' ? one.why : `${one.kind} ${one.name}`

@@ -1,0 +1,98 @@
+// What the add-on and our live page say to each other in Showdown's battle room (#247), for each
+// game. The page stands in a frame at ROOM_QUERY. When the frame has loaded, the add-on hands it one
+// end of a `MessageChannel`, to our origin alone; the page takes the first port, from its own parent
+// window alone. Over that port runs the tab's store (`src/web/addon/port-store.ts`), and beside it
+// the few words of this module, in a shape that the store leaves out.
+//
+// The add-on says `shown` when the frame comes into sight and `hidden` when it goes, and `focus` when
+// the game shall take the keys. The page says `back` when the player presses "Back to Showdown's
+// view", and `close` when the player presses "Close the game", which stands there once the game
+// played the battle to its end or stopped. Each end calls `hearWords` before the store's `connect`,
+// which starts the port.
+import { isRecord } from '../../live/relay.ts'
+import type { Port } from '../addon/port-store'
+
+/** The query of the live page in the battle room. */
+export const ROOM_QUERY = 'in=showdown'
+
+/** The height of the bar that the page shows above the game there, in CSS pixels. */
+export const ROOM_BAR = 44
+
+/** The way back to Showdown's view, on the page's button and under the add-on's sentence in the
+ * frame's place. */
+export const SHOWDOWNS_VIEW = "Back to Showdown's view"
+
+/** How long each end waits for the other before it says so to the player. */
+export const PORT_MS = 10_000
+
+/** What the add-on says to the page. */
+export const TO_PAGE = ['shown', 'hidden', 'focus'] as const
+
+export type ToPage = (typeof TO_PAGE)[number]
+
+/** What the page says to the add-on. */
+export const TO_SHOWDOWN = ['back', 'close'] as const
+
+type RoomWord = ToPage | (typeof TO_SHOWDOWN)[number]
+
+/** The message that carries the port. */
+const PORT_WORD = 'irv-room-port'
+
+/** A message to a window, as far as this module reads it. */
+interface PortEvent {
+  readonly source: unknown
+  readonly data: unknown
+  readonly ports: readonly Port[]
+}
+
+/** The parts of the page's window that this module touches, without the DOM's types. */
+export interface PageFrame {
+  readonly parent: unknown
+  readonly location: { readonly search: string }
+  addEventListener(type: 'message', listener: (event: PortEvent) => void): void
+  removeEventListener(type: 'message', listener: (event: PortEvent) => void): void
+}
+
+/** The frame's window, as the add-on sees it, for a port of the browser's own type. */
+interface FrameWindow<Handed> {
+  postMessage(message: unknown, targetOrigin: string, transfer: Handed[]): void
+}
+
+/** Whether our page stands in a battle room: in a frame, at the room's address. */
+export function isRoomFrame(win: PageFrame): boolean {
+  const [name = '', value] = ROOM_QUERY.split('=')
+  return win.parent !== win && new URLSearchParams(win.location.search).get(name) === value
+}
+
+/** Hands `port` to our live page at the address `page`, in the frame's window. */
+export function handPort<Handed>(frame: FrameWindow<Handed>, page: string, port: Handed): void {
+  frame.postMessage(PORT_WORD, new URL(page).origin, [port])
+}
+
+/** Calls `take` with the first port that the page's parent hands it, once. */
+export function takePort(win: PageFrame, take: (port: Port) => void): void {
+  const listener = ({ source, data, ports }: PortEvent) => {
+    const [port] = ports
+    if (source !== win.parent || data !== PORT_WORD || port === undefined) return
+    win.removeEventListener('message', listener)
+    take(port)
+  }
+  win.addEventListener('message', listener)
+}
+
+/** Says `word` to the other end. */
+export function sayWord(port: Pick<Port, 'postMessage'>, word: RoomWord): void {
+  port.postMessage({ room: word })
+}
+
+/** Calls `heard` with each of `words` that the other end says. */
+export function hearWords<Word extends RoomWord>(
+  port: Port,
+  words: readonly Word[],
+  heard: (word: Word) => void,
+): void {
+  port.addEventListener('message', ({ data }) => {
+    const word = isRecord(data) ? words.find((each) => each === data.room) : undefined
+    if (word !== undefined) heard(word)
+  })
+}

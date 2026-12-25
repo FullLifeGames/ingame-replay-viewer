@@ -325,8 +325,16 @@ The browser tab in which the player logs in and plays on Showdown as always, bes
 _Avoid_: Showdown window, client tab
 
 **Add-on**:
-Our user script for Violentmonkey (`src/web/addon/`). In the Showdown tab it hooks the client's own `receive` and calls its `send`; on the live page it hands the page the battle and takes the game's picks. It sends no choice without a press in the game.
+Our user script for Violentmonkey (`src/web/addon/`). In the Showdown tab it hooks the client's own `receive` and calls its `send`; on the live page it hands the page the battle and takes the game's picks. It also wraps that `send`, to notice a pick among Showdown's own buttons. It sends no choice without a press in the game.
 _Avoid_: extension, plugin
+
+**Battle room**:
+The part of Showdown's page that holds one battle: the scene, the buttons under it and the chat. In a Gen 5 battle the add-on offers "Play in Black 2" over the scene.
+_Avoid_: battle page, battle tab
+
+**Frame**:
+Our live page inside the battle room, in the Showdown tab, over the scene and, from turn 1 on, over Showdown's buttons (`src/web/addon/room-*.ts`, ADR 0012). It talks with the tab over a message port in place of the script manager's storage.
+_Avoid_: overlay, embed, widget
 
 **Relay**:
 The four values the add-on keeps in the script manager's storage, through which the Showdown tab and the live page talk (`src/live/relay.ts`): the page's join, the battle's messages from the tab's last join on with the tab's state, the page's choice, and the tab's answer to it. Of two Showdown tabs of one battle, only the tab that received the last join writes the battle and answers the choices. When that tab closes or leaves the battle, a tab still in it takes over.

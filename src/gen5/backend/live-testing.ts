@@ -63,8 +63,9 @@ export class LiveGame {
       this.send(type, [data].flat().join('\n'))
     }
     this.battle = new Battle({ formatid: format as ID, seed, send })
+    // The simulator writes into the sets it gets, so it gets copies.
     for (const player of PLAYERS)
-      this.battle.setPlayer(player, { name: player, team: teams[player] })
+      this.battle.setPlayer(player, { name: player, team: structuredClone(teams[player]) })
     this.battle.sendUpdates()
   }
 

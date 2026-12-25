@@ -23,10 +23,18 @@ const REGISTERED = '2'
 /** The largest body of a login request; a larger one is refused before it is read whole. */
 export const LOGIN_BODY_LIMIT = 4096
 
-/** The cookie that keeps the signed name, so a reloaded tab takes its name back. */
-const NAME_COOKIE = 'irv-showdown-name'
+/** The cookie that keeps the signed name, so a reloaded tab takes its name back. Cookies do not
+ * know ports, so the client's second address (#247, scripts/live-client-serve.ts) keeps its name
+ * under a cookie of its own. */
+export const NAME_COOKIES = {
+  own: 'irv-showdown-name',
+  friend: 'irv-showdown-friend-name',
+} as const
 const COOKIE_RULES = 'Path=/; HttpOnly; SameSite=Strict'
-const CLEARED_COOKIE = `${NAME_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`
+
+/** The `Set-Cookie` that keeps `name` under `cookie`. */
+export const nameCookie = (cookie: string, name: string): string =>
+  `${cookie}=${encodeURIComponent(name)}; ${COOKIE_RULES}`
 
 const NO_ACCOUNTS = 'This build machine has no accounts.'
 const EMPTY_NAME = 'A name needs at least one letter or digit.'
@@ -94,10 +102,10 @@ const NAME_LIMIT = 18
 const fitsId = (name: string, id: string) =>
   toID(name) === id && !/[|,;]/.test(name) && name.length <= NAME_LIMIT
 
-/** The name the cookie keeps, '' for none or one that cannot be signed: the typed name when it
+/** The name the cookie `key` keeps in a request's `cookie` header, '' for none or one that cannot be signed: the typed name when it
  * fits its ID, else the ID. A bare ID from an older cookie is a name too. */
-function keptName(cookie: string): string {
-  const prefix = `${NAME_COOKIE}=`
+export function keptName(cookie: string, key: string): string {
+  const prefix = `${key}=`
   const kept = cookie
     .split(';')
     .map((part) => part.trim())
@@ -114,8 +122,8 @@ function keptName(cookie: string): string {
 }
 
 /** At each new challenge: the kept name signed for it, or nobody. */
-function upkeep(params: URLSearchParams, cookie: string, key: KeyObject): LoginAnswer {
-  const name = keptName(cookie)
+function upkeep(params: URLSearchParams, { cookie, name: own, key }: Asked): LoginAnswer {
+  const name = keptName(cookie, own)
   const challenge = challengeOf(params)
   if (name === '' || challenge === '') return json({ loggedin: false, username: '' })
   const assertion = signedAssertion(challenge, name, key)
@@ -123,34 +131,51 @@ function upkeep(params: URLSearchParams, cookie: string, key: KeyObject): LoginA
 }
 
 /** At "Choose name": the bare assertion and the cookie, or `;;` and the reason. */
-function getAssertion(params: URLSearchParams, _cookie: string, key: KeyObject): LoginAnswer {
+function getAssertion(params: URLSearchParams, { name, key }: Asked): LoginAnswer {
   const id = toID(params.get('userid') ?? '')
   const challenge = challengeOf(params)
   const refusal = refusalOf(id) ?? (challenge === '' ? NO_CHALLENGE : undefined)
   if (refusal !== undefined) return text(`;;${refusal}`)
   const typed = params.get('name') ?? ''
-  const kept = encodeURIComponent(fitsId(typed, id) ? typed : id)
-  return text(signedAssertion(challenge, id, key), `${NAME_COOKIE}=${kept}; ${COOKIE_RULES}`)
+  const kept = fitsId(typed, id) ? typed : id
+  return text(signedAssertion(challenge, id, key), nameCookie(name, kept))
 }
 
-type Act = (params: URLSearchParams, cookie: string, key: KeyObject) => LoginAnswer
+/** What an act reads beside the form: the request's cookies, the name cookie of this address and
+ * the server's key. */
+interface Asked {
+  readonly cookie: string
+  readonly name: string
+  readonly key: KeyObject
+}
+
+type Act = (params: URLSearchParams, asked: Asked) => LoginAnswer
 
 /** The acts the stand-in knows. Both clients ask for the uploaded teams after a name; there are
  * none, and an answer without the list breaks them. */
 const ACTS = new Map<string, Act>([
   ['upkeep', upkeep],
   ['getassertion', getAssertion],
-  ['logout', () => json({}, CLEARED_COOKIE)],
+  [
+    'logout',
+    (_params, { name }) => json({}, `${name}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`),
+  ],
   ['getteams', () => json({ teams: [] })],
 ])
 
-/** The answer to a login request: a POST carries its form in the body, a GET in its query. */
-export function answerLogin(request: LoginRequest, key: KeyObject): LoginAnswer {
+/** The answer to a login request at the address whose name cookie is `name`: a POST carries its
+ * form in the body, a GET in its query. */
+export function answerLogin(
+  request: LoginRequest,
+  key: KeyObject,
+  name: string = NAME_COOKIES.own,
+): LoginAnswer {
   if (request.method !== 'GET' && request.method !== 'POST') return NOT_ALLOWED
   if (Buffer.byteLength(request.body) > LOGIN_BODY_LIMIT) return TOO_LARGE
   const params = new URLSearchParams(request.method === 'POST' ? request.body : request.query)
   const act = ACTS.get(params.get('act') ?? '')
-  return act === undefined ? json({ error: NO_ACCOUNTS }) : act(params, request.cookie ?? '', key)
+  const asked = { cookie: request.cookie ?? '', name, key }
+  return act === undefined ? json({ error: NO_ACCOUNTS }) : act(params, asked)
 }
 
 /** The request's body, or none once it grows past the limit; the rest is read and dropped. */
@@ -185,12 +210,13 @@ const loginRequest = (request: IncomingMessage, body: string): LoginRequest => (
 /** The stand-in as a request handler for a Node server, which mounts it at the login's path. */
 export function serveLogin(
   key: KeyObject,
+  name: string = NAME_COOKIES.own,
 ): (request: IncomingMessage, response: ServerResponse) => void {
   return (request, response) => {
     readBody(request).then(
       (body) => {
         const answer =
-          body === undefined ? TOO_LARGE : answerLogin(loginRequest(request, body), key)
+          body === undefined ? TOO_LARGE : answerLogin(loginRequest(request, body), key, name)
         response.writeHead(answer.status, answer.headers).end(answer.body)
       },
       () => response.destroy(),

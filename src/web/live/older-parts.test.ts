@@ -56,6 +56,7 @@ function pageWith(addon: Addon) {
       receive: (_room, text) => fed.push(text),
       rejoin: () => undefined,
       answered: (_press, refusal) => answers.push(refusal),
+      own: () => undefined,
     },
     say: (line) => lines.push(line),
     wait: () => undefined,

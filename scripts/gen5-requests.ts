@@ -127,11 +127,19 @@ export function watchRequests(page: Page, origin: string, built: boolean): Reque
   return requests
 }
 
-/** The line on the origin's IndexedDB databases at a run's end, and whether none holds saves. */
-export function storageCheck(names: readonly string[]): { line: string; clean: boolean } {
+/** The line on the origin's IndexedDB databases at a run's end, and whether none holds saves. A run
+ * that names in `only` the databases that may stay fails on any other. */
+export function storageCheck(
+  names: readonly string[],
+  only?: readonly string[],
+): { line: string; clean: boolean } {
   const line = `indexedDB at the end: ${names.length === 0 ? 'none' : names.join(', ')}`
-  const clean = !names.includes(SAVE_FOLDER)
-  return { line: clean ? line : `${line}; FAULT: the save folder is in IndexedDB`, clean }
+  if (names.includes(SAVE_FOLDER)) {
+    return { line: `${line}; FAULT: the save folder is in IndexedDB`, clean: false }
+  }
+  const others = only === undefined ? [] : names.filter((name) => !only.includes(name))
+  if (others.length === 0) return { line, clean: true }
+  return { line: `${line}; FAULT: ${others.join(', ')} may not stay`, clean: false }
 }
 
 /** IndexedDB as far as the page's databases list goes; the scripts have no DOM types. */
@@ -141,13 +149,13 @@ interface PageStorage {
 
 /** Logs the names of the origin's IndexedDB databases; false when one holds the save folder or
  * the list cannot be read. */
-export async function logStorage(page: Page): Promise<boolean> {
+export async function logStorage(page: Page, only?: readonly string[]): Promise<boolean> {
   try {
     const names = await page.evaluate(async () => {
       const list = await (globalThis as unknown as PageStorage).indexedDB.databases()
       return list.map((database) => database.name ?? '')
     })
-    const { line, clean } = storageCheck(names)
+    const { line, clean } = storageCheck(names, only)
     log(line)
     return clean
   } catch (error) {

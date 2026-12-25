@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { gen5Move } from '../../gen5/backend/names'
 import { roundRun } from '../../gen5/live-plan'
 import { enteringPage, liveNumbers, livePage } from './live-testing'
-import { LIVE_ENDED, SENT_LINE } from './live-words'
+import { roomWords } from '../live/room-words'
+import { LATE_LINE, LIVE_ENDED, OWN_LINE, SENT_LINE } from './live-words'
 
 vi.mock('../../gen5/live-plan', async (original) => {
   const plan = await original<{ roundRun: typeof roundRun }>()
@@ -143,5 +144,91 @@ describe('livePlayer after a pick', () => {
     const { live, line } = await afterPick()
     live.answered(1, 'late')
     expect(line()).toBe('')
+  })
+})
+
+// Scene: the player in Showdown's battle room picks on Showdown first (#247). The game's text box
+// says it too, and the page's own way of writing its lines puts the room's words on the rest.
+describe('the late line in the battle room', () => {
+  it('stands in the game’s text box in the room’s words', async () => {
+    const page = await enteringPage(NUMBERS, ROOM_ID, ADDRESSES, { words: roomWords })
+    page.end()
+    page.atPick()
+    page.pick(FIGHT + gen5Move('Hydro Pump'))
+    page.live.answered(1, 'late')
+    page.turn('move 2')
+    const [, , options] = vi.mocked(roundRun).mock.lastCall ?? []
+    expect(options?.print).toBe('You picked on Showdown first.')
+    expect(page.said.at(-1)).toBe(LATE_LINE)
+  })
+})
+
+// Scene: the player clicks a move among Showdown's own buttons while Black 2 asks (#247).
+describe('livePlayer after a pick on Showdown', () => {
+  const open = (page: Awaited<ReturnType<typeof atFirstMenu>>) => page.game.live.p1.request?.rqid
+
+  it('says so above the game, keeps the menu open, and takes the line off with Cancel', async () => {
+    const page = await atFirstMenu()
+    const queued = page.plans.length
+    page.live.own(open(page))
+    expect(page.line()).toBe(OWN_LINE)
+    expect(page.plans).toHaveLength(queued)
+    expect(page.live.progress().phase).toBe('menu')
+    page.live.own(undefined)
+    expect(page.line()).toBe('')
+  })
+
+  it('sends the game’s own pick all the same, and says that it went', async () => {
+    const page = await atFirstMenu()
+    page.live.own(open(page))
+    page.pick(FIGHT + gen5Move('Hydro Pump'))
+    expect(page.chosen).toHaveLength(1)
+    page.live.own(undefined)
+    page.live.answered(1)
+    expect(page.line()).toBe(SENT_LINE)
+  })
+
+  // Scene: the game sent its pick, so its menu is gone, and the player clicks on Showdown.
+  it('keeps the line of the pick the game sent', async () => {
+    const page = await afterPick()
+    page.live.answered(1)
+    page.live.own(open(page))
+    expect(page.line()).toBe(SENT_LINE)
+    page.live.own(undefined)
+    expect(page.line()).toBe(SENT_LINE)
+  })
+
+  it('says nothing for a pick that answers another request', async () => {
+    const page = await atFirstMenu()
+    page.live.own((open(page) ?? 0) + 1)
+    expect(page.line()).toBe('')
+  })
+
+  // Scene: the player is faster than the game's entry.
+  it('keeps the line while the game goes on to the menu, and drops it with the turn', async () => {
+    const page = await enteringPage(NUMBERS, ROOM_ID, ADDRESSES)
+    page.live.own(open(page))
+    expect(page.line()).toBe(OWN_LINE)
+    page.end()
+    page.atPick()
+    expect(page.line()).toBe(OWN_LINE)
+    page.turn('move 2')
+    page.end()
+    expect(page.line()).toBe('')
+  })
+
+  it('leaves a stop’s sentence above the game', async () => {
+    const page = await atFirstMenu()
+    const request = open(page)
+    vi.mocked(roundRun).mockImplementationOnce(() => {
+      throw new Error('no plan')
+    })
+    page.turn('move 2')
+    page.end()
+    const { stopped } = page.live.progress()
+    page.live.own(request)
+    page.live.own(undefined)
+    expect(stopped).toBeDefined()
+    expect(page.line()).toBe(stopped)
   })
 })

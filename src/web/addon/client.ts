@@ -1,7 +1,8 @@
-// What the add-on reads of Showdown's own client in the player's tab, and the wrapper it puts on the
-// client's `receive`: the old client's object `app`, the new one's `PS`. The change check
+// What the add-on reads of Showdown's own client in the player's tab, and the wrappers it puts on the
+// client's `receive` and `send`: the old client's object `app`, the new one's `PS`. The change check
 // (`scripts/live-client-check.ts`) watches each name this module relies on.
 
+import type { OwnWord } from '../../live/own-pick'
 import { BATTLE_ROOM, isRecord } from '../../live/relay'
 import type { TabUser } from '../../live/relay'
 import type { TabLocks } from './tab-lock'
@@ -65,6 +66,46 @@ export function wrapReceive(client: Client, onText: (text: string) => void): voi
   }
 }
 
+/** A move or a switch sent with `/choose`, a double's two parts among them; a lead is `team`. */
+const PICK = /^\/choose (?:pass, )*(?:move|switch) /
+/** Cancel: the old client sends `/undo` alone, the new one with the request's ID. */
+const UNDO = /^\/undo(?: |$)/
+
+/** The word for a command of the followed battle's room, or none for anything else. */
+function wordFor(text: unknown): OwnWord | undefined {
+  if (typeof text !== 'string') return undefined
+  if (PICK.test(text)) return 'picked'
+  return UNDO.test(text) ? 'undone' : undefined
+}
+
+/**
+ * Puts a wrapper on the client's `send`, to notice that the player picked among Showdown's own
+ * buttons (#247). The client's function runs first, with the same `this` and arguments, and its
+ * result comes back untouched. All the player types goes through it, chat, private messages and the
+ * login among them, so whatever is not for the room of the followed battle (`followed`) is dropped
+ * at the first test. From that room's text one word of two leaves the wrapper, `picked` or
+ * `undone`, and no part of the text. An error of ours stays in the wrapper.
+ */
+export function wrapSend(
+  client: Client,
+  followed: () => string | undefined,
+  onWord: (word: OwnWord) => void,
+): void {
+  const found = client.send as (this: unknown, ...args: unknown[]) => unknown
+  client.send = function (this: unknown, ...args: unknown[]): unknown {
+    const result = found.apply(this, args)
+    try {
+      const [text, room] = args
+      if (typeof room !== 'string' || room !== followed()) return result
+      const word = wordFor(text)
+      if (word !== undefined) onWord(word)
+    } catch {
+      // The command is on its way; an error of ours must never reach the client.
+    }
+    return result
+  }
+}
+
 /**
  * What the client says of its user when the add-on finds it: the old client's `app.user` (a
  * Backbone model, `get('named')`), the new one's `PS.user.named`. The server's `|updateuser|` may
@@ -92,6 +133,15 @@ export function battleOfClient(client: unknown): string | undefined {
     const room = rooms[id]
     return BATTLE_ROOM.test(id) && isRecord(room) && isRecord(room.request)
   })
+}
+
+/**
+ * Whether the client still has the room `room`: both take a closed room out of `rooms`. A client
+ * that keeps no such list counts as having it.
+ */
+export function hasRoom(client: unknown, room: string): boolean {
+  const rooms = isRecord(client) ? client.rooms : undefined
+  return !isRecord(rooms) || isRecord(rooms[room])
 }
 
 /** The `readyState` of an open socket. */

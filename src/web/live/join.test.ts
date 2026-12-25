@@ -28,13 +28,16 @@ function fakeGame() {
     | { rejoin: LiveBattle; room: string }
     | { answered: number; refusal?: string }
   )[] = []
+  /** The request each look says the player's own pick on Showdown answers. */
+  const owns: (number | undefined)[] = []
   const live = {
+    own: (request: number | undefined) => void owns.push(request),
     receive: (room: string, text: string) => calls.push({ receive: text, room }),
     rejoin: (room: string, battle: LiveBattle) => calls.push({ rejoin: battle, room }),
     answered: (press: number, refusal?: string) =>
       calls.push({ answered: press, ...(refusal !== undefined && { refusal }) }),
   }
-  return { live, calls }
+  return { live, calls, owns }
 }
 
 /** Both tabs, the game, and the page's link line; `timers` holds each wait the page asked for. */
@@ -282,5 +285,27 @@ describe('the game page joined through the add-on', () => {
     tabs.receive(inRoom(JOIN), inRoom(MOVE), inRoom('|\n|win|Alice'))
     expect(results).toEqual([SAID.won('Alice')])
     expect(tabs.line()).not.toBe(SAID.won('Alice'))
+  })
+})
+
+describe('the player’s own pick on Showdown, through the page’s join (#247)', () => {
+  // Scene: the player clicks a move among Showdown's own buttons, then Cancel.
+  it('tells the game which request it answers, and that it is gone', () => {
+    const tabs = joined()
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    expect(tabs.owns.at(-1)).toBeUndefined()
+    tabs.client.send('/choose move 1|7', ROOM)
+    expect(tabs.owns.at(-1)).toBe(7)
+    expect(tabs.line()).toBe('')
+    tabs.client.send('/undo', ROOM)
+    expect(tabs.owns.at(-1)).toBeUndefined()
+  })
+
+  it('says nothing of it once the tab left the battle', () => {
+    const tabs = joined()
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    tabs.client.send('/choose move 1|7', ROOM)
+    tabs.receive(inRoom('|deinit'))
+    expect(tabs.owns.at(-1)).toBeUndefined()
   })
 })
