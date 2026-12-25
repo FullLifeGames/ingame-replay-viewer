@@ -1,9 +1,10 @@
 // The player's pick in Emerald's menus as a pick of Showdown's request (#192, D12, D13). The
-// stream's party slot is the team index and never moves; Showdown's request moves each incoming
-// Pokémon to the front. CHOOSE's `order` (the follower's `followOrder`) gives the row of the list
-// for each slot, and the request's member at that row must hold the picked slot's base species, or
-// the battle stops by name. In a double the game names a target for every move, also for one that
-// takes none, and `targetOf` turns it into Showdown's (#251).
+// stream's party slot never moves: it counts the brought Pokémon in ascending team index
+// (`live-slots.ts`). Showdown's request moves each incoming Pokémon to the front. CHOOSE's `order`
+// (the follower's `followOrder`) gives the row of the list for each slot, and the request's member
+// at that row must hold the picked slot's base species, or the battle stops by name. In a double
+// the game names a target for every move, also for one that takes none, and `targetOf` turns it
+// into Showdown's (#251).
 import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 

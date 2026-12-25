@@ -14,7 +14,6 @@ import { NO_PORT } from './room-note'
 
 const REFUSED: { readonly [K in EmeraldRefusal['kind']]: EmeraldRefusal & { kind: K } } = {
   gen: { kind: 'gen', gen: 5 },
-  double: { kind: 'double' },
   preview: { kind: 'preview' },
   part: { kind: 'part', brought: 3, shown: 6 },
   illusion: { kind: 'illusion', name: 'Zoroark' },
@@ -36,6 +35,10 @@ const SPOKEN: { readonly [K in keyof Speakers]: readonly string[] } = {
   ],
   rechargeLine: [said.rechargeLine('Mew')],
   moreMovesLine: [said.moreMovesLine('Mew', 4, 24)],
+  askLine: [
+    said.askLine('Mew', { forced: false }),
+    said.askLine('Mew', { first: 'Muk', forced: true }),
+  ],
   addonLine: ANSWERS.map(said.addonLine),
 }
 
@@ -126,8 +129,8 @@ describe('the words of Emerald in the battle room (#248)', () => {
     expect(emeraldRoomWords(shared.OWN_LINE)).toBe(
       'You picked on Showdown. A pick here replaces it.',
     )
-    expect(emeraldRoomWords(said.errorLine(new EmeraldRefusalError(REFUSED.double), false))).toBe(
-      "Emerald plays single battles live, and this one is a double. Play it in Showdown's view.",
+    expect(emeraldRoomWords(said.errorLine(new GameTypeRefusal(3, 'multi'), false))).toBe(
+      "Emerald plays single and double battles live, and this one is of the type multi. Play it in Showdown's view.",
     )
   })
 

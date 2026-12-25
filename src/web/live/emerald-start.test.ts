@@ -45,9 +45,28 @@ describe('the start of a live battle in Emerald (#193)', () => {
     )
   })
 
-  it('refuses a double', () => {
-    expect(refusal(started('gen9doublescustomgame', undefined, 'team 12'))).toBe(
-      'Emerald plays single battles live, and this one is a double. Play it in your Showdown tab.',
+  it('gives the first part of a double, whose menu asks the left Pokémon', () => {
+    const first = startLive(started('gen9doublescustomgame', undefined, 'team 12'))
+    const { battleType, instructions } = decodeStream(first?.stream.bytes ?? new Uint8Array())
+    expect(battleType).toBe('double')
+    expect(instructions.at(-1)).toMatchObject({ op: 'choose', position: 'near', back: false })
+  })
+
+  // Scene: the foe brings one Pokémon to a double.
+  it('refuses a double in which a side leads one Pokémon', () => {
+    const { log, ...rest } = started('gen9doublescustomgame', undefined, 'team 12')
+    const lone = log.replace(/^\|switch\|p2b.*\n/m, '')
+    expect(lone).not.toBe(log)
+    expect(refusal({ ...rest, log: lone })).toBe(
+      'Emerald cannot play this battle. Live play in Emerald needs two Pokémon a side at the start of a double. Finish it in your Showdown tab.',
+    )
+  })
+
+  // Scene: a triple, a multi battle or a free-for-all, which the battle script itself refuses.
+  it.each(['triples', 'multi', 'freeforall'])('refuses the game type %s by its name', (type) => {
+    const { log, ...rest } = started('gen9ou')
+    expect(refusal({ ...rest, log: log.replace('|gametype|singles', `|gametype|${type}`) })).toBe(
+      `Emerald plays single and double battles live, and this one is of the type ${type}. Play it in your Showdown tab.`,
     )
   })
 

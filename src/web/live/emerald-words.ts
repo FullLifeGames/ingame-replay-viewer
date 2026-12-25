@@ -4,6 +4,7 @@
 import { GameTypeRefusal } from '../../script/errors'
 import { LATE_LINE, LIVE_ENDED, LIVE_WAITING, SAID } from '../practice/live-said'
 import { type EmeraldRefusal, EmeraldRefusalError, LIVE_GEN } from './emerald-start'
+import { KEY_TABLE } from './keys'
 
 /** The status line while live play goes on. */
 export const EMERALD = {
@@ -21,6 +22,9 @@ export const EMERALD = {
   refused: 'Emerald stopped: it refused a part of your battle. Finish it in your Showdown tab.',
 } as const
 
+/** The keyboard's key for the game's B. */
+const BACK_KEY = KEY_TABLE.find(({ key }) => key === 'B')?.shown ?? 'B'
+
 const PLAY_THERE = 'Play it in your Showdown tab.'
 
 /** Why Emerald does not play a battle live, before the game starts. */
@@ -28,8 +32,6 @@ function refusedLine(refusal: EmeraldRefusal): string {
   switch (refusal.kind) {
     case 'gen':
       return `Emerald plays Gen ${String(LIVE_GEN)} battles live, and this one is Gen ${String(refusal.gen)}. ${PLAY_THERE}`
-    case 'double':
-      return `Emerald plays single battles live, and this one is a double. ${PLAY_THERE}`
     case 'preview':
       return `Emerald plays live battles with Team Preview only. ${PLAY_THERE}`
     case 'part':
@@ -48,12 +50,15 @@ const sentenceOf = (message: string): string =>
 export function errorLine(error: unknown, started: boolean): string {
   if (error instanceof EmeraldRefusalError) return refusedLine(error.refusal)
   if (error instanceof GameTypeRefusal) {
-    return `Emerald plays single battles live, and this one is of the type ${error.gameType}. ${PLAY_THERE}`
+    return `Emerald plays single and double battles live, and this one is of the type ${error.gameType}. ${PLAY_THERE}`
   }
   const what = started ? 'stopped following' : 'cannot play'
   const why = sentenceOf((error as Error).message)
   return `Emerald ${what} this battle. ${why} Finish it in your Showdown tab.`
 }
+
+/** Why the play stops at a message of Showdown's that the page cannot read. */
+export const UNREAD = 'It cannot read what Showdown sent.'
 
 /** What Emerald prints for the two entries of its menu that a Showdown battle has no answer for. */
 export const BAG_LINE = 'A Showdown battle has no Bag. Pick a move or a Pokémon.'
@@ -61,6 +66,14 @@ export const RUN_LINE = 'To give up, forfeit in your Showdown tab.'
 
 /** The line before the menu of a recharge turn, which any move passes. */
 export const rechargeLine = (name: string) => `${name} must recharge. Any move passes this turn.`
+
+/** The status line while the menu of `name` is open in a double, and where B leads when it goes back
+ * to the first Pokémon, `first`. The key is B's in keys.ts. A `forced` menu asks for the Pokémon
+ * that takes the place of `name`. */
+export function askLine(name: string, { first, forced }: { first?: string; forced: boolean }) {
+  const asks = forced ? `Pick who comes in for ${name}.` : `Pick for ${name}.`
+  return first === undefined ? asks : `${asks} ${BACK_KEY} goes back to ${first}.`
+}
 
 /** The status line while a menu is open that shows `shown` of the `count` moves of `name`. */
 export const moreMovesLine = (name: string, shown: number, count: number) =>
