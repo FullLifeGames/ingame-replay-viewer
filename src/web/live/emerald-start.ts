@@ -1,8 +1,9 @@
 // The start of a live battle in Emerald on the page (#193): the first part of the live stream, at
 // the player's first request for a move. Before it, the page refuses by name what live play in
-// Emerald does not hold: a battle that is not a Gen 9 single with Team Preview, and a member of the
-// player's team with Illusion, whose disguise the log names in its place. The ability decides, as
-// the request gives it, so no Pokémon is listed here. A log past turn 1 is refused by `beginLive`.
+// Emerald does not hold: a battle that is not a Gen 9 single with Team Preview, one that the player
+// brings part of the team to, and a member of the player's team with Illusion, whose disguise the
+// log names in its place. The ability decides, as the request gives it, so no Pokémon is listed
+// here. A log past turn 1 is refused by `beginLive`.
 import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
@@ -19,6 +20,9 @@ export type EmeraldRefusal =
   | { readonly kind: 'gen'; readonly gen: number }
   | { readonly kind: 'double' }
   | { readonly kind: 'preview' }
+  /** The player left some of the team at Team Preview. The party would hold an empty slot for each,
+   * and the game counts its party up to the first empty slot. */
+  | { readonly kind: 'part'; readonly brought: number; readonly shown: number }
   /** A member of the player's team has Illusion. */
   | { readonly kind: 'illusion'; readonly name: string }
 
@@ -36,12 +40,14 @@ export class EmeraldRefusalError extends Error {
 const ILLUSION = 'Illusion'
 
 function refusalOf(
-  { gen, doubles, preview }: BattleScript,
+  { gen, doubles, preview, teams }: BattleScript,
   { side }: Protocol.MoveRequest,
 ): EmeraldRefusal | undefined {
   if (gen !== LIVE_GEN) return { kind: 'gen', gen }
   if (doubles !== undefined) return { kind: 'double' }
   if (preview === undefined) return { kind: 'preview' }
+  const [brought, shown] = [side.pokemon.length, teams.near.length]
+  if (brought < shown) return { kind: 'part', brought, shown }
   const fox = side.pokemon.find(
     ({ baseAbility }) => Dex.abilities.get(baseAbility).name === ILLUSION,
   )

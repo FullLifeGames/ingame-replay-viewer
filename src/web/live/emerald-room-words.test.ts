@@ -16,6 +16,7 @@ const REFUSED: { readonly [K in EmeraldRefusal['kind']]: EmeraldRefusal & { kind
   gen: { kind: 'gen', gen: 5 },
   double: { kind: 'double' },
   preview: { kind: 'preview' },
+  part: { kind: 'part', brought: 3, shown: 6 },
   illusion: { kind: 'illusion', name: 'Zoroark' },
 }
 

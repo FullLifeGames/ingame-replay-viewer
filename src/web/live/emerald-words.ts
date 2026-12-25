@@ -32,6 +32,8 @@ function refusedLine(refusal: EmeraldRefusal): string {
       return `Emerald plays single battles live, and this one is a double. ${PLAY_THERE}`
     case 'preview':
       return `Emerald plays live battles with Team Preview only. ${PLAY_THERE}`
+    case 'part':
+      return `Emerald plays live battles with your whole team only, and here you bring ${String(refusal.brought)} of ${String(refusal.shown)} Pokémon. ${PLAY_THERE}`
     case 'illusion':
       return `Emerald cannot follow ${refusal.name}: Illusion hides it in the log. ${PLAY_THERE}`
   }

@@ -7,9 +7,12 @@ import { needsLine, roomGame } from './room-game'
 const GEN5 = Dex.formats.all().filter(({ id }) => id.startsWith('gen5'))
 const GEN9 = Dex.formats.all().filter(({ id }) => id.startsWith('gen9'))
 
-/** What Emerald's page asks of a format before it plays it: Team Preview, and singles. */
-const emeraldPlays = (format: (typeof GEN9)[number]) =>
-  Dex.formats.getRuleTable(format).has('teampreview') && format.gameType === 'singles'
+/** What Emerald's page asks of a format before it plays it: Team Preview, singles, and that the
+ * player brings the whole team. */
+const emeraldPlays = (format: (typeof GEN9)[number]) => {
+  const rules = Dex.formats.getRuleTable(format)
+  return rules.has('teampreview') && format.gameType === 'singles' && rules.pickedTeamSize === null
+}
 
 /** What the Gen 5 page asks of a format before it plays it: Team Preview, and singles or doubles. */
 const plays = (format: (typeof GEN5)[number]) =>
@@ -91,6 +94,8 @@ describe('which game a battle room gets', () => {
     ['a multi battle', 'battle-gen5multibattle-12'],
     ['a Gen 9 random battle', 'battle-gen9randombattle-12'],
     ['a Gen 9 double', 'battle-gen9doublesou-12'],
+    ['a Gen 9 Battle Stadium single', 'battle-gen9bssregi-12'],
+    ['a Gen 9 battle of one against one', 'battle-gen91v1-12'],
     ['a Gen 8 battle', 'battle-gen8ou-12'],
     ['a chat room', 'lobby'],
     ['a room that only reads like a battle', 'view-battle-gen5ou-12'],

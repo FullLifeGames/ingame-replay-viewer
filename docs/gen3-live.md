@@ -45,7 +45,7 @@ If the player picks in the Showdown tab first, the game's menu stays open until 
 
 Emerald can also stand in Showdown's own page, over the scene of the player's battle, as Black 2 does (#248, ADR 0012). Its page then runs in a frame at `/live/emerald/?in=showdown`. The bar, the prompt, the kept file and the port are the ones of `docs/gen5-backend.md`, "In the battle room". `src/web/live/emerald-room.ts` gives them what is Emerald's own. The page in a tab of its own stays as it is.
 
-- **The button.** The add-on offers "Play in Emerald" over the scene, up to turn 1 of a Gen 9 singles battle with Team Preview. Doubles, triples, multi battles, free-for-alls, formats without Team Preview, such as random battles, and Champions formats get no button. Neither does a player whose add-on came from a page server that serves no Emerald page; the add-on has to be installed again from one that does.
+- **The button.** The add-on offers "Play in Emerald" over the scene, up to turn 1 of a Gen 9 singles battle with Team Preview. Doubles, triples, multi battles, free-for-alls, formats without Team Preview, such as random battles, formats where you bring part of the team you show, such as Battle Stadium Singles and 1v1, and Champions formats get no button. Neither does a player whose add-on came from a page server that serves no Emerald page; the add-on has to be installed again from one that does.
 - **The browser.** The game needs one that can suspend a WebAssembly module: Firefox 153 or Chrome 137, or a later version. In an older browser a sentence with those versions stands in the button's place and cannot be pressed.
 - **The file.** The frame asks for the US Emerald file once, and the browser keeps it for the next battle. A kept file passes by its size, and the build then checks its hash. The page joins the battle as soon as the hash fits and builds the game meanwhile: "Building Emerald from your file. This takes a few seconds." A file of another game is deleted, and the page asks again. If the build fails for another reason, such as a patch that did not load, the file stays, and the page says what to do.
 - **The picture.** It is a whole multiple of 240x160 in the screen's own pixels, from two times on, and centred. A place too small for two times gets the largest picture that fits.
@@ -91,6 +91,7 @@ Emerald refuses these before the game starts, with a sentence that says to play 
 - **Other generations.** The page follows Gen 9 battles only, and names the generation it met.
 - **Doubles.** The menus and the stream are for one Pokémon a side.
 - **A battle without Team Preview.** The stream starts from the preview's lists.
+- **A battle you bring part of your team to**, such as Battle Stadium Singles (three of six) or 1v1. The party would hold an empty slot for each Pokémon left out, and the game counts its party up to the first empty slot.
 - **Illusion in the player's own team.** Illusion hides the Pokémon in the log, so the page cannot follow it. The sample teams hold none.
 
 These stop or limit the battle later:

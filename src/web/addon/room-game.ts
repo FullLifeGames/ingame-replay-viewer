@@ -4,8 +4,8 @@
 // A button shows only where the game's page can play: a battle with Team Preview, singles or, for
 // Black 2 alone, doubles (`src/web/gen5/live-words.ts`, `src/web/live/emerald-start.ts`). So the
 // formats whose teams the server generates get none, since they have no Team Preview, and neither do
-// triples, rotation battles, free-for-alls and multi battles. The spec holds both rules against the
-// simulator's formats. A page refuses the rest by name from the battle itself: a turn past the
+// triples, rotation battles, free-for-alls and multi battles. Emerald also needs the player's whole
+// team in the battle. The spec holds both rules against the simulator's formats. A page refuses the rest by name from the battle itself: a turn past the
 // first, and for Black 2 a move Gen 5 lacks or a team that no IVs, EVs and nature give, for Emerald
 // an Illusion in the player's team.
 
@@ -50,10 +50,11 @@ const GAMES = [
   {
     generation: 'gen9',
     game: EMERALD,
-    // Battle Factory and Challenge Cup 1v1 have Team Preview here.
+    // Battle Factory has Team Preview here. 1v1 and Battle Stadium Singles (BSS) leave some of the
+    // team at Team Preview.
     // Nothing has played a Champions format live, and Emerald's menus offer no Mega Evolution.
     notPlayed:
-      /champions|random|hackmonscup|challengecup6v6|doubles|vgc|2v2|freeforall|triples|multi/,
+      /champions|random|hackmonscup|challengecup|1v1|bss|doubles|vgc|2v2|freeforall|triples|multi/,
   },
 ]
 
