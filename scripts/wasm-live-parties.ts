@@ -32,6 +32,8 @@ export interface PartyNow {
   readonly hidden?: ReadonlySet<string>
   /** The members that are Dynamaxed now, by the forme the request names. */
   readonly maxed?: ReadonlySet<string>
+  /** The base species that Mega Evolved or burst in this battle. */
+  readonly changed?: ReadonlySet<string>
 }
 
 const baseOf = (species: string): string => Dex.species.get(species).baseSpecies
@@ -51,6 +53,7 @@ export function partyOf(
   side: Side,
   sets: readonly { readonly species: string }[],
   request: Protocol.Request | undefined,
+  log = '',
 ): PartyNow {
   const members = request?.side?.pokemon ?? []
   const species = sets.map((set) => set.species)
@@ -58,7 +61,14 @@ export function partyOf(
     side === 'near' && members.length < species.length
       ? species.filter((name) => members.some(isOf(name)))
       : species
-  return { team: brought, members, maxed: maxedIn(request, members) }
+  return { team: brought, members, maxed: maxedIn(request, members), changed: changedIn(log, side) }
+}
+
+/** Who of `side` Mega Evolved or burst, by the lines of `log`. */
+function changedIn(log: string, side: Side): ReadonlySet<string> {
+  const player = side === 'near' ? 'p1' : 'p2'
+  const line = new RegExp(`^\\|-(?:mega|burst)\\|${player}[ab]: [^|]*\\|([^|\\n]*)`, 'gm')
+  return new Set([...log.matchAll(line)].map(([, species = '']) => baseOf(species)))
 }
 
 /** A Dynamaxed Pokémon's request lists Max Moves and offers no Dynamax. */
@@ -155,12 +165,19 @@ function homeOff(mon: MonRead, species: number): string[] {
   return ['not brought, but not whole in the game']
 }
 
+/** The forms that the game may hold for `member`: the request's, and any of the species once it
+ * fainted after a Mega Evolution or an Ultra Burst, which the request takes back. */
+function formsHeld({ speciesForme, fainted }: Member, changed?: ReadonlySet<string>): string[] {
+  const took = fainted && changed?.has(baseOf(speciesForme)) === true
+  return took ? formsOf(speciesForme) : [speciesForme]
+}
+
 /** One slot's Pokémon against the request: what differs, and whether it was compared. */
 function slotOff(
   side: Side,
   mon: MonRead,
   name: string,
-  { team, members, hidden, maxed }: PartyNow,
+  { team, members, hidden, maxed, changed }: PartyNow,
 ): { off: string[]; member: Member | undefined; compared: boolean } {
   const member = members.find(isOf(name))
   const known = (forme: string) => speciesOf(hidden?.has(name) ? baseOf(name) : forme).number
@@ -170,7 +187,7 @@ function slotOff(
     const off = home ? homeOff(mon, known(name)) : ['not in Showdown’s request']
     return { off, member, compared: home }
   }
-  const forms = member.fainted ? formsOf(member.speciesForme) : [member.speciesForme]
+  const forms = formsHeld(member, changed)
   if (!forms.some((forme) => mon.species === known(forme))) {
     return { off: ['another species in the game'], member, compared: false }
   }

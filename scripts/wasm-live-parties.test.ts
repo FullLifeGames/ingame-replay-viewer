@@ -113,14 +113,25 @@ describe('the check of a party against Showdown’s request (#194)', () => {
 
   // Scene: a fainted Charizard that Mega Evolved; Showdown's request gives its base form back, and
   // the game's party keeps the Mega (#252).
-  it('takes any form of a fainted Pokémon, and no form of another one', () => {
-    const fallen = [member('Great Tusk', { hp: 0, fainted: true }), ...MEMBERS.slice(0, 2)]
+  it('takes another form only of a fainted Pokémon that Mega Evolved or burst', () => {
     const team = ['Charizard', ...TEAM.slice(1)]
     const gone = [member('Charizard', { hp: 0, fainted: true }), ...MEMBERS.slice(0, 2)]
     const mega = [read('Charizard-Mega-X', { hp: 0 }), ...GAME.slice(1)]
-    expect(compareParty('near', mega, { team, members: gone }).differences).toEqual([])
-    expect(differences([read('Charizard', { hp: 0 }), ...GAME.slice(1)], fallen)).toEqual([
-      'near slot 1 (Great Tusk): another species in the game',
+    const compared = (changed?: ReadonlySet<string>) =>
+      compareParty('near', mega, { team, members: gone, ...(changed && { changed }) }).differences
+    expect(compared(new Set(['Charizard']))).toEqual([])
+    expect(compared()).toEqual(['near slot 1 (Charizard): another species in the game'])
+  })
+
+  it('reads from the log who Mega Evolved or burst, each side by itself', () => {
+    const log = [
+      '|-mega|p1a: Zard|Charizard|Charizardite X',
+      '|-burst|p2b: Crma|Necrozma-Dusk-Mane|Ultranecrozium Z',
+    ].join('\n')
+    const changed = (side: 'near' | 'far') => partyOf(side, [], undefined, log).changed
+    expect([changed('near'), changed('far')]).toEqual([
+      new Set(['Charizard']),
+      new Set(['Necrozma']),
     ])
   })
 

@@ -203,9 +203,10 @@ export class LiveDuel {
 
   party(side: Side): PartyNow {
     const player = PLAYER_OF[side]
-    const party = partyOf(side, this.teams[player], this.sim.live[player].request)
+    const { log } = this.sim.live.p1
+    const party = partyOf(side, this.teams[player], this.sim.live[player].request, log)
     if (side === 'near') return party
-    return { ...party, hidden: hiddenIn(this.sim.live.p1.log, party.team) }
+    return { ...party, hidden: hiddenIn(log, party.team) }
   }
 
   /** One look of the page after a frame, at the live block `mirror`. */
