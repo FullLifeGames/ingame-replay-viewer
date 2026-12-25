@@ -160,6 +160,13 @@ function portWatch(): { alone: () => boolean; came: () => void } {
   }
 }
 
+/** Whether a press on the page lets a browser play sound by now. A click does, and most keys do;
+ * Escape and a bare modifier leave the page as it was. A browser that does not tell counts each. */
+function activated(): boolean {
+  const { userActivation } = navigator as Partial<Navigator>
+  return userActivation?.hasBeenActive ?? true
+}
+
 /** Keeps the note up to date, and takes a click or a key as the press the sound waits for. `keys`
  * gives the focus on, but not away from a button, whose own key it was. Each look tells `over`
  * whether the game is over. */
@@ -171,7 +178,7 @@ function notes(
 ): { look: () => void } {
   const note = box('room-note')
   const wake = ({ target }: Event) => {
-    if (note.dataset.kind !== 'sound') return
+    if (note.dataset.kind !== 'sound' || !activated()) return
     showNote(undefined)
     game.wake()
     if (!(target instanceof HTMLButtonElement)) keys()

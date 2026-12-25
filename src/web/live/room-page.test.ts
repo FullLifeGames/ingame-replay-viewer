@@ -233,6 +233,24 @@ describe('the note in the game’s place', () => {
     expect(page.focused()).toBe('room-kept')
   })
 
+  // Scene: the page has its file from the browser, so no press was made in the frame yet. Escape and
+  // a bare modifier give the page no user activation, and the browser goes on holding the sound.
+  it('keeps the note at a key that activates nothing, and ends it at a press that does', async () => {
+    const activation = { hasBeenActive: false }
+    vi.stubGlobal('navigator', { userActivation: activation })
+    const { page, now, seen } = inFrame()
+    now.note = { kind: 'sound', text: 'Press for the sound.' }
+    await looks()
+    seen.length = 0
+    page.key()
+    expect(seen).toEqual([])
+    expect(page.get('room-note').hidden).toBe(false)
+    activation.hasBeenActive = true
+    page.key()
+    expect(seen).toEqual(['wake', 'focus'])
+    expect(page.get('room-note').hidden).toBe(true)
+  })
+
   it('leaves a stop alone at a key and a click', async () => {
     const { page, now, seen } = inFrame()
     now.note = { kind: 'stopped', text: 'Tin stopped.' }
