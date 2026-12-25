@@ -122,6 +122,10 @@ export const CLIENT_FILES: readonly ClientFile[] = [
         role: 'the new client’s controls that lie in the scene, off which the frame goes',
       },
       {
+        text: 'class="battle-log hasuserlist" room={room} top={battleHeight}',
+        role: 'the new client’s chat right under the scene in a narrow room, with the controls in it',
+      },
+      {
         text: 'class={`battle-controls',
         role: 'the new client’s controls under the scene',
       },
