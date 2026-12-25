@@ -63,8 +63,9 @@ export function simulatedLog(
   }
   const format = `gen${String(gen)}${doubles ? 'doubles' : ''}customgame` as ID
   const battle = new Battle({ formatid: format, seed, send })
-  battle.setPlayer('p1', { name: 'Alice', team: [...near] })
-  battle.setPlayer('p2', { name: 'Bob', team: [...far] })
+  // The simulator writes into the sets it gets, so it gets copies.
+  battle.setPlayer('p1', { name: 'Alice', team: structuredClone([...near]) })
+  battle.setPlayer('p2', { name: 'Bob', team: structuredClone([...far]) })
   if (battle.requestState === 'teampreview') {
     battle.choose('p1', 'default')
     battle.choose('p2', 'default')

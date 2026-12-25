@@ -37,8 +37,9 @@ export class Gen9Game {
       this.send(type, [data].flat().join('\n'))
     }
     this.battle = new Battle({ formatid: format as ID, seed, send })
-    this.battle.setPlayer('p1', { name: 'Alice', team: teams.p1 })
-    this.battle.setPlayer('p2', { name: 'Bob', team: teams.p2 })
+    // The simulator writes into the sets it gets, so it gets copies.
+    this.battle.setPlayer('p1', { name: 'Alice', team: structuredClone(teams.p1) })
+    this.battle.setPlayer('p2', { name: 'Bob', team: structuredClone(teams.p2) })
     this.battle.sendUpdates()
   }
 
