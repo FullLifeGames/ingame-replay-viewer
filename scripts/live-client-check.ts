@@ -3,7 +3,7 @@
 // `PS`, both read from the window. It looks at what that `send` sends for a pick among the client's
 // own buttons and for its Cancel. In the battle room it finds the scene, asks whether the room is
 // still open and mutes the battle's sound. It sees whether the new client draws its controls into
-// the scene, in `.overlay-controls`. This script reads thirteen files of the client's public
+// the scene, in `.overlay-controls`. This script reads fourteen files of the client's public
 // source at a ref from GitHub's raw host alone and looks for the names, signatures and build
 // settings the add-on relies on. It prints each anchor found or missing and exits 1 on a missing
 // one. The anchors are names, no copied code. It never asks Showdown's own servers.
@@ -127,6 +127,24 @@ export const CLIENT_FILES: readonly ClientFile[] = [
     anchors: [
       { text: 'export const Dex', role: 'the object that reads the player’s settings' },
       { text: 'prefs(prop: string)', role: 'the player’s sound setting in both clients' },
+    ],
+  },
+  {
+    path: 'play.pokemonshowdown.com/src/battle-tooltips.ts',
+    anchors: [
+      { text: 'id="tooltipwrapper"', role: 'the info box that the add-on hides over its frame' },
+      {
+        text: '$wrapper.html(innerHTML).appendTo(document.body)',
+        role: 'the info box goes to the end of the body at each opening, behind our frame',
+      },
+      {
+        text: "$elem.on('mouseover.battleTooltips', '.has-tooltip'",
+        role: 'the elements that open the info box',
+      },
+      {
+        text: "$('#tooltipwrapper').addClass('tooltip-locked')",
+        role: 'the info box that the player locked, which the add-on leaves in sight',
+      },
     ],
   },
   {

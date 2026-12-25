@@ -170,7 +170,7 @@ describe('a single’s answer', () => {
     )
     const picks = [
       { kind: 'move', slot: 0 },
-      { kind: 'move', slot: 0, tera: true },
+      { kind: 'move', slot: 0, gimmick: 'terastallize' },
       { kind: 'move', slot: 3 },
       { kind: 'switch', slot: 2 },
       { kind: 'switch', slot: 0 },
@@ -188,7 +188,10 @@ describe('a single’s answer', () => {
 
   it('writes Tera after the target', () => {
     const tera = { active: [{ moves: MOVES, canTerastallize: 'Water' }, { moves: MOVES }] }
-    const picks: PlacePick[] = [{ kind: 'move', slot: 0, target: 2, tera: true }, move(1)]
+    const picks: PlacePick[] = [
+      { kind: 'move', slot: 0, target: 2, gimmick: 'terastallize' },
+      move(1),
+    ]
     expect(answer(tera, picks)).toEqual({ choice: 'move 1 2 terastallize, move 2|7' })
   })
 })

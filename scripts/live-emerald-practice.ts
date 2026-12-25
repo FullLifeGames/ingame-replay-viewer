@@ -1,5 +1,6 @@
 // The run through the add-on (#194): a whole practice battle in Emerald, as a player plays it, in
-// headless Chromium: Gen 9 OU, or with --format Gen 9 Doubles OU or VGC (#251). Showdown's own
+// headless Chromium: Gen 9 OU, or with --format Gen 9 Doubles OU or VGC (#251), Champions VGC or
+// National Dex, in whose formats the run picks a Mega Evolution or a Z-Move in the game (#252). Showdown's own
 // client, served on the build machine, takes the first sample team of the format, challenges
 // Practice Foe and picks the leads, or four of six with the first member left at home. The built
 // Emerald page takes the dump and joins through the add-on as the page server writes it, and the
@@ -14,9 +15,10 @@
 // that many turns, to try the setup. The pictures go to --frames, out of the tracked tree
 // (ADR 0002).
 // With --room the run plays in Showdown's battle room instead (live-emerald-room.ts, #248).
-// Usage: npm run live:emerald -- --frames <dir> [--format gen9ou|gen9doublesou|gen9vgc2025regi]
+// Usage: npm run live:emerald -- --frames <dir> [--format gen9ou|gen9doublesou|gen9vgc2025regi|
+//        gen9championsvgc2026regmd|gen9nationaldex|gen9nationaldexdoubles]
 //        [--client old|new] [--seed <n>] [--turns <n>] [--minutes 70]
-//        [--room [--browser chromium|firefox] [--https]], without VGC
+//        [--room [--browser chromium|firefox] [--https]], without VGC 2025 Reg I
 import type { Server } from 'node:http'
 import { mkdirSync } from 'node:fs'
 

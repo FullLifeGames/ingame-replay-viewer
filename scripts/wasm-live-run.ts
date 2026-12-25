@@ -1,7 +1,8 @@
 // The module's live battle frame by frame (scripts/wasm-live.ts, #194): after each frame the page
 // looks at the live block, and the keys of the open menu go on. As a menu opens, both parties of the
-// game are compared with Showdown's requests; once the battle finished, the game's outcome with the
-// simulator's winner. Any difference, a stall and a run past its frames end it by name.
+// game and the Pokémon at each position are compared with Showdown's requests; once the battle
+// finished, the game's outcome with the simulator's winner. Any difference, a stall and a run past
+// its frames end it by name.
 import type { Player } from '../src/script/types.ts'
 import type { readOutcome } from '../src/web/wasm/reads.ts'
 import { LiveDuel, type MenuAct, type NearSide, type Setup } from './wasm-live-battle.ts'
@@ -23,9 +24,8 @@ export type Outcome = ReturnType<typeof readOutcome>
 /** The game's own state, which the live block does not hold. */
 export interface GameReads {
   mon(side: 'near' | 'far', slot: number): MonRead
-  /** The party slot at a position (`POSITION`). The module has no read of it, so only the dry game
-   * gives it. */
-  onField?(position: number): number
+  /** The party slot at a position (`POSITION`), undefined where no Pokémon stands. */
+  onField(position: number): number | undefined
   outcome(): Outcome
 }
 
@@ -39,11 +39,11 @@ const ENDS = {
   tie: { outcome: 'tie', name: 'nobody' },
 } as const satisfies Record<Player | 'tie', { outcome: Outcome; name: string }>
 
-/** The frames after a pick at which the run keeps one: a refusal's line, the Tera, and the lines
+/** The frames after a pick at which the run keeps one: a refusal's line, a gimmick, and the lines
  * of a revival. */
 const SHOTS = {
   line: [60, 110, 160],
-  tera: [150, 300, 450, 600, 750, 900],
+  gimmick: [150, 300, 450, 600, 750, 900],
   revived: [60, 150, 300],
 } as const
 
@@ -52,7 +52,7 @@ interface Parties {
   menus: number
   compared: number
   faintedStatuses: number
-  /** The positions on the field, 0 for the module, which has no read of them. */
+  /** The positions where a Pokémon stands. */
   positions: number
 }
 
@@ -106,8 +106,8 @@ export class LiveRun {
     const act: Act = { held: 0, shots: [], done: false }
     this.checkLimits(view)
     const { refusals } = this.duel
-    const { menu, append, species, close } = this.duel.look(view.mirror)
-    if (append !== undefined) Object.assign(act, { append, species })
+    const { menu, append, fixes, close } = this.duel.look(view.mirror)
+    if (append !== undefined) Object.assign(act, { append, fixes })
     if (menu !== undefined) {
       this.compareParties(menu.number, reads)
       this.kind = menu.kind
@@ -149,27 +149,27 @@ export class LiveRun {
 
   /** Each standing position whose party slot in the game is another than the request's. */
   private fieldDifferences(reads: GameReads): string[] {
-    if (reads.onField === undefined) return []
     const field = this.duel.field()
     this.parties.positions += field.length
     return field.flatMap(({ position, slot }) => {
-      const game = reads.onField?.(position)
+      const game = reads.onField(position)
       if (game === slot) return []
+      const found = game === undefined ? 'no Pokémon' : `slot ${String(game)}`
       return [
-        `position ${String(position)}: slot ${String(game)} in the game, ${String(slot)} in Showdown’s request`,
+        `position ${String(position)}: ${found} in the game, slot ${String(slot)} in Showdown’s request`,
       ]
     })
   }
 
-  /** The frames after a pick with no answer, whose line the game prints, and after a Tera. */
-  private keepShots({ tera }: Pick, refused: boolean, frame: number): void {
+  /** The frames after a pick with no answer, whose line the game prints, and after a gimmick. */
+  private keepShots({ gimmick }: Pick, refused: boolean, frame: number): void {
     const menu = String(this.parties.menus)
     const keep = (name: string, frames: readonly number[]) => {
       for (const after of frames) {
         this.due.push({ name: `${menu}-${name}-${String(after)}`, frame: frame + after })
       }
     }
-    if (tera) keep('tera', SHOTS.tera)
+    if (gimmick) keep('gimmick', SHOTS.gimmick)
     if (refused) keep('refused', SHOTS.line)
     else if (this.kind === 'bag' || this.kind === 'locked') keep(this.kind, SHOTS.line)
     else if (this.kind === 'revive') keep('revived', SHOTS.revived)

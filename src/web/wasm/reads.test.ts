@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import header from '../../../rom/gen3/wasm/include/irv_wasm_read.h?raw'
-import { readMon, readOutcome, readReadIds } from './reads.ts'
+import { readMon, readOutcome, readReadIds, readSlotAt } from './reads.ts'
 
 const IDS = readReadIds(header)
 
@@ -48,6 +48,17 @@ describe('reading a Pokémon of a party', () => {
     expect(() => readMon(fakeReads(mon), IDS, 'near', 2)).toThrow(
       'the module refuses the species of the near side’s Pokémon 2',
     )
+  })
+})
+
+describe('reading which Pokémon stands at a position (#252)', () => {
+  // Scene: a double whose near right Pokémon fainted; the module gives the refusal as a signed word.
+  const slots = [3, 0, -1, 5]
+  const game = { _IrvWasm_SlotAt: (position: number) => slots[position] ?? -1 }
+
+  it('gives the party slot, and nothing where the module refuses', () => {
+    const read = [0, 1, 2, 3, 4].map((position) => readSlotAt(game, IDS, position))
+    expect(read).toEqual([3, 0, undefined, 5, undefined])
   })
 })
 

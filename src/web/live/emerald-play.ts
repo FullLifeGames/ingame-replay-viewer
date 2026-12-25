@@ -13,7 +13,7 @@
 // next part while the foe decides.
 import { type LivePart, type LiveStream, nextPart } from '../../gen3/live'
 import { askedPlace } from '../../gen3/live-choose'
-import type { SpeciesFix } from '../../gen3/stream/format'
+import type { MonFix } from '../../gen3/stream/format'
 import { type LiveBattle, NO_BATTLE, receive } from '../../live/battle'
 import type { LiveChoice } from '../../live/choice'
 import { ownStands } from '../../live/own-pick'
@@ -27,7 +27,7 @@ import type { LiveMirror } from '../wasm/live-channel'
 import { menuLines } from './emerald-menu-line'
 import { asksTheSame, EmeraldMenus, type Menu, placeOf, stepAfter } from './emerald-menus'
 import { type Round, roundAt } from './emerald-round'
-import { startLive } from './emerald-start'
+import { type Starter, startLive } from './emerald-start'
 import { StatusLine } from './emerald-status'
 import { addonLine, EMERALD, errorLine, UNREAD } from './emerald-words'
 import type { Words } from './room-words'
@@ -36,9 +36,9 @@ import type { Words } from './room-words'
 export interface GameChannel {
   /** Starts the game with the stream's first part, header and tables first. */
   start(stream: Uint8Array): void
-  /** Appends the instructions of one more part, with the foe's species it corrects (#251).
+  /** Appends the instructions of one more part, with what it corrects in the far table (#251, #252).
    * Throws when the replay slot has no room. */
-  append(part: Uint8Array, species: readonly SpeciesFix[]): void
+  append(part: Uint8Array, fixes: readonly MonFix[]): void
   /** Asks the game to close its open menu `menu`. */
   close(menu: number): void
   /** The live block after the last frame. */
@@ -47,7 +47,7 @@ export interface GameChannel {
   finished(): boolean
 }
 
-export interface EmeraldDeps {
+export interface EmeraldDeps extends Starter {
   /** Writes the page's status line. */
   readonly say: (line: string) => void
   /** Takes each choice as the player makes it, for the add-on. */
@@ -86,7 +86,7 @@ class EmeraldPlayer {
   private game: GameChannel | undefined
   private started = false
   /** The parts the game does not hold yet, the first one with the stream's header and tables. */
-  private readonly waiting: Pick<LivePart, 'part' | 'species'>[] = []
+  private readonly waiting: Pick<LivePart, 'part' | 'fixes'>[] = []
   private readonly menus = new EmeraldMenus()
   /** What the game does not show of the lines its newest part holds. */
   private rows: readonly NotShownRow[] = []
@@ -247,7 +247,7 @@ class EmeraldPlayer {
   /** The part the battle asks for: its start, its next menu, a menu again after `why`, or its end. */
   private due(round: Round | undefined, why: string | undefined): LivePart | undefined {
     const { battle, stream } = this
-    if (stream === undefined) return startLive(battle)
+    if (stream === undefined) return (this.deps.start ?? startLive)(battle)
     if (round === undefined) {
       if (endedIn(battle.log) === undefined) return undefined
       return nextPart(stream, this.script(), undefined)
@@ -280,7 +280,7 @@ class EmeraldPlayer {
     const own = part.stream.whole.at(-1)
     if (own?.op === 'choose' && round !== undefined) this.menus.add(own, round)
     const bytes = stream === undefined ? part.stream.bytes : part.part
-    this.waiting.push({ part: bytes, species: part.species })
+    this.waiting.push({ part: bytes, fixes: part.fixes })
     if (this.started) this.hand(part.stream.ended ? EMERALD.ended : EMERALD.playing)
   }
 
@@ -294,7 +294,7 @@ class EmeraldPlayer {
 
   /** Writes the waiting parts into the running game, and the list of what they do not show. */
   private hand(line: string): void {
-    for (const { part, species } of this.waiting.splice(0)) this.game?.append(part, species)
+    for (const { part, fixes } of this.waiting.splice(0)) this.game?.append(part, fixes)
     this.deps.notShown(this.rows)
     this.status.tell(line, this.owned())
   }
@@ -334,9 +334,9 @@ class EmeraldPlayer {
     } else this.opened(mirror.menu, menu)
   }
 
-  private opened(number: number, { round, choose }: Menu): void {
+  private opened(number: number, { round: { request, picks }, choose }: Menu): void {
     if (!this.menus.firstSight(number)) return
-    this.status.opened(menuLines(round.request, placeOf(choose), choose).open, this.owned())
+    this.status.opened(menuLines(request, placeOf(choose), choose, picks).open, this.owned())
   }
 
   /** Closes a menu the battle left behind. The foe may still decide, so that no part follows: a

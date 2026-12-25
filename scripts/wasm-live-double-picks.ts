@@ -2,14 +2,14 @@
 // after the other. The CHOOSE the game holds names the place, its list and whether B goes back.
 // The picks are seeded random ones that the request and the pick before them allow, with four of
 // the run's own: the right Pokémon takes the side's Tera, it goes back to the left one once, the
-// Bag opens once at the second turn, and a move the Choice item locks is picked once.
+// Bag opens once at the second turn, and a move the Choice item locks is picked once. A run of the
+// gimmicks (#252) says itself what each menu takes.
 import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
-import { NO_TYPE } from '../src/gen3/stream/choose.ts'
 import { POSITION } from '../src/gen3/stream/format.ts'
 import { targetOf } from '../src/gen3/live-pick.ts'
-import { placeReason, type PlacePick } from '../src/live/answer.ts'
+import { type Gimmick, placeReason, type PlacePick } from '../src/live/answer.ts'
 import { placePicks } from '../src/live/draw.ts'
 import { asksRevival } from '../src/live/revival.ts'
 import type { AskedMenu, MenuAct } from './wasm-live-battle.ts'
@@ -46,18 +46,22 @@ const SHOWN: ReadonlyMap<string, 'pick' | 'show' | 'none'> = new Map([
   ['adjacentAlly', 'none'],
 ])
 
-export function gameShows(move: string): 'pick' | 'show' | 'none' {
+export function gameShows(move: string, gimmick?: Gimmick): 'pick' | 'show' | 'none' {
   // The game asks for Struggle's target, which Showdown draws itself.
-  const { id, target } = Dex.moves.get(move)
+  const { id, target, category } = Dex.moves.get(move)
+  // A damaging Z-Move and a Max Move aim at one Pokémon; a status Max Move is Max Guard.
+  if (category !== 'Status' && (gimmick === 'zmove' || gimmick === 'max')) return 'pick'
+  if (gimmick === 'max') return 'none'
   const shown = id === 'struggle' ? 'pick' : SHOWN.get(target)
   if (shown === undefined) throw new Error(`what the game shows for ${move} is not known`)
   return shown
 }
 
-/** A move's place in the request and Showdown's target, where it takes one. */
+/** A move's place in the request, Showdown's target where it takes one, and the gimmick. */
 interface MovePick {
   readonly slot: number
   readonly target?: number | undefined
+  readonly gimmick?: Gimmick | undefined
 }
 
 /** A menu with the place it asks and the picks before it. */
@@ -67,9 +71,9 @@ export interface Place extends AskedMenu {
 }
 
 /** The position that the page reads as Showdown's target `wanted`. */
-function positionOf(request: Protocol.MoveRequest, at: Place, slot: number, wanted: number) {
+function positionOf(request: Protocol.MoveRequest, at: Place, move: MovePick, wanted: number) {
   const found = Object.values(POSITION).find((picked) => {
-    const aimed = targetOf(request, at.place, slot, picked)
+    const aimed = targetOf(request, at.place, move, picked)
     return 'target' in aimed && aimed.target === wanted
   })
   if (found === undefined) throw new Error(`no position stands for target ${String(wanted)}`)
@@ -84,17 +88,49 @@ function moveAt(request: Protocol.MoveRequest, place: number, slot: number): str
   return (id === 'recharge' ? own : id) ?? ''
 }
 
+/** The positions the target cursor can walk: under Dynamax it skips the ally. */
+function walkable(at: Place, dynamax: boolean): ReadonlySet<number> {
+  const standing = at.standing()
+  if (!dynamax) return standing
+  const ally = at.place === 0 ? POSITION.nearRight : POSITION.near
+  return new Set([...standing].filter((position) => position !== ally))
+}
+
+/** Whether the pick makes a Max Move: it Dynamaxes, or the Pokémon is Dynamaxed. */
+const isMax = (request: Protocol.MoveRequest, place: number, gimmick?: Gimmick): boolean => {
+  const shown = request.active[place]
+  return gimmick === 'max' || (shown?.maxMoves !== undefined && shown.canDynamax !== true)
+}
+
 /** What the keys do behind the move menu for `pick`; without a target of Showdown's, the cursor
  * stays where it starts. */
-function aimOf(request: Protocol.MoveRequest, at: Place, { slot, target }: MovePick) {
-  const shows = gameShows(moveAt(request, at.place, slot))
+function aimOf(request: Protocol.MoveRequest, at: Place, pick: MovePick) {
+  const max = isMax(request, at.place, pick.gimmick)
+  const move = moveAt(request, at.place, pick.slot)
+  const shows = gameShows(move, max ? 'max' : pick.gimmick)
   if (shows === 'none') return undefined
   if (shows === 'show') return { kind: 'show' } satisfies Aim
   const user = at.place === 0 ? POSITION.near : POSITION.nearRight
-  const standing = at.standing()
+  const standing = walkable(at, max)
   const start = standing.has(POSITION.far) ? POSITION.far : POSITION.farRight
-  const to = target === undefined ? start : positionOf(request, at, slot, target)
+  const { target } = pick
+  const to = target === undefined ? start : positionOf(request, at, pick, target)
   return { kind: 'pick', steps: leftPresses(user, standing, to), target: to } satisfies Aim
+}
+
+/** What a run wants of a menu; none for a pick by chance. */
+interface DoubleWished {
+  readonly pick: PlacePick
+  /** The move place whose Z view the keys open and leave first. */
+  readonly out?: number | undefined
+}
+
+export type DoubleWish = (at: Place) => DoubleWished | undefined
+
+/** The right Pokémon takes the side's Tera as soon as its menu offers it. */
+function withTera(at: Place, pick: PlacePick): PlacePick {
+  if (at.place !== 1 || pick.kind !== 'move' || at.choose().gimmick !== 'tera') return pick
+  return { ...pick, gimmick: 'terastallize' }
 }
 
 export class DoublePicker {
@@ -106,8 +142,11 @@ export class DoublePicker {
   private back = false
   private lock = false
 
-  constructor(random: () => number) {
+  private readonly wish: DoubleWish | undefined
+
+  constructor(random: () => number, wish?: DoubleWish) {
     this.random = random
+    this.wish = wish
   }
 
   /** The act for the menu that the game opened. */
@@ -141,7 +180,7 @@ export class DoublePicker {
     if (this.lock || slot < 0) return undefined
     this.lock = true
     const aim = aimOf(request, at, { slot })
-    return { kind: 'locked', keys: moveKeys(slot, false, aim) }
+    return { kind: 'locked', keys: moveKeys(slot, undefined, aim) }
   }
 
   private draw<T>(list: readonly T[]): T {
@@ -151,26 +190,32 @@ export class DoublePicker {
   }
 
   private allowed(at: Place): MenuAct {
+    const wished = this.wish?.(at)
+    const pick = wished?.pick ?? this.drawn(at)
+    if (at.place === 0) this.left = pick
+    return actOf(at, wished ? pick : withTera(at, pick), wished?.out)
+  }
+
+  /** A pick by chance among those the menu can make. */
+  private drawn(at: Place): PlacePick {
     const open = openPicks(at)
     const moves = open.filter((pick) => pick.kind === 'move')
     const others = open.filter((pick) => pick.kind === 'switch')
     const wanted = others.length === 0 || (moves.length > 0 && this.random() < MOVE_SHARE)
-    const pick = this.draw(wanted ? moves : others)
-    if (at.place === 0) this.left = pick
-    const tera = at.place === 1 && pick.kind === 'move' && at.choose().teraType !== NO_TYPE
-    return actOf(at, pick, tera)
+    return this.draw(wanted ? moves : others)
   }
 }
 
 /** Whether the game's cursor can reach the pick's target: Showdown takes a fallen Pokémon's place
  * as well, which the game never offers. */
-function reachable(at: Place, pick: PlacePick): boolean {
+export function reachable(at: Place, pick: PlacePick): boolean {
   const { request } = at
   if (request.requestType !== 'move' || pick.kind !== 'move') return true
   if (pick.target === undefined) return true
-  const aim = aimOf(request, at, { slot: pick.slot })
+  const aim = aimOf(request, at, { slot: pick.slot, gimmick: pick.gimmick })
   if (aim?.kind !== 'pick') return true
-  return at.standing().has(positionOf(request, at, pick.slot, pick.target))
+  const max = isMax(request, at.place, pick.gimmick)
+  return walkable(at, max).has(positionOf(request, at, pick, pick.target))
 }
 
 /** The picks the menu can make: the ones Showdown takes beside those before them and the game's
@@ -195,11 +240,13 @@ function switchTo(at: Place, row: number): MenuAct {
   return { kind: fromTurn ? 'switch' : 'forced', keys: switchKeys({ row, slot, fromTurn }) }
 }
 
-/** The keys of the menu that make `pick`, one of `openPicks`, with Tera where `tera` says so. */
-export function actOf(at: Place, pick: PlacePick, tera: boolean): MenuAct {
+/** The keys of the menu that make `pick`, START for its gimmick, after the Z view at `out` where
+ * one is opened and left. */
+export function actOf(at: Place, pick: PlacePick, out?: number): MenuAct {
   const { request } = at
   if (pick.kind === 'switch') return switchTo(at, pick.slot)
   if (pick.kind !== 'move' || request.requestType !== 'move') throw new Error('no pick')
-  const aim = aimOf(request, at, { slot: pick.slot, target: pick.target })
-  return { kind: 'move', keys: moveKeys(pick.slot, tera, aim) }
+  const aim = aimOf(request, at, pick)
+  const keys = moveKeys(pick.slot, pick.gimmick, aim, out)
+  return { kind: 'move', keys, ...(out === undefined ? {} : { out: true }) }
 }

@@ -32,6 +32,15 @@ describe("the report of the run in Showdown's battle room (#247)", () => {
     expect(made.end(['loads'])).toBe(1)
   })
 
+  // Scene: no Terastallization is planned, the game picks one all the same, and the log lacks it.
+  it('fails on a check that missed though the run did not want it', () => {
+    const { made, lines } = report()
+    made.check('menu', true, '140 s after the press')
+    made.check('kept', false, 'the store is empty')
+    expect(made.end(['menu'])).toBe(1)
+    expect(lines).toContain(`MISS kept: ${ROOM_CHECKS.kept} (the store is empty)`)
+  })
+
   it('fails on a miss of the shared steps, and not on a note or a check without a verdict', () => {
     const { made, lines } = report()
     made.open('sound', 'this machine has no sound device')

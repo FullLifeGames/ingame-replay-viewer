@@ -28,7 +28,8 @@ class FakeElement {
   }
   readonly classList = {
     toggle: (name: string, on: boolean) => {
-      this.className = on ? name : ''
+      const others = this.className.split(' ').filter((each) => each !== '' && each !== name)
+      this.className = [...others, ...(on ? [name] : [])].join(' ')
     },
   }
   private readonly listeners: [string, () => void][] = []
@@ -170,6 +171,15 @@ describe('the frame on the page', () => {
     frame.place(undefined)
     expect(box.style.visibility).toBe('hidden')
     expect(box.style.width).toBe('640px')
+  })
+
+  // Showdown's info box is hidden over a frame in sight alone (room-css.ts).
+  it('says whether it is in sight', () => {
+    const { frame, box } = opened()
+    frame.place(AT)
+    expect(box.className).toBe('irv-shown')
+    frame.place(undefined)
+    expect(box.className).toBe('')
   })
 
   it('takes the keys only once the page is there, and shows the line', async () => {

@@ -4,7 +4,7 @@
 import type { Protocol } from '@pkmn/protocol'
 import { describe, expect, it } from 'vitest'
 
-import type { SpeciesFix } from '../src/gen3/stream/format'
+import type { MonFix } from '../src/gen3/stream/format'
 import { speciesOf } from '../src/gen3/tables/lookup'
 import { decodeText, encodeText } from '../src/gen3/text/charset'
 import { BAG_LINE } from '../src/web/live/emerald-words'
@@ -80,18 +80,31 @@ describe('whole doubles played by keys (#251)', () => {
     ).toThrow(/menu 1: position 2: slot 5 in the game/)
   })
 
+  // Scene: the game has nobody at the far right, where Showdown's request has a Pokémon.
+  it('fails at the menu where nobody stands at a position of the request', LIMIT, () => {
+    class Empty extends DryGame {
+      override onField(position: number) {
+        return position === 3 ? undefined : super.onField(position)
+      }
+    }
+    expect(() => dryRun(LIVE_SEEDS['doubles-far'], (stream) => new Empty(stream), DOUBLES)).toThrow(
+      /menu 1: position 3: no Pokémon in the game/,
+    )
+  })
+
   // The party table of a live battle is fixed before the foe's Urshifu shows its forme; the part
   // that brings it in corrects it, and the run compares its species from then on.
   it('brings the foe’s Urshifu in after the leads, in the forme Team Preview hid', LIMIT, () => {
-    const corrected: SpeciesFix[] = []
+    const corrected: MonFix[] = []
     class Seen extends DryGame {
-      override append(part: Uint8Array, species: readonly SpeciesFix[] = []) {
-        corrected.push(...species)
-        super.append(part, species)
+      override append(part: Uint8Array, fixes: readonly MonFix[] = []) {
+        corrected.push(...fixes)
+        super.append(part, fixes)
       }
     }
     dryRun(LIVE_SEEDS.vgc, (stream) => new Seen(stream), VGC)
-    expect(corrected).toEqual([{ slot: 2, species: speciesOf('Urshifu-Rapid-Strike').number }])
+    const { number: species } = speciesOf('Urshifu-Rapid-Strike')
+    expect(corrected).toEqual([{ slot: 2, species, shiny: false }])
   })
 
   // Without the species the part brings, the game would keep the preview's base forme.
@@ -134,9 +147,11 @@ describe('the scenes of a double’s choice (#251)', () => {
 
   it('knows what the game shows behind each move of the player’s teams', () => {
     const near = [...DOUBLES.teams.p1, ...VGC.teams.p1].flatMap(({ moves }) => moves)
-    expect(() => near.map(gameShows)).not.toThrow()
+    expect(() => near.map((move) => gameShows(move))).not.toThrow()
     expect(
-      ['Fake Out', 'Rock Slide', 'Earthquake', 'Helping Hand', 'Struggle'].map(gameShows),
+      ['Fake Out', 'Rock Slide', 'Earthquake', 'Helping Hand', 'Struggle'].map((move) =>
+        gameShows(move),
+      ),
     ).toEqual(['pick', 'show', 'show', 'none', 'pick'])
   })
 })

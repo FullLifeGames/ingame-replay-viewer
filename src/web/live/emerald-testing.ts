@@ -5,7 +5,7 @@ import { expect } from 'vitest'
 
 import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
 import { decodeStream } from '../../gen3/stream/decode'
-import { POSITION, type SpeciesFix, STREAM_OFFSET } from '../../gen3/stream/format'
+import { type MonFix, POSITION, STREAM_OFFSET } from '../../gen3/stream/format'
 import type { Instruction } from '../../gen3/stream/instructions'
 import { decodeText, encodeText } from '../../gen3/text/charset'
 import type { LiveChoice } from '../../live/choice'
@@ -14,7 +14,7 @@ import type { LiveMirror } from '../wasm/live-channel'
 import { emeraldPlayer, type GameChannel } from './emerald-play'
 import type { Words } from './room-words'
 
-const IDLE: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, tera: false, target: 0 }
+const IDLE: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, gimmick: false, target: 0 }
 
 /** A game that keeps what the page asks of it. */
 function fakeGame() {
@@ -26,8 +26,8 @@ function fakeGame() {
   const parts: Instruction[][] = []
   /** What the page asked, in order: `start`, `append`, `close 3`. */
   const asked: string[] = []
-  /** The foe's species that came with a part, in order (#251). */
-  const corrected: SpeciesFix[] = []
+  /** What came with a part for the foe's table, in order (#251, #252). */
+  const corrected: MonFix[] = []
   const take = (more: Uint8Array) => {
     bytes = new Uint8Array([...bytes, ...more])
     const header = new DataView(bytes.buffer)
@@ -42,9 +42,9 @@ function fakeGame() {
       asked.push('start')
       take(stream)
     },
-    append: (part, species) => {
+    append: (part, fixes) => {
       asked.push('append')
-      corrected.push(...species)
+      corrected.push(...fixes)
       take(part)
     },
     close: (menu) => {
@@ -67,8 +67,8 @@ function fakeGame() {
     opens: (menu: number) => {
       mirror = { ...IDLE, menu, state: 'open' }
     },
-    ends: (end: LiveMirror['end'], slot = 0, tera = false, target: number = POSITION.near) => {
-      mirror = { menu: mirror.menu, state: 'ended', end, slot, tera, target }
+    ends: (end: LiveMirror['end'], slot = 0, gimmick = false, target: number = POSITION.near) => {
+      mirror = { menu: mirror.menu, state: 'ended', end, slot, gimmick, target }
     },
   }
 }

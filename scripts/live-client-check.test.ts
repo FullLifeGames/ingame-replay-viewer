@@ -127,6 +127,20 @@ describe('the check of Showdown’s client', () => {
     expect(texts('battle-dex.ts')).toContain('prefs(prop')
   })
 
+  // The add-on hides the info box over its frame by its ID and its place on the body
+  // (src/web/addon/room-info-box.ts).
+  it('watches the client’s info box and where it goes into the page', () => {
+    const texts = CLIENT_FILES.find(({ path }) =>
+      path.endsWith('/src/battle-tooltips.ts'),
+    )?.anchors.map(({ text }) => text)
+    expect(texts).toEqual([
+      'id="tooltipwrapper"',
+      '$wrapper.html(innerHTML).appendTo(document.body)',
+      "$elem.on('mouseover.battleTooltips', '.has-tooltip'",
+      "$('#tooltipwrapper').addClass('tooltip-locked')",
+    ])
+  })
+
   it('names the anchor and the file when `receive` is renamed', async () => {
     const OLD = 'play.pokemonshowdown.com/src/oldclient/client.js'
     const renamed = standIn((path, text) =>
@@ -153,6 +167,7 @@ describe('the check of Showdown’s client', () => {
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/src/panel-battle.tsx`,
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/src/battle-sound.ts`,
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/src/battle-dex.ts`,
+      `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/src/battle-tooltips.ts`,
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/.htaccess`,
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/index-old.html`,
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/index-new.html`,
@@ -161,7 +176,7 @@ describe('the check of Showdown’s client', () => {
     await expect(rawOnly(fetch)('https://play.pokemonshowdown.com/.htaccess')).rejects.toThrow(
       /raw\.githubusercontent\.com/,
     )
-    expect(asked).toHaveLength(13)
+    expect(asked).toHaveLength(14)
   })
 
   it('counts every anchor of a file it cannot read as missing, with the answer', async () => {

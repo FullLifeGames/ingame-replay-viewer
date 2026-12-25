@@ -119,17 +119,55 @@ export function runFaults({ aborted, stray, refused, pageErrors, page }: RunTraf
   return Object.entries(lists).flatMap(([what, each]) => each.map((one) => `${what} ${one}`))
 }
 
+/** The gimmicks beside Tera that a run picks in the game (#252), each with its line of the log and
+ * its name. */
+const GIMMICK_LINES = {
+  mega: { line: '|-mega|p1', said: 'a Mega Evolution' },
+  zmove: { line: '|-zpower|p1', said: 'a Z-Move' },
+} as const
+export type PickedGimmick = keyof typeof GIMMICK_LINES
+
+export const isPicked = (gimmick: string | undefined): gimmick is PickedGimmick =>
+  gimmick !== undefined && Object.hasOwn(GIMMICK_LINES, gimmick)
+
+/** Whether the battle's log shows the gimmick on the player's side. */
+export const gimmickShown = (gimmick: PickedGimmick, log: readonly string[]): boolean =>
+  log.some((line) => line.startsWith(GIMMICK_LINES[gimmick].line))
+
+/** A run of a format with gimmicks must pick one in the game, and the log must show each. */
+export function gimmickFaults(
+  wanted: readonly PickedGimmick[],
+  seen: ReadonlyMap<string, number>,
+  log: readonly string[],
+): string[] {
+  const picked = wanted.filter((gimmick) => (seen.get(gimmick) ?? 0) > 0)
+  if (wanted.length > 0 && picked.length === 0) {
+    const names = wanted.map((gimmick) => GIMMICK_LINES[gimmick].said).join(' or ')
+    return [`the run picked no gimmick in the game, not ${names}`]
+  }
+  return picked.flatMap((gimmick) =>
+    gimmickShown(gimmick, log)
+      ? []
+      : [`the game picked ${GIMMICK_LINES[gimmick].said}, and the battle’s log lacks it`],
+  )
+}
+
 /** What the battle may hold: a move, a Tera, a turn's switch, one after a faint or U-turn, the Bag
  * and a locked move that the page answers, and a pick that Showdown refuses. */
 const SCENES = ['move', 'tera', 'switch', 'forced', 'bag', 'locked', 'refused'] as const
 /** A double's own: B back to the first Pokémon, and two forced switches at once (#251). */
 const DOUBLE_SCENES = ['back', 'forced two'] as const
-export type Scene = (typeof SCENES)[number] | (typeof DOUBLE_SCENES)[number]
+export type Scene = (typeof SCENES)[number] | (typeof DOUBLE_SCENES)[number] | PickedGimmick
 
 /** The scenes the run saw with their counts, and by name the ones that did not come up. */
-export function sceneLines(seen: ReadonlyMap<string, number>, doubles = false): string[] {
+export function sceneLines(
+  seen: ReadonlyMap<string, number>,
+  doubles = false,
+  gimmicks: readonly PickedGimmick[] = [],
+): string[] {
   const count = (scene: Scene) => seen.get(scene) ?? 0
-  const all: readonly Scene[] = doubles ? [...SCENES, ...DOUBLE_SCENES] : SCENES
+  const played: readonly Scene[] = doubles ? [...SCENES, ...DOUBLE_SCENES] : SCENES
+  const all: readonly Scene[] = [...played, ...gimmicks]
   const came = all.filter((scene) => count(scene) > 0)
   const missing = all.filter((scene) => count(scene) === 0)
   return [

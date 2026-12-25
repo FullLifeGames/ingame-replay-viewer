@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { followOrder } from '../live/party'
 import { buildBattleScript } from '../script/build'
+import { gameOf, held, requestIn } from './live-gimmick-testing'
 import { livePick, startOrder, targetOf } from './live-pick'
 import { Gen9Game, setOf } from './live-sim-testing'
 import { LiveStopError } from './live-stop'
@@ -182,5 +183,60 @@ describe('the target of a move (#251)', () => {
   it('names no target in a single', () => {
     const single = { ...request, active: [request.active[0]] } as Protocol.MoveRequest
     expect(targetOf(single, 0, left.indexOf('Doodle'), far)).toEqual({})
+  })
+})
+
+describe('the target of a Z-Move (#252)', () => {
+  // Scene: Earthquake hits everyone beside the user, and as a Z-Move it takes one foe or the ally.
+  const garchomp = held('Garchomp', 'Groundium Z', ['Earthquake'])
+  const team = [garchomp, garchomp]
+  const request = requestIn(gameOf(team, 'gen9nationaldexdoubles', team))
+
+  it('is the one that the game names, and none without the Z-Move', () => {
+    const { far } = POSITION
+    expect(targetOf(request, 0, { slot: 0, gimmick: 'zmove' }, far)).toEqual({ target: 1 })
+    expect(targetOf(request, 0, 0, far)).toEqual({})
+  })
+})
+
+// Curse of a Pokémon that is no Ghost aims at the user, so the game asks for no target and returns
+// the user. Showdown lists Z-Curse with Curse's own target and demands one.
+describe('the target of a status Z-Move that the game never asks for (#252)', () => {
+  const curser = held('Blissey', 'Ghostium Z', ['Curse', 'Splash'])
+  const ghost = held('Gengar', 'Ghostium Z', ['Curse'])
+  const partner = held('Snorlax', '', ['Seismic Toss', 'Splash'])
+  const frail = { ...held('Magikarp', '', ['Splash']), level: 1 }
+  const gameFor = (near: typeof curser) =>
+    gameOf([near, partner], 'gen9nationaldexdoubles', [frail, partner])
+  const z = { slot: 0, gimmick: 'zmove' } as const
+
+  it('is a foe for Curse of a Pokémon that is no Ghost', () => {
+    const request = requestIn(gameFor(curser))
+    expect(targetOf(request, 0, z, POSITION.near)).toEqual({ target: 1 })
+    expect(targetOf(request, 0, 0, POSITION.near)).toEqual({})
+  })
+
+  it('is the one that the game names for a Ghost’s Curse', () => {
+    const request = requestIn(gameFor(ghost))
+    expect(targetOf(request, 0, z, POSITION.farRight)).toEqual({ target: 2 })
+    expect(targetOf(request, 0, z, POSITION.near)).toEqual({ reason: 'target' })
+  })
+
+  // Scene: the left foe fainted with nobody to follow, and each target gives the same turn.
+  it('changes nothing of the turn, with a foe fainted too', () => {
+    const turnAt = (target: number) => {
+      const game = gameFor(curser)
+      game.choose('move 2, move 1 1', 'move 1, move 2')
+      const before = game.live.p1.log.length
+      expect(game.live.p1.log).toContain('|faint|p2a: Magikarp')
+      game.choose(`move 1 ${String(target)} zmove, move 2`, 'pass, move 2')
+      return game.live.p1.log.slice(before).replaceAll(/\|t:\|\d+/g, '')
+    }
+    const turn = turnAt(1)
+    expect(turn).toContain('|-boost|p1a: Blissey|atk|1')
+    expect(turn).toContain('|move|p1a: Blissey|Z-Curse|p1a: Blissey|')
+    expect(turn).not.toContain('|-damage|p1a')
+    expect(turn).not.toContain('|-start|p2')
+    for (const target of [2, -2]) expect(turnAt(target)).toBe(turn)
   })
 })

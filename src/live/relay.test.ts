@@ -71,6 +71,10 @@ describe('the choice the relay sends', () => {
     'move 1 -1, switch 3|7',
     'pass, switch 4|7',
     'move 2 2 terastallize, pass|7',
+    'move 1 mega|7',
+    'move 1 ultra|7',
+    'move 2 1 zmove, move 1 max|7',
+    'move 1 -2 mega, switch 3|7',
   ])('sends a move or a switch: %s', (text) => {
     const { command, sent } = commandFor(OPEN, choice({ choice: text }))
     expect({ command, sent }).toEqual({
@@ -92,6 +96,10 @@ describe('the choice the relay sends', () => {
     'move 1, move 2, move 3|7',
     'move 1 3|7',
     'pass|7',
+    'move 1 mega zmove|7',
+    'move 1 megax|7',
+    'move 1 mega 1|7',
+    'switch 2 mega|7',
   ])('sends a move or a switch and nothing else: %j', (text) => {
     const { command, sent } = commandFor(OPEN, choice({ choice: text }))
     expect({ command, sent }).toEqual({

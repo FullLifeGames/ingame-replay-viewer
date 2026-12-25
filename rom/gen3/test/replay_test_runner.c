@@ -2,10 +2,12 @@
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_controllers.h"
+#include "battle_dynamax.h"
 #include "battle_gfx_sfx_util.h"
 #include "battle_gimmick.h"
 #include "battle_interface.h"
 #include "battle_main.h"
+#include "battle_message.h"
 #include "battle_util.h"
 #include "battle_util2.h"
 #include "m4a.h"
@@ -46,6 +48,7 @@ static EWRAM_DATA u16 sPrintWaits[REPLAY_TEST_RECORDED_OPS] = {0};
 static EWRAM_DATA bool8 sMoveAnimRecorded = FALSE;
 static EWRAM_DATA u8 sMoveTypeAtMoveAnim = TYPE_NONE;
 static EWRAM_DATA struct ReplayTestTrainerSprite sTrainerSpritesAtOpStart[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
+static EWRAM_DATA u8 sBallsAtOpStart[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
 static EWRAM_DATA const u16 *sKeys = NULL;
 static EWRAM_DATA u32 sKeyCount = 0;
 static EWRAM_DATA u32 sKeyAt = 0;
@@ -81,6 +84,8 @@ static EWRAM_DATA u32 sWaited = 0;
 static EWRAM_DATA u32 sHeldFrames = 0;
 static EWRAM_DATA u16 sDoneAtWait = 0;
 static EWRAM_DATA bool8 sHeldMoved = FALSE;
+static EWRAM_DATA struct { u8 part; u8 value; u16 offset; } sPartWrites[REPLAY_TEST_PART_WRITES] = {0};
+static EWRAM_DATA u32 sPartWriteCount = 0;
 
 static void CB2_ReplayTest_Done(void);
 
@@ -106,6 +111,7 @@ static void ReplayTest_SetUp(void *data)
     sMoveAnimRecorded = FALSE;
     sMoveTypeAtMoveAnim = TYPE_NONE;
     memset(sTrainerSpritesAtOpStart, 0, sizeof(sTrainerSpritesAtOpStart));
+    memset(sBallsAtOpStart, 0, sizeof(sBallsAtOpStart));
     sKeys = NULL;
     sKeyCount = 0;
     sKeyAt = 0;
@@ -137,6 +143,7 @@ static void ReplayTest_SetUp(void *data)
     sHeldFrames = 0;
     sDoneAtWait = 0;
     sHeldMoved = FALSE;
+    sPartWriteCount = 0;
     Replay_Unload();
 }
 
@@ -194,6 +201,26 @@ void ReplayTest_AtEnd(void)
     STATE->runThen = FALSE;
 }
 
+void ReplayTest_WriteAtPart(u32 n, u32 offset, u32 value)
+{
+    if (sPartWriteCount >= REPLAY_TEST_PART_WRITES)
+        Test_ExitWithResult(TEST_RESULT_FAIL, SourceLine(0), "%s:%d: more than %d bytes written with the parts", gTestRunnerState.test->filename, SourceLine(0), REPLAY_TEST_PART_WRITES);
+    sPartWrites[sPartWriteCount].part = n;
+    sPartWrites[sPartWriteCount].value = value;
+    sPartWrites[sPartWriteCount++].offset = offset;
+}
+
+static void WriteWithPart(u32 n)
+{
+    u32 i;
+
+    for (i = 0; i < sPartWriteCount; i++)
+    {
+        if (sPartWrites[i].part == n)
+            ReplayStream_SetU8(sPartWrites[i].offset, sPartWrites[i].value);
+    }
+}
+
 // The page writes a part's bytes first and the length after them; the bytes are in the buffer
 // already. With ReplayTest_DelayParts the length goes up only after that many frames of waiting,
 // and each of them is checked to have played nothing.
@@ -209,6 +236,7 @@ void ReplayTest_AtHeldEnd(void)
     if (sWaited++ < sPartDelay)
         return;
     sWaited = 0;
+    WriteWithPart(sNextPart);
     ReplayStream_SetU32(REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH, ReplayStream_PartLength(sNextPart++));
     sHeldEnds++;
 }
@@ -256,6 +284,27 @@ static void RecordTrainerSprites(struct ReplayTestTrainerSprite *recorded)
     }
 }
 
+// CreatePartyStatusSummarySprites (battle_interface.c) keeps the six sprites in its task's data from
+// the fourth on, and marks an empty circle in a sprite's last data.
+static void RecordBalls(u8 *balls)
+{
+    u32 side, i;
+
+    for (side = 0; side < REPLAY_STREAM_SIDE_COUNT; side++)
+    {
+        u32 battler = Replay_GetBattler(side);
+
+        balls[side] = 0;
+        if (!gBattleSpritesDataPtr->healthBoxesData[battler].partyStatusSummaryShown)
+            continue;
+        for (i = 0; i < PARTY_SIZE; i++)
+        {
+            if (gSprites[gTasks[gBattlerStatusSummaryTaskId[battler]].data[3 + i]].data[7] == 0)
+                balls[side]++;
+        }
+    }
+}
+
 static void RecordIndicators(bool8 *shown)
 {
     u32 side;
@@ -277,6 +326,7 @@ void ReplayTest_AtOpStart(u32 op)
     RecordIndicators(sIndicatorsShownAtOpStart[op]);
     sPopUpsHeldAtOpStart[op] = gBattleScripting.fixedPopup;
     RecordTrainerSprites(sTrainerSpritesAtOpStart[op]);
+    RecordBalls(sBallsAtOpStart[op]);
 }
 
 void ReplayTest_PlayOutro(void)
@@ -511,6 +561,48 @@ static u32 GetAskedBattler(void)
     return Replay_GetBattler(REPLAY_POSITION_NEAR);
 }
 
+// The Max Move the menu names for the move under the cursor. GetMaxMove leaves a type behind, which
+// the look must not.
+static u32 GetMenuMaxMove(u32 battler, const struct ChooseMoveStruct *info)
+{
+    u32 type = gBattleStruct->dynamicMoveType;
+    u32 maxMove;
+
+    gBattleStruct->dynamicMoveType = TYPE_NONE;
+    maxMove = GetMaxMove(battler, info->moves[gMoveSelectionCursor[battler]]);
+    gBattleStruct->dynamicMoveType = type;
+    return maxMove;
+}
+
+static u32 SumWindow(u32 windowId)
+{
+    const u32 *pixels = (const u32 *)gWindows[windowId].tileData;
+    u32 i, sum = 0;
+    u32 words = gWindows[windowId].window.width * gWindows[windowId].window.height * TILE_SIZE_4BPP / sizeof(u32);
+
+    for (i = 0; i < words; i++)
+        sum = sum * 31 + pixels[i];
+    return sum;
+}
+
+static void LookAtGimmick(struct ReplayTestLook *look, u32 battler)
+{
+    u32 i;
+
+    look->triggerPressed = look->triggerVisible && gSprites[look->triggerSpriteId].animNum == 1;
+    look->gimmickOn = gBattleStruct->gimmick.playerSelect;
+    look->zMoveViable = gBattleStruct->zmove.viable;
+    look->zMoveViewed = gBattleStruct->zmove.viewing;
+    look->gigantamaxFactor = GetMonData(GetBattlerMon(battler), MON_DATA_GIGANTAMAX_FACTOR);
+    look->heldItem = gBattleMons[battler].item;
+    look->dynamicMoveType = gBattleStruct->dynamicMoveType;
+    if (gBattleResources->bufferA[battler][0] != CONTROLLER_CHOOSEMOVE || gMain.callback2 != BattleMainCB2)
+        return; // no move menu, so no moves and no names
+    look->maxMove = GetMenuMaxMove(battler, &look->info);
+    for (i = 0; i < MAX_MON_MOVES; i++)
+        look->nameSums[i] = SumWindow(B_WIN_MOVE_NAME_1 + i);
+}
+
 static void TakeLook(u32 n)
 {
     u32 battler = GetAskedBattler();
@@ -535,6 +627,7 @@ static void TakeLook(u32 n)
     look->triggerVisible = sprite != 0xFF && gSprites[sprite].inUse && !gSprites[sprite].invisible;
     look->descriptionOpen = gBattleStruct->descriptionSubmenu;
     look->categoryIconSpriteId = gCategoryIconSpriteId;
+    LookAtGimmick(look, battler);
 }
 
 static void PressKey(u16 key)
@@ -723,6 +816,12 @@ u32 ReplayTest_PrintWait(u32 op)
 u32 ReplayTest_MoveTypeAtMoveAnim(void)
 {
     return sMoveTypeAtMoveAnim;
+}
+
+u32 ReplayTest_BallsAtOpStart(u32 op, u32 side)
+{
+    CheckRecordedOp(op);
+    return sBallsAtOpStart[op][side];
 }
 
 const struct ReplayTestTrainerSprite *ReplayTest_TrainerSpriteAtOpStart(u32 op, u32 side)

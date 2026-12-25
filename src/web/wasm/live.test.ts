@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import header from '../../../rom/gen3/include/replay_live.h?raw'
 import { closeMenu, readLive, readLiveLayout } from './live.ts'
 
-const FIELDS = ['MENU', 'CLOSE', 'STATE', 'END', 'SLOT', 'TERA', 'TARGET']
+const FIELDS = ['MENU', 'CLOSE', 'STATE', 'END', 'SLOT', 'GIMMICK', 'TARGET']
   .map((name, i) => `#define REPLAY_LIVE_OFFSET_${name} ${String(i)}\n`)
   .join('')
 const STATES = ['IDLE', 'OPEN', 'ENDED']
@@ -17,7 +17,7 @@ describe('the layout of the live block', () => {
   it('comes from replay_live.h: the size, the offsets, the states and the ends', () => {
     expect(readLiveLayout(header)).toEqual({
       size: 12,
-      offsets: { menu: 0, close: 2, state: 4, end: 5, slot: 6, tera: 7, target: 8 },
+      offsets: { menu: 0, close: 2, state: 4, end: 5, slot: 6, gimmick: 7, target: 8 },
       states: { idle: 0, open: 1, ended: 2 },
       ends: { none: 0, move: 1, switch: 2, bag: 3, run: 4, closed: 5, back: 6 },
     })
@@ -46,7 +46,7 @@ describe('reading and closing', () => {
     view.setUint8(layout.offsets.state, layout.states.ended)
     view.setUint8(layout.offsets.end, layout.ends.move)
     view.setUint8(layout.offsets.slot, 3)
-    view.setUint8(layout.offsets.tera, 1)
+    view.setUint8(layout.offsets.gimmick, 1)
     view.setUint8(layout.offsets.target, 3)
     expect(readLive(memory.subarray(8), 8, layout)).toEqual({
       menu: 300,
@@ -54,7 +54,7 @@ describe('reading and closing', () => {
       state: 'ended',
       end: 'move',
       slot: 3,
-      tera: true,
+      gimmick: true,
       target: 3,
     })
   })

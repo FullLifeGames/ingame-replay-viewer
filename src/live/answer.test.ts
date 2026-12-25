@@ -48,14 +48,14 @@ describe('the answer to a request', () => {
 
 describe('a Tera pick', () => {
   const TERA = { ...TURN, active: [{ moves: MOVES, canTerastallize: 'Water' }] }
-  const tera: PlayerPick = { kind: 'move', slot: 3, tera: true }
+  const tera: PlayerPick = { kind: 'move', slot: 3, gimmick: 'terastallize' }
 
   it('gives `move 4 terastallize|7` when the request offers Tera', () => {
     expect(answer(TERA, tera)).toEqual({ choice: 'move 4 terastallize|7' })
   })
 
-  it('is refused by `tera` when the request offers none', () => {
-    expect(answer(TURN, tera)).toEqual({ reason: 'tera' })
+  it('is refused by `gimmick` when the request offers none', () => {
+    expect(answer(TURN, tera)).toEqual({ reason: 'gimmick' })
   })
 })
 

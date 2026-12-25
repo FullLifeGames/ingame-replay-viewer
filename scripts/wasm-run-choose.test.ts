@@ -107,7 +107,7 @@ interface LiveWrite {
   state: 'open' | 'ended'
   end?: Pick['end']
   slot?: number
-  tera?: boolean
+  gimmick?: boolean
 }
 
 function writeLive(view: DataView, layout: LiveLayout, write: LiveWrite): void {
@@ -115,7 +115,7 @@ function writeLive(view: DataView, layout: LiveLayout, write: LiveWrite): void {
   view.setUint16(offsets.menu, write.menu, true)
   view.setUint8(offsets.end, layout.ends[write.end ?? 'none'])
   view.setUint8(offsets.slot, write.slot ?? 0)
-  view.setUint8(offsets.tera, write.tera === true ? 1 : 0)
+  view.setUint8(offsets.gimmick, write.gimmick === true ? 1 : 0)
   view.setUint8(offsets.state, layout.states[write.state])
 }
 
@@ -126,7 +126,11 @@ const LIMITS = { frames: 4000, stall: 1000, settle: 10, ended: 100 }
 // Scene: three menus. The first picks the move at place 3 with Tera, the second sends in the
 // member at row 2 of the list, the third is closed by the page's close word; then the END.
 describe('the module run with keys and parts (#192)', () => {
-  const menus = [moveKeys(3, true), switchKeys({ row: 2, slot: 4, fromTurn: true }), closeKeys()]
+  const menus = [
+    moveKeys(3, 'terastallize'),
+    switchKeys({ row: 2, slot: 4, fromTurn: true }),
+    closeKeys(),
+  ]
 
   it('presses each menu’s keys at their gaps, checks each pick and appends the next part', async () => {
     const { factory, seen } = liveGame(
@@ -155,7 +159,7 @@ describe('the module run with keys and parts (#192)', () => {
 
   it('holds a key for the hold time and then lets it go', () => {
     expect(HOLD_FRAMES).toBeLessThan(KEY_TIMING.gap)
-    expect(moveKeys(0, false).keys.map((press) => ('key' in press ? press.key : 'close'))).toEqual([
+    expect(moveKeys(0).keys.map((press) => ('key' in press ? press.key : 'close'))).toEqual([
       'UP',
       'LEFT',
       'A',
@@ -171,21 +175,21 @@ describe('the module run with keys and parts (#192)', () => {
   })
 
   it('fails by name when the game picks other than the key script', async () => {
-    const wrong: Pick = { end: 'move', slot: 2, tera: true }
+    const wrong: Pick = { end: 'move', slot: 2, gimmick: true }
     const { factory } = liveGame([{ presses: menus[0]?.keys.length ?? 0, pick: wrong }])
-    const plan = { stream: streamOf(4), menus: [menuOf(moveKeys(3, true))] }
+    const plan = { stream: streamOf(4), menus: [menuOf(moveKeys(3, 'terastallize'))] }
     const run = playChoose(factory, plan, LAYOUTS, LIMITS)
     await expect(run).rejects.toThrow(ChooseError)
     await expect(
       playChoose(liveGame([{ presses: 6, pick: wrong }]).factory, plan, LAYOUTS, LIMITS),
     ).rejects.toThrow(
-      'menu 1: the game picked the move at place 2 with Tera, but the key script picks the move at place 3 with Tera',
+      'menu 1: the game picked the move at place 2 with START, but the key script picks the move at place 3 with START',
     )
   })
 
   it('fails when no END comes within the frame limit', async () => {
     const { factory } = liveGame([{ presses: 6, pick: menus[0]?.want ?? bagKeys().want }], true)
-    const plan = { stream: streamOf(4), menus: [menuOf(moveKeys(3, true))] }
+    const plan = { stream: streamOf(4), menus: [menuOf(moveKeys(3, 'terastallize'))] }
     await expect(playChoose(factory, plan, LAYOUTS, { ...LIMITS, frames: 600 })).rejects.toThrow(
       'no END within 600 frames, after menu 1',
     )
@@ -200,14 +204,14 @@ describe('the module run with keys and parts (#192)', () => {
 
   it('ends a game that plays nothing for the stall’s frames, by name', async () => {
     const { factory } = liveGame([{ presses: 6, pick: menus[0]?.want ?? bagKeys().want }], true)
-    const plan = { stream: streamOf(4), menus: [menuOf(moveKeys(3, true))] }
+    const plan = { stream: streamOf(4), menus: [menuOf(moveKeys(3, 'terastallize'))] }
     await expect(playChoose(factory, plan, LAYOUTS, { ...LIMITS, stall: 300 })).rejects.toThrow(
       'a stall: the game played nothing for 300 frames',
     )
   })
 
   it('takes no menu that stands open for a stall', async () => {
-    const slow = { ...moveKeys(3, true), keys: [{ key: 'A', gap: 400 } as const] }
+    const slow = { ...moveKeys(3, 'terastallize'), keys: [{ key: 'A', gap: 400 } as const] }
     const { factory } = liveGame([{ presses: 1, pick: slow.want }])
     const plan = { stream: streamOf(4), menus: [menuOf(slow)] }
     const limits = { ...LIMITS, stall: 100, settle: 200 }

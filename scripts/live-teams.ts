@@ -1,7 +1,9 @@
 // The practice battle's sample teams (#178, D2, #194, #199): two of Gen 5 OU at level 100, so the
 // battle has Team Preview and Black 2 can play it, two of Gen 9 OU for Emerald (live-teams-gen9.ts),
-// two of Gen 5 Doubles OU (live-teams-doubles.ts) and two each of Gen 9 Doubles OU and VGC
-// (live-teams-gen9-doubles.ts). A new team goes at the end: the runs name teams by their place.
+// two of Gen 5 Doubles OU (live-teams-doubles.ts), two each of Gen 9 Doubles OU and VGC
+// (live-teams-gen9-doubles.ts), two each of Champions OU and VGC (live-teams-gen9-champions.ts) and
+// two each of National Dex and National Dex Doubles (live-teams-gen9-natdex.ts).
+// A new team goes at the end: the runs name teams by their place.
 // The player picks one on the stand-in, and the random player takes the other of its format. The
 // sets are the live specs' (src/gen5/backend/live-testing.ts), with one move changed so that each
 // set passes the format. That module imports src/script/, which imports without extensions, so
@@ -13,11 +15,23 @@ import { LIVE_TEAMS } from '../src/gen5/backend/live-testing.ts'
 import { DOUBLES_FORMAT, PRACTICE_FORMAT } from '../src/web/practice/live-names.ts'
 import { DOUBLES_FAR, DOUBLES_NEAR } from './live-teams-doubles.ts'
 import {
+  CHAMPIONS_OU_FAR,
+  CHAMPIONS_OU_NEAR,
+  CHAMPIONS_VGC_FAR,
+  CHAMPIONS_VGC_NEAR,
+} from './live-teams-gen9-champions.ts'
+import {
   GEN9_DOUBLES_FAR,
   GEN9_DOUBLES_NEAR,
   GEN9_VGC_FAR,
   GEN9_VGC_NEAR,
 } from './live-teams-gen9-doubles.ts'
+import {
+  NATDEX_DOUBLES_FAR,
+  NATDEX_DOUBLES_NEAR,
+  NATDEX_FAR,
+  NATDEX_NEAR,
+} from './live-teams-gen9-natdex.ts'
 import { GEN9_TEAM_A, GEN9_TEAM_B } from './live-teams-gen9.ts'
 
 export interface PracticeTeam {
@@ -56,6 +70,14 @@ export const PRACTICE_TEAMS: readonly PracticeTeam[] = [
   teamOf('gen9doublesou', GEN9_DOUBLES_FAR),
   teamOf('gen9vgc2025regi', GEN9_VGC_NEAR),
   teamOf('gen9vgc2025regi', GEN9_VGC_FAR),
+  teamOf('gen9championsou', CHAMPIONS_OU_NEAR),
+  teamOf('gen9championsou', CHAMPIONS_OU_FAR),
+  teamOf('gen9championsvgc2026regmd', CHAMPIONS_VGC_NEAR),
+  teamOf('gen9championsvgc2026regmd', CHAMPIONS_VGC_FAR),
+  teamOf('gen9nationaldex', NATDEX_NEAR),
+  teamOf('gen9nationaldex', NATDEX_FAR),
+  teamOf('gen9nationaldexdoubles', NATDEX_DOUBLES_NEAR),
+  teamOf('gen9nationaldexdoubles', NATDEX_DOUBLES_FAR),
 ]
 
 /** A team in Showdown's packed form, as `/utm` takes it, with its name. */

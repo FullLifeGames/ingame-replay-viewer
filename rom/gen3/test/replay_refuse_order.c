@@ -670,7 +670,8 @@ static const struct ReplayStreamChoose sChooseTurn =
 {
     .menu = REPLAY_CHOOSE_MENU_TURN,
     .moves = { { MOVE_TACKLE, 35, 35 }, { MOVE_EMBER, 3, 25 }, { MOVE_SURF, 15, 15 }, { MOVE_THUNDERBOLT, 0, 15 } },
-    .teraType = TYPE_WATER,
+    .gimmick = REPLAY_GIMMICK_TERA,
+    .gimmickValue = TYPE_WATER,
     .trapped = FALSE,
     .order = { 0, 2, 1, 3, 4, 5 },
     .taken = REPLAY_CHOOSE_TAKEN_NONE,
@@ -679,7 +680,6 @@ static const struct ReplayStreamChoose sChooseTurn =
 static const struct ReplayStreamChoose sChooseSwitch =
 {
     .menu = REPLAY_CHOOSE_MENU_SWITCH,
-    .teraType = TYPE_NONE,
     .trapped = FALSE,
     .order = { 1, 0, 2, 3, 4, 5 },
     .taken = REPLAY_CHOOSE_TAKEN_NONE,
@@ -688,7 +688,6 @@ static const struct ReplayStreamChoose sChooseSwitch =
 static const struct ReplayStreamChoose sChooseRevive =
 {
     .menu = REPLAY_CHOOSE_MENU_REVIVE,
-    .teraType = TYPE_NONE,
     .trapped = FALSE,
     .order = { 1, 0, 2, 3, 4, 5 },
     .taken = REPLAY_CHOOSE_TAKEN_NONE,

@@ -56,7 +56,8 @@ static void Choose(u32 menu, u32 moveCount, u32 teraType, bool32 trapped, const 
 
     choose.menu = menu;
     FillMoves(&choose, moveCount);
-    choose.teraType = teraType;
+    choose.gimmick = (teraType == TYPE_NONE) ? REPLAY_GIMMICK_NONE : REPLAY_GIMMICK_TERA;
+    choose.gimmickValue = teraType;
     choose.trapped = trapped;
     memcpy(choose.order, order, REPLAY_STREAM_PARTY_SIZE);
     choose.taken = REPLAY_CHOOSE_TAKEN_NONE;
@@ -85,12 +86,12 @@ static void ExpectRecordedController(void)
     EXPECT_EQ(gBattlerBattleController[Replay_GetBattler(REPLAY_SIDE_NEAR)], BATTLE_CONTROLLER_RECORDED_PLAYER);
 }
 
-static void ExpectEnded(u32 end, u32 slot, u32 tera, u32 menu)
+static void ExpectEnded(u32 end, u32 slot, u32 gimmick, u32 menu)
 {
     EXPECT_EQ(LIVE.state, REPLAY_LIVE_STATE_ENDED);
     EXPECT_EQ(LIVE.end, end);
     EXPECT_EQ(LIVE.slot, slot);
-    EXPECT_EQ(LIVE.tera, tera);
+    EXPECT_EQ(LIVE.gimmick, gimmick);
     EXPECT_EQ(LIVE.menu, menu);
     ExpectRecordedController();
 }

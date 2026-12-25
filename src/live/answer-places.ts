@@ -3,23 +3,20 @@
 import type { Protocol } from '@pkmn/protocol'
 
 import type { PlacePick, PlaceReason, PlayerPick } from './answer.ts'
+import { type Gimmick, gimmickTaken, offers, ruledOut, targetKind } from './answer-gimmick.ts'
 import { asksRevival } from './revival.ts'
 
 /** The request of one kind. */
 export type RequestOf<T> = Extract<Protocol.Request, { requestType: T }>
 
-function moveReason(
-  { active, side }: RequestOf<'move'>,
-  { slot, tera }: PlayerPick,
-  place: number,
-) {
+function moveReason(request: RequestOf<'move'>, { slot, gimmick }: PlayerPick, place: number) {
+  const { active, side } = request
+  if (gimmick !== undefined && !offers(request, place, gimmick)) return 'gimmick'
   const shown = active[place]
-  if (tera === true && shown?.canTerastallize === undefined) return 'tera'
-  const move = shown?.moves[slot]
-  if (move === undefined) {
+  if (shown?.moves[slot] === undefined) {
     return side.pokemon[place]?.moves[slot] === undefined ? 'absent' : 'locked'
   }
-  return 'disabled' in move && move.disabled ? 'disabled' : undefined
+  return ruledOut(shown, slot, gimmick)
 }
 
 function switchReason(request: RequestOf<'move' | 'switch'>, slot: number, trapped = false) {
@@ -75,17 +72,23 @@ export function aimsOf(kind: string | undefined, place: number, places: number):
   return (AIMS.get(kind) ?? []).flatMap((whose) => at[whose])
 }
 
-/** Where the player may aim the move in `slot` of the request's `place` (`aimsOf`). */
-export function aimsAt({ active }: RequestOf<'move'>, place: number, slot: number): number[] {
-  const move = active[place]?.moves[slot]
-  const kind = move !== undefined && 'target' in move ? move.target : undefined
+/** Where the player may aim the move in `slot` of the request's `place` (`aimsOf`), with the
+ * gimmick that the pick takes. */
+export function aimsAt(
+  { active }: RequestOf<'move'>,
+  place: number,
+  slot: number,
+  gimmick?: Gimmick,
+): number[] {
+  const shown = active[place]
+  const kind = shown ? targetKind(shown, slot, gimmick) : undefined
   return aimsOf(kind, place, active.length)
 }
 
 /** `target` where the request takes no such one for the move that `pick` names. */
 function aimReason(request: RequestOf<'move'>, pick: PlacePick, place: number) {
   if (pick.kind !== 'move') return undefined
-  const aims = aimsAt(request, place, pick.slot)
+  const aims = aimsAt(request, place, pick.slot, pick.gimmick)
   const fits = pick.target === undefined ? aims.length === 0 : aims.includes(pick.target)
   return fits ? undefined : 'target'
 }
@@ -153,16 +156,14 @@ function forcedPlaceReason(
   return forced && passes.length > spareOf(request) ? 'none' : undefined
 }
 
-/** Whether a pick before `place` terastallizes, which a side does once a battle. */
-export const teraTaken = (picks: readonly PlacePick[], place: number): boolean =>
-  picks.slice(0, place).some((pick) => pick.kind === 'move' && pick.tera === true)
-
 /** What the pick for `place` asks for that an earlier place's pick took: the Pokémon it sends in,
- * or the side's one Terastallization. */
+ * or the side's one use of its gimmick. */
 function takenReason(picks: readonly PlacePick[], place: number) {
   const pick = picks[place]
-  if (pick?.kind === 'move')
-    return pick.tera === true && teraTaken(picks, place) ? 'tera' : undefined
+  if (pick?.kind === 'move') {
+    const { gimmick } = pick
+    return gimmick !== undefined && gimmickTaken(picks, place, gimmick) ? 'gimmick' : undefined
+  }
   if (pick?.kind !== 'switch') return undefined
   const twice = picks
     .slice(0, place)

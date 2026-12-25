@@ -53,24 +53,29 @@ describe('which game a battle room gets', () => {
     expect(wrong).toEqual([])
   })
 
-  // The simulator lists no Champions format, so these are the IDs of the pinned server's
-  // config/formats.ts (SHOWDOWN_COMMIT in scripts/live-server.ts): singles with Team Preview that
-  // the rules above would offer, and one of each other kind.
+  // The simulator lists no Champions format, so these are IDs of the pinned server's
+  // config/formats.ts (SHOWDOWN_COMMIT in scripts/live-server.ts): each has Team Preview.
   it.each([
+    'gen9championsvgc2026regmd',
+    'gen9championsvgc2026regmdbo3',
+    'gen9championsvgc2026regmc',
+    'gen9championsvgc2026regmcbo3',
     'gen9championsou',
-    'gen9championsnationaldex',
+    'gen9championsdoublesou',
     'gen9championsbssregmd',
-    'gen9championsbssregmc',
+    'gen9championsnationaldex',
     'gen9championsuu',
     'gen9championscustomgame',
-    'gen9championsdraft',
-    'gen9championsnatdexdraft',
-    'gen9championsdoublesou',
-    'gen9championsvgc2026regmd',
-    'gen9championsrandombattle',
-  ])('gives the Champions format %s no button', (format) => {
-    expect(roomGame(`battle-${format}-12`)).toBeUndefined()
+  ])('gives the Champions format %s the Emerald button', (format) => {
+    expect(roomGame(`battle-${format}-12-k2j4h5pw`)?.name).toBe('Emerald')
   })
+
+  it.each(['gen9championsrandombattle', 'gen9championsrandomdoublesbattle'])(
+    'gives %s no button',
+    (format) => {
+      expect(roomGame(`battle-${format}-12`)).toBeUndefined()
+    },
+  )
 
   // Formats of the pinned server that the simulator's list lacks. They have no Team Preview.
   it.each([

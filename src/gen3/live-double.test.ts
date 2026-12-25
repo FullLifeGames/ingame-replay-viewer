@@ -8,7 +8,7 @@ import {
   type PlacePick,
   placeReason,
   placesOf,
-  teraTaken,
+  gimmickTaken,
 } from '../live/answer'
 import { drawPick, placePicks, type Sample } from '../live/draw'
 import { buildBattleScript } from '../script/build'
@@ -68,7 +68,7 @@ function pickFor(
   const all = placePicks(request, place).filter((pick) => pick.kind !== 'pass' && fits(pick))
   const moves = all.filter(({ kind }) => kind === 'move')
   const pick = sample(moves.length > 0 && sample([0, 1, 2, 3]) > 0 ? moves : all)
-  const tera: PlacePick = pick.kind === 'move' ? { ...pick, tera: true } : pick
+  const tera: PlacePick = pick.kind === 'move' ? { ...pick, gimmick: 'terastallize' } : pick
   return sample([0, 1, 2]) === 0 && fits(tera) ? tera : pick
 }
 
@@ -105,8 +105,8 @@ function checkMenu(
   expect(choose.position).toBe(place === 0 ? 'near' : 'nearRight')
   expectRows(stream, request, choose)
   noteMenu(seen, choose)
-  if (teraTaken(picks, place) && canTera(request, place)) {
-    expect(choose.teraType).toBe(0)
+  if (gimmickTaken(picks, place, 'terastallize') && canTera(request, place)) {
+    expect(choose.gimmick).toBe('none')
     seen.add('tera taken')
   }
 }

@@ -53,6 +53,7 @@ struct LiveState
     u8 trapped;
     u8 taken;     // the party slot the other near battler picked, or REPLAY_CHOOSE_TAKEN_NONE
     bool8 back;   // B leaves the first menu for the other battler's
+    bool8 gigantamax; // the move menu's Max Moves are the mon's G-Max ones
     bool8 forced; // a switch's list, which stands with no action menu behind it
     u8 quiet;     // quiet frames since the last press of B that closes the list
     u8 age;       // frames the menu's command has been out, up to CLOSE_MIN_AGE
@@ -80,6 +81,7 @@ static void EmitMove(u32 battler)
 {
     sLive.phase = PHASE_MOVE;
     sLive.age = 0;
+    Replay_ShowGigantamax(battler, sLive.gigantamax);
     if (sLive.moves.moves[gMoveSelectionCursor[battler]] == MOVE_NONE)
         gMoveSelectionCursor[battler] = 0;
     BtlController_EmitChooseMove(battler, B_COMM_TO_CONTROLLER, IsDoubleBattle(), FALSE, &sLive.moves);
@@ -156,20 +158,6 @@ static void PackOrder(const volatile u8 *order)
         sLive.order[i] = (order[2 * i] << 4) | order[2 * i + 1];
 }
 
-// D18: the battler may Terastallize with the party mon's Tera type while the menu is up.
-static void AllowTera(u32 battler, u32 teraType)
-{
-    u8 type = teraType;
-
-    if (teraType == TYPE_NONE)
-    {
-        gBattleStruct->gimmick.usableGimmick[battler] = GIMMICK_NONE;
-        return;
-    }
-    gBattleStruct->gimmick.usableGimmick[battler] = GIMMICK_TERA;
-    SetMonData(&GetBattlerParty(battler)[gBattlerPartyIndexes[battler]], MON_DATA_TERA_TYPE, &type);
-}
-
 static void Start(u32 battler, const volatile u8 *operands)
 {
     memset(&sLive, 0, sizeof(sLive));
@@ -177,17 +165,18 @@ static void Start(u32 battler, const volatile u8 *operands)
     sLive.trapped = operands[REPLAY_CHOOSE_OFFSET_TRAPPED];
     sLive.taken = operands[REPLAY_CHOOSE_OFFSET_TAKEN];
     sLive.back = operands[REPLAY_CHOOSE_OFFSET_BACK];
+    sLive.gigantamax = operands[REPLAY_CHOOSE_OFFSET_GIGANTAMAX];
     sLive.forced = (operands[REPLAY_CHOOSE_OFFSET_MENU] == REPLAY_CHOOSE_MENU_SWITCH);
     sLive.reviving = (operands[REPLAY_CHOOSE_OFFSET_MENU] == REPLAY_CHOOSE_MENU_REVIVE);
     sLive.lastCallback2 = gMain.callback2;
     ReadMoves(battler, operands);
     GiveMovesToPartyMon(battler);
     PackOrder(operands + REPLAY_CHOOSE_OFFSET_ORDER);
-    AllowTera(battler, operands[REPLAY_CHOOSE_OFFSET_TERA_TYPE]);
+    Replay_OfferGimmick(battler, operands, &sLive.moves);
     gReplayLive.menu++;
     gReplayLive.end = REPLAY_LIVE_END_NONE;
     gReplayLive.slot = 0;
-    gReplayLive.tera = FALSE;
+    gReplayLive.gimmick = FALSE;
     gReplayLive.target = 0;
     gReplayLive.state = REPLAY_LIVE_STATE_OPEN;
     SetControllerToPlayer(battler);
@@ -209,8 +198,7 @@ static bool32 End(u32 battler, u32 end, u32 slot)
     gReplayLive.slot = slot;
     EndBounceEffect(battler, BOUNCE_HEALTHBOX);
     EndBounceEffect(battler, BOUNCE_MON);
-    gBattleStruct->gimmick.usableGimmick[battler] = GIMMICK_NONE;
-    gBattleStruct->gimmick.playerSelect = FALSE;
+    Replay_WithdrawGimmick(battler);
     SetControllerToRecordedPlayer(battler);
     Replay_FlushTextBox();
     gReplayLive.state = REPLAY_LIVE_STATE_ENDED;
@@ -253,7 +241,7 @@ static bool32 AnswerMove(u32 battler, const u8 *answer)
         EmitAction(battler);
         return FALSE;
     }
-    gReplayLive.tera = (value & RET_GIMMICK) != 0;
+    gReplayLive.gimmick = (value & RET_GIMMICK) != 0;
     gReplayLive.target = GetBattlerPosition(answer[3]);
     return End(battler, REPLAY_LIVE_END_MOVE, value & 3);
 }
@@ -296,6 +284,7 @@ bool32 Replay_OpChoose(const volatile u8 *operands, u32 step)
         Start(battler, operands);
         return FALSE;
     }
+    Replay_ShowGigantamax(battler, FALSE);
     if (sLive.closing)
         return End(battler, REPLAY_LIVE_END_CLOSED, 0);
     switch (sLive.phase)
@@ -384,7 +373,8 @@ static void CloseMenu(u32 battler)
     BtlController_Complete(battler);
 }
 
-// Called on each frame the interpreter runs the battle, before it waits for a busy controller. A
+// Called on each frame the interpreter runs the battle, before it waits for a busy controller. The
+// move menu gets what it needs of us (replay_live_gimmick.c) before the controller takes the keys. A
 // close word for the open menu closes it; one for another menu does nothing.
 void Replay_LiveAtFrame(void)
 {
@@ -392,6 +382,8 @@ void Replay_LiveAtFrame(void)
 
     if (gReplayLive.state != REPLAY_LIVE_STATE_OPEN)
         return;
+    if (sLive.phase == PHASE_MOVE && IsBattleControllerActiveOnLocal(battler))
+        Replay_TendMoveMenu(battler);
     if (sLive.age < CLOSE_MIN_AGE)
         sLive.age++;
     if (gReplayLive.close != gReplayLive.menu || sLive.age < CLOSE_MIN_AGE)

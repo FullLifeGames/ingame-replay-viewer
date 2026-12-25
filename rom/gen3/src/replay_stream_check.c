@@ -317,24 +317,51 @@ static bool32 HasChoosePlace(const volatile u8 *stream, const volatile u8 *opera
         && !(back && position == REPLAY_POSITION_NEAR);
 }
 
+// A value in the range of its kind that is not the kind's none.
+static bool32 HasValue(enum ReplayOperand kind, u32 value)
+{
+    return value != 0 && value >= sOperandRanges[kind].min && value <= sOperandRanges[kind].max;
+}
+
+// The gimmick of a turn's menu (#252): Tera has its type, a Z-Move its crystal, and any other none.
+// A list offers nothing.
+static bool32 HasChooseGimmick(const volatile u8 *operands)
+{
+    u32 gimmick = operands[REPLAY_CHOOSE_OFFSET_GIMMICK];
+    u32 value = Replay_ReadU16(operands + REPLAY_CHOOSE_OFFSET_GIMMICK_VALUE);
+    u32 gigantamax = operands[REPLAY_CHOOSE_OFFSET_GIGANTAMAX];
+
+    if (gimmick > REPLAY_GIMMICK_TERA || gigantamax > TRUE)
+        return FALSE;
+    if (operands[REPLAY_CHOOSE_OFFSET_MENU] != REPLAY_CHOOSE_MENU_TURN && (gimmick != REPLAY_GIMMICK_NONE || gigantamax))
+        return FALSE;
+    switch (gimmick)
+    {
+    case REPLAY_GIMMICK_Z_MOVE:
+        return HasValue(OPERAND_ITEM, value);
+    case REPLAY_GIMMICK_TERA:
+        return HasValue(OPERAND_TYPE, value);
+    default:
+        return value == 0;
+    }
+}
+
 // CHOOSE's operands (#191), which hold more than MAX_OPERANDS fields: a menu kind, four move
-// places, a Tera type or TYPE_NONE, the trapped flag, an order of the six party slots, and the place
-// that is asked (HasChoosePlace). A move place holds a move with pp at most maxPp, or MOVE_NONE with
-// no PP; no move follows an empty place, and a turn's menu holds a move.
+// places, the gimmick (HasChooseGimmick), the trapped flag, an order of the six party slots, and the
+// place that is asked (HasChoosePlace). A move place holds a move with pp at most maxPp, or MOVE_NONE
+// with no PP; no move follows an empty place, and a turn's menu holds a move.
 static enum ReplayError ValidateChoose(const volatile u8 *stream, const volatile u8 *operands)
 {
-    const struct ReplayOperandRange *types = &sOperandRanges[OPERAND_TYPE];
     const volatile u8 *place;
     u32 i, move, slot, slots = 0;
     u32 menu = operands[REPLAY_CHOOSE_OFFSET_MENU];
-    u32 teraType = operands[REPLAY_CHOOSE_OFFSET_TERA_TYPE];
     bool32 empty = FALSE;
 
     if (!HasChoosePlace(stream, operands))
         return REPLAY_ERROR_OPERAND;
     if (menu > REPLAY_CHOOSE_MENU_REVIVE || operands[REPLAY_CHOOSE_OFFSET_TRAPPED] > TRUE)
         return REPLAY_ERROR_OPERAND;
-    if (teraType != TYPE_NONE && (teraType < types->min || teraType > types->max))
+    if (!HasChooseGimmick(operands))
         return REPLAY_ERROR_OPERAND;
     for (i = 0; i < REPLAY_CHOOSE_MOVE_COUNT; i++)
     {

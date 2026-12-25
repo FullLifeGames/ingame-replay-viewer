@@ -37,8 +37,9 @@ static void ExpectVersionRefused(u32 version)
 // Reversion, Ultra Burst and Power Construct (#203), version 14 the one before MAX_HP, the HP
 // numbers' flag and the background (#218, #219), version 15 the one before the primal weathers and
 // ITEM_POP_UP's flush flag (#227, #228), version 16 the one before CHOOSE's revival (#231),
-// version 17 the one before CHOOSE's position in a double (#251), as an older backend writes them.
-TEST("Replay: a stream of version 1 to 17 or 19 is refused before a battle starts")
+// version 17 the one before CHOOSE's position in a double (#251), version 18 the one before
+// CHOOSE's gimmick (#252), as an older backend writes them.
+TEST("Replay: a stream of version 1 to 18 or 20 is refused before a battle starts")
 {
     ExpectVersionRefused(1);
     ExpectVersionRefused(2);
@@ -57,7 +58,8 @@ TEST("Replay: a stream of version 1 to 17 or 19 is refused before a battle start
     ExpectVersionRefused(15);
     ExpectVersionRefused(16);
     ExpectVersionRefused(17);
-    ExpectVersionRefused(19);
+    ExpectVersionRefused(18);
+    ExpectVersionRefused(20);
 }
 
 TEST("Replay: a stream of no bytes is refused as empty")
@@ -218,7 +220,6 @@ static void StreamToChoose(void)
     choose.moves[0].move = MOVE_TACKLE;
     choose.moves[0].pp = 35;
     choose.moves[0].maxPp = 35;
-    choose.teraType = TYPE_NONE;
     for (i = 0; i < REPLAY_STREAM_PARTY_SIZE; i++)
         choose.order[i] = i;
     choose.taken = REPLAY_CHOOSE_TAKEN_NONE;

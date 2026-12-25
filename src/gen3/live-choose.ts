@@ -1,16 +1,18 @@
 // CHOOSE from Showdown's request (#192, D11): the menu the player's request opens in Emerald, with
 // the moves in the order of the request's active list, so a move place is the request's move
-// index, their PP, the Tera type on offer, whether the mon is trapped, and the list's rows. A
+// index, their PP, the gimmick on offer (#252), whether the mon is trapped, and the list's rows. A
 // double's request opens one menu for each place that is asked, the left one first (#251).
 import type { Protocol } from '@pkmn/protocol'
 
-import { asksPlace, type PlacePick, placesOf, teraTaken } from '../live/answer'
+import { asksPlace, offerOf, type PlacePick, placesOf } from '../live/answer'
 import { asksRevival } from '../live/revival'
 import { Gen3Error } from './errors'
+import { crystalOf, gimmickKind } from './live-gimmick'
+import { requestMoveOf } from './live-move'
 import { lastPp, NO_PP_SEEN, type PpSeen } from './live-pp'
-import { type ChooseMove, type ChooseOperands, NO_SLOT, NO_TYPE } from './stream/choose'
+import { type ChooseMove, type ChooseOperands, NO_GIMMICK, NO_SLOT } from './stream/choose'
 import { CHOOSE, STREAM } from './stream/format'
-import { moveOf, typeOf } from './tables/lookup'
+import { typeOf } from './tables/lookup'
 
 const EMPTY: ChooseMove = { move: 0, pp: 0, maxPp: 0 }
 
@@ -42,7 +44,7 @@ function placeOf(shown: Shown, front: Front): ChooseMove {
   const recharge = shown.id === 'recharge'
   const name = recharge ? front.first : shown.name
   if (name === undefined) throw new Gen3Error('the request holds a move with no name')
-  const move = moveOf(name).number
+  const move = requestMoveOf(name).number
   if ('maxpp' in shown) return { move, pp: shown.pp, maxPp: shown.maxpp }
   return { move, ...unshownPp(move, front, recharge) }
 }
@@ -79,8 +81,30 @@ function beside(request: Protocol.Request, { place, order, picks }: Asked) {
   return { position: place === 0 ? 'near' : 'nearRight', taken, back } as const
 }
 
+/** What CHOOSE says of the gimmick of `place`'s menu: the one that the request offers and the
+ * earlier places leave, none for a Z-Move whose crystal the expansion lacks. A Gigantamax is said
+ * with any of them, and with none while the Pokémon is Dynamaxed, as its menu names the G-Max
+ * Move. */
+function gimmickOf(request: Protocol.MoveRequest, { place, picks }: Asked) {
+  const active = request.active[place]
+  // @pkmn/protocol types `canGigantamax` as a boolean and fills in the G-Max Move's name.
+  const none = { ...NO_GIMMICK, gigantamax: Boolean(active?.canGigantamax) }
+  const gimmick = gimmickKind(offerOf(request, place, picks))
+  if (gimmick === 'tera') {
+    const tera = active?.canTerastallize ?? ''
+    const gimmickValue = typeOf(tera)
+    if (gimmickValue === undefined) throw new Gen3Error(`the game has no type ${tera}`)
+    return { ...none, gimmick, gimmickValue }
+  }
+  if (gimmick === 'zMove') {
+    const gimmickValue = crystalOf(request.side.pokemon[place]?.item ?? '')
+    return gimmickValue === undefined ? none : { ...none, gimmick, gimmickValue }
+  }
+  return { ...none, gimmick }
+}
+
 function turnOf(request: Protocol.MoveRequest, asked: Asked): ChooseOperands {
-  const { place, order, picks, seen } = asked
+  const { place, order, seen } = asked
   const active = request.active[place]
   const front = {
     slot: order[place] ?? 0,
@@ -90,13 +114,10 @@ function turnOf(request: Protocol.MoveRequest, asked: Asked): ChooseOperands {
   const moves = (active?.moves ?? [])
     .slice(0, CHOOSE.moveCount)
     .map((shown) => placeOf(shown, front))
-  const tera = teraTaken(picks, place) ? undefined : active?.canTerastallize
-  const teraType = tera === undefined ? NO_TYPE : typeOf(tera)
-  if (teraType === undefined) throw new Gen3Error(`the game has no type ${String(tera)}`)
   return {
     menu: 'turn',
     moves: [...moves, ...Array.from({ length: CHOOSE.moveCount - moves.length }, () => EMPTY)],
-    teraType,
+    ...gimmickOf(request, asked),
     trapped: active?.trapped === true,
     order: rowsOf(order),
     ...beside(request, asked),
@@ -107,7 +128,7 @@ function listOf(request: Protocol.SwitchRequest, asked: Asked): ChooseOperands {
   const moves = Array.from({ length: CHOOSE.moveCount }, () => EMPTY)
   const menu = asksRevival(request) ? 'revive' : 'switch'
   const order = rowsOf(asked.order)
-  return { menu, moves, teraType: NO_TYPE, trapped: false, order, ...beside(request, asked) }
+  return { menu, moves, ...NO_GIMMICK, trapped: false, order, ...beside(request, asked) }
 }
 
 /** What a CHOOSE reads beside the request and the list's order. */

@@ -1,15 +1,23 @@
-// CHOOSE (#191): the menu of one near battler for the player, as a model and as its 28 bytes, both
+// CHOOSE (#191): the menu of one near battler for the player, as a model and as its 31 bytes, both
 // ways. Its operands hold four move places and six rows, which LAYOUT's flat fields cannot carry,
 // so CHOOSE has a codec of its own, as PRINT has. Every value the ROM's validator refuses
 // (ValidateChoose, replay_stream_check.c) is a Gen3Error here too.
 import { Gen3Error } from '../errors'
 import counts from '../tables/counts.json'
 import { fieldBytes, type Kind, readField } from './fields'
-import { CHOOSE, CHOOSE_MOVE_OFFSET, CHOOSE_OFFSET, OP_SIZE, POSITION, STREAM } from './format'
+import {
+  CHOOSE,
+  CHOOSE_MOVE_OFFSET,
+  CHOOSE_OFFSET,
+  GIMMICK,
+  OP_SIZE,
+  POSITION,
+  STREAM,
+} from './format'
 import { below, TYPE_KIND } from './instructions'
 
-/** The game's TYPE_NONE: no Terastallization on offer. */
-export const NO_TYPE = 0
+/** A turn's menu without a gimmick, and every list. */
+export const NO_GIMMICK = { gimmick: 'none', gimmickValue: 0, gigantamax: false } as const
 
 /** No other place has picked a switch. */
 export const NO_SLOT = CHOOSE.takenNone
@@ -36,8 +44,12 @@ export interface ChooseOperands {
   readonly menu: keyof typeof MENU
   /** Four places: the moves first, then the empty ones. A turn's CHOOSE holds a move. */
   readonly moves: readonly ChooseMove[]
-  /** The game's `TYPE_*` the mon may Terastallize into, or NO_TYPE. */
-  readonly teraType: number
+  /** What START switches on in the turn's move menu (#252). */
+  readonly gimmick: keyof typeof GIMMICK
+  /** Tera's `TYPE_*` of the game, a Z-Move's crystal as the expansion's item, else 0. */
+  readonly gimmickValue: number
+  /** The Pokémon's Dynamax is a Gigantamax: a menu that shows Max Moves names its G-Max Move. */
+  readonly gigantamax: boolean
   /** The list refuses a switch, as the game's list does for a trapped mon. */
   readonly trapped: boolean
   /** The party slot that each row of the list shows, row 0 first: an order of the six slots. */
@@ -55,11 +67,13 @@ type Field = readonly [name: string, kind: Kind, at: number]
 
 const FIELDS: readonly Field[] = [
   ['menu', { enum: MENU }, CHOOSE_OFFSET.menu],
-  ['teraType', { ...TYPE_KIND, min: 0 }, CHOOSE_OFFSET.teraType],
+  ['gimmick', { enum: GIMMICK }, CHOOSE_OFFSET.gimmick],
   ['trapped', 'bool', CHOOSE_OFFSET.trapped],
   ['position', { enum: NEAR }, CHOOSE_OFFSET.position],
   ['taken', { bytes: 1, min: 0, max: NO_SLOT }, CHOOSE_OFFSET.taken],
   ['back', 'bool', CHOOSE_OFFSET.back],
+  ['gimmickValue', 'u16', CHOOSE_OFFSET.gimmickValue],
+  ['gigantamax', 'bool', CHOOSE_OFFSET.gigantamax],
 ]
 
 /** A move place's fields, each at its offset inside the place. */
@@ -113,8 +127,29 @@ export function readChoose(operands: Uint8Array): ChooseOperands {
   return choose
 }
 
-// What the field ranges leave to check: the way back, the order, the PP and the empty places.
-function checkChoose({ menu, moves, order, position, back }: ChooseOperands): void {
+/** The last value of a gimmick that takes one, from 1 on. */
+const LAST_VALUE: { readonly [K in keyof typeof GIMMICK]?: number } = {
+  zMove: counts.ITEMS_COUNT - 1,
+  tera: TYPE_KIND.max,
+}
+
+/** A value fits its gimmick, and a list offers none. */
+function checkGimmick({ menu, gimmick, gimmickValue, gigantamax }: ChooseOperands): void {
+  if (menu !== 'turn' && (gimmick !== 'none' || gigantamax)) {
+    throw new Gen3Error(`choose menu ${menu} opens a list, which offers no gimmick`)
+  }
+  const last = LAST_VALUE[gimmick]
+  if (last === undefined ? gimmickValue === 0 : gimmickValue > 0 && gimmickValue <= last) return
+  const takes = last === undefined ? '0' : `1 to ${String(last)}`
+  const value = String(gimmickValue)
+  throw new Gen3Error(`choose gimmickValue ${value} does not fit ${gimmick}, which takes ${takes}`)
+}
+
+// What the field ranges leave to check: the gimmick, the way back, the order, the PP and the empty
+// places.
+function checkChoose(choose: ChooseOperands): void {
+  const { menu, moves, order, position, back } = choose
+  checkGimmick(choose)
   if (back && position === 'near') {
     throw new Gen3Error('choose back stands at the near left, which has none before it')
   }

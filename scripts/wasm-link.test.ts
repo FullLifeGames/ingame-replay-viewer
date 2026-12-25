@@ -121,7 +121,7 @@ describe('the link command', () => {
     '-sERROR_ON_UNDEFINED_SYMBOLS=1',
     // The division helpers have no caller before wasm:divide; the export keeps them by name.
     '-sEXPORTED_FUNCTIONS=_AgbMain,_IrvWasm_Slot,_IrvWasm_Progress,_IrvWasm_Live,' +
-      '_IrvWasm_PartyValue,_IrvWasm_Outcome,' +
+      '_IrvWasm_PartyValue,_IrvWasm_SlotAt,_IrvWasm_Outcome,' +
       '_IrvWasm_I32DivS,_IrvWasm_I32DivU,_IrvWasm_I32RemS,_IrvWasm_I32RemU,' +
       '_IrvWasm_I64DivS,_IrvWasm_I64DivU,_IrvWasm_I64RemS,_IrvWasm_I64RemU',
     '-sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPU16',

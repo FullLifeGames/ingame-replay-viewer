@@ -10,6 +10,7 @@ import { ENDED } from './gen5-live-practice-verdict.ts'
 import { LOOK_MS, pause } from './gen5-live-waits.ts'
 
 const FRAME = '#irv-room iframe'
+const INFO_BOX = '#tooltipwrapper .tooltip'
 const PORT_MS = 60_000
 
 /** Looks until `look` gives something but `false` and undefined; throws that `what` did not come
@@ -117,4 +118,27 @@ export const asksForClick = (game: GamePage): Promise<boolean> =>
 export async function failedNote(game: GamePage): Promise<string | undefined> {
   const note = game.locator('#room-note:is([data-kind="failed"], [data-kind="stopped"])')
   return (await note.isVisible()) ? ((await note.textContent()) ?? '').trim() : undefined
+}
+
+/** The box of `selector` in Showdown's window, while it shows. */
+async function shownBox(red: Pick<Page, 'locator'>, selector: string) {
+  const element = red.locator(selector)
+  return (await element.isVisible()) ? await element.boundingBox() : null
+}
+
+/** Adds a miss where Showdown's info box lies over our frame at the menu `menu` (#248): the player
+ * plays by the game's keys there, and the box hides what the game asks. */
+export async function checkBoxes(
+  red: Pick<Page, 'locator'>,
+  misses: string[],
+  menu: string,
+): Promise<void> {
+  const [frame, box] = [await shownBox(red, '#irv-room'), await shownBox(red, INFO_BOX)]
+  if (frame === null || box === null) return
+  const apart =
+    box.x >= frame.x + frame.width ||
+    box.x + box.width <= frame.x ||
+    box.y >= frame.y + frame.height ||
+    box.y + box.height <= frame.y
+  if (!apart) misses.push(`Showdown’s info box lay over the game at ${menu}`)
 }

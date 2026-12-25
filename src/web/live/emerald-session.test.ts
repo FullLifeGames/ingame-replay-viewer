@@ -20,7 +20,7 @@ function sessionAt(turn1 = true, p2 = teams().p2) {
     start: () => undefined,
     append: () => undefined,
     close: () => undefined,
-    mirror: () => ({ menu: 0, state: 'idle', end: 'none', slot: 0, tera: false, target: 0 }),
+    mirror: () => ({ menu: 0, state: 'idle', end: 'none', slot: 0, gimmick: false, target: 0 }),
     finished: () => over,
   }
   const run = { failure: undefined } as unknown as Run

@@ -2,12 +2,7 @@
 // stream the page writes, opens the menu of its last CHOOSE at once, and ends it with the pick once
 // the run pressed the menu's keys. Its parties are what the stream tells Emerald of them. The dry
 // run gives the count of menus that bounds the module's run, and the choices it must repeat.
-import {
-  type BattlerPosition,
-  POSITION,
-  sideOf,
-  type SpeciesFix,
-} from '../src/gen3/stream/format.ts'
+import { type BattlerPosition, type MonFix, POSITION, sideOf } from '../src/gen3/stream/format.ts'
 import type { Instruction, Stream } from '../src/gen3/stream/instructions.ts'
 import { moveOf } from '../src/gen3/tables/lookup.ts'
 import type { LiveMirror } from '../src/web/wasm/live-channel.ts'
@@ -38,6 +33,8 @@ export class DryGame implements GameReads {
   private readonly parties: Readonly<Record<PartySide, MonRead[]>>
   /** The species a part corrected in the far table, by slot: the game reads it at a switch-in. */
   private readonly fixed = new Map<number, number>()
+  /** The form a party slot keeps: a Mega Evolution, or a lasting change (#252). */
+  private readonly kept = new Map<string, number>()
   /** The party slot at each position. */
   private readonly field: Record<BattlerPosition, number> = {
     near: 0,
@@ -51,7 +48,7 @@ export class DryGame implements GameReads {
     state: 'idle',
     end: 'none',
     slot: 0,
-    tera: false,
+    gimmick: false,
     target: 0,
   }
 
@@ -86,11 +83,14 @@ export class DryGame implements GameReads {
     return mon
   }
 
-  onField(position: number): number {
+  onField(position: number): number | undefined {
     const names = Object.keys(POSITION) as BattlerPosition[]
     const name = names.find((at) => POSITION[at] === position)
     if (name === undefined) throw new Error(`no position ${String(position)}`)
-    return this.field[name]
+    if (this.stream.battleType === 'single' && !(name === 'near' || name === 'far'))
+      return undefined
+    const slot = this.field[name]
+    return this.mon(sideOf(name), slot).hp === 0 ? undefined : slot
   }
 
   outcome(): Outcome {
@@ -99,15 +99,15 @@ export class DryGame implements GameReads {
     return end.outcome === 'unknown' ? 'tie' : end.outcome
   }
 
-  append(part: Uint8Array, species: readonly SpeciesFix[] = []): void {
-    for (const fix of species) this.fixed.set(fix.slot, fix.species)
+  append(part: Uint8Array, fixes: readonly MonFix[] = []): void {
+    for (const fix of fixes) this.fixed.set(fix.slot, fix.species)
     this.stream = this.bytes.add(part)
     this.play()
   }
 
   /** The open menu ends with `pick`. */
-  answer({ end, slot, tera, target = 0 }: Pick): void {
-    this.live = { menu: this.menus, state: 'ended', end, slot, tera, target }
+  answer({ end, slot, gimmick, target = 0 }: Pick): void {
+    this.live = { menu: this.menus, state: 'ended', end, slot, gimmick, target }
   }
 
   /** Plays the instructions that came. */
@@ -125,6 +125,7 @@ export class DryGame implements GameReads {
       this.live = { ...this.live, menu: this.menus, state: 'open' }
     }
     this.noteParty(instruction)
+    this.noteForm(instruction)
   }
 
   private noteParty(instruction: Instruction): void {
@@ -148,9 +149,24 @@ export class DryGame implements GameReads {
     }
   }
 
+  /** A mon enters in the form its slot keeps, else in the table's, as Replay_PutMonOnField does. */
   private comeIn(side: PartySide, slot: number): void {
-    const species = side === 'far' ? this.fixed.get(slot) : undefined
+    const listed = this.stream.parties[side][slot]?.species
+    const fixed = side === 'far' ? this.fixed.get(slot) : undefined
+    const species = this.kept.get(`${side} ${String(slot)}`) ?? fixed ?? listed
     if (species !== undefined) this.change(side, slot, { species })
+  }
+
+  /** FORM_CHANGE and MEGA_EVOLVE change the species of the mon at the position. */
+  private noteForm(instruction: Instruction): void {
+    const { op } = instruction
+    if (op !== 'formChange' && op !== 'megaEvolve') return
+    const side = sideOf(instruction.side)
+    const slot = this.field[instruction.side]
+    const { species } = instruction
+    this.change(side, slot, { species })
+    if (op === 'megaEvolve' || instruction.lasting)
+      this.kept.set(`${side} ${String(slot)}`, species)
   }
 
   /** Ally Switch: the game's move animation changes the two Pokémon of the user's side. */
@@ -184,9 +200,9 @@ export function dryRun(
   const game = gameOf(run.stream)
   for (let frame = 1; ; frame += 1) {
     const view = { frame, mirror: game.mirror(), progress: game.progress() }
-    const { append, species, done } = run.step(view, game)
+    const { append, fixes, done } = run.step(view, game)
     if (done) return { result: run.result, printed: game.printed }
-    if (append !== undefined) game.append(append, species)
+    if (append !== undefined) game.append(append, fixes)
     else if (run.pressed !== undefined) game.answer(run.pressed)
   }
 }

@@ -66,8 +66,11 @@ describe('the ball display of each side before the first SEND_OUT (#21)', () => 
     expect(expectedBalls(withTeamSize('near', 9), 'near')).toBe(6)
   })
 
-  it('expects every revealed mon when the team size is below their count', () => {
-    expect(expectedBalls(withTeamSize('near', 1), 'near')).toBe(2)
+  // Scene: Team Preview shows six, and the battle brings four.
+  it('expects a replay’s whole table and a live stream’s team size where the table holds more (#252)', () => {
+    const stream = withTeamSize('far', 4)
+    expect(expectedBalls(stream, 'far')).toBe(6)
+    expect(expectedBalls({ ...stream, live: true }, 'far')).toBe(4)
   })
 
   it('has no scene in a stream without a SEND_OUT', () => {

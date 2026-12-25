@@ -116,6 +116,7 @@ function pageFrame(
 /** Puts `box` at `at`, or hides it where it was. */
 function place(box: HTMLElement, at: FramePlace | undefined): void {
   box.style.visibility = at === undefined ? 'hidden' : 'visible'
+  box.classList.toggle('irv-shown', at !== undefined)
   if (at === undefined) return
   for (const side of ['left', 'top', 'width', 'height'] as const) {
     box.style[side] = `${String(at.frame[side])}px`

@@ -5,6 +5,7 @@
 #include "random.h"
 #include "irv_wasm_read.h"
 #include "replay_interpreter.h"
+#include "replay_ops.h"
 #include "replay_slot.h"
 #include "replay_stream.h"
 #include "constants/battle.h"
@@ -81,6 +82,18 @@ u32 IrvWasm_PartyValue(u32 side, u32 slot, u32 what)
     default:
         return IRV_WASM_READ_REFUSED;
     }
+}
+
+u32 IrvWasm_SlotAt(u32 position)
+{
+    u32 battler;
+
+    if (position >= gBattlersCount)
+        return IRV_WASM_READ_REFUSED;
+    battler = Replay_GetBattler(position);
+    if (GetMonData(GetBattlerMon(battler), MON_DATA_HP) == 0)
+        return IRV_WASM_READ_REFUSED;
+    return gBattlerPartyIndexes[battler];
 }
 
 u32 IrvWasm_Outcome(void)

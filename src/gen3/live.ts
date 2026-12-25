@@ -2,10 +2,10 @@
 // request that opens a menu, and a log with a result, gives the next part: the new instructions of
 // the translation, then a CHOOSE or the END. The game holds the earlier translation already, so
 // the new one must open with it unchanged, or the battle stops by name. The tables stay as the
-// start fixed them, but for a foe's species that Team Preview hid (live-forme.ts). The page writes
-// `part` after the held bytes, then the new length (D3). A part may hold a line of the page before
-// its CHOOSE, such as why a pick has no answer (#193). A double's request gives a part for each
-// place that is asked (#251): the second holds its CHOOSE alone.
+// start fixed them, but for a foe's forme and shininess that Team Preview hid (live-fixes.ts). The
+// page writes `part` after the held bytes, then the new length (D3). A part may hold a line of the
+// page before its CHOOSE, such as why a pick has no answer (#193). A double's request gives a part
+// for each place that is asked (#251): the second holds its CHOOSE alone.
 import type { Protocol } from '@pkmn/protocol'
 
 import type { PlacePick } from '../live/answer'
@@ -13,13 +13,13 @@ import { followOrder } from '../live/party'
 import type { BattleScript } from '../script/events'
 import type { Fallback } from './fallbacks'
 import { chooseOf } from './live-choose'
-import { correctedFar } from './live-forme'
+import { correctedFar } from './live-fixes'
 import { NO_PP_SEEN, ppAfter, type PpSeen } from './live-pp'
 import { inSlots, slotOf } from './live-slots'
 import { liveStart, type LiveStart } from './live-start'
 import { LiveChangedError } from './live-stop'
 import { encodeStream } from './stream/encode'
-import { type SpeciesFix, STREAM } from './stream/format'
+import { type MonFix, STREAM } from './stream/format'
 import type { Instruction, Party } from './stream/instructions'
 import { fitCharset, splitForPrint } from './text/charset'
 import { translate } from './translate'
@@ -55,8 +55,8 @@ export interface LivePart {
   readonly part: Uint8Array
   /** The instructions' length now, which the page writes into the header last. */
   readonly length: number
-  /** The far slots' species that the page writes before the bytes. */
-  readonly species: readonly SpeciesFix[]
+  /** What the part corrects in the far table, which the page writes before the bytes. */
+  readonly fixes: readonly MonFix[]
   /** The start's fallbacks and the translation's, in line order. */
   readonly fallbacks: readonly Fallback[]
 }
@@ -142,7 +142,7 @@ function grow(
     stream: { start, held: next, whole, far: corrected.far, bytes, ended, pp, translated },
     part: bytes.slice(before),
     length: bytes.length - STREAM.tablesEnd,
-    species: corrected.species,
+    fixes: corrected.fixes,
     fallbacks: [...start.fallbacks, ...fallbacks],
   }
 }

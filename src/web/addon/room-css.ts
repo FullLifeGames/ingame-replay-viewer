@@ -20,6 +20,11 @@ export const ROOM_CSS = `
   background: #14181c; border: 2px solid #14181c;
 }
 #irv-room.irv-keys { border-color: #ffd34d; }
+/* Showdown's info box that nobody hovers for (room-info-box.ts). Showdown appends the box to the
+   body at each opening, so it follows our frame there. */
+#irv-room.irv-shown:not(.irv-hover) ~ #tooltipwrapper:not(.tooltip-locked) {
+  visibility: hidden;
+}
 #irv-room iframe { display: block; width: 100%; height: 100%; border: 0; }
 #irv-room .irv-words:not([hidden]) {
   position: absolute; inset: 0; padding: 0 40px; display: flex; flex-wrap: wrap; gap: 10px;

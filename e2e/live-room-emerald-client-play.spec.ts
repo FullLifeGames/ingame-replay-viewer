@@ -80,9 +80,7 @@ async function pickInGame(player: RoomPlayer, last: number): Promise<number> {
   const before = await lines()
   const moves = s.locator(`#room-${room} ${SHOWDOWN_BUTTONS[client].moves}`)
   const { keys } =
-    (await moves.count()) > 0
-      ? moveKeys(0, false)
-      : switchKeys({ row: 1, slot: 1, fromTurn: false })
+    (await moves.count()) > 0 ? moveKeys(0) : switchKeys({ row: 1, slot: 1, fromTurn: false })
   for (const entry of keys) {
     if (!('key' in entry)) throw new Error('the page closes a menu by itself')
     const row = KEY_TABLE.find((each) => each.key === entry.key)

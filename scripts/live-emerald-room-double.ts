@@ -17,6 +17,7 @@ import {
   clickFirst,
   handedOut,
   judge,
+  judgeGimmick,
   pressKeys,
   requestAt,
   shownAfter,
@@ -24,6 +25,7 @@ import {
   type TurnsWay,
 } from './live-emerald-room-turns.ts'
 import { waitFor } from './live-room-game.ts'
+import type { MenuKeys } from './wasm-run-choose-keys.ts'
 import { type By, type Made, madeOf, marksOf, shownIn } from './live-room-log.ts'
 
 /** Into the turn's playback, for its picture. */
@@ -59,6 +61,8 @@ interface Sent {
   readonly request: Protocol.Request
   readonly turn: number
   readonly choice: string
+  /** The keys of each menu, by the place it asked. */
+  readonly keys: ReadonlyMap<number, MenuKeys>
   /** The lines of the log before the picks. */
   readonly from: number
 }
@@ -68,6 +72,7 @@ async function makeRound(battle: Battle, menu: PageMenu, want: RoomWant): Promis
   const { run, friend } = battle
   const round = new run.picks.DoubleRound(run.picks.speciesIn(run.options.format))
   const from = (await friend.log()).length
+  const keys = new Map<number, MenuKeys>()
   let current = menu
   for (;;) {
     const { request, turn, log: lines } = await requestAt(battle, current)
@@ -75,32 +80,36 @@ async function makeRound(battle: Battle, menu: PageMenu, want: RoomWant): Promis
     await asksFor(battle, run.picks.nameAt(at))
     const act = run.picks.roomDoubleAct(at, want, run.random)
     const before = await pressKeys(battle, act, `menu-${SIDE[at.place] ?? ''}`)
+    keys.set(at.place, act.keys)
     const choice = round.made(at, act)
     if (choice !== undefined) {
       await handedOut(battle, before, choice)
-      return { request, turn, choice, from }
+      return { request, turn, choice, keys, from }
     }
     current = await secondMenu(battle, current, before)
   }
 }
 
-/** The aimed move and the Tera of the words, as the turn's lines show them. */
+/** The aimed move and the Tera of the words, as the turn's lines show them. True where the lines
+ * show whom an aimed move aimed at; without that the run judges no aim. */
 function judgeMarks(
   { run }: Battle,
   lines: readonly string[],
   { turn, word, by, found }: { turn: number; word: string; by: By; found: boolean },
-): void {
+): boolean {
   const { target, tera } = marksOf(lines, turn, by)
   const [, , aimed = '0'] = word.split(' ')
-  if (found && Number(aimed) > 0) {
-    const saw = `${by.name ?? by.side}: ${word} aimed at ${String(target)}`
-    run.report.check('aimed', target?.startsWith('p2') === true, saw)
-  }
   if (word.endsWith('terastallize'))
     run.report.check('tera', tera, `${by.name ?? by.side}: ${word}, Tera ${String(tera)}`)
+  if (!found || Number(aimed) <= 0) return false
+  const saw = `${by.name ?? by.side}: ${word}`
+  if (target === undefined) run.report.note(`aim not shown: ${saw}`)
+  else run.report.check('aimed', target.startsWith('p2'), `${saw} aimed at ${target}`)
+  return target !== undefined
 }
 
-/** One place's pick in the log; true where it stands as made and is of the wanted kind. */
+/** One place's pick in the log: whether it stands as made and is of the wanted kind, and whether the
+ * log shows its aim. */
 async function judgePlace(battle: Battle, sent: Sent, place: number, word: string) {
   const { request, turn, from } = sent
   const made = madeOf(request, word, place)
@@ -111,9 +120,11 @@ async function judgePlace(battle: Battle, sent: Sent, place: number, word: strin
   const shown = await shownAfter(battle, read)
   const found = judge(battle, made, shown, forced ? undefined : made.kind)
   // A Pokémon that terastallizes does so before any move, whether it gets to move or not.
-  if (!forced && made.kind === 'move')
+  const aimShown =
+    !forced &&
+    made.kind === 'move' &&
     judgeMarks(battle, await battle.friend.log(), { turn, word, by, found })
-  return found
+  return { found, aimShown }
 }
 
 /** A turn's or a forced switch's picks by the keys, checked in the log. */
@@ -124,17 +135,24 @@ async function keyRound(battle: Battle, menu: PageMenu, want: RoomWant): Promise
   await pause(TURN_SHOT_MS)
   await shot(battle.run, 'turn')
   let all = true
+  let aimShown = false
   const words = sent.choice.replace(/\|\d+$/, '').split(', ')
   for (const [place, word] of words.entries()) {
-    if (word !== 'pass') all = (await judgePlace(battle, sent, place, word)) && all
+    if (word === 'pass') continue
+    const judged = await judgePlace(battle, sent, place, word)
+    const { found } = judged
+    const pressed = sent.keys.get(place)
+    if (found && pressed !== undefined) await judgeGimmick(battle, pressed)
+    all = found && all
+    aimShown = judged.aimShown || aimShown
   }
-  return all && WANTED[want](words)
+  return all && WANTED[want](words, aimShown)
 }
 
-/** Whether a turn's words are the ones the plan asked for. A request may allow no aimed move or no
- * switch, and the run picks again then. */
-const WANTED: Record<RoomWant, (words: readonly string[]) => boolean> = {
-  aim: (words) => words.some((word) => Number(word.split(' ')[2]) > 0),
+/** Whether a turn gave what the plan asked for. A request may allow no aimed move or no switch, and
+ * a charging turn shows no aim; the run picks again then. */
+const WANTED: Record<RoomWant, (words: readonly string[], aimShown: boolean) => boolean> = {
+  aim: (_, aimShown) => aimShown,
   switch: (words) => words.some((word) => word.startsWith('switch')),
   forced: () => true,
 }

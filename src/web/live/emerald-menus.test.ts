@@ -13,7 +13,7 @@ const ENDED: LiveMirror = {
   state: 'ended',
   end: 'switch',
   slot: 0,
-  tera: false,
+  gimmick: false,
   target: 0,
 }
 

@@ -9,13 +9,14 @@ import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
 import { askedPlace, chooseOf } from '../src/gen3/live-choose.ts'
+import { GIMMICK_WORDS } from '../src/gen3/live-gimmick.ts'
 import { startOrder, targetOf } from '../src/gen3/live-pick.ts'
 import { broughtOf, slotOf } from '../src/gen3/live-slots.ts'
-import { NO_TYPE } from '../src/gen3/stream/choose.ts'
 import { POSITION } from '../src/gen3/stream/format.ts'
 import { answerAll, type PlacePick } from '../src/live/answer.ts'
 import { seededRandom } from './live-opponent.ts'
-import { actOf, DoublePicker, openPicks, type Place } from './wasm-live-double-picks.ts'
+import { gimmickWish } from './live-emerald-practice-gimmick.ts'
+import { actOf, DoublePicker, openPicks, type Place, reachable } from './wasm-live-double-picks.ts'
 import type { MenuAct } from './wasm-live-battle.ts'
 import type { ChooseOp } from './wasm-live-stream.ts'
 
@@ -72,13 +73,14 @@ export function standingOf(request: Protocol.Request, log: string): Set<number> 
 
 /** The pick that the menu's keys make, as Showdown's request counts it. */
 function pickOf(at: Place, { keys }: MenuAct): PlacePick {
-  const { end, slot, tera, target } = keys.want
+  const { end, slot, gimmick: started, target } = keys.want
   if (end === 'switch') return { kind: 'switch', slot: at.choose().order.indexOf(slot) }
   const { request, place } = at
   if (end !== 'move' || request.requestType !== 'move') throw new Error(`no pick by ${end}`)
-  const aimed = targetOf(request, place, slot, target ?? -1)
+  const gimmick = started ? GIMMICK_WORDS[at.choose().gimmick] : undefined
+  const aimed = targetOf(request, place, { slot, gimmick }, target ?? -1)
   if ('reason' in aimed) throw new Error(`Showdown does not take the target of ${String(slot)}`)
-  return { kind: 'move', slot, tera, ...aimed }
+  return { kind: 'move', slot, ...(gimmick === undefined ? {} : { gimmick }), ...aimed }
 }
 
 /** The menus of one request after the other, and the picks made so far for it. */
@@ -147,7 +149,10 @@ export function doubleActor(
   species: readonly string[],
   seed: number,
 ): (request: Protocol.Request, log: string) => DoubleAct {
-  const picker = new DoublePicker(seededRandom(seed))
+  const picker = new DoublePicker(seededRandom(seed), (at) => {
+    const pick = gimmickWish({ ...at, reachable: reachable.bind(undefined, at) })
+    return pick === undefined ? undefined : { pick }
+  })
   const round = new DoubleRound(species)
   return (request, log) => {
     const at = round.open(request, log)
@@ -157,7 +162,8 @@ export function doubleActor(
 }
 
 /** What the run in the battle room wants of a turn: both Pokémon aim at a foe and the right one
- * terastallizes, or the left one switches and the right one moves. A forced switch wants neither. */
+ * terastallizes, or the left one switches and the right one moves. A turn's menu that offers a Mega
+ * Evolution or a Z-Move takes it first. A forced switch wants neither. */
 export type RoomWant = 'aim' | 'switch' | 'forced'
 
 /** A move that keeps its user in. */
@@ -178,12 +184,15 @@ function wished(at: Place, want: RoomWant): PlacePick[][] {
 
 /** The act of the menu `at` by the wish, else one by `random`. */
 export function roomDoubleAct(at: Place, want: RoomWant, random: () => number): MenuAct {
+  const gimmick =
+    want === 'forced' ? undefined : gimmickWish({ ...at, reachable: reachable.bind(undefined, at) })
+  if (gimmick !== undefined) return actOf(at, gimmick)
   const list = wished(at, want).find((picks) => picks.length > 0) ?? []
   const pick = list[Math.floor(random() * list.length)]
   if (pick === undefined) throw new Error('the menu has no pick')
-  const offered = at.choose().teraType !== NO_TYPE
+  const offered = at.choose().gimmick === 'tera'
   const tera = want === 'aim' && at.place === 1 && pick.kind === 'move' && offered
-  return actOf(at, pick, tera)
+  return actOf(at, tera ? { ...pick, gimmick: 'terastallize' } : pick)
 }
 
 /** The places of a double that the request asks about, the left one first. */

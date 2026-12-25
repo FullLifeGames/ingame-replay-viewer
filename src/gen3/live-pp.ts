@@ -4,7 +4,7 @@
 // expansion's number.
 import type { Protocol } from '@pkmn/protocol'
 
-import { moveOf } from './tables/lookup'
+import { requestMoveOf } from './live-move'
 
 interface Pp {
   readonly pp: number
@@ -30,7 +30,7 @@ export function ppAfter(seen: PpSeen, request: Protocol.Request, order: readonly
     const slot = order[place] ?? 0
     for (const shown of active?.moves ?? []) {
       if (!('maxpp' in shown)) continue
-      next.set(keyOf(slot, moveOf(shown.name).number), { pp: shown.pp, maxPp: shown.maxpp })
+      next.set(keyOf(slot, requestMoveOf(shown.name).number), { pp: shown.pp, maxPp: shown.maxpp })
     }
   })
   return next

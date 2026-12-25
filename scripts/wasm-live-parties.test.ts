@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import type { Protocol } from '@pkmn/protocol'
 import { describe, expect, it } from 'vitest'
 
 import { Gen9Game } from '../src/gen3/live-sim-testing'
@@ -108,6 +109,54 @@ describe('the check of a party against Showdown’s request (#194)', () => {
       compared: 3,
       faintedStatuses: 1,
     })
+  })
+
+  // Scene: a fainted Charizard that Mega Evolved; Showdown's request gives its base form back, and
+  // the game's party keeps the Mega (#252).
+  it('takes another form only of a fainted Pokémon that Mega Evolved or burst', () => {
+    const team = ['Charizard', ...TEAM.slice(1)]
+    const gone = [member('Charizard', { hp: 0, fainted: true }), ...MEMBERS.slice(0, 2)]
+    const mega = [read('Charizard-Mega-X', { hp: 0 }), ...GAME.slice(1)]
+    const compared = (changed?: ReadonlySet<string>) =>
+      compareParty('near', mega, { team, members: gone, ...(changed && { changed }) }).differences
+    expect(compared(new Set(['Charizard']))).toEqual([])
+    expect(compared()).toEqual(['near slot 1 (Charizard): another species in the game'])
+  })
+
+  it('reads from the log who Mega Evolved or burst, each side by itself', () => {
+    const log = [
+      '|-mega|p1a: Zard|Charizard|Charizardite X',
+      '|-burst|p2b: Crma|Necrozma-Dusk-Mane|Ultranecrozium Z',
+    ].join('\n')
+    const changed = (side: 'near' | 'far') => partyOf(side, [], undefined, log).changed
+    expect([changed('near'), changed('far')]).toEqual([
+      new Set(['Charizard']),
+      new Set(['Necrozma']),
+    ])
+  })
+
+  // Scene: Showdown's request doubles the HP of a Dynamaxed Pokémon; the game keeps the usual one.
+  it('halves the numbers of a Dynamaxed Pokémon’s request', () => {
+    const big = [member('Great Tusk', { hp: 411, maxhp: 600 }), ...MEMBERS.slice(0, 2)]
+    const party = { team: TEAM, members: big, maxed: new Set(['Great Tusk']) }
+    const game = [read('Great Tusk', { hp: 206 }), ...GAME.slice(1)]
+    expect(compareParty('near', game, party).differences).toEqual([])
+    expect(compareParty('near', GAME, party).differences).toEqual([
+      'near slot 1 (Great Tusk): HP 300 in the game, 206 in Showdown’s request',
+    ])
+  })
+
+  it('names the Pokémon that is Dynamaxed now from the request', () => {
+    const active = [{ maxMoves: [] }]
+    const side = { pokemon: [member('Great Tusk')] }
+    const request = { requestType: 'move', active, side } as unknown as Protocol.Request
+    expect(partyOf('near', [{ species: 'Great Tusk' }], request).maxed).toEqual(
+      new Set(['Great Tusk']),
+    )
+    const offered = { ...request, active: [{ maxMoves: [], canDynamax: true }] }
+    expect(partyOf('near', [{ species: 'Great Tusk' }], offered as Protocol.Request).maxed).toEqual(
+      new Set(),
+    )
   })
 
   it('compares the far side on the log’s scale: rounded up, 99 at most below full HP', () => {

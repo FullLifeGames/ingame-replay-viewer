@@ -7,6 +7,7 @@
 import { Dex } from '@pkmn/dex'
 
 import type { LivePart, LiveStream } from '../../gen3/live'
+import { GIMMICK_WORDS } from '../../gen3/live-gimmick'
 import { type GamePick, livePick, targetOf } from '../../gen3/live-pick'
 import type { Instruction } from '../../gen3/stream/instructions'
 import type { PlacePick } from '../../live/answer'
@@ -99,14 +100,20 @@ export interface NearTeam {
 function pickOf(
   { round: { request }, choose }: Menu,
   pick: GamePick,
-  { tera, target }: LiveMirror,
+  { gimmick, target }: LiveMirror,
   { near, brought }: NearTeam,
 ): PlacePick {
   const species = brought.map((index) => Dex.species.get(near[index]?.species ?? '').baseSpecies)
   const asked = livePick(request, pick, { species, order: choose.order })
   if (asked.kind !== 'move' || request.requestType !== 'move') return asked
-  const aimed = targetOf(request, placeOf(choose), asked.slot, target)
-  return { ...asked, tera, ...('reason' in aimed ? {} : aimed) }
+  const word = gimmick ? GIMMICK_WORDS[choose.gimmick] : undefined
+  const move = { slot: asked.slot, gimmick: word }
+  const aimed = targetOf(request, placeOf(choose), move, target)
+  return {
+    ...asked,
+    ...(word === undefined ? {} : { gimmick: word }),
+    ...('reason' in aimed ? {} : aimed),
+  }
 }
 
 /** How the player ended `menu`, by the live block. */

@@ -11,15 +11,17 @@ import {
   type RequestOf,
   turnReason,
 } from './answer-places.ts'
+import type { Gimmick } from './answer-gimmick.ts'
 
-export { aimsAt, aimsOf, asksPlace, placeReason, placesOf, teraTaken } from './answer-places.ts'
+export { gimmickTaken, type Gimmick, offerOf } from './answer-gimmick.ts'
+export { aimsAt, aimsOf, asksPlace, placeReason, placesOf } from './answer-places.ts'
 
 /** What the player picked: a move or a team member, by its place in the request, from 0. */
 export interface PlayerPick {
   readonly kind: 'move' | 'switch' | 'lead'
   readonly slot: number
-  /** A move pick that also terastallizes. */
-  readonly tera?: boolean
+  /** The gimmick a move pick also takes. */
+  readonly gimmick?: Gimmick
 }
 
 /** What the player picked for one place of the side, the left one first. */
@@ -41,12 +43,12 @@ type Reason =
   | 'disabled'
   | 'double'
   | 'fainted'
+  /** The pick takes a gimmick and the request offers none, or an earlier place took it. */
+  | 'gimmick'
   /** The request lists fewer moves than the Pokémon knows, as during Outrage. */
   | 'locked'
   /** The request asks for another kind of pick. */
   | 'other'
-  /** The pick terastallizes and the request offers no Tera, or the other place took it. */
-  | 'tera'
   | 'trapped'
   /** The other player decides. */
   | 'wait'
@@ -81,8 +83,8 @@ const WORDS = { move: 'move', switch: 'switch', lead: 'team' }
 function wordsOf(pick: PlacePick): string {
   if (pick.kind === 'pass') return 'pass'
   const target = pick.target === undefined ? '' : ` ${String(pick.target)}`
-  const tera = pick.tera === true ? ' terastallize' : ''
-  return `${WORDS[pick.kind]} ${String(pick.slot + 1)}${target}${tera}`
+  const gimmick = pick.gimmick === undefined ? '' : ` ${pick.gimmick}`
+  return `${WORDS[pick.kind]} ${String(pick.slot + 1)}${target}${gimmick}`
 }
 
 /**
@@ -101,8 +103,13 @@ export function answerTo(
 
 /** Whether the move in `slot` of the request's `place` aims at the ally alone: Helping Hand, the
  * moves that cannot take the user's own place. */
-export function aimsAtAllyOnly(request: RequestOf<'move'>, place: number, slot: number): boolean {
-  const aims = aimsAt(request, place, slot)
+export function aimsAtAllyOnly(
+  request: RequestOf<'move'>,
+  place: number,
+  slot: number,
+  gimmick?: Gimmick,
+): boolean {
+  const aims = aimsAt(request, place, slot, gimmick)
   return aims.length > 0 && aims.every((aim) => aim < 0 && aim !== -(place + 1))
 }
 

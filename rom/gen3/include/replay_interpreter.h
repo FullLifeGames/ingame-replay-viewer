@@ -69,7 +69,7 @@ struct ReplayLive
     u8 state;  // REPLAY_LIVE_STATE_*
     u8 end;    // REPLAY_LIVE_END_*
     u8 slot;   // a move's place 0 to 3, or the party slot 0 to 5
-    u8 tera;   // the move was picked with Tera
+    u8 gimmick; // the move was picked with the gimmick that CHOOSE offers
     u8 target; // REPLAY_POSITION_*: where a move aims
     u8 padding[3]; // as ReplayProgress's
 };
@@ -79,7 +79,7 @@ STATIC_ASSERT(offsetof(struct ReplayLive, close) == REPLAY_LIVE_OFFSET_CLOSE, Re
 STATIC_ASSERT(offsetof(struct ReplayLive, state) == REPLAY_LIVE_OFFSET_STATE, ReplayLiveStateOffset);
 STATIC_ASSERT(offsetof(struct ReplayLive, end) == REPLAY_LIVE_OFFSET_END, ReplayLiveEndOffset);
 STATIC_ASSERT(offsetof(struct ReplayLive, slot) == REPLAY_LIVE_OFFSET_SLOT, ReplayLiveSlotOffset);
-STATIC_ASSERT(offsetof(struct ReplayLive, tera) == REPLAY_LIVE_OFFSET_TERA, ReplayLiveTeraOffset);
+STATIC_ASSERT(offsetof(struct ReplayLive, gimmick) == REPLAY_LIVE_OFFSET_GIMMICK, ReplayLiveGimmickOffset);
 STATIC_ASSERT(offsetof(struct ReplayLive, target) == REPLAY_LIVE_OFFSET_TARGET, ReplayLiveTargetOffset);
 STATIC_ASSERT(sizeof(struct ReplayLive) == REPLAY_LIVE_SIZE, ReplayLiveSize);
 
@@ -109,6 +109,10 @@ bool32 Replay_IsLoaded(void);
 // pic of the battler's side while a replay is loaded, else fallback, so every other battle keeps
 // its own pic.
 u32 Replay_GetTrainerPic(u32 battler, u32 fallback);
+
+// Called as the intro has sent both rows of balls to the controllers, which draw them after it:
+// takes the balls past the team size off in a live stream (#252).
+void Replay_LimitPartySummaries(const volatile u8 *stream);
 
 // Called where the battle picks its environment and draws its background (patch 0005): the stream's
 // background plus one while a replay is loaded, else what the test runner forces, 0 for none, so

@@ -23,6 +23,7 @@ const GROUPS: readonly (readonly [Numbers, string, string])[] = [
   [format.CHOOSE, 'REPLAY_CHOOSE_', ''],
   [format.CHOOSE_MOVE_OFFSET, 'REPLAY_CHOOSE_MOVE_OFFSET_', ''],
   [format.CHOOSE_OFFSET, 'REPLAY_CHOOSE_OFFSET_', ''],
+  [format.GIMMICK, 'REPLAY_GIMMICK_', ''],
   [format.SIDE, 'REPLAY_SIDE_', ''],
   [format.POSITION, 'REPLAY_POSITION_', ''],
   [format.BATTLE_TYPE, 'REPLAY_BATTLE_TYPE_', ''],

@@ -15,13 +15,20 @@ export type Shown = Made | { readonly kind: 'none'; readonly why: string }
 
 const speciesOf = (details: string) => details.split(',')[0] ?? ''
 
+/** The move that the log names for a pick at `place`: with a Z-Move the request's own entry. */
+function moveAt(request: Protocol.Request, side: number, place: number, z: boolean) {
+  if (request.requestType !== 'move') return undefined
+  const active = request.active[side]
+  return (z ? active?.zMoves?.[place] : active?.moves[place]) ?? undefined
+}
+
 /** What `choice` (`move 2`, `switch 3`, a double's `move 1 2` for its `place`) picks in
  * `request`, whose number may stand behind it (`move 2|4`). */
 export function madeOf(request: Protocol.Request, choice: string, side = 0): Made {
-  const [kind, at] = choice.replace(/\|\d+$/, '').split(' ')
+  const [kind, at, ...rest] = choice.replace(/\|\d+$/, '').split(' ')
   const place = Number(at) - 1
-  const move = request.requestType === 'move' ? request.active[side]?.moves[place] : undefined
-  if (kind === 'move' && move !== undefined) return { kind, name: move.name }
+  const move = kind === 'move' ? moveAt(request, side, place, rest.includes('zmove')) : undefined
+  if (move !== undefined) return { kind: 'move', name: move.name }
   const mon = request.side?.pokemon[place]
   if (kind === 'switch' && mon !== undefined) return { kind, name: mon.speciesForme }
   throw new Error(`the request holds no ${choice}`)
@@ -69,13 +76,19 @@ export function shownIn(log: readonly string[], turn: number, by: string | By): 
   return over ? { kind: 'none', why: 'no line of its own' } : undefined
 }
 
-/** Whom the move of `by` aimed at in turn `turn`, and whether it terastallized. */
+/** Whom the move of `by` aimed at in turn `turn`, and whether it terastallized. A `[still]` move
+ * line names no target, so its `-anim` line does, as for Solar Beam in the sun. A charging turn or a
+ * failed move has neither, and the target is undefined. */
 export function marksOf(log: readonly string[], turn: number, by: By) {
   const own = linesOf(log, turn)
     .lines.map((line) => line.split('|'))
     .filter(([, , who = '']) => isBy(who, by))
-  const move = own.find(([, type]) => type === 'move')
-  return { target: move?.[4], tera: own.some(([, type]) => type === '-terastallize') }
+  const at = own.findIndex(([, type]) => type === 'move')
+  const [, , , move, aimed] = own[at] ?? []
+  const anim = own.slice(at + 1).find(([, type, , what]) => type === '-anim' && what === move)
+  // A move with no one left to aim at writes `null` in the target's place.
+  const target = [aimed, anim?.[4]].find((each) => each?.startsWith('p'))
+  return { target, tera: own.some(([, type]) => type === '-terastallize') }
 }
 
 /** The request names Hidden Power with its type and power, the log without. */

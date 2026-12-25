@@ -64,7 +64,7 @@ const top = (screen: Locator): Promise<number> =>
  * interior, is large with the window and small while the game idles (the player's Pokémon and its
  * health box move as it waits for a pick); both shares go to the output. */
 async function described(two: EmeraldBattle, page: Page): Promise<void> {
-  const want = moveKeys(0, false).want
+  const want = moveKeys(0).want
   const without = await interior(page)
   await two.play(40)
   const idle = changed(without, await interior(page))
@@ -81,7 +81,7 @@ async function described(two: EmeraldBattle, page: Page): Promise<void> {
 /** The last move of a battle: the page names the winner only once the game played it out. */
 async function winBy(game: EmeraldBattle, page: Page, menu: number): Promise<void> {
   await game.menu(menu)
-  await game.press(moveKeys(0, false))
+  await game.press(moveKeys(0))
   expect(await game.serve('p1', await game.sent())).toBe(true)
   await game.serve('p2', 'move 1')
   await expect(page.locator('#link')).not.toHaveText(SAID.won('Alice'))
@@ -124,7 +124,7 @@ test('plays two battles on one page and keeps the canvas in place', async ({ bro
   // Menu 1 of the new run, then the foe's switch.
   await two.menu(1)
   const anew = await listAnew(page, ended)
-  await two.press(moveKeys(0, false))
+  await two.press(moveKeys(0))
   expect(await two.serve('p1', await two.sent())).toBe(true)
   await two.serve('p2', 'move 1')
   await two.serve('p2', 'switch 2')
@@ -132,8 +132,8 @@ test('plays two battles on one page and keeps the canvas in place', async ({ bro
   // Menu 2: the move menu, then L shows the description.
   await two.menu(2)
   await listGrows(page, anew)
-  const toMoves = moveKeys(0, false).keys.slice(0, 3)
-  await two.press({ keys: toMoves, want: moveKeys(0, false).want })
+  const toMoves = moveKeys(0).keys.slice(0, 3)
+  await two.press({ keys: toMoves, want: moveKeys(0).want })
   await described(two, page)
   const before = (await two.look()).choices
   expect(await two.serve('p1', await two.chooseThere('move 2'))).toBe(true)
@@ -142,8 +142,8 @@ test('plays two battles on one page and keeps the canvas in place', async ({ bro
   // Menu 3: one A at the action menu and one in the move list pick, with no window left over.
   await two.menu(3)
   expect((await two.look()).choices).toEqual(before)
-  await two.press({ keys: toMoves.slice(0, 3), want: moveKeys(0, false).want })
-  await two.press({ keys: [{ key: 'A', gap: 30 }], want: moveKeys(0, false).want })
+  await two.press({ keys: toMoves.slice(0, 3), want: moveKeys(0).want })
+  await two.press({ keys: [{ key: 'A', gap: 30 }], want: moveKeys(0).want })
   const choice = await two.sent()
   expect(choice).toMatch(/^move [12]\|/)
   await two.shot('l3-picked')

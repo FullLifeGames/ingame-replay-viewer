@@ -12,11 +12,11 @@ const missingIn = (scenes: LiveResult['scenes']): string[] =>
   Object.entries(scenes).flatMap(([scene, count]) => (count === 0 ? [scene] : []))
 
 /** The checks at the menus that could not compare something, by what they left out. */
-function leftOut({ faintedStatuses, positions }: LiveResult['parties']): string {
-  const place = positions === 0 ? 'which Pokémon stands at which position, ' : ''
+function leftOut({ faintedStatuses }: LiveResult['parties']): string {
   return (
-    `NOT COMPARED: the status and the maximum HP of ${String(faintedStatuses)} fainted Pokémon, ` +
-    `${place}and the parties after the last menu, which has no request`
+    `NOT COMPARED: the status and maximum HP of ${String(faintedStatuses)} fainted Pokémon, ` +
+    'the form of one that Mega Evolved or burst, and the parties after the last menu, which has ' +
+    'no request'
   )
 }
 
@@ -30,9 +30,7 @@ export function report({ scenes, parties, ...result }: LiveResult): string[] {
     ...(result.when === undefined ? [] : [turnsOf(result.when)]),
     `the parties equal Showdown’s requests at all ${String(parties.menus)} menus: ` +
       `${String(parties.compared)} Pokémon by species, HP, maximum HP and status`,
-    ...(parties.positions === 0
-      ? []
-      : [`the ${String(parties.positions)} positions on the field equal the requests’ too`]),
+    `the ${String(parties.positions)} positions on the field equal the requests’ too`,
     leftOut(parties),
     `the game’s outcome is ${outcome}, the simulator’s winner ${winner}; END at frame ${String(finishedAt)}`,
   ]
