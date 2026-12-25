@@ -1,8 +1,9 @@
 // node scripts/wasm-live.ts near|far|revive|doubles-near|doubles-far|vgc|<seed> --out <dir>
 // [--suspend] (#194): plays a whole Gen 9 battle live in the WebAssembly build
-// (build/wasm/irv-emerald.js) in Node, by keys alone. The practice battle's two sample teams meet in @pkmn/sim, and the page's own player writes the parts and takes
-// the picks (scripts/wasm-live-battle.ts), so the run tests the shipped code from the server's
-// messages to the pick; the add-on, the browser and the worker are missing. `near` and `far` are
+// (build/wasm/irv-emerald.js) in Node, by keys alone. The practice battle's two sample teams meet
+// in @pkmn/sim, and the page's own player writes the parts and takes the picks
+// (scripts/wasm-live-battle.ts), so the run tests the shipped code from the server's messages to
+// the pick; the add-on, the browser and the worker are missing. `near` and `far` are
 // the pinned battles that the near and the far side win, and `revive` is the pinned battle in which
 // the near side's Pawmot uses Revival Blessing (#231, scripts/wasm-live-seeds.ts). `doubles-near`
 // and `doubles-far` are whole Doubles OU battles, and `vgc` a VGC 2025 Reg I battle that brings
