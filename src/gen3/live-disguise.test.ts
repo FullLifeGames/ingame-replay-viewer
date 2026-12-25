@@ -119,7 +119,10 @@ describe('a Zoroark beside the member it copies', () => {
   const spread = () => [setOf('Mewtwo', ['Splash', 'Seismic Toss']), setOf('Snorlax', ['Splash'])]
   const start = () =>
     followed(
-      { p1: [zoroark(MOVES), { ...setOf('Scizor', MOVES, 70), name: 'Shears' }], p2: spread() },
+      {
+        p1: [zoroark(MOVES), { ...setOf('Scizor', [...MOVES, 'Ally Switch'], 70), name: 'Shears' }],
+        p2: spread(),
+      },
       'gen9randomdoublesbattle',
     )
 
@@ -144,6 +147,15 @@ describe('a Zoroark beside the member it copies', () => {
     expect(textsOf(left)).toContain("Zoroark's illusion wore off!")
     const [fox, shears] = game.live.p1.request?.side?.pokemon ?? []
     expect([fox?.hp, shears?.hp]).toEqual([(fox?.maxhp ?? 0) - 100, (shears?.maxhp ?? 0) - 100])
+  })
+
+  // Scene: Shears changes places with the disguised Zoroark, which then stands at the right.
+  it('keeps the disguise through an Ally Switch', () => {
+    const { play } = start()
+    const swap = play('move 1, move 5', 'move 1, move 1')
+    expect(textsOf(swap)).toContain('Shears and Shears switched places!')
+    const hit = play('move 1, move 1', 'move 2 2, move 1')
+    expect(hit).toContainEqual({ op: 'illusionOff', side: 'nearRight', slot: 0 })
   })
 })
 

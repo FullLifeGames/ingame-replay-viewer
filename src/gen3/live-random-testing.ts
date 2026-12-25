@@ -1,7 +1,7 @@
 // A random battle of @pkmn/sim played to its end with random picks, for the specs of live play with
 // no Team Preview (#258). At every request the near side of the stream stands against Showdown's:
-// the list's order, and each member's HP and maximum HP as the game holds them. A change of what the
-// game holds already throws in `nextPart`.
+// the list's order, each member's HP, maximum HP and status as the game holds them, and whom a
+// disguised Pokémon in place shows as. A change of what the game holds already throws in `nextPart`.
 import type { Protocol } from '@pkmn/protocol'
 import type { PokemonSet } from '@pkmn/sim'
 
@@ -9,15 +9,14 @@ import { offerOf, type PlacePick, placesOf } from '../live/answer'
 import type { LiveBattle } from '../live/battle'
 import { choiceOf, movePicks, placePicks } from '../live/draw'
 import { asksRevival } from '../live/revival'
-import { trueLog } from '../live/true-log'
-import { type Truth, truthAfter, truthOf } from '../live/truth'
-import { buildBattleScript } from '../script/build'
 import { HP_SCALE } from '../script/hp-scale'
 import type { Player } from '../script/types'
-import { type BattleState, freshState } from './jump/battle-state'
+import { type BattleState, freshState, type SlotState } from './jump/battle-state'
 import { apply } from './jump/state'
 import { beginLive, type LivePart, type LiveStream, nextPart } from './live'
+import { type PosedScript, LiveScripts } from './live-script'
 import { Gen9Game } from './live-sim-testing'
+import { sideOf } from './stream/format'
 import type { Instruction } from './stream/instructions'
 
 type RequestMon = Protocol.Request.Pokemon
@@ -30,6 +29,8 @@ export interface RandomRun {
   readonly requests: number
   /** The members compared over all requests. */
   readonly compared: number
+  /** How many times a Pokémon of the player's stood under a disguise at a request. */
+  readonly disguised: number
   /** What differed, by the turn and the member. */
   readonly differences: readonly string[]
   /** The members that Regenerator or Natural Cure healed on the bench: Showdown writes no line for
@@ -94,14 +95,28 @@ function drawn(request: Protocol.Request, random: Random): string {
 
 const HEALS_ON_THE_BENCH: ReadonlySet<string> = new Set(['regenerator', 'naturalcure'])
 
-/** The player's side: the truth, the stream, and the battle that the stream leaves. */
+/** Whether the game holds `mon` with the request's HP, maximum HP and status. Showdown writes no
+ * maximum for a fainted one, and its faint in place of a status. */
+function holdsAs(held: SlotState, { hp, maxhp, condition }: RequestMon): boolean {
+  const [, status = 'none'] = condition.split(' ')
+  if (status === 'fnt') return held.hp === 0
+  return held.hp === hp && held.maxHp === maxhp && held.status === status
+}
+
+/** The player's side: the script, the stream, and the battle that the stream leaves. */
 class Near {
   stream: LiveStream | undefined
   requests = 0
   compared = 0
   benchHeals = 0
+  disguised = 0
   readonly differences: string[] = []
-  private truth: Truth | undefined
+  private readonly scripts = new LiveScripts()
+  /** The names by party slot: a slot is the member's row in the first request for a move. */
+  private names: readonly string[] | undefined
+  /** The slot that each disguised Pokémon in place shows as, by its own. */
+  private readonly disguises = new Map<number, number>()
+  private worn: number | undefined
   private state: BattleState | undefined
   private readonly game: Gen9Game
 
@@ -112,24 +127,18 @@ class Near {
   /** Takes the battle as it stands: the next part, and its party against the request. */
   look(): void {
     const { p1 } = this.game.live
-    const truth = this.truthNow(p1)
-    if (truth === undefined) return
-    this.truth = truth
-    const part = this.partOf(truth, p1)
+    const script = this.scripts.at(p1)
+    if (script === undefined) return
+    const asked = p1.request?.side?.pokemon
+    this.names ??= asked?.map(({ name }) => name)
+    const part = this.partOf(script, p1)
     if (part === undefined) return
     this.play(part)
     const last = part.stream.whole.at(-1)
-    const asked = p1.request?.side?.pokemon
-    if (last?.op === 'choose' && asked !== undefined) this.compare(last.order, truth, asked)
+    if (last?.op === 'choose' && asked !== undefined) this.compare(last.order, asked)
   }
 
-  private truthNow(battle: LiveBattle): Truth | undefined {
-    if (this.truth !== undefined) return truthAfter(this.truth, battle)
-    return battle.request?.requestType === 'move' ? truthOf(battle) : undefined
-  }
-
-  private partOf(truth: Truth, { log, request }: LiveBattle): LivePart | undefined {
-    const script = buildBattleScript(trueLog(truth, log).log, 'p1')
+  private partOf(script: PosedScript, { request }: LiveBattle): LivePart | undefined {
     if (this.stream !== undefined) return nextPart(this.stream, script, request)
     return request?.requestType === 'move' ? beginLive(script, request) : undefined
   }
@@ -141,34 +150,53 @@ class Near {
     this.state ??= freshState({ near, far: Array.from({ length: near.length }, () => foe) })
     for (const instruction of stream.whole.slice(this.stream?.whole.length ?? 0)) {
       apply<Instruction['op']>(this.state, instruction)
+      this.dress(instruction)
     }
     this.stream = stream
   }
 
-  private compare(order: readonly number[], { members }: Truth, asked: readonly RequestMon[]) {
+  /** A DISGUISE holds for the entry right behind it, until ILLUSION_OFF or the next entry. */
+  private dress(instruction: Instruction): void {
+    const { op } = instruction
+    if (op === 'disguise') this.worn = instruction.slot
+    if (op !== 'sendOut' && op !== 'switchIn' && op !== 'illusionOff') return
+    if (sideOf(instruction.side) !== 'near') return
+    if (this.worn === undefined) this.disguises.delete(instruction.slot)
+    else this.disguises.set(instruction.slot, this.worn)
+    this.worn = undefined
+  }
+
+  private compare(order: readonly number[], asked: readonly RequestMon[]) {
     this.requests += 1
-    const names = order.slice(0, asked.length).map((slot) => members[slot]?.name)
+    const nameOf = (slot: number | undefined) => this.names?.[slot ?? -1]
+    const names = order.slice(0, asked.length).map(nameOf)
     const theirs = asked.map(({ name }) => name)
     if (names.join() !== theirs.join()) this.differ(`order ${names.join()} for ${theirs.join()}`)
     asked.forEach((mon, row) => {
-      this.compareHp(mon, order[row] ?? -1)
+      this.compareMon(mon, order[row] ?? -1)
+    })
+    this.game.posesOf('p1').forEach((shown, place) => {
+      if (asked[place]?.fainted === true) return
+      if (shown !== undefined) this.disguised += 1
+      const game = nameOf(this.disguises.get(order[place] ?? -1))
+      if (game === shown) return
+      this.differ(`${names[place] ?? ''} as ${String(game)}, as ${String(shown)} in Showdown`)
     })
   }
 
-  private compareHp(mon: RequestMon, slot: number): void {
+  private compareMon(mon: RequestMon, slot: number): void {
     const held = this.state?.parties.near[slot]
     if (!held) throw new Error(`the game holds no Pokémon in slot ${String(slot)}`)
-    const { hp, maxhp, fainted, active, baseAbility, speciesForme } = mon
+    const { active, baseAbility, speciesForme, condition } = mon
     this.compared += 1
-    // Showdown writes no maximum for a fainted one.
-    const sameMax = fainted ? true : held.maxHp === maxhp
-    if (held.hp === hp && sameMax) return
+    if (holdsAs(held, mon)) return
+    const sameMax = held.maxHp === mon.maxhp
     if (sameMax && !active && HEALS_ON_THE_BENCH.has(baseAbility)) {
       this.benchHeals += 1
       return
     }
-    const game = `${String(held.hp)}/${String(held.maxHp)}`
-    this.differ(`${speciesForme} ${game} in the game, ${mon.condition} in the request`)
+    const game = `${String(held.hp)}/${String(held.maxHp)} ${held.status}`
+    this.differ(`${speciesForme} ${game} in the game, ${condition} in the request`)
   }
 
   private differ(what: string): void {
@@ -198,6 +226,6 @@ export function playRandom(
     }
   }
   near.look()
-  const { stream, requests, compared, differences, benchHeals } = near
-  return { game, stream, requests, compared, differences, benchHeals }
+  const { stream, requests, compared, disguised, differences, benchHeals } = near
+  return { game, stream, requests, compared, disguised, differences, benchHeals }
 }

@@ -14,6 +14,12 @@ const BATTLES: readonly (readonly [scene: string, RandomPair, seed: number, line
     /^\|detailschange\|p1a: Terapagos\|Terapagos-Stellar/m,
   ],
   [
+    'a single in which Zoroark stands under its disguise for some turns',
+    'ownZoroark',
+    13,
+    /^\|replace\|p1a: Zoroark\|/m,
+  ],
+  [
     'a single in which a Terastallized Hangry Morpeko comes back',
     'morpeko',
     3,
@@ -36,12 +42,17 @@ const BATTLES: readonly (readonly [scene: string, RandomPair, seed: number, line
 describe('a random battle to its end', () => {
   it.each(BATTLES)('plays %s', (_, pair, seed, line) => {
     const { format, teams } = randomBattle(pair)
-    const { game, stream, requests, compared, differences } = playRandom(format, teams, seed)
+    const { game, stream, requests, compared, disguised, differences } = playRandom(
+      format,
+      teams,
+      seed,
+    )
 
     expect(game.live.p1.log).toMatch(line)
     expect(differences).toEqual([])
     expect(requests).toBeGreaterThan(10)
     expect(compared).toBe(requests * 6)
     expect(stream?.ended).toBe(true)
+    expect(disguised > 0).toBe(pair.startsWith('ownZoroark'))
   })
 })
