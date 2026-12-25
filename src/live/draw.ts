@@ -4,7 +4,7 @@
 // own. No game's rule: `aimsAt` and `answerAll` hold them.
 import type { Protocol } from '@pkmn/protocol'
 
-import { aimsAt, answerAll, type PlacePick, placesOf } from './answer.ts'
+import { aimsAt, answerAll, type Gimmick, offerOf, type PlacePick, placesOf } from './answer.ts'
 
 const SLOTS = [0, 1, 2, 3, 4, 5]
 const PASS: PlacePick = { kind: 'pass' }
@@ -15,16 +15,24 @@ export type Sample = <T>(list: readonly T[]) => T
 /** Whether `request` asks for more than one place of the player's side. */
 export const isDouble = (request: Protocol.Request): boolean => placesOf(request) > 1
 
-/** Every pick that may answer for `place`. */
+/** The picks of the move in `slot` with `gimmick`, one for each target where it asks for one. */
+function movePicks(
+  request: Protocol.MoveRequest,
+  place: number,
+  slot: number,
+  gimmick?: Gimmick,
+): PlacePick[] {
+  const pick = { kind: 'move', slot, ...(gimmick === undefined ? {} : { gimmick }) } as const
+  const aims = aimsAt(request, place, slot, gimmick)
+  return aims.length === 0 ? [pick] : aims.map((target) => ({ ...pick, target }))
+}
+
+/** Every pick without a gimmick that may answer for `place`. */
 export function placePicks(request: Protocol.Request, place: number): PlacePick[] {
   const switches = SLOTS.map((slot): PlacePick => ({ kind: 'switch', slot }))
   if (request.requestType === 'switch') return [...switches, PASS]
   if (request.requestType !== 'move') return []
-  const moves = SLOTS.slice(0, 4).flatMap((slot): PlacePick[] => {
-    const aims = aimsAt(request, place, slot)
-    if (aims.length === 0) return [{ kind: 'move', slot }]
-    return aims.map((target) => ({ kind: 'move', slot, target }))
-  })
+  const moves = SLOTS.slice(0, 4).flatMap((slot) => movePicks(request, place, slot))
   return [...moves, ...switches, PASS]
 }
 
@@ -43,7 +51,7 @@ export function choiceOf(
   return 'choice' in answer ? (answer.choice.split('|')[0] ?? '') : undefined
 }
 
-/** Every answer that a double's `request` takes. */
+/** Every answer without a gimmick that a double's `request` takes. */
 export const allPicks = (request: Protocol.Request): DoublePick[] =>
   placePicks(request, 0).flatMap((left) =>
     placePicks(request, 1).flatMap((right) => {
@@ -53,6 +61,31 @@ export const allPicks = (request: Protocol.Request): DoublePick[] =>
     }),
   )
 
+/** The pair `picks` with the move at `place` taking the gimmick on offer there, every other time,
+ * where the request takes it. A Tera stays undrawn: the seeds of the module's runs of Gen 9 give
+ * the picks they gave. */
+function withGimmick(
+  request: Protocol.Request,
+  picks: readonly PlacePick[],
+  place: number,
+  sample: Sample,
+): readonly PlacePick[] {
+  const pick = picks[place]
+  const gimmick = offerOf(request, place, picks)
+  if (request.requestType !== 'move' || pick?.kind !== 'move') return picks
+  if (gimmick === undefined || gimmick === 'terastallize' || !sample([true, false])) return picks
+  const pairs = movePicks(request, place, pick.slot, gimmick)
+    .map((other) => picks.with(place, other))
+    .filter((pair) => choiceOf(request, pair) !== undefined)
+  return pairs.length === 0 ? picks : sample(pairs)
+}
+
+/** `picks` with the gimmicks drawn, the left place first. */
+function drawn(request: Protocol.Request, picks: readonly PlacePick[], sample: Sample): DoublePick {
+  const taking = withGimmick(request, withGimmick(request, picks, 0, sample), 1, sample)
+  return { picks: taking, choice: choiceOf(request, taking) ?? '' }
+}
+
 /** How often a draw tries one pair of picks before it lists every answer. */
 const TRIES = 60
 
@@ -61,9 +94,8 @@ export function drawPick(request: Protocol.Request, sample: Sample): DoublePick 
   const [left, right] = [placePicks(request, 0), placePicks(request, 1)]
   for (let i = 0; i < TRIES; i += 1) {
     const picks = [sample(left), sample(right)]
-    const choice = choiceOf(request, picks)
-    if (choice !== undefined) return { picks, choice }
+    if (choiceOf(request, picks) !== undefined) return drawn(request, picks, sample)
   }
   const all = allPicks(request)
-  return all.length === 0 ? undefined : sample(all)
+  return all.length === 0 ? undefined : drawn(request, sample(all).picks, sample)
 }

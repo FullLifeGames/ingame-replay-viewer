@@ -12,7 +12,7 @@ import type { KeyObject } from 'node:crypto'
 import { toID } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
-import { answerTo } from '../src/live/answer.ts'
+import { answerTo, offerOf } from '../src/live/answer.ts'
 import type { PlayerPick } from '../src/live/answer.ts'
 import { hasEnded, NO_BATTLE, receive } from '../src/live/battle.ts'
 import type { LiveBattle } from '../src/live/battle.ts'
@@ -24,8 +24,8 @@ import { signedAssertion } from './live-login.ts'
 const TRIES = 50
 /** How often a turn's pick is a move rather than a switch. */
 const MOVE_SHARE = 0.8
-/** How often a move pick that may Terastallize does. */
-const TERA_SHARE = 0.25
+/** How often a move pick takes the gimmick that is on offer. */
+const GIMMICK_SHARE = 0.25
 
 /** A generator of numbers in [0, 1) that gives the same row for the same seed (mulberry32). */
 export function seededRandom(seed: number): () => number {
@@ -44,11 +44,11 @@ function randomPick(request: Protocol.Request, random: () => number): PlayerPick
   if (request.requestType === 'team') return { kind: 'lead', slot: below(team) }
   if (request.requestType === 'move' && random() < MOVE_SHARE) {
     const slot = below(4)
-    // The draw is made only when the request offers a Tera, so a Gen 5 battle's seed gives the
-    // picks it always gave.
-    const offered = request.active[0]?.canTerastallize !== undefined
-    return offered && random() < TERA_SHARE
-      ? { kind: 'move', slot, gimmick: 'terastallize' }
+    // The draw is made only when the request offers a gimmick, so a Gen 5 battle's seed gives
+    // the picks it always gave, and a Gen 9 OU seed those of its Tera.
+    const gimmick = offerOf(request, 0, [])
+    return gimmick !== undefined && random() < GIMMICK_SHARE
+      ? { kind: 'move', slot, gimmick }
       : { kind: 'move', slot }
   }
   return { kind: 'switch', slot: below(team) }

@@ -113,7 +113,8 @@ function draw(request: Protocol.Request, sample: Sample) {
   const { picks, choice } = isDouble(request)
     ? (drawPick(request, sample) ?? { picks: [], choice: 'default' })
     : single()
-  let taken = false
+  // A double's draw takes a Mega Evolution by itself now and then.
+  let taken = picks.some((pick) => pick.kind === 'move' && pick.gimmick === 'mega')
   const words = choice.split(', ').map((part, place) => {
     if (request.requestType !== 'move' || taken || !part.startsWith('move ')) return part
     if (request.active[place]?.canMegaEvo !== true) return part
