@@ -333,11 +333,11 @@ Our user script for Violentmonkey (`src/web/addon/`). In the Showdown tab it hoo
 _Avoid_: extension, plugin
 
 **Battle room**:
-The part of Showdown's page that holds one battle: the scene, the buttons under it and the chat. In a Gen 5 battle the add-on offers "Play in Black 2" over the scene.
+The part of Showdown's page that holds one battle: the scene, the buttons under it and the chat. The add-on offers "Play in Black 2" over the scene of a Gen 5 battle and "Play in Emerald" over that of a Gen 9 battle.
 _Avoid_: battle page, battle tab
 
 **Frame**:
-Our live page inside the battle room, in the Showdown tab, over the scene and, from turn 1 on, over Showdown's buttons (`src/web/addon/room-*.ts`, ADR 0012). It talks with the tab over a message port in place of the script manager's storage.
+Our live page inside the battle room, in the Showdown tab, over the scene and, from turn 1 on, over Showdown's buttons (`src/web/addon/room-*.ts`, ADR 0012). It talks with the tab over a message port in place of the script manager's storage. Its page keeps the picked game file in the browser for the next battle, one file for each game.
 _Avoid_: overlay, embed, widget
 
 **Relay**:

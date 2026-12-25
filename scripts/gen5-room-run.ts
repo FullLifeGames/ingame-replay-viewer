@@ -12,15 +12,13 @@
 //
 // Our page stands at gen5.localhost, Showdown at 127.0.0.1: two sites, as on Showdown's own address.
 // Firefox needs a window and draws in software, and has no sound device on the build machine, so
-// `sound` gets no verdict there; Chromium runs without a window (gen5-room-browser.ts). It needs the
+// `sound` gets no verdict there; Chromium runs without a window (live-room-browser.ts). It needs the
 // built Showdown client (scripts/live-client.ts --fetch), about 3 GB of free memory and the ports of
 // e2e/live-room-stack.ts. The pictures go to `--frames`, never into the tracked tree (ADR 0002).
 // Usage: GEN5_DUMP=<path> [LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1700x1000x24"]
 //        node scripts/gen5-room-run.ts [--browser firefox|chromium] [--client old|new] [--turns 5]
 //        [--seed 7] [--frames <dir>] [--minutes 45] [--ratio 1] [--pace]
-import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 
 import { runnerImport } from 'vite'
 
@@ -36,7 +34,6 @@ import type { Tabs } from '../e2e/live-tabs.ts'
 import { readNumbers } from './gen5-moment-session.ts'
 import { log, sampleLine } from './gen5-page.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
-import { RequestLog } from './gen5-requests.ts'
 import {
   atFault,
   checkLoads,
@@ -46,9 +43,9 @@ import {
   type RoomRun,
   startGame,
 } from './gen5-room-battle.ts'
-import { DESKTOP, startBrowser } from './gen5-room-browser.ts'
+import { DESKTOP, startBrowser } from './live-room-browser.ts'
 import { endBattle, secondBattle } from './gen5-room-end.ts'
-import { watchMemory } from './gen5-room-memory.ts'
+import { watchMemory } from './live-room-memory.ts'
 import { roomOptions, type RoomOptions } from './gen5-room-options.ts'
 import { comparePace } from './gen5-room-pace.ts'
 import type * as RoomPicks from './gen5-room-picks.ts'
@@ -56,7 +53,7 @@ import { RoomReport, wantedChecks } from './gen5-room-report.ts'
 import { playScenes } from './gen5-room-scenes.ts'
 import { roomShots } from './gen5-room-shots.ts'
 import { PAGE_HOST } from './gen5-shot-browser.ts'
-import { unexpectedRefusals } from './live-refused.ts'
+import { checkOutside, namedDump, watchPage } from './live-room-outside.ts'
 import { watchdog } from './live-run-end.ts'
 import { LIVE_FOLDERS } from './live-serve.ts'
 import type * as LiveTeams from './live-teams.ts'
@@ -65,19 +62,6 @@ import type * as LiveTeams from './live-teams.ts'
 async function loaded<T>(file: string): Promise<T> {
   const path = join(GEN5_PATHS.repo, 'scripts', file)
   return (await runnerImport<T>(path, { configFile: false, logLevel: 'silent' })).module
-}
-
-/** The game file under a name of ours, so that its own reaches neither a page nor a log. */
-function namedDump(dump: string): { path: string; remove: () => void } {
-  const folder = mkdtempSync(join(tmpdir(), 'irv-room-'))
-  const path = join(folder, 'black2.nds')
-  symlinkSync(resolve(dump), path)
-  return {
-    path,
-    remove: () => {
-      rmSync(folder, { recursive: true })
-    },
-  }
 }
 
 /** The run's scenes in the first battle, its end, and the second battle's start. */
@@ -106,38 +90,6 @@ async function pace(run: RoomRun, first: RoomBattle, tabs: Tabs, page: string): 
   const { took } = await firstMenu(first)
   run.report.check('menu', true, `${took} after the press`)
   await comparePace(first, tabs, page)
-}
-
-/** Every request to our page's server, held to the rules of the Gen 5 runs. */
-function watchPage(tabs: Tabs, page: string): RequestLog {
-  const requests = new RequestLog(true, page)
-  tabs.context.on('request', (request) => {
-    const url = request.url()
-    if (!url.startsWith(`${page}/`)) return
-    const bodyBytes = request.postDataBuffer()?.length
-    requests.seen({ method: request.method(), url, bodyBytes })
-  })
-  return requests
-}
-
-/** What the windows threw, asked for and left behind. */
-function checkOutside(
-  report: RoomReport,
-  { live }: RoomStack,
-  { tabs, errors }: Awaited<ReturnType<typeof onePc>>,
-  requests: RequestLog,
-): void {
-  const thrown = [...errors, ...tabs.errors]
-  report.check('errors', thrown.length === 0, thrown.join('; ') || 'none')
-  const asked = [...tabs.aborted, ...unexpectedRefusals(live.showdown.refused())]
-  const refused = asked.length === 0 ? '' : `; refused: ${asked.join(', ')}`
-  report.check(
-    'requests',
-    asked.length === 0 && !requests.failed,
-    `${requests.summary()}${refused}`,
-  )
-  const left = [...tabs.store.keys()]
-  report.check('store', left.length === 0, left.join(', ') || 'empty')
 }
 
 /** The browser's part: both windows, the first battle, then the scenes or the pace. */
@@ -203,7 +155,7 @@ async function main(): Promise<void> {
   log(`gen5-room-run: ${JSON.stringify({ ...options, frames: undefined })}; ${sampleLine()}`)
   const stack = await startRoomStack({ folder: LIVE_FOLDERS.run, host: PAGE_HOST })
   watchdog('gen5-room-run', stack.live, deadline)
-  const dump = namedDump(given)
+  const dump = namedDump(given, 'black2.nds')
   try {
     if (stack.live.client === undefined)
       throw new Error("gen5-room-run: Showdown's client did not start; see the line above")

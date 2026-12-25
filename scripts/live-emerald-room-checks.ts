@@ -1,0 +1,144 @@
+// What the run with the real Emerald in Showdown's battle room judges (#248): its checks for the
+// report (live-room-report.ts), each pick against the server's log, the lines of the frame, and the
+// sound over a time of listening. Pure.
+import { MIXER_RATE } from '../src/web/wasm/protocol.ts'
+import { type Made, saidOf, type Shown, standing } from './live-room-log.ts'
+
+/** Each check by its name, with the sentence the report says. */
+export const EMERALD_CHECKS = {
+  menu: 'the game reaches its first menu in the frame, in the same tab, after one press',
+  loads: 'the frame loads its page once per battle',
+  move: 'a move by the keys stands in the server’s log as made',
+  switch: 'a switch by the keys stands in the server’s log as made',
+  showdown: 'a pick on Showdown’s own button stands, and no pick of the game goes out',
+  away: '"Back to Showdown’s view" shows the scene',
+  back: '"Back to Emerald" shows the game a turn further',
+  words: 'no line of the frame names a tab or what a tab of our page has alone',
+  sound: 'the game’s sound runs, is not silent, loses nothing and is written at 1x',
+  secure: 'over https the frame is a secure context and has its sound',
+  end: 'the game says the end',
+  close: '"Close the game" closes it, and Showdown’s view stands as before',
+  second:
+    'a second battle starts at the press and reaches its first pick, with no question for the file',
+  errors: 'neither window throws an error',
+  requests: 'no request leaves the servers of the run',
+  store: 'nothing stays in the script manager’s store',
+} as const
+
+export type EmeraldCheck = keyof typeof EMERALD_CHECKS
+
+export const wantedChecks = (https: boolean): EmeraldCheck[] =>
+  (Object.keys(EMERALD_CHECKS) as EmeraldCheck[]).filter((name) => https || name !== 'secure')
+
+export interface PickVerdict {
+  /** `unseen`: no line can show the pick, so the run picks again. */
+  readonly verdict: 'found' | 'unseen' | 'fault'
+  readonly saw: string
+}
+
+/** The pick `made` against what the server's log shows of it. */
+export function pickVerdict(made: Made, shown: Shown | undefined): PickVerdict {
+  const pick = saidOf(made)
+  if (shown === undefined)
+    return { verdict: 'fault', saw: `the server’s log lacks the pick ${pick}` }
+  const how = standing(made, shown)
+  if (how === 'as made') return { verdict: 'found', saw: pick }
+  if (how === 'unseen') return { verdict: 'unseen', saw: `${pick}: ${saidOf(shown)}` }
+  return {
+    verdict: 'fault',
+    saw: `the pick was ${pick}, the server’s log shows ${saidOf(shown)}`,
+  }
+}
+
+/** A tab of the browser, or what our page has in a tab of its own alone. */
+const TAB_WORDS = /\btabs?\b|Join my battle|Reload the page|link below/i
+
+export const tabLines = (lines: Iterable<string>): string[] =>
+  [...lines].filter((line) => TAB_WORDS.test(line))
+
+/** The sound's part of the run's status (`hookStatus`, src/web/wasm/run.ts). */
+export interface SoundStatus {
+  readonly written: number
+  readonly read: number
+  readonly overruns: number
+  readonly skipped: number
+  readonly underruns: number
+  readonly rms: number
+  readonly rate?: number | undefined
+  readonly state?: string | undefined
+  readonly silence?: { readonly reason: string } | undefined
+}
+
+/** One look at a running game. */
+export interface SoundSample {
+  readonly ms: number
+  readonly frame: number
+  readonly audio: SoundStatus
+}
+
+/** A time of listening: the counts between its first look and its last, the loudest RMS, and the
+ * state at the end. */
+export interface Figures extends Omit<SoundStatus, 'silence'> {
+  readonly seconds: number
+  readonly fps: number
+  /** The samples written a second, in the mixer's own, left and right counted. */
+  readonly writtenRate: number
+  readonly silence: string | undefined
+}
+
+export function figuresOf(samples: readonly SoundSample[]): Figures {
+  const [first, last] = [samples[0], samples.at(-1)]
+  if (first === undefined || last === undefined || last.ms <= first.ms)
+    throw new Error('a time of listening takes two looks')
+  const seconds = (last.ms - first.ms) / 1000
+  // The counters of the ring are words of 32 bits.
+  const between = (of: (one: SoundStatus) => number) => (of(last.audio) - of(first.audio)) >>> 0
+  const written = between((one) => one.written)
+  const { rate, state, silence } = last.audio
+  return {
+    seconds,
+    fps: (last.frame - first.frame) / seconds,
+    written,
+    read: between((one) => one.read),
+    underruns: between((one) => one.underruns),
+    skipped: between((one) => one.skipped),
+    overruns: between((one) => one.overruns),
+    writtenRate: written / seconds / (2 * MIXER_RATE),
+    rms: Math.max(...samples.map(({ audio }) => audio.rms)),
+    rate,
+    state,
+    silence: silence?.reason,
+  }
+}
+
+export function figureLine(way: string, figures: Figures): string {
+  const { seconds, fps, written, writtenRate, read, underruns, skipped, overruns, rms } = figures
+  return (
+    `${way}: ${fps.toFixed(1)} frames a second over ${seconds.toFixed(0)} s; ` +
+    `written ${String(written)} (${writtenRate.toFixed(3)} of the mixer’s rate), ` +
+    `read ${String(read)}, dry spells ${String(underruns)}, skipped ${String(skipped)}, ` +
+    `overruns ${String(overruns)}, RMS ${rms.toFixed(4)}, ` +
+    `${String(figures.rate ?? 'no')} Hz, ${figures.state ?? 'no audio context'}`
+  )
+}
+
+/** How far the written rate may lie from 1x: the band of the module's browser runs. */
+const RATE = { low: 0.95, high: 1.05 }
+/** The faults of the sound, or why this machine cannot judge it: a browser without a sound output
+ * keeps its audio context suspended, after a click too. */
+export function soundVerdict(figures: Figures): { faults: string[] } | { open: string } {
+  const { silence, state, rms, overruns, writtenRate } = figures
+  if (silence !== undefined) return { open: `the run has no sound: ${silence}` }
+  if (state !== 'running') {
+    return {
+      open: `the audio context is ${state ?? 'missing'}, so this machine gave the browser no sound output`,
+    }
+  }
+  const faults: string[] = []
+  if (rms === 0) faults.push('the samples are silent')
+  if (overruns > 0) faults.push(`the ring overran ${String(overruns)} samples`)
+  if (writtenRate < RATE.low || writtenRate > RATE.high) {
+    faults.push(`the game wrote its sound at ${writtenRate.toFixed(3)} of the mixer’s rate`)
+  }
+  return { faults }
+}

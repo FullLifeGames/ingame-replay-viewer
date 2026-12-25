@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { LIVE_TEAMS, LiveGame } from '../src/gen5/backend/live-testing'
 import type { Player } from '../src/script/types'
-import { madeOf, saidOf, shownIn, standing } from './gen5-room-log'
+import { madeOf, saidOf, shownIn, standing } from './live-room-log'
 import { practicePick, practicePrng } from './gen5-live-practice-picks'
 
 const LOG = [

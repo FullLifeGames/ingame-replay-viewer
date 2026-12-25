@@ -3,7 +3,6 @@
 // Pokémon to send in as soon as Showdown asks for one. Blue's window also gives the battle's log,
 // since it knows nothing of our page.
 import type { Page } from '@playwright/test'
-import type { PRNG } from '@pkmn/sim'
 
 import { SHOWDOWN_BUTTONS } from '../e2e/live-room-windows.ts'
 import { clientFlow } from './gen5-live-practice-client.ts'
@@ -41,7 +40,12 @@ export interface Friend {
   forfeit(): Promise<void>
 }
 
-export function friendIn(client: RealClient, blue: Page, room: string, prng: PRNG): Friend {
+export function friendIn(
+  client: RealClient,
+  blue: Page,
+  room: string,
+  prng: { random(below: number): number },
+): Friend {
   const { moves, switches } = SHOWDOWN_BUTTONS[client]
   const flow = clientFlow(client)
   let answered: number | undefined

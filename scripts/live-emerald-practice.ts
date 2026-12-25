@@ -12,14 +12,13 @@
 // the keys picked. A scene that did not come up is printed by name. `--turns` ends the run after
 // that many turns, to try the setup. The pictures go to --frames, out of the tracked tree
 // (ADR 0002).
+// With --room the run plays in Showdown's battle room instead (live-emerald-room.ts, #248).
 // Usage: npm run live:emerald -- --frames <dir> [--client old|new] [--seed <n>] [--turns <n>]
-//        [--minutes 70]
+//        [--minutes 70] [--room [--browser chromium|firefox] [--https]]
 import type { Server } from 'node:http'
 import { mkdirSync } from 'node:fs'
-import { join } from 'node:path'
 
 import { chromium } from '@playwright/test'
-import { runnerImport } from 'vite'
 
 import { missingForModule } from '../e2e/wasm-hook.ts'
 import { startBuiltServer } from './gen5-built.ts'
@@ -29,9 +28,9 @@ import { GEN5_PATHS } from './gen5-paths.ts'
 import { prepareEmerald } from './live-emerald-build.ts'
 import { emeraldFolders } from './live-emerald-files.ts'
 import { type RunOptions, runOptions } from './live-emerald-practice-options.ts'
-import type * as Picks from './live-emerald-practice-picks.ts'
 import { verdictLine } from './live-emerald-practice-verdict.ts'
-import { inBrowser } from './live-emerald-practice-steps.ts'
+import { inBrowser, loadPicks } from './live-emerald-practice-steps.ts'
+import { runRoom } from './live-emerald-room.ts'
 import { configHash, stopLive, watchdog } from './live-run-end.ts'
 import { buildLivePages, type Live, LIVE_FOLDERS, startLive } from './live-serve.ts'
 
@@ -58,13 +57,6 @@ const closed = (server: Server) =>
     server.closeAllConnections()
   })
 
-/** The picks load through Vite's module runner: src/live/ imports without extensions. */
-async function loadPicks(): Promise<typeof Picks> {
-  const path = join(import.meta.dirname, 'live-emerald-practice-picks.ts')
-  const runner = { configFile: false, logLevel: 'silent' } as const
-  return (await runnerImport<typeof Picks>(path, runner)).module
-}
-
 /** Plays the battle beside the servers; its faults by name. */
 async function played(options: RunOptions, live: Live, deadline: number): Promise<string[]> {
   const picks = await loadPicks()
@@ -85,6 +77,7 @@ async function main(): Promise<void> {
   if (missing > 0)
     throw new Error(`${String(missing)} of the dump and Emerald's outputs are missing`)
   mkdirSync(options.frames, { recursive: true })
+  if (options.room !== undefined) process.exit(await runRoom(options, options.room))
   const { client, seed, minutes } = options
   log(`${NAME}: client ${client}, seed ${String(seed)}, ${String(minutes)} minutes`)
   const before = configHash()

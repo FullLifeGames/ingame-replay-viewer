@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Seen } from '../e2e/live-room-seen'
-import { viewFaults } from './gen5-room-end'
+import { viewFaults } from './live-room-view'
 
 const SCENE = { left: 0, top: 56, width: 640, height: 360 }
 const view: Seen = {

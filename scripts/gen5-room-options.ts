@@ -8,9 +8,7 @@ import { parseArgs } from 'node:util'
 import { parseClient, type RealClient } from './gen5-live-practice-driver.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 import { ROOM_SCENES } from './gen5-room-plan.ts'
-
-const BROWSERS = ['firefox', 'chromium'] as const
-export type RoomBrowser = (typeof BROWSERS)[number]
+import { ROOM_BROWSERS, type RoomBrowser } from './live-room-browser.ts'
 
 export interface RoomOptions {
   readonly browser: RoomBrowser
@@ -36,7 +34,7 @@ function whole(option: string, value: string): number {
 }
 
 function browserOf(value: string): RoomBrowser {
-  const known = BROWSERS.find((each) => each === value)
+  const known = ROOM_BROWSERS.find((each) => each === value)
   if (known === undefined) throw fault(`--browser takes firefox or chromium, not "${value}"`)
   return known
 }

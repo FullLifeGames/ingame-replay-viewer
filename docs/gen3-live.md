@@ -56,6 +56,18 @@ Emerald can also stand in Showdown's own page, over the scene of the player's ba
 - **The end.** Once the game has played the battle to its end, "Close the game" takes the place of the way back. It does so too when Emerald stops, refuses the battle or cannot run in this browser, and the reason stands in the game's place.
 - **The words** (`emerald-room-words.ts`). No line in the frame names a tab or Join my battle. One line asks for a reload: a page that got no port from the add-on says to reload, and reloading Showdown's page runs the add-on anew. A pick made on Showdown reads "You picked on Showdown. A pick here replaces it."
 
+### Trying the room on one machine
+
+One person can play both sides in one browser, each in a window of its own (`docs/gen5-backend.md`, "Two players on one PC").
+
+1. Fetch Showdown's server and its client at their pins: `node scripts/live-server.ts --fetch`, then `node scripts/live-client.ts --fetch`.
+2. Build the module's outputs as for "The practice battle" below.
+3. `node scripts/gen5-serve.ts --built --live` starts the servers.
+4. Open `http://127.0.0.1:5189/start`. Install the add-on from its link, or again if yours is older than the button, then open "Your window" and "Your friend's window".
+5. In your window, challenge your friend's in Gen 9 OU with a sample team and accept in the other. Press "Play in Emerald" over the scene and pick your game file.
+
+At `127.0.0.1` the page is a secure context and Emerald has its sound. At another address of the machine over plain http it plays without sound; `docs/gen5-backend.md`, "Over https", says how to put a proxy in front.
+
 ## What works
 
 Gen 9 singles with Team Preview:
@@ -143,6 +155,8 @@ It does not compare the status and maximum HP of fainted Pokémon (the game keep
 
 ### `npm run live:emerald -- --frames <dir> [--client old|new] [--seed <n>] [--turns <n>] [--minutes 70]`
 
+With `--room` the same command plays in the battle room, as the next section says. Without it the run is this one.
+
 Plays a whole battle through the add-on, as a player does, in headless Chromium. Showdown's own client takes the first Gen 9 OU sample team, challenges Practice Foe and picks the lead. The built Emerald page takes the dump and joins through the add-on as the server writes it, and the near side's picks go in by the page's keys. The run uses ports 5186, 5187, 5191 and 5192. `--turns` ends it early, to try the setup.
 
 | Seed | Client | Turns | Menus | Time     | END at frame | Winner (Showdown's log, the page, the module) |
@@ -158,6 +172,20 @@ It fails on a winner the three places do not agree on, on any request or socket 
 
 A page error with exactly these words is exempt: Showdown's client plays a sound whose file the pinned client lacks, and Chromium reports that no supported source was found. Each sound that answered 404 excuses one such error in the Showdown tab, which the run prints as known.
 
+### `npm run live:emerald -- --room --frames <dir> [--browser chromium|firefox] [--https] [--client old|new] [--seed <n>] [--minutes 70]`
+
+Plays in Showdown's battle room (`scripts/live-emerald-room.ts`): two windows from the start page, Red with the add-on and Blue without, in Showdown's own client on the local server. It needs both fetches of "Trying the room on one machine" and uses ports 5186, 5187 and 5191 to 5193, with `--https` also 5194 and 5195. `--browser` defaults to Chromium, which runs without a window. Firefox needs a window, on the build machine under `xvfb-run` with `LIBGL_ALWAYS_SOFTWARE=1`. `--turns` has no use here.
+
+- **The battles.** Red challenges Blue to Gen 9 OU, presses "Play in Emerald" at Team Preview and picks the game file. Then come a move, a switch and a move by the game's keys. After them Red goes back to Showdown's view, picks a move on Showdown's own button and returns with "Back to Emerald". Blue forfeits and Red closes the game. A second battle starts from the kept file and goes up to its first pick. A third battle has the page in a tab of its own, whose game plays in a worker.
+- **The picks** are read in Showdown's log in Blue's window. A pick that no line can show, such as that of a Pokémon that fainted first, is made again at a later menu.
+- **The figures**, in the report: the time from the press to the first menu in both battles, frames a second over a minute at 1x, the longest stand-still of Showdown's page during each start, the browser's memory at its highest, and the sound's counts in the frame and, over the same time, in the tab.
+- **It fails by name** on a pick the log lacks or shows otherwise, a line of the frame that names a tab, a second load of the frame, a page error, a request off the run's servers, a game that stops, and a way back that does not show the scene. With `--https` it also fails when the frame is no secure context or has no sound.
+- **The sound** fails the run on silence, an overrun of the ring, or a written rate off 1x. Dry spells are counted and fail nothing, since a loaded machine has them. A browser whose audio context does not run, after a click too, has no sound output: the check then reads OPEN. Firefox needs a sound output on the machine for the verdict.
+
+`--https` puts the runs' proxy (`scripts/live-https-proxy.ts`) in front of Showdown's client and the page server, with a certificate made at each start. Your window and the page are then https addresses, and your friend's window stays on http.
+
+The report names each check as passed, missed or open, and `--frames` gets it as `report.txt` beside the pictures. The pictures show the game, so they stay out of the repository.
+
 ### `node scripts/wasm-run-choose.ts <run> --out <dir>`
 
 Plays a recorded battle live, with a stand-in request at each cut (`docs/wasm-spike.md`). It shares the frame limit and the stall watch with `wasm:live`. The Gen 9 OU replay `smogtours-gen9ou-886489` gave 52 menus and reached END at frame 64,681 of the at most 108,000 its menus allow, in 146 s.
@@ -169,7 +197,7 @@ Plays a recorded battle live, with a stand-in request at each cut (`docs/wasm-sp
 - The audio worklet's fetch: the browser's request list does not show a worklet's file.
 - Showdown's own refusal of a pick, which only `wasm:live` meets.
 - The silent sound above, which the run exempts.
-- Violentmonkey in Firefox: the runs use a stand-in for the script manager in Chromium.
+- Violentmonkey itself: the runs use a stand-in for the script manager.
 
 ## The evidence
 

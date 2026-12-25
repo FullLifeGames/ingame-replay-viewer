@@ -1,9 +1,12 @@
 // The options of the run through the add-on (scripts/live-emerald-practice.ts, #194): the folder for
 // its frames, the seed of the near side's picks, the minutes, Showdown's client, and a limit of turns
-// for a short run that shows the setup works.
+// for a short run that shows the setup works. With --room the run plays in Showdown's battle room
+// instead (live-emerald-room.ts, #248), in the browser of --browser and, with --https, behind the
+// https proxy of the runs.
 import { parseArgs } from 'node:util'
 
 import { parseClient, type RealClient } from './gen5-live-practice-driver.ts'
+import { ROOM_BROWSERS, type RoomBrowser } from './live-room-browser.ts'
 
 /** The seed of the near side's picks and of the foe's: with it the foe lets the Choice Band's holder
  * last its first turn, so the locked move comes (the spec counts it). */
@@ -18,6 +21,14 @@ export interface RunOptions {
   readonly client: RealClient
   /** Stop at the first menu past this many turns; the whole battle without it. */
   readonly turns: number | undefined
+  /** The run in the battle room; without it the run plays on Emerald's page in a tab. */
+  readonly room?: RoomWay | undefined
+}
+
+export interface RoomWay {
+  readonly browser: RoomBrowser
+  /** Showdown's client and our page stand behind the https proxy. */
+  readonly https: boolean
 }
 
 const fault = (text: string) => new RangeError(`live-emerald-practice: ${text}`)
@@ -25,6 +36,25 @@ const fault = (text: string) => new RangeError(`live-emerald-practice: ${text}`)
 function countOf(name: string, value: string): number {
   if (/^[1-9]\d*$/.test(value)) return Number(value)
   throw fault(`--${name} takes a whole number from 1, not "${value}"`)
+}
+
+interface RoomValues {
+  readonly room: boolean
+  readonly browser?: string | undefined
+  readonly https: boolean
+  readonly turns?: string | undefined
+}
+
+function roomWay({ room, browser, https, turns }: RoomValues): RoomWay | undefined {
+  if (!room) {
+    if (browser !== undefined || https) throw fault('--browser and --https need --room')
+    return undefined
+  }
+  if (turns !== undefined) throw fault('--turns has no use with --room, whose turns are planned')
+  const wanted = browser ?? 'chromium'
+  const known = ROOM_BROWSERS.find((each) => each === wanted)
+  if (known === undefined) throw fault(`--browser takes firefox or chromium, not "${wanted}"`)
+  return { browser: known, https }
 }
 
 /** The run's options from its command line `args`. */
@@ -37,6 +67,9 @@ export function runOptions(args: readonly string[]): RunOptions {
       minutes: { type: 'string', default: String(MINUTES) },
       client: { type: 'string', default: 'old' },
       turns: { type: 'string' },
+      room: { type: 'boolean', default: false },
+      browser: { type: 'string' },
+      https: { type: 'boolean', default: false },
     },
   })
   const client = parseClient(values.client)
@@ -48,5 +81,6 @@ export function runOptions(args: readonly string[]): RunOptions {
     minutes: countOf('minutes', values.minutes),
     client,
     turns: values.turns === undefined ? undefined : countOf('turns', values.turns),
+    room: roomWay(values),
   }
 }
