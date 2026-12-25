@@ -384,6 +384,20 @@ REPLAY_TEST("Live gimmick: the close word in a Z-Move's target pick leaves the n
     }
 }
 
+// The battler has its Leftovers again and none of the menu's moves and PP: a battle mon of a stream
+// holds no moves, and the menu lends each move with 5 PP.
+static void ExpectOwnAgain(u32 battler)
+{
+    u32 i;
+
+    EXPECT_EQ(gBattleMons[battler].item, ITEM_LEFTOVERS);
+    for (i = 0; i < MAX_MON_MOVES; i++)
+    {
+        EXPECT_EQ(gBattleMons[battler].moves[i], MOVE_NONE);
+        EXPECT_EQ(gBattleMons[battler].pp[i], 0);
+    }
+}
+
 // The near mon holds Leftovers. A menu without a Z-Move shows what the battle holds, the Z-Move's
 // menu between the two holds the crystal, and it ends by a pick or by the close word.
 static void LendTwice(const u16 *keys, u32 count)
@@ -397,6 +411,24 @@ static void LendTwice(const u16 *keys, u32 count)
     ReplayTest_PressKeys(keys, count);
 }
 
+// One menu with a Z-Move for a near mon that holds Leftovers.
+static void LendOnce(const u16 *keys, u32 count)
+{
+    StartSingle(SPECIES_CHARIZARD);
+    ReplayStream_Item(NEAR, 0, ITEM_LEFTOVERS);
+    CHOOSE_TURN(NEAR, REPLAY_GIMMICK_Z_MOVE, ITEM_FIRIUM_Z, MOVE_EMBER);
+    EndBattle();
+    ReplayTest_PressKeys(keys, count);
+}
+
+// Look n saw the Z-Move's view, with the crystal and the move on loan.
+static void ExpectLent(u32 n, u32 crystal, u32 move)
+{
+    EXPECT(ReplayTest_Look(n)->zMoveViewed);
+    EXPECT_EQ(ReplayTest_Look(n)->heldItem, crystal);
+    EXPECT_EQ(ReplayTest_Look(n)->ownMoves[0], move);
+}
+
 static void ExpectGivenBack(void)
 {
     u32 i;
@@ -407,11 +439,11 @@ static void ExpectGivenBack(void)
     EXPECT_EQ(ReplayTest_Look(2)->heldItem, ITEM_LEFTOVERS);
     for (i = 0; i < MAX_MON_MOVES; i++)
         EXPECT_EQ(ReplayTest_Look(2)->ownMoves[i], ReplayTest_Look(0)->ownMoves[i]);
-    EXPECT_EQ(gBattleMons[NEAR].item, ITEM_LEFTOVERS);
+    ExpectOwnAgain(NEAR);
     ExpectPick(0, FALSE, 3);
 }
 
-REPLAY_TEST("Live gimmick: after a Z-Move's pick the mon has its own item and moves again")
+REPLAY_TEST("Live gimmick: after a Z-Move's pick the mon has its own item, moves and PP again")
 {
     static const u16 keys[] = { FIGHT, LOOK(0), A_BUTTON, FIGHT, START_BUTTON, LOOK(1), A_BUTTON, FIGHT, LOOK(2), A_BUTTON };
 
@@ -419,7 +451,7 @@ REPLAY_TEST("Live gimmick: after a Z-Move's pick the mon has its own item and mo
     THEN { ExpectGivenBack(); }
 }
 
-REPLAY_TEST("Live gimmick: after the close word in a Z-Move's view the mon has its own item and moves again")
+REPLAY_TEST("Live gimmick: after the close word in a Z-Move's view the mon has its own item, moves and PP again")
 {
     static const u16 keys[] = { FIGHT, LOOK(0), A_BUTTON, FIGHT, START_BUTTON, LOOK(1), CLOSE(2), FIGHT, LOOK(2), A_BUTTON };
 
@@ -434,19 +466,64 @@ REPLAY_TEST("Live gimmick: a Z-Move leaves the menu by B, the list and the actio
         REPLAY_TEST_KEY_WAIT, REPLAY_TEST_KEY_WAIT, DPAD_UP, FIGHT, LOOK(0), START_BUTTON, LOOK(1), A_BUTTON,
     };
 
+    STREAM { LendOnce(keys, ARRAY_COUNT(keys)); }
+    THEN
+    {
+        EXPECT(ReplayTest_Look(0)->triggerVisible);
+        EXPECT(!ReplayTest_Look(0)->zMoveViewed);
+        ExpectLent(1, ITEM_FIRIUM_Z, MOVE_EMBER);
+        ExpectPick(0, TRUE, 1);
+        ExpectOwnAgain(NEAR);
+    }
+}
+
+REPLAY_TEST("Live gimmick: after the Bag behind a Z-Move's view the mon has its own item, moves and PP again")
+{
+    static const u16 keys[] = { FIGHT, START_BUTTON, LOOK(0), B_BUTTON, B_BUTTON, DPAD_RIGHT, A_BUTTON };
+
+    STREAM { LendOnce(keys, ARRAY_COUNT(keys)); }
+    THEN
+    {
+        ExpectLent(0, ITEM_FIRIUM_Z, MOVE_EMBER);
+        ExpectEnded(REPLAY_LIVE_END_BAG, 0, FALSE, 1);
+        ExpectOwnAgain(NEAR);
+    }
+}
+
+REPLAY_TEST("Live gimmick: after Run behind a Z-Move's view the mon has its own item, moves and PP again")
+{
+    static const u16 keys[] = { FIGHT, START_BUTTON, LOOK(0), B_BUTTON, B_BUTTON, DPAD_RIGHT, DPAD_DOWN, A_BUTTON };
+
+    STREAM { LendOnce(keys, ARRAY_COUNT(keys)); }
+    THEN
+    {
+        ExpectLent(0, ITEM_FIRIUM_Z, MOVE_EMBER);
+        ExpectEnded(REPLAY_LIVE_END_RUN, 0, FALSE, 1);
+        ExpectOwnAgain(NEAR);
+    }
+}
+
+REPLAY_TEST("Live gimmick: after BACK behind a Z-Move's view the right mon has its own item, moves and PP again")
+{
+    static const u16 keys[] = {
+        FIGHT, A_BUTTON, A_BUTTON, FIGHT, START_BUTTON, LOOK(0), B_BUTTON, B_BUTTON, B_BUTTON,
+    };
+
     STREAM
     {
-        StartSingle(SPECIES_CHARIZARD);
-        CHOOSE_TURN(NEAR, REPLAY_GIMMICK_Z_MOVE, ITEM_FIRIUM_Z, MOVE_EMBER);
+        StartDouble();
+        ReplayStream_Item(NEAR_RIGHT, 1, ITEM_LEFTOVERS);
+        CHOOSE_TURN(NEAR, REPLAY_GIMMICK_NONE, 0, MOVE_TACKLE);
+        CHOOSE_TURN(NEAR_RIGHT, REPLAY_GIMMICK_Z_MOVE, ITEM_GROUNDIUM_Z, MOVE_EARTHQUAKE);
         EndBattle();
         ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
     }
     THEN
     {
-        EXPECT(ReplayTest_Look(0)->triggerVisible);
-        EXPECT(!ReplayTest_Look(0)->zMoveViewed);
-        EXPECT(ReplayTest_Look(1)->zMoveViewed);
-        ExpectPick(0, TRUE, 1);
+        EXPECT_EQ(ReplayTest_Look(0)->position, NEAR_RIGHT);
+        ExpectLent(0, ITEM_GROUNDIUM_Z, MOVE_EARTHQUAKE);
+        ExpectEnded(REPLAY_LIVE_END_BACK, 0, FALSE, 2);
+        ExpectOwnAgain(GetBattlerAtPosition(NEAR_RIGHT));
     }
 }
 
