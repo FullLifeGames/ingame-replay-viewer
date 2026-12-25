@@ -176,9 +176,11 @@ export const OP_SIZE = {
 export const PRINT_SIZE = { min: 2, max: 255 } as const
 
 /**
- * CHOOSE's menus and move places (#191): the action menu first, the party list at once with no way
- * back, or the list of Revival Blessing, which takes a fainted Pokémon alone (#231); four move
- * places of four bytes each. `takenNone` says that no other place has picked a switch (#251).
+ * CHOOSE's menus and move places (#191): the action menu first, the party list at once, or the list
+ * of Revival Blessing, which takes a fainted Pokémon alone and refuses B (#231); four move places of
+ * four bytes each. B leaves the action menu or the switch's list for the other place where `back`
+ * is set, and picks nothing there without it. `takenNone` says that no other place has picked a
+ * switch (#251).
  */
 export const CHOOSE = {
   menuTurn: 0,
