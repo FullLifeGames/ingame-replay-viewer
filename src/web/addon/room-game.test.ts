@@ -7,17 +7,13 @@ import { needsLine, roomGame } from './room-game'
 const GEN5 = Dex.formats.all().filter(({ id }) => id.startsWith('gen5'))
 const GEN9 = Dex.formats.all().filter(({ id }) => id.startsWith('gen9'))
 
-/** What Emerald's page asks of a format before it plays it: Team Preview, singles, and that the
- * player brings the whole team. */
-const emeraldPlays = (format: (typeof GEN9)[number]) => {
-  const rules = Dex.formats.getRuleTable(format)
-  return rules.has('teampreview') && format.gameType === 'singles' && rules.pickedTeamSize === null
-}
-
-/** What the Gen 5 page asks of a format before it plays it: Team Preview, and singles or doubles. */
-const plays = (format: (typeof GEN5)[number]) =>
+/** What both pages ask of a format before they play it: Team Preview, and singles or doubles. A
+ * Challenge Cup gets no button, though Gen 9's small ones have Team Preview: the server draws its
+ * teams at random. */
+const plays = (format: (typeof GEN9)[number]) =>
   Dex.formats.getRuleTable(format).has('teampreview') &&
-  (format.gameType === 'singles' || format.gameType === 'doubles')
+  (format.gameType === 'singles' || format.gameType === 'doubles') &&
+  format.team !== 'randomCC'
 
 describe('which game a battle room gets', () => {
   it('gives Black 2 to a Gen 5 battle, a hidden one too', () => {
@@ -49,10 +45,10 @@ describe('which game a battle room gets', () => {
   })
 
   it('offers it for every Gen 9 format of the simulator that the page plays, and no other', () => {
-    expect(GEN9.filter(emeraldPlays).length).toBeGreaterThan(20)
-    expect(GEN9.filter((format) => !emeraldPlays(format)).length).toBeGreaterThan(10)
+    expect(GEN9.filter(plays).length).toBeGreaterThan(30)
+    expect(GEN9.filter((format) => !plays(format)).length).toBeGreaterThan(1)
     const wrong = GEN9.filter(
-      (format) => (roomGame(`battle-${format.id}-1`)?.name === 'Emerald') !== emeraldPlays(format),
+      (format) => (roomGame(`battle-${format.id}-1`)?.name === 'Emerald') !== plays(format),
     ).map(({ id }) => id)
     expect(wrong).toEqual([])
   })
@@ -76,6 +72,37 @@ describe('which game a battle room gets', () => {
     expect(roomGame(`battle-${format}-12`)).toBeUndefined()
   })
 
+  // Formats of the pinned server that the simulator's list lacks. They have no Team Preview.
+  it.each([
+    'gen9draftfactory',
+    'gen9brokencup',
+    'gen9superstaffbrosultimate',
+    'gen9chatbats',
+    'gen9randomdoublesbattle',
+    'gen9hackmonscup',
+    'gen9challengecup1v1',
+    'gen9freeforall',
+    'gen9multibattle',
+    'gen9triplesou',
+  ])('gives %s no button', (format) => {
+    expect(roomGame(`battle-${format}-12`)).toBeUndefined()
+  })
+
+  // Scene: a Battle Factory has Team Preview in Gen 9; VGC and 2v2 bring part of the team.
+  it.each([
+    'gen9battlefactory',
+    'gen9doublesou',
+    'gen9vgc2025regi',
+    'gen9bssregi',
+    'gen91v1',
+    'gen92v2doubles',
+    'gen912switch',
+    'gen9partnersincrime',
+    'gen9metronomebattle',
+  ])('gives %s the Emerald button', (format) => {
+    expect(roomGame(`battle-${format}-12-k2j4h5pw`)?.name).toBe('Emerald')
+  })
+
   it('says which browsers Emerald needs', () => {
     expect(needsLine('Emerald')).toBe(
       'Emerald needs Firefox 153 or Chrome 137, or a later version.',
@@ -93,9 +120,6 @@ describe('which game a battle room gets', () => {
     ['a free-for-all', 'battle-gen5freeforall-12'],
     ['a multi battle', 'battle-gen5multibattle-12'],
     ['a Gen 9 random battle', 'battle-gen9randombattle-12'],
-    ['a Gen 9 double', 'battle-gen9doublesou-12'],
-    ['a Gen 9 Battle Stadium single', 'battle-gen9bssregi-12'],
-    ['a Gen 9 battle of one against one', 'battle-gen91v1-12'],
     ['a Gen 8 battle', 'battle-gen8ou-12'],
     ['a chat room', 'lobby'],
     ['a room that only reads like a battle', 'view-battle-gen5ou-12'],

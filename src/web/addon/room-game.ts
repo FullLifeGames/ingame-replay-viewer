@@ -1,13 +1,13 @@
 // Which game a battle room gets (#247, #248), from the room's ID alone, which holds the format's ID:
 // `battle-gen5ou-12`. Gen 5 gets Black 2, Gen 9 gets Emerald.
 //
-// A button shows only where the game's page can play: a battle with Team Preview, singles or, for
-// Black 2 alone, doubles (`src/web/gen5/live-words.ts`, `src/web/live/emerald-start.ts`). So the
-// formats whose teams the server generates get none, since they have no Team Preview, and neither do
-// triples, rotation battles, free-for-alls and multi battles. Emerald also needs the player's whole
-// team in the battle. The spec holds both rules against the simulator's formats. A page refuses the rest by name from the battle itself: a turn past the
-// first, and for Black 2 a move Gen 5 lacks or a team that no IVs, EVs and nature give, for Emerald
-// an Illusion in the player's team.
+// A button shows only where the game's page can play: a battle with Team Preview, singles or
+// doubles (`src/web/gen5/live-words.ts`, `src/web/live/emerald-start.ts`). So random battles get
+// none, and neither do triples, rotation battles, free-for-alls and multi battles. The spec holds
+// this rule against the simulator's formats. The format's ID alone decides: a new format that the patterns here do not
+// know can get a button, and the page then refuses it by name. A page refuses from the battle
+// itself too: a turn past the first, and for Black 2 a move Gen 5 lacks or a team that no IVs, EVs
+// and nature give, for Emerald an Illusion in the player's team.
 
 import { BATTLE_ROOM } from '../../live/relay'
 import { EMERALD_LIVE_PATH, LIVE_PAGE_PATH } from '../practice/live-names'
@@ -50,11 +50,11 @@ const GAMES = [
   {
     generation: 'gen9',
     game: EMERALD,
-    // Battle Factory has Team Preview here. 1v1 and Battle Stadium Singles (BSS) leave some of the
-    // team at Team Preview.
-    // Nothing has played a Champions format live, and Emerald's menus offer no Mega Evolution.
+    // Nothing has played a Champions format live, and Emerald's menus offer no Mega Evolution. The
+    // last four are formats of the pinned server without Team Preview that the simulator's list
+    // lacks. Battle Factory has Team Preview here.
     notPlayed:
-      /champions|random|hackmonscup|challengecup|1v1|bss|doubles|vgc|2v2|freeforall|triples|multi/,
+      /champions|random|hackmonscup|challengecup|freeforall|triples|multi|draftfactory|brokencup|superstaffbros|chatbats/,
   },
 ]
 
