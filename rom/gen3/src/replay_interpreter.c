@@ -409,7 +409,8 @@ u32 Replay_GetStatus1(u32 status)
 // no change back. That holds unless its party slot Mega Evolved (MEGA_EVOLVE): the game reverts a
 // Mega only when it faints or the battle ends (CanBattlerFormChange), so a Mega enters as the
 // Mega. It takes the table's shininess too: in a live stream the page corrects both for a foe that
-// Team Preview showed in part (#251, #252). A mon on the field keeps what it has. The side is the battler's (REPLAY_SIDE_NEAR is B_SIDE_PLAYER, replay_setup.c).
+// Team Preview showed in part (#251, #252). A mon on the field keeps what it has. The side is the
+// battler's (REPLAY_SIDE_NEAR is B_SIDE_PLAYER, replay_setup.c).
 void Replay_PutMonOnField(u32 battler, u32 slot, u32 hp, u32 status)
 {
     struct Pokemon *mon = &GetBattlerParty(battler)[slot];

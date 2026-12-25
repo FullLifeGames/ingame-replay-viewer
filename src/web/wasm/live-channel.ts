@@ -6,8 +6,8 @@
 // the worker copies the new bytes after the stream's held instructions and raises the stream
 // header's instructions length, which the interpreter reads again at the held end
 // (rom/gen3/README.md); it writes the close word into gReplayLive and mirrors the live block and the
-// battle's outcome into the words. A part may correct a foe's species and shininess in the stream's far
-// table (#251, #252): the page writes both into the slot's word before the part's bytes, and the
+// battle's outcome into the words. A part may correct a foe's species and shininess in the stream's
+// far table (#251, #252): the page writes both into the slot's word before the part's bytes, and the
 // worker into the table before it raises the length. DOM-free.
 import {
   MON_OFFSET,
