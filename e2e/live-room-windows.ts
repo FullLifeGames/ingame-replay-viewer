@@ -85,7 +85,9 @@ export async function onePc(
   return { tabs, errors }
 }
 
-/** The window the start page's link `words` opens, at the client. */
+/** The window the start page's link `words` opens, at the client and with its name. Until the client
+ * has its name it answers no command, and Chromium under this driver at times left a window
+ * without one for good when the other window opened in that time. */
 export async function openWindow(
   start: Page,
   words: string,
@@ -97,6 +99,7 @@ export async function openWindow(
   const page = await opened
   await setSize(page, { width: 1280, height: 800 })
   await page.waitForURL(`${origin}/`, STEP)
+  await page.locator('.usernametext').waitFor(STEP)
   return page
 }
 
