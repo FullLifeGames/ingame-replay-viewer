@@ -1,7 +1,8 @@
 // The report of a run with a real game in Showdown's battle room (#247, #248): each check as a
 // line, passed, missed with what it saw, or left without a verdict with the reason. A check that the
-// run wanted and never came to is a miss too. Notes stand beside the checks and decide nothing.
-// Each game's run brings its checks. Pure but for the log it writes to.
+// run wanted and never came to is a miss too, and so is a check that missed though the run did not
+// want it. Notes stand beside the checks and decide nothing. Each game's run brings its checks. Pure
+// but for the log it writes to.
 
 type Result = 'passed' | 'missed' | 'open'
 
@@ -41,11 +42,14 @@ export class ReportOf<Check extends string> {
     this.say(`NOTE ${text}`)
   }
 
-  /** Says every wanted check, the notes and the misses; the exit code. */
+  /** Says every wanted check, each other one that missed, the notes and the misses; the exit code. */
   end(wanted: readonly Check[]): number {
     let failed = this.misses.length
+    const missed = [...this.entries].flatMap(([name, { result }]) =>
+      result === 'missed' ? [name] : [],
+    )
     this.say('the report:')
-    for (const name of wanted) {
+    for (const name of new Set([...wanted, ...missed])) {
       const { result, saw } = this.entries.get(name) ?? {
         result: 'missed',
         saw: 'the run did not come to it',
