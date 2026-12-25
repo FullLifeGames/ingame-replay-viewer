@@ -2,14 +2,15 @@
 // Revival Blessing opens (#231), and a menu that cannot show a request as Showdown asks it (#230),
 // which is a recharge turn, whose one entry names no move, or more moves than the game's four
 // places. In a double the line names the Pokémon that is asked, since both menus look alike (#251).
-// The names come from the request.
+// The names come from the request. Until Emerald's menu offers Mega Evolution, Z-Moves and Ultra
+// Burst (#252), the line also sends the player to Showdown's own buttons for them.
 import type { Protocol } from '@pkmn/protocol'
 
 import type { ChooseOperands } from '../../gen3/stream/choose'
 import { CHOOSE } from '../../gen3/stream/format'
 import { asksRevival } from '../../live/revival'
 import { placesOf } from '../../live/answer'
-import { askLine, EMERALD, moreMovesLine, rechargeLine } from './emerald-words'
+import { askLine, EMERALD, moreMovesLine, OWN_BUTTONS, rechargeLine } from './emerald-words'
 
 interface MenuLines {
   /** Emerald prints it before the menu opens. */
@@ -29,6 +30,14 @@ function askedLine(request: Protocol.Request, place: number, back: boolean): Men
   return { open: askLine(nameAt(request, place), { forced, ...first }) }
 }
 
+/** The line for what `active` offers beside its moves and Emerald cannot pick. A request offers one
+ * of these at a time, but for Mix and Mega's Ultra Burst beside a Z-Move. */
+function ownButtonsLine(active: Protocol.Request.ActivePokemon | null | undefined) {
+  if (active?.canUltraBurst) return OWN_BUTTONS.ultra
+  if (active?.canMegaEvo) return OWN_BUTTONS.mega
+  return active?.zMoves ? OWN_BUTTONS.zmove : undefined
+}
+
 /** The lines of the menu that asks `place` of `request`; with `back`, B in it goes back to the
  * first Pokémon. */
 export function menuLines(
@@ -42,6 +51,10 @@ export function menuLines(
   const moves = request.active[place]?.moves ?? []
   const name = nameAt(request, place)
   if (moves[0]?.id === 'recharge') return { ...lines, before: rechargeLine(name) }
-  if (moves.length <= CHOOSE.moveCount) return lines
-  return { open: moreMovesLine(name, CHOOSE.moveCount, moves.length) }
+  if (moves.length > CHOOSE.moveCount) {
+    return { open: moreMovesLine(name, CHOOSE.moveCount, moves.length) }
+  }
+  const offer = ownButtonsLine(request.active[place])
+  if (offer === undefined) return lines
+  return { ...lines, open: [lines.open, offer].filter(Boolean).join(' ') }
 }

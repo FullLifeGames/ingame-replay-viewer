@@ -65,6 +65,14 @@ export const RUN_LINE = 'To give up, forfeit in your Showdown tab.'
 /** The line before the menu of a recharge turn, which any move passes. */
 export const rechargeLine = (name: string) => `${name} must recharge. Any move passes this turn.`
 
+/** The status line of a menu whose request offers what Emerald's menu cannot pick yet (#252), by
+ * the offer. */
+export const OWN_BUTTONS = {
+  ultra: "To Ultra Burst, pick this turn on Showdown's own buttons.",
+  mega: "To Mega Evolve, pick this turn on Showdown's own buttons.",
+  zmove: "To use a Z-Move, pick this turn on Showdown's own buttons.",
+} as const
+
 /** The status line while the menu of `name` is open in a double, and where B leads when it goes back
  * to the first Pokémon, `first`. The key is B's in keys.ts. A `forced` menu asks for the Pokémon
  * that takes the place of `name`. */
