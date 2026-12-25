@@ -57,6 +57,28 @@ describe('what Showdown’s log shows of a pick (#247)', () => {
   })
 })
 
+// Scene: Emerald's page hands out its choice with the request's number behind it, Black 2's without.
+describe('what a choice names in its request (#247, #248)', () => {
+  const game = new LiveGame(LIVE_TEAMS)
+  for (const player of ['p1', 'p2'] as const) game.battle.choose(player, 'default')
+  game.battle.sendUpdates()
+  const { request } = game.live.p1
+  if (request?.requestType !== 'move') throw new Error('no request for a move')
+
+  it.each(['', '|4'])('names the move and the Pokémon, with "%s" behind the choice', (number) => {
+    const [, second] = request.active[0]?.moves ?? []
+    expect(madeOf(request, `move 2${number}`)).toEqual({ kind: 'move', name: second?.name })
+    expect(madeOf(request, `switch 3${number}`)).toEqual({
+      kind: 'switch',
+      name: request.side.pokemon[2]?.speciesForme,
+    })
+  })
+
+  it('refuses a place the request does not have', () => {
+    expect(() => madeOf(request, 'move 9|4')).toThrow('the request holds no move 9|4')
+  })
+})
+
 // Scene: both players pick by a seed in Showdown's simulator, and each pick is read back from the log.
 describe('a battle of the simulator', () => {
   it('shows every pick as made, or says why none shows', () => {

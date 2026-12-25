@@ -15,9 +15,10 @@ export type Shown = Made | { readonly kind: 'none'; readonly why: string }
 
 const speciesOf = (details: string) => details.split(',')[0] ?? ''
 
-/** What `choice` (`move 2`, `switch 3`) picks in `request`. */
+/** What `choice` (`move 2`, `switch 3`) picks in `request`, whose number may stand behind it
+ * (`move 2|4`). */
 export function madeOf(request: Protocol.Request, choice: string): Made {
-  const [kind, at] = choice.split(' ')
+  const [kind, at] = choice.replace(/\|\d+$/, '').split(' ')
   const place = Number(at) - 1
   const move = request.requestType === 'move' ? request.active[0]?.moves[place] : undefined
   if (kind === 'move' && move !== undefined) return { kind, name: move.name }

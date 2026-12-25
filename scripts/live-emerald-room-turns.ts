@@ -49,11 +49,11 @@ async function shownAfter(
   }
 }
 
-/** Presses the act's keys on the canvas, which has the focus then, and holds the page to its
+/** Presses the act's keys on the game, which has the focus then, and holds the page to its
  * choice. */
 async function pressAct(battle: Battle, act: RunAct) {
   const { run, game, keys } = battle
-  await game.locator('#screen').click()
+  await game.locator('#stage').click()
   const before = (await look(keys)).choices.length
   await playFrames(keys, KEY_TIMING.screen)
   await pressMenu(keys, act.keys, (name) => shot(run, `menu-${name}`))

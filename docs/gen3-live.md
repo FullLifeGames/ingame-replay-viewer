@@ -60,7 +60,7 @@ Emerald can also stand in Showdown's own page, over the scene of the player's ba
 
 One person can play both sides in one browser, each in a window of its own (`docs/gen5-backend.md`, "Two players on one PC").
 
-1. Fetch Showdown's server and its client at their pins: `node scripts/live-server.ts --fetch`, then `node scripts/live-client.ts --fetch`.
+1. Fetch Showdown's server and its client at their pins: `node scripts/live-server.ts --fetch`, then `node scripts/live-client.ts --fetch`. The page server also builds the Gen 5 page, which needs `node scripts/gen5-fetch.ts` and `node scripts/gen5-sources.ts` once.
 2. Build the module's outputs as for "The practice battle" below.
 3. `node scripts/gen5-serve.ts --built --live` starts the servers.
 4. Open `http://127.0.0.1:5189/start`. Install the add-on from its link, or again if yours is older than the button, then open "Your window" and "Your friend's window".
@@ -115,7 +115,7 @@ The practice battle needs no account and reaches no host off the machine (`docs/
 
 1. `node scripts/live-server.ts --fetch` fetches Showdown's server at its pin.
 2. Build the module's outputs: `npm run rom:build`, `npm run wasm:build -- --compile`, `npm run wasm:convert`, `npm run wasm:build -- --link`. The module needs a US Emerald dump at `IRV_BASE_ROM`.
-3. `node scripts/gen5-serve.ts --built --live [--host] [--also <origin>]` builds the Gen 5 page and Emerald's page and serves them.
+3. `node scripts/gen5-serve.ts --built --live [--host] [--also <origin>]` builds the Gen 5 page and Emerald's page and serves them. The Gen 5 page needs its own two fetches ("Trying the room on one machine", step 1).
 
 Practice Foe is a random player on the local server. It plays in two formats, Gen 5 OU and Gen 9 OU, and takes a sample team of the format the player challenged in, another than the player's. Four invented teams exist: two for each format (`scripts/live-teams.ts`, `scripts/live-teams-gen9.ts`). The Gen 9 teams are:
 
@@ -170,11 +170,11 @@ The second run played 63 moves, one Tera, 5 switches, 6 forced switches, Bag and
 
 It fails on a winner the three places do not agree on, on any request or socket to a host off the machine (and any host the Showdown server asked for beyond the two it asks by itself, which the guard refuses), on a page error, on a game that hangs or stops, on a choice other than the keys picked, and on a Showdown tab that sent another list of picks than the page handed out (the lead, picked in the tab, aside). A scene that did not come up is printed by name and does not fail the run: the first run had no locked move and no refused pick, the others no refused pick, and Showdown's own refusal came only in `wasm:live`. A short run (`--turns`) compares no winner: it prints "short run ended after N turns; no winner compared" and exits 0, so it is no verdict for criterion 3. The seed fixes the near side's and Practice Foe's picks; the server's dice are not seeded, so a seed does not replay a battle, as the two runs of seed 5 show.
 
-A page error with exactly these words is exempt: Showdown's client plays a sound whose file the pinned client lacks, and Chromium reports that no supported source was found. Each sound that answered 404 excuses one such error in the Showdown tab, which the run prints as known.
+A page error with exactly these words is exempt: Showdown's client plays a sound whose file the pinned client lacks, and Chromium reports that no supported source was found. A sound that answered 404 excuses such errors in the Showdown tab. The browser's words for a sound it holds back before the first press in that tab are exempt too. The run prints both as known.
 
 ### `npm run live:emerald -- --room --frames <dir> [--browser chromium|firefox] [--https] [--client old|new] [--seed <n>] [--minutes 70]`
 
-Plays in Showdown's battle room (`scripts/live-emerald-room.ts`): two windows from the start page, Red with the add-on and Blue without, in Showdown's own client on the local server. It needs both fetches of "Trying the room on one machine" and uses ports 5186, 5187 and 5191 to 5193, with `--https` also 5194 and 5195. `--browser` defaults to Chromium, which runs without a window. Firefox needs a window, on the build machine under `xvfb-run` with `LIBGL_ALWAYS_SOFTWARE=1`. `--turns` has no use here.
+Plays in Showdown's battle room (`scripts/live-emerald-room.ts`): two windows from the start page, Red with the add-on and Blue without, in Showdown's own client on the local server. It needs the fetches and outputs of steps 1 and 2 in "Trying the room on one machine" and the game file, and uses ports 5186, 5187 and 5191 to 5193, with `--https` also 5194 and 5195. `--browser` defaults to Chromium, which runs without a window. Firefox needs a window, on the build machine under `xvfb-run` with `LIBGL_ALWAYS_SOFTWARE=1`. `--turns` has no use here.
 
 - **The battles.** Red challenges Blue to Gen 9 OU, presses "Play in Emerald" at Team Preview and picks the game file. Then come a move, a switch and a move by the game's keys. After them Red goes back to Showdown's view, picks a move on Showdown's own button and returns with "Back to Emerald". Blue forfeits and Red closes the game. A second battle starts from the kept file and goes up to its first pick. A third battle has the page in a tab of its own, whose game plays in a worker.
 - **The picks** are read in Showdown's log in Blue's window. A pick that no line can show, such as that of a Pokémon that fainted first, is made again at a later menu.

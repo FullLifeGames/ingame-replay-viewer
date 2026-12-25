@@ -2,8 +2,8 @@
 // the pin holds no `audio/` folder, and the client does not catch a play that fails, so each sound
 // leaves an error on Showdown's page. A browser also holds a sound back until the player's first press
 // in the tab, with an error of its own. This module holds the one rule for both: an error counts
-// unless a Showdown tab threw it, and it says that the browser held a sound back, or that a sound has
-// no file and one answered 404 in that tab.
+// unless it came from a Showdown tab, the frames in it included, and says that the browser held a
+// sound back, or that a sound has no file where one answered 404 in that tab.
 // The run through the add-on in Emerald and the specs of the two windows of one PC use it.
 import type { BrowserContext, Page } from '@playwright/test'
 

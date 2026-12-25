@@ -66,8 +66,8 @@ const NAME = 'live-emerald-room'
 /** The sound and the frame's rate at the first menu, over a minute at 1x. */
 async function listen(battle: Battle, https: boolean): Promise<void> {
   const { run, game, keys } = battle
-  // A press on the game is the one the sound may wait for.
-  await game.locator('#screen').click()
+  // A press on the game is the one the sound may wait for; its sentence then covers the canvas.
+  await game.locator('#stage').click()
   await pause(SETTLE_MS)
   const figures = figuresOf(await listenFor(keys, LISTEN_MS))
   run.report.note(figureLine('own thread', figures))
