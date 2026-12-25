@@ -3,7 +3,8 @@ import type { PokemonSet } from '@pkmn/sim'
 import { describe, expect, it } from 'vitest'
 
 import { ILLUSION } from '../src/gen5/backend/ruled-set.ts'
-import { LIVE_TEAMS } from '../src/gen5/backend/live-testing.ts'
+import { Gen9Game } from '../src/gen3/live-sim-testing.ts'
+import { LIVE_TEAMS, LiveGame, setOf } from '../src/gen5/backend/live-testing.ts'
 import { FORMAT_LABELS, PRACTICE_FORMAT, PRACTICE_FORMATS } from '../src/web/practice/live-names.ts'
 import { GEN9_TEAM_A, GEN9_TEAM_REVIVAL } from './live-teams-gen9.ts'
 import { foeTeam, packedTeams, PRACTICE_TEAMS } from './live-teams.ts'
@@ -19,6 +20,18 @@ const idsOf = (set: PokemonSet) => ({
 })
 
 describe('the practice battle’s sample teams', () => {
+  // Scene: one browser run plays a battle in a spec and packs the sample teams in the next. The
+  // simulator gives a member named after its forme, such as Landorus-Therian, its species' name.
+  it.each([
+    ['Gen 5', LiveGame],
+    ['Gen 9', Gen9Game],
+  ])('stay as they are after a battle of the %s specs’ simulator', (_, Game) => {
+    const teams = { p1: [setOf('Landorus-Therian', ['Earthquake'])], p2: [...LIVE_TEAMS.p2] }
+    const before = structuredClone(teams)
+    new Game(teams)
+    expect(teams).toEqual(before)
+  })
+
   it('each sample team passes its own format at level 100, and the game can play it', () => {
     expect(PRACTICE_FORMAT).toBe('gen5ou')
     expect(PRACTICE_TEAMS.map(({ format }) => format)).toEqual([
