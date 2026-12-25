@@ -158,4 +158,18 @@ describe('the words both ends say', () => {
       expect(heard).toEqual(['focus'])
     })
   })
+
+  // Scene: the page is newer than the installed add-on, which knows two words alone.
+  it('leave out a word that the other end’s build does not know', async () => {
+    const { port1, port2 } = channel()
+    const heard: string[] = []
+    hearWords(port2, ['back', 'close'], (word) => heard.push(word))
+    port2.start()
+    sayWord(port1, 'waiting')
+    sayWord(port1, 'show')
+    sayWord(port1, 'back')
+    await vi.waitFor(() => {
+      expect(heard).toEqual(['back'])
+    })
+  })
 })

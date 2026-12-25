@@ -7,8 +7,10 @@
 // The add-on says `shown` when the frame comes into sight and `hidden` when it goes, and `focus` when
 // the game shall take the keys. The page says `back` when the player presses "Back to Showdown's
 // view", and `close` when the player presses "Close the game", which stands there once the game
-// played the battle to its end or stopped. Each end calls `hearWords` before the store's `connect`,
-// which starts the port.
+// played the battle to its end or stopped. It says `waiting` while its game has the file and only
+// the battle's start is missing, and `show` once that ends (room-waits.ts). Each end calls
+// `hearWords` before the store's `connect`, which starts the port, and leaves out a word that its
+// build does not know.
 import { isRecord } from '../../live/relay.ts'
 import type { Port } from '../addon/port-store'
 
@@ -31,7 +33,7 @@ export const TO_PAGE = ['shown', 'hidden', 'focus'] as const
 export type ToPage = (typeof TO_PAGE)[number]
 
 /** What the page says to the add-on. */
-export const TO_SHOWDOWN = ['back', 'close'] as const
+export const TO_SHOWDOWN = ['back', 'close', 'waiting', 'show'] as const
 
 type RoomWord = ToPage | (typeof TO_SHOWDOWN)[number]
 

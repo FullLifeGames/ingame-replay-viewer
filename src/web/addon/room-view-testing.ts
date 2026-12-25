@@ -145,7 +145,7 @@ export function tab(first?: Battle, half?: RoomHalf, has: Has = ALL) {
   const see = (room: string | undefined, more: Partial<RoomSight> = {}) => {
     sights.clear()
     if (room !== undefined) {
-      sights.set(room, { scene: SCENE, room: COLUMN, focused: false, ...more })
+      sights.set(room, { scene: SCENE, room: COLUMN, focused: false, overlaid: false, ...more })
     }
     look()
   }

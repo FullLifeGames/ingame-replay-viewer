@@ -92,7 +92,7 @@ afterEach(() => {
 
 function opened({ page }: { page: string | undefined } = { page: PAGE }) {
   const document = new FakeDocument()
-  const heard = { answered: vi.fn(), back: vi.fn(), closed: vi.fn() }
+  const heard = { answered: vi.fn(), back: vi.fn(), closed: vi.fn(), waits: vi.fn() }
   const store = portStore('showdown')
   const parts = { document: document as unknown as Document, page, store }
   const frame = roomFrame(parts, 'Black 2', heard)
