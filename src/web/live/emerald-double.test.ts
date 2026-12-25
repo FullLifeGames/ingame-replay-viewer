@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { setOf } from '../../gen3/live-sim-testing'
-import { NO_SLOT, NO_TYPE } from '../../gen3/stream/choose'
+import { NO_SLOT } from '../../gen3/stream/choose'
 import { POSITION } from '../../gen3/stream/format'
 import { SAID } from '../practice/live-said'
 import { atDouble, doubleGame, doubleTeams, reopened } from './emerald-testing'
@@ -88,16 +88,16 @@ describe('a turn of a double in Emerald (#251)', () => {
 
   it('offers no Tera at the right once the left took it, and offers it again after B', () => {
     const page = atDouble()
-    const offered = lastMenu(page).teraType
-    expect(offered).not.toBe(NO_TYPE)
+    const { gimmick, gimmickValue } = lastMenu(page)
+    expect(gimmick).toBe('tera')
     page.picks('move', 0, true, far)
-    expect(lastMenu(page).teraType).toBe(NO_TYPE)
+    expect(lastMenu(page).gimmick).toBe('none')
     page.opens(2)
     page.picks('back')
-    expect(lastMenu(page)).toMatchObject({ position: 'near', teraType: offered })
+    expect(lastMenu(page)).toMatchObject({ position: 'near', gimmick, gimmickValue })
     page.opens(3)
     page.picks('move', 0, false, far)
-    expect(lastMenu(page).teraType).not.toBe(NO_TYPE)
+    expect(lastMenu(page).gimmick).toBe('tera')
     page.opens(4)
     page.picks('move', 1, true, far)
     expect(sent(page)).toEqual(['move 1 1, move 2 1 terastallize'])

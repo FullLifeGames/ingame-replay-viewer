@@ -1,4 +1,4 @@
-// The instruction stream, version 18 (plan §2): the numbers both sides of the seam share. The C
+// The instruction stream, version 19 (plan §2): the numbers both sides of the seam share. The C
 // side is rom/gen3/include/replay_stream.h; format.test.ts holds the two equal, name by name
 // (`OP.sendOut` is REPLAY_OP_SEND_OUT). The stream is little-endian; it starts with its version.
 //
@@ -33,7 +33,7 @@ import type { Side } from '../../script/types'
 
 /** The stream header's values and where the team tables and the instructions start. */
 export const STREAM = {
-  version: 18,
+  version: 19,
   headerSize: 0x14,
   sideCount: 2,
   partySize: 6,
@@ -176,7 +176,7 @@ export const OP_SIZE = {
   illusionOff: 2,
   printWait: 1,
   terrain: 1,
-  choose: 28,
+  choose: 31,
   maxHp: 6,
 } as const satisfies Record<Exclude<Op, 'print'>, number>
 
@@ -206,12 +206,29 @@ export const CHOOSE_MOVE_OFFSET = { move: 0, pp: 2, maxPp: 3 } as const
 export const CHOOSE_OFFSET = {
   menu: 0,
   moves: 1,
-  teraType: 17,
+  gimmick: 17,
   trapped: 18,
   order: 19,
   position: 25,
   taken: 26,
   back: 27,
+  gimmickValue: 28,
+  gigantamax: 30,
+} as const
+
+/**
+ * What START switches on in a turn's move menu (#252), numbered as the expansion's `GIMMICK_*`.
+ * `gimmickValue` is the type Tera takes on or the crystal of a Z-Move, an item, and 0 beside any
+ * other. `gigantamax` says that a Dynamax of the Pokémon is a Gigantamax, so its menu names the
+ * G-Max Move, also in the turns after the Dynamax, which offer nothing.
+ */
+export const GIMMICK = {
+  none: 0,
+  mega: 1,
+  ultraBurst: 2,
+  zMove: 3,
+  dynamax: 4,
+  tera: 5,
 } as const
 
 export const SIDE = { near: 0, far: 1 } as const satisfies Record<Side, number>

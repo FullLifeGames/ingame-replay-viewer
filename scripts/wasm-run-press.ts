@@ -123,7 +123,7 @@ export class MenuPress {
         `menu ${String(number)} did not end within ${String(this.limits.ended)} frames of its last key`,
       )
     }
-    const { end, slot, tera, target } = mirror
+    const { end, slot, gimmick: tera, target } = mirror
     // The live block holds a target for every move; a pick names one only where the script aimed.
     const got = { end, slot, tera, ...(want.target === undefined ? {} : { target }) }
     if (!samePick(got, want)) {

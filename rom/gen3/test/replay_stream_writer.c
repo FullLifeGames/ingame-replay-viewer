@@ -417,12 +417,15 @@ void ReplayStream_Choose(u32 position, const struct ReplayStreamChoose *choose)
         place[REPLAY_CHOOSE_MOVE_OFFSET_PP] = choose->moves[i].pp;
         place[REPLAY_CHOOSE_MOVE_OFFSET_MAX_PP] = choose->moves[i].maxPp;
     }
-    operands[REPLAY_CHOOSE_OFFSET_TERA_TYPE] = choose->teraType;
+    operands[REPLAY_CHOOSE_OFFSET_GIMMICK] = choose->gimmick;
     operands[REPLAY_CHOOSE_OFFSET_TRAPPED] = choose->trapped;
     memcpy(&operands[REPLAY_CHOOSE_OFFSET_ORDER], choose->order, REPLAY_STREAM_PARTY_SIZE);
     operands[REPLAY_CHOOSE_OFFSET_POSITION] = position;
     operands[REPLAY_CHOOSE_OFFSET_TAKEN] = choose->taken;
     operands[REPLAY_CHOOSE_OFFSET_BACK] = choose->back;
+    operands[REPLAY_CHOOSE_OFFSET_GIMMICK_VALUE] = choose->gimmickValue;
+    operands[REPLAY_CHOOSE_OFFSET_GIMMICK_VALUE + 1] = choose->gimmickValue >> 8;
+    operands[REPLAY_CHOOSE_OFFSET_GIGANTAMAX] = choose->gigantamax;
     ReplayStream_Op(REPLAY_OP_CHOOSE, REPLAY_OP_CHOOSE_SIZE, operands);
 }
 

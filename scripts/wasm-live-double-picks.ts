@@ -6,7 +6,6 @@
 import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
-import { NO_TYPE } from '../src/gen3/stream/choose.ts'
 import { POSITION } from '../src/gen3/stream/format.ts'
 import { targetOf } from '../src/gen3/live-pick.ts'
 import { placeReason, type PlacePick } from '../src/live/answer.ts'
@@ -178,7 +177,7 @@ export class DoublePicker {
       return this.switchTo(at, pick.slot)
     }
     if (pick.kind !== 'move' || request.requestType !== 'move') throw new Error('no pick')
-    const tera = place === 1 && at.choose().teraType !== NO_TYPE
+    const tera = place === 1 && at.choose().gimmick === 'tera'
     if (place === 0) this.left = pick
     const aim = aimOf(request, at, { slot: pick.slot, target: pick.target })
     return { kind: 'move', keys: moveKeys(pick.slot, tera, aim) }

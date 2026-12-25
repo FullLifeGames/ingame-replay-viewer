@@ -78,7 +78,7 @@ function nearSide({ teams, format, revival }: Setup, random: () => number): Near
   return new SinglesSide(species, random, revival === true)
 }
 
-const IDLE: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, tera: false, target: 0 }
+const IDLE: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, gimmick: false, target: 0 }
 
 interface OpenMenu extends MenuAct {
   readonly number: number

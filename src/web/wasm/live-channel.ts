@@ -34,7 +34,7 @@ const WORD = {
   state: 4,
   end: 5,
   slot: 6,
-  tera: 7,
+  gimmick: 7,
   target: 8,
   outcome: 9,
   /** A word for each far party slot: what a part corrects there (`fixWord`), 0 for nothing. The last
@@ -117,7 +117,7 @@ export function readLiveMirror(live: ArrayBufferLike): LiveMirror {
     state: nameAt(STATE_NAMES, word('state')),
     end: nameAt(END_NAMES, word('end')),
     slot: word('slot'),
-    tera: word('tera') !== 0,
+    gimmick: word('gimmick') !== 0,
     target: word('target'),
   }
 }
@@ -155,7 +155,7 @@ export function liveSide(
       Atomics.store(words, WORD.state, STATE_NAMES.indexOf(seen.state))
       Atomics.store(words, WORD.end, END_NAMES.indexOf(seen.end))
       Atomics.store(words, WORD.slot, seen.slot)
-      Atomics.store(words, WORD.tera, seen.tera ? 1 : 0)
+      Atomics.store(words, WORD.gimmick, seen.gimmick ? 1 : 0)
       Atomics.store(words, WORD.target, seen.target)
       Atomics.store(words, WORD.outcome, OUTCOMES.indexOf(readOutcome(module, ids)))
     },

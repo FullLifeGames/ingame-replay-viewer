@@ -73,7 +73,7 @@ function moveTo({ choose, request }: ActAt, name: string, tera: boolean, count: 
     count.unshown++
     return moveKeys(0, false)
   }
-  const withTera = tera && choose.teraType !== 0
+  const withTera = tera && choose.gimmick === 'tera'
   if (withTera) count.tera++
   return moveKeys(place, withTera)
 }

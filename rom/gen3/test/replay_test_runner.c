@@ -2,10 +2,12 @@
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_controllers.h"
+#include "battle_dynamax.h"
 #include "battle_gfx_sfx_util.h"
 #include "battle_gimmick.h"
 #include "battle_interface.h"
 #include "battle_main.h"
+#include "battle_message.h"
 #include "battle_util.h"
 #include "battle_util2.h"
 #include "m4a.h"
@@ -535,6 +537,48 @@ static u32 GetAskedBattler(void)
     return Replay_GetBattler(REPLAY_POSITION_NEAR);
 }
 
+// The Max Move the menu names for the move under the cursor. GetMaxMove leaves a type behind, which
+// the look must not.
+static u32 GetMenuMaxMove(u32 battler, const struct ChooseMoveStruct *info)
+{
+    u32 type = gBattleStruct->dynamicMoveType;
+    u32 maxMove;
+
+    gBattleStruct->dynamicMoveType = TYPE_NONE;
+    maxMove = GetMaxMove(battler, info->moves[gMoveSelectionCursor[battler]]);
+    gBattleStruct->dynamicMoveType = type;
+    return maxMove;
+}
+
+static u32 SumWindow(u32 windowId)
+{
+    const u32 *pixels = (const u32 *)gWindows[windowId].tileData;
+    u32 i, sum = 0;
+    u32 words = gWindows[windowId].window.width * gWindows[windowId].window.height * TILE_SIZE_4BPP / sizeof(u32);
+
+    for (i = 0; i < words; i++)
+        sum = sum * 31 + pixels[i];
+    return sum;
+}
+
+static void LookAtGimmick(struct ReplayTestLook *look, u32 battler)
+{
+    u32 i;
+
+    look->triggerPressed = look->triggerVisible && gSprites[look->triggerSpriteId].animNum == 1;
+    look->gimmickOn = gBattleStruct->gimmick.playerSelect;
+    look->zMoveViable = gBattleStruct->zmove.viable;
+    look->zMoveViewed = gBattleStruct->zmove.viewing;
+    look->gigantamaxFactor = GetMonData(GetBattlerMon(battler), MON_DATA_GIGANTAMAX_FACTOR);
+    look->heldItem = gBattleMons[battler].item;
+    look->dynamicMoveType = gBattleStruct->dynamicMoveType;
+    if (gBattleResources->bufferA[battler][0] != CONTROLLER_CHOOSEMOVE || gMain.callback2 != BattleMainCB2)
+        return; // no move menu, so no moves and no names
+    look->maxMove = GetMenuMaxMove(battler, &look->info);
+    for (i = 0; i < MAX_MON_MOVES; i++)
+        look->nameSums[i] = SumWindow(B_WIN_MOVE_NAME_1 + i);
+}
+
 static void TakeLook(u32 n)
 {
     u32 battler = GetAskedBattler();
@@ -559,6 +603,7 @@ static void TakeLook(u32 n)
     look->triggerVisible = sprite != 0xFF && gSprites[sprite].inUse && !gSprites[sprite].invisible;
     look->descriptionOpen = gBattleStruct->descriptionSubmenu;
     look->categoryIconSpriteId = gCategoryIconSpriteId;
+    LookAtGimmick(look, battler);
 }
 
 static void PressKey(u16 key)

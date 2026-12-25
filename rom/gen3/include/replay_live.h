@@ -8,15 +8,15 @@
 //
 // CHOOSE (replay_stream.h) opens the own menus of the near battler it names. The op numbers its
 // menus from 1 in `menu`. While one is open (`state` OPEN) the page may close it by writing that
-// number into `close`. When the menu ends, the op writes `end`, `slot`, `tera` and `target` first and
-// `state` ENDED last, so a reader that sees ENDED sees the pick.
+// number into `close`. When the menu ends, the op writes `end`, `slot`, `gimmick` and `target` first
+// and `state` ENDED last, so a reader that sees ENDED sees the pick.
 
 #define REPLAY_LIVE_OFFSET_MENU  0 // u16: the number of the last CHOOSE that opened a menu, 0 before the first
 #define REPLAY_LIVE_OFFSET_CLOSE 2 // u16: written by the page, the number of the menu to close
 #define REPLAY_LIVE_OFFSET_STATE 4 // u8: REPLAY_LIVE_STATE_*
 #define REPLAY_LIVE_OFFSET_END   5 // u8: REPLAY_LIVE_END_*
 #define REPLAY_LIVE_OFFSET_SLOT  6 // u8: a move's place 0 to 3, or the party slot 0 to 5
-#define REPLAY_LIVE_OFFSET_TERA  7 // u8: the move was picked with Tera
+#define REPLAY_LIVE_OFFSET_GIMMICK 7 // u8: the move was picked with the gimmick that CHOOSE offers (#252)
 #define REPLAY_LIVE_OFFSET_TARGET 8 // u8: a move's REPLAY_POSITION_*, the one the game aims at (#251); a move that takes no target has one too
 #define REPLAY_LIVE_SIZE         12 // with 3 free bytes: the GBA build gives a struct a multiple of 4
 

@@ -31,9 +31,9 @@ void Replay_GiveSlotToPartner(u32 battler, u32 slot);
 // Waits this many frames before the op's next step.
 void Replay_Wait(u32 frames);
 
-// A party mon takes the field: its party slot gets the species of the stream's team table, the
-// HP, at most its max HP, and the status (REPLAY_STATUS_*), and the battler's battle mon is made
-// from it. A Mega keeps its species, and a slot with a lasting form gets that form.
+// A party mon takes the field: its party slot gets the species and the shininess of the stream's
+// team table, the HP, at most its max HP, and the status (REPLAY_STATUS_*), and the battler's battle
+// mon is made from it. A Mega keeps its species, and a slot with a lasting form gets that form.
 void Replay_PutMonOnField(u32 battler, u32 slot, u32 hp, u32 status);
 
 // The battler's party slot keeps species as its lasting form (FORM_CHANGE's lasting mark, #171)
@@ -108,6 +108,18 @@ bool32 Replay_OpAbility(const volatile u8 *operands, u32 step);
 bool32 Replay_OpChoose(const volatile u8 *operands, u32 step);
 // Called on each frame the interpreter runs the battle: closes the open menu when the page asked.
 void Replay_LiveAtFrame(void);
+
+// replay_live_gimmick.c, the gimmick of CHOOSE's move menu (#252). ChooseMoveStruct is the move
+// menu's command (battle_controllers.h).
+struct ChooseMoveStruct;
+// The battler's move menu offers the operands' gimmick, and moves holds the operands' moves.
+void Replay_OfferGimmick(u32 battler, const volatile u8 *operands, const struct ChooseMoveStruct *moves);
+// The menu ended: no gimmick on offer, and the battle holds what it held before the menu.
+void Replay_WithdrawGimmick(u32 battler);
+// While the move menu is up the party mon has the Gigantamax factor of the operands.
+void Replay_ShowGigantamax(u32 battler, bool32 shown);
+// Called on each frame the move menu is up, before the controller reads the keys.
+void Replay_TendMoveMenu(u32 battler);
 
 // replay_outro.c, the end of a replay (#20).
 // Called by the PRINT right before END with END's outcome (REPLAY_OUTCOME_*): a win of either side

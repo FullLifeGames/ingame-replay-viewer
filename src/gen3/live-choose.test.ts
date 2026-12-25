@@ -5,6 +5,7 @@ import { asksRevival } from '../live/revival'
 import { chooseOf } from './live-choose'
 import { lastPp, NO_PP_SEEN, ppAfter } from './live-pp'
 import { Gen9Game, setOf } from './live-sim-testing'
+import { NO_GIMMICK } from './stream/choose'
 import { moveOf, typeOf } from './tables/lookup'
 
 const MOVES = ['Splash', 'U-turn', 'Psystrike']
@@ -50,12 +51,11 @@ describe('CHOOSE from a request (#192, D11)', () => {
   })
 
   it('gives a Tera type the request offers', () => {
-    expect(chooseOf(edited(request, { canTerastallize: 'Steel' }), ORDER)?.teraType).toBe(
-      typeOf('Steel'),
-    )
+    const steel = { gimmick: 'tera', gimmickValue: typeOf('Steel'), gigantamax: false }
+    expect(chooseOf(edited(request, { canTerastallize: 'Steel' }), ORDER)).toMatchObject(steel)
     const none = edited(request, {})
     delete none.active[0]?.canTerastallize
-    expect(chooseOf(none, ORDER)?.teraType).toBe(0)
+    expect(chooseOf(none, ORDER)).toMatchObject(NO_GIMMICK)
   })
 
   it('marks a trapped mon, and leaves a maybe-trapped one’s list open', () => {
@@ -79,7 +79,7 @@ describe('CHOOSE from a request (#192, D11)', () => {
     expect(chooseOf(forced, ORDER)).toEqual({
       menu: 'switch',
       moves: [EMPTY, EMPTY, EMPTY, EMPTY],
-      teraType: 0,
+      ...NO_GIMMICK,
       trapped: false,
       order: [1, 0, 2, 3, 4, 5],
       position: 'near',
@@ -146,7 +146,8 @@ describe('CHOOSE for a place of a double (#251)', () => {
       position: 'near',
       taken: 6,
       back: false,
-      teraType: typeOf('Steel'),
+      gimmick: 'tera',
+      gimmickValue: typeOf('Steel'),
       order: [2, 0, 1, 3, 4, 5],
     })
   })
@@ -154,7 +155,8 @@ describe('CHOOSE for a place of a double (#251)', () => {
   it('asks the right after the left’s pick, with its own moves and the way back', () => {
     const right = both({}, { moves: [{ name: 'U-turn', id: 'uturn', pp: 5, maxpp: 32 }] })
     const choose = chooseOf(right, order, { picks: [moved] })
-    expect(choose).toMatchObject({ position: 'nearRight', back: true, teraType: typeOf('Water') })
+    const water = { gimmick: 'tera', gimmickValue: typeOf('Water') }
+    expect(choose).toMatchObject({ position: 'nearRight', back: true, ...water })
     expect(choose?.moves[0]).toEqual({ move: moveOf('U-turn').number, pp: 5, maxPp: 32 })
   })
 
@@ -167,7 +169,7 @@ describe('CHOOSE for a place of a double (#251)', () => {
 
   it('offers the right no Tera once the left took it', () => {
     const picks = [{ ...moved, tera: true }] as const
-    expect(chooseOf(both({}), order, { picks })?.teraType).toBe(0)
+    expect(chooseOf(both({}), order, { picks })).toMatchObject(NO_GIMMICK)
   })
 
   it('takes the last PP of the place’s own Pokémon for a move shown without them', () => {

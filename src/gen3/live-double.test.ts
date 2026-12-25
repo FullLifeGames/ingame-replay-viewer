@@ -106,7 +106,7 @@ function checkMenu(
   expectRows(stream, request, choose)
   noteMenu(seen, choose)
   if (teraTaken(picks, place) && canTera(request, place)) {
-    expect(choose.teraType).toBe(0)
+    expect(choose.gimmick).toBe('none')
     seen.add('tera taken')
   }
 }

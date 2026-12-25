@@ -217,6 +217,15 @@ struct ReplayTestLook
     u8 blinking;      // ReplayTest_BlinkingTargets
     u8 bouncing;      // ReplayTest_BouncingBattlers
     u8 moveCursor;    // the move menu's cursor
+    bool8 triggerPressed; // the trigger's picture of a gimmick that is on (#252)
+    bool8 gimmickOn;  // the player's START, which the pick then carries
+    bool8 zMoveViable; // the move under the cursor has a Z-Move
+    bool8 zMoveViewed; // the menu shows that Z-Move in place of the four moves
+    bool8 gigantamaxFactor; // the asked mon's
+    u16 maxMove;      // GetMaxMove of the move under the cursor, with the move menu up
+    u16 heldItem;     // the asked battle mon's
+    u8 dynamicMoveType; // the type the next move animation would read (TYPE_NONE for the move's own)
+    u32 nameSums[MAX_MON_MOVES]; // with the move menu up, a sum over the pixels of each name's window
 };
 const struct ReplayTestLook *ReplayTest_Look(u32 n);
 // A bit for each REPLAY_POSITION_* whose mon blinks as a target now, and for each whose mon or
@@ -310,11 +319,13 @@ struct ReplayStreamChoose
 {
     u8 menu; // REPLAY_CHOOSE_MENU_*
     struct ReplayStreamChooseMove moves[REPLAY_CHOOSE_MOVE_COUNT];
-    u8 teraType; // TYPE_*, TYPE_NONE for no Tera
+    u8 gimmick; // REPLAY_GIMMICK_*
     bool8 trapped;
     u8 order[REPLAY_STREAM_PARTY_SIZE]; // the party slot of each row of the list
     u8 taken; // the slot the other near battler picked, or REPLAY_CHOOSE_TAKEN_NONE
     bool8 back;
+    u16 gimmickValue; // Tera's TYPE_*, a Z-Move's crystal, else 0
+    bool8 gigantamax;
 };
 
 // side is a near position.

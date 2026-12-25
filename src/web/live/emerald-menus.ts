@@ -99,14 +99,18 @@ export interface NearTeam {
 function pickOf(
   { round: { request }, choose }: Menu,
   pick: GamePick,
-  { tera, target }: LiveMirror,
+  { gimmick, target }: LiveMirror,
   { near, brought }: NearTeam,
 ): PlacePick {
   const species = brought.map((index) => Dex.species.get(near[index]?.species ?? '').baseSpecies)
   const asked = livePick(request, pick, { species, order: choose.order })
   if (asked.kind !== 'move' || request.requestType !== 'move') return asked
   const aimed = targetOf(request, placeOf(choose), asked.slot, target)
-  return { ...asked, tera, ...('reason' in aimed ? {} : aimed) }
+  return {
+    ...asked,
+    tera: gimmick && choose.gimmick === 'tera',
+    ...('reason' in aimed ? {} : aimed),
+  }
 }
 
 /** How the player ended `menu`, by the live block. */

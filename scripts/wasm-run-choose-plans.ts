@@ -11,7 +11,7 @@ import { join } from 'node:path'
 
 import { beginLive, type LiveStream, nextPart } from '../src/gen3/live.ts'
 import { standInRequest } from '../src/gen3/live-testing.ts'
-import type { ChooseOperands } from '../src/gen3/stream/choose.ts'
+import { type ChooseOperands, NO_GIMMICK } from '../src/gen3/stream/choose.ts'
 import { encodeStream } from '../src/gen3/stream/encode.ts'
 import type { Instruction, Stream } from '../src/gen3/stream/instructions.ts'
 import { CHOOSE_TURN } from '../src/gen3/stream/testing.ts'
@@ -40,11 +40,11 @@ export interface NamedPlan extends ChoosePlan {
   readonly count: ActCount
 }
 
-const NONE = 0
+const TURN = CHOOSE_TURN as Extract<Instruction, { op: 'choose' }>
 const IDENTITY = [0, 1, 2, 3, 4, 5]
 const choose = (fields: Partial<ChooseOperands>): Instruction => ({
-  ...(CHOOSE_TURN as Extract<Instruction, { op: 'choose' }>),
-  teraType: NONE,
+  ...TURN,
+  ...NO_GIMMICK,
   order: IDENTITY,
   ...fields,
 })
@@ -58,7 +58,7 @@ const MENUS: readonly [readonly Instruction[], MenuKeys | undefined][] = [
       { op: 'sendOut', side: 'far', slot: 0, hp: 100, status: 'none' },
       { op: 'sendOut', slot: 0, ...near },
       { op: 'turn', number: 1 },
-      choose({ teraType: CHOOSE_TURN.op === 'choose' ? CHOOSE_TURN.teraType : NONE }),
+      choose({ gimmick: 'tera', gimmickValue: TURN.gimmickValue }),
     ],
     moveKeys(1, true),
   ],

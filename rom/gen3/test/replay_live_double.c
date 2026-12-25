@@ -73,7 +73,6 @@ static struct ReplayStreamChoose TurnOf(const u16 *moves, u32 count)
         choose.moves[i].move = moves[i];
         choose.moves[i].pp = choose.moves[i].maxPp = 5;
     }
-    choose.teraType = TYPE_NONE;
     choose.taken = REPLAY_CHOOSE_TAKEN_NONE;
     memcpy(choose.order, sIdentity, sizeof(sIdentity));
     return choose;
@@ -150,7 +149,7 @@ REPLAY_TEST("Live double: the right battler's CHOOSE opens its own menu, and the
         EXPECT_EQ(ReplayTest_Look(0)->bouncing, AT(NEAR_RIGHT));
         EXPECT_EQ(ReplayTest_Look(1)->info.moves[1], MOVE_SWORDS_DANCE);
         ExpectMovePick(1, NEAR_RIGHT, 1);
-        EXPECT_EQ(LIVE.tera, FALSE);
+        EXPECT_EQ(LIVE.gimmick, FALSE);
     }
 }
 
@@ -589,7 +588,8 @@ REPLAY_TEST("Live double: the right battler may Terastallize while the left one 
         StartDouble();
         CHOOSE_TURN(NEAR, MOVE_TACKLE);
         choose = TurnOf((const u16[]) { MOVE_TACKLE }, 1);
-        choose.teraType = TYPE_FIRE;
+        choose.gimmick = REPLAY_GIMMICK_TERA;
+        choose.gimmickValue = TYPE_FIRE;
         choose.back = TRUE;
         ReplayStream_Choose(NEAR_RIGHT, &choose);
         EndBattle();
@@ -601,7 +601,7 @@ REPLAY_TEST("Live double: the right battler may Terastallize while the left one 
         EXPECT(ReplayTest_Look(1)->triggerVisible);
         EXPECT_EQ(ReplayTest_Look(1)->position, NEAR_RIGHT);
         ExpectMovePick(0, FAR_RIGHT, 2);
-        EXPECT_EQ(LIVE.tera, TRUE);
+        EXPECT_EQ(LIVE.gimmick, TRUE);
     }
 }
 

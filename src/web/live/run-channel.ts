@@ -27,7 +27,7 @@ const IDLE_MIRROR: LiveMirror = {
   state: 'idle',
   end: 'none',
   slot: 0,
-  tera: false,
+  gimmick: false,
   target: 0,
 }
 

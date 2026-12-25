@@ -9,7 +9,7 @@ interface LiveOffsets {
   state: number
   end: number
   slot: number
-  tera: number
+  gimmick: number
   target: number
 }
 
@@ -38,7 +38,8 @@ export interface Live {
   end: LiveEnd
   /** A move's place 0 to 3, or the party slot 0 to 5. */
   slot: number
-  tera: boolean
+  /** The move was picked with the gimmick that the menu's CHOOSE offers (#252). */
+  gimmick: boolean
   /** The position a move's pick aims at, a `POSITION` of the stream (#251). Showdown takes one for
    * some moves alone. */
   target: number
@@ -55,7 +56,7 @@ export function readLiveLayout(headerText: string): LiveLayout {
       'state',
       'end',
       'slot',
-      'tera',
+      'gimmick',
       'target',
     ] as const),
     states: readNumberDefines(headerText, HEADER, 'REPLAY_LIVE_STATE', STATE_NAMES),
@@ -79,7 +80,7 @@ export function readLive(memory: Uint8Array, at: number, layout: LiveLayout): Li
     state: nameOf(layout.states, view.getUint8(offsets.state), 'state'),
     end: nameOf(layout.ends, view.getUint8(offsets.end), 'end'),
     slot: view.getUint8(offsets.slot),
-    tera: view.getUint8(offsets.tera) !== 0,
+    gimmick: view.getUint8(offsets.gimmick) !== 0,
     target: view.getUint8(offsets.target),
   }
 }

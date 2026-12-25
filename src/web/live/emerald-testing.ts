@@ -14,7 +14,7 @@ import type { LiveMirror } from '../wasm/live-channel'
 import { emeraldPlayer, type GameChannel } from './emerald-play'
 import type { Words } from './room-words'
 
-const IDLE: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, tera: false, target: 0 }
+const IDLE: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, gimmick: false, target: 0 }
 
 /** A game that keeps what the page asks of it. */
 function fakeGame() {
@@ -67,8 +67,8 @@ function fakeGame() {
     opens: (menu: number) => {
       mirror = { ...IDLE, menu, state: 'open' }
     },
-    ends: (end: LiveMirror['end'], slot = 0, tera = false, target: number = POSITION.near) => {
-      mirror = { menu: mirror.menu, state: 'ended', end, slot, tera, target }
+    ends: (end: LiveMirror['end'], slot = 0, gimmick = false, target: number = POSITION.near) => {
+      mirror = { menu: mirror.menu, state: 'ended', end, slot, gimmick, target }
     },
   }
 }

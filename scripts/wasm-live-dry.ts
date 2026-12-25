@@ -46,7 +46,7 @@ export class DryGame implements GameReads {
     state: 'idle',
     end: 'none',
     slot: 0,
-    tera: false,
+    gimmick: false,
     target: 0,
   }
 
@@ -102,7 +102,7 @@ export class DryGame implements GameReads {
 
   /** The open menu ends with `pick`. */
   answer({ end, slot, tera, target = 0 }: Pick): void {
-    this.live = { menu: this.menus, state: 'ended', end, slot, tera, target }
+    this.live = { menu: this.menus, state: 'ended', end, slot, gimmick: tera, target }
   }
 
   /** Plays the instructions that came. */

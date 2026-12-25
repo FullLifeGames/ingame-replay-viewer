@@ -70,7 +70,7 @@ static void ExpectEnded(u32 end, u32 slot, u32 menu)
     EXPECT_EQ(LIVE.state, REPLAY_LIVE_STATE_ENDED);
     EXPECT_EQ(LIVE.end, end);
     EXPECT_EQ(LIVE.slot, slot);
-    EXPECT_EQ(LIVE.tera, 0);
+    EXPECT_EQ(LIVE.gimmick, 0);
     EXPECT_EQ(LIVE.menu, menu);
     EXPECT_EQ(gBattlerBattleController[Replay_GetBattler(REPLAY_SIDE_NEAR)], BATTLE_CONTROLLER_RECORDED_PLAYER);
     for (i = 0; i < ARRAY_COUNT(sSpecies); i++)

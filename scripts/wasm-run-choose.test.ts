@@ -115,7 +115,7 @@ function writeLive(view: DataView, layout: LiveLayout, write: LiveWrite): void {
   view.setUint16(offsets.menu, write.menu, true)
   view.setUint8(offsets.end, layout.ends[write.end ?? 'none'])
   view.setUint8(offsets.slot, write.slot ?? 0)
-  view.setUint8(offsets.tera, write.tera === true ? 1 : 0)
+  view.setUint8(offsets.gimmick, write.tera === true ? 1 : 0)
   view.setUint8(offsets.state, layout.states[write.state])
 }
 

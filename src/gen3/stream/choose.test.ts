@@ -4,16 +4,9 @@ import counts from '../tables/counts.json'
 import { chooseBytes } from './choose'
 import { decodeStream } from './decode'
 import { encodeInstruction, encodeStream } from './encode'
-import {
-  CHOOSE,
-  CHOOSE_MOVE_OFFSET,
-  CHOOSE_OFFSET,
-  OP,
-  OP_SIZE,
-  STREAM,
-  STREAM_OFFSET,
-} from './format'
+import { CHOOSE, CHOOSE_MOVE_OFFSET, CHOOSE_OFFSET, GIMMICK, OP_SIZE } from './format'
 import type { ChooseMove } from './choose'
+import { type Choose, chooseStream, patchedTurn, turnWith } from './choose-testing'
 import type { Instruction } from './instructions'
 import {
   CHOOSE_REVIVE,
@@ -25,13 +18,8 @@ import {
   streamWithLeads,
 } from './testing'
 
-type Choose = Extract<Instruction, { op: 'choose' }>
-
 const END: Instruction = { op: 'end', outcome: 'tie' }
 const FAINT: Instruction = { op: 'faint', side: 'near' }
-
-/** A turn CHOOSE with `change` applied to a copy of CHOOSE_TURN. */
-const turnWith = (change: Partial<Choose>): Choose => ({ ...(CHOOSE_TURN as Choose), ...change })
 
 const NO_MOVE = { move: 0, pp: 0, maxPp: 0 } as const
 
@@ -43,61 +31,40 @@ const [TACKLE, EMBER, SURF, BOLT] = (CHOOSE_TURN as Choose).moves as readonly [
   ChooseMove,
 ]
 
-/**
- * A stream with the leads, one CHOOSE of these operand bytes and END, written byte by byte so
- * that the encoder checks nothing: what the decoder reads.
- */
-function chooseStream(operands: readonly number[]): Uint8Array {
-  const tables = encodeStream(streamWithLeads([END]))
-  const end = tables.length - encodeInstruction(END).length
-  const bytes = new Uint8Array([
-    ...tables.subarray(0, end),
-    ...[OP.choose, operands.length, ...operands],
-    ...tables.subarray(end),
-  ])
-  const length = bytes.length - STREAM.tablesEnd
-  new DataView(bytes.buffer).setUint32(STREAM_OFFSET.instructionsLength, length, true)
-  return bytes
-}
-
-/** CHOOSE_TURN's operand bytes with `values` written from `at`. */
-function patchedTurn(at: number, values: readonly number[]): Uint8Array {
-  const operands = chooseBytes(CHOOSE_TURN as Choose)
-  operands.splice(at, values.length, ...values)
-  return chooseStream(operands)
-}
-
 const MOVE = (place: number) => CHOOSE_OFFSET.moves + place * CHOOSE.moveSize
 
 describe('CHOOSE in the stream (#191)', () => {
-  it('writes a turn CHOOSE as its 28 bytes and reads it back', () => {
+  it('writes a turn CHOOSE as its 31 bytes and reads it back', () => {
     expect(encodeInstruction(CHOOSE_TURN)).toEqual([
-      ...[0x22, 28, 0],
+      ...[0x22, 31, 0],
       ...[33, 0, 35, 35, 52, 0, 3, 25, 57, 0, 15, 15, 85, 0, 0, 15],
-      ...[12, 0, 0, 2, 1, 3, 4, 5],
+      ...[5, 0, 0, 2, 1, 3, 4, 5],
       ...[0, 6, 0],
+      ...[12, 0, 0],
     ])
     const stream = streamWithLeads([CHOOSE_TURN, END])
     expect(decodeStream(encodeStream(stream))).toEqual(stream)
   })
 
-  it('writes a switch CHOOSE as its 28 bytes and reads it back after a faint', () => {
+  it('writes a switch CHOOSE as its 31 bytes and reads it back after a faint', () => {
     expect(encodeInstruction(CHOOSE_SWITCH)).toEqual([
-      ...[0x22, 28, 1],
+      ...[0x22, 31, 1],
       ...Array<number>(16).fill(0),
       ...[0, 0, 1, 0, 2, 3, 4, 5],
       ...[0, 6, 0],
+      ...[0, 0, 0],
     ])
     const stream = streamWithLeads([FAINT, CHOOSE_SWITCH, END])
     expect(decodeStream(encodeStream(stream))).toEqual(stream)
   })
 
-  it('writes a revive CHOOSE as its 28 bytes and reads it back with the battler out (#231)', () => {
+  it('writes a revive CHOOSE as its 31 bytes and reads it back with the battler out (#231)', () => {
     expect(encodeInstruction(CHOOSE_REVIVE)).toEqual([
-      ...[0x22, 28, 2],
+      ...[0x22, 31, 2],
       ...Array<number>(16).fill(0),
       ...[0, 0, 1, 0, 2, 3, 4, 5],
       ...[0, 6, 0],
+      ...[0, 0, 0],
     ])
     const stream = streamWithLeads([CHOOSE_REVIVE, END])
     expect(decodeStream(encodeStream(stream))).toEqual(stream)
@@ -109,21 +76,21 @@ describe('CHOOSE in the stream (#191)', () => {
     expect(decodeStream(encodeStream(stream))).toEqual(stream)
   })
 
-  it('writes the place, the taken slot and the way back last, and reads a live double (#251)', () => {
+  it('writes the place, the taken slot and the way back, and reads a live double (#251)', () => {
     const bytes = encodeInstruction(CHOOSE_RIGHT)
-    expect(bytes.slice(0, -3)).toEqual(encodeInstruction(CHOOSE_TURN).slice(0, -3))
-    expect(bytes.slice(-3)).toEqual([2, 1, 1])
+    expect(bytes.slice(0, -6)).toEqual(encodeInstruction(CHOOSE_TURN).slice(0, -6))
+    expect(bytes.slice(-6, -3)).toEqual([2, 1, 1])
     const stream = { ...doubleOf([...DOUBLE_LEADS, CHOOSE_TURN, CHOOSE_RIGHT]), live: true }
     expect(decodeStream(encodeStream(stream))).toEqual(stream)
   })
 
-  it('refuses a CHOOSE of size 27 and of size 29', () => {
+  it('refuses a CHOOSE of size 28 and of size 32', () => {
     const operands = chooseBytes(CHOOSE_TURN as Choose)
-    expect(OP_SIZE.choose).toBe(28)
-    expect(() => decodeStream(chooseStream(operands.slice(0, 27)))).toThrow(
-      'choose has size 27, not 28',
+    expect(OP_SIZE.choose).toBe(31)
+    expect(() => decodeStream(chooseStream(operands.slice(0, 28)))).toThrow(
+      'choose has size 28, not 31',
     )
-    expect(() => decodeStream(chooseStream([...operands, 0]))).toThrow('choose has size 29, not 28')
+    expect(() => decodeStream(chooseStream([...operands, 0]))).toThrow('choose has size 32, not 31')
   })
 
   it.each<[string, Choose, Uint8Array, RegExp]>([
@@ -165,9 +132,49 @@ describe('CHOOSE in the stream (#191)', () => {
     ],
     [
       "a Tera type past the game's last",
-      turnWith({ teraType: counts.NUMBER_OF_MON_TYPES }),
-      patchedTurn(CHOOSE_OFFSET.teraType, [counts.NUMBER_OF_MON_TYPES]),
-      /^choose teraType \d+ is outside 0 to \d+$/,
+      turnWith({ gimmickValue: counts.NUMBER_OF_MON_TYPES }),
+      patchedTurn(CHOOSE_OFFSET.gimmickValue, [counts.NUMBER_OF_MON_TYPES]),
+      /^choose gimmickValue \d+ does not fit tera, which takes 1 to \d+$/,
+    ],
+    [
+      'Tera without a type',
+      turnWith({ gimmickValue: 0 }),
+      patchedTurn(CHOOSE_OFFSET.gimmickValue, [0]),
+      /^choose gimmickValue 0 does not fit tera, which takes 1 to \d+$/,
+    ],
+    [
+      'a Z-Move without a crystal',
+      turnWith({ gimmick: 'zMove', gimmickValue: 0 }),
+      patchedTurn(CHOOSE_OFFSET.gimmick, [GIMMICK.zMove], [CHOOSE_OFFSET.gimmickValue, [0]]),
+      /^choose gimmickValue 0 does not fit zMove, which takes 1 to \d+$/,
+    ],
+    [
+      "a crystal past the expansion's last item",
+      turnWith({ gimmick: 'zMove', gimmickValue: counts.ITEMS_COUNT }),
+      patchedTurn(
+        CHOOSE_OFFSET.gimmick,
+        [GIMMICK.zMove],
+        [CHOOSE_OFFSET.gimmickValue, [counts.ITEMS_COUNT & 0xff, counts.ITEMS_COUNT >> 8]],
+      ),
+      /^choose gimmickValue \d+ does not fit zMove, which takes 1 to \d+$/,
+    ],
+    [
+      'a Mega Evolution with a value',
+      turnWith({ gimmick: 'mega' }),
+      patchedTurn(CHOOSE_OFFSET.gimmick, [GIMMICK.mega]),
+      /^choose gimmickValue 12 does not fit mega, which takes 0$/,
+    ],
+    [
+      'a value with no gimmick',
+      turnWith({ gimmick: 'none' }),
+      patchedTurn(CHOOSE_OFFSET.gimmick, [GIMMICK.none]),
+      /^choose gimmickValue 12 does not fit none, which takes 0$/,
+    ],
+    [
+      "a gimmick past the game's last",
+      turnWith({ gimmick: 'other' as Choose['gimmick'] }),
+      patchedTurn(CHOOSE_OFFSET.gimmick, [GIMMICK.tera + 1]),
+      /^choose gimmick (other|6) is not in its enum$/,
     ],
     [
       'a party slot twice in the order',

@@ -41,7 +41,6 @@ static void Choose(u32 menu)
     choose.moves[0].move = MOVE_TACKLE;
     choose.moves[0].pp = 35;
     choose.moves[0].maxPp = 35;
-    choose.teraType = TYPE_NONE;
     memcpy(choose.order, sIdentity, REPLAY_STREAM_PARTY_SIZE);
     choose.taken = REPLAY_CHOOSE_TAKEN_NONE;
     ReplayStream_Choose(REPLAY_POSITION_NEAR, &choose);

@@ -177,7 +177,7 @@ describe('the close word and the mirror', () => {
     expect(readLive(game.HEAPU8, LIVE, LIVE_LAYOUT).close).toBe(4)
   })
 
-  it("show the live block's menu, state, end, slot, tera and target after the frame", () => {
+  it("show the live block's menu, state, end, slot, gimmick and target after the frame", () => {
     const game = liveGame([1])
     const { live, onFrame } = liveRun(game, 4)
     expect(readLiveMirror(live)).toEqual({
@@ -185,7 +185,7 @@ describe('the close word and the mirror', () => {
       state: 'idle',
       end: 'none',
       slot: 0,
-      tera: false,
+      gimmick: false,
       target: 0,
     })
     const view = new DataView(game.HEAPU8.buffer, LIVE)
@@ -194,7 +194,7 @@ describe('the close word and the mirror', () => {
     view.setUint8(offsets.state, states.ended)
     view.setUint8(offsets.end, ends.switch)
     view.setUint8(offsets.slot, 4)
-    view.setUint8(offsets.tera, 1)
+    view.setUint8(offsets.gimmick, 1)
     view.setUint8(offsets.target, 3)
     onFrame(PIXELS)
     expect(readLiveMirror(live)).toEqual({
@@ -202,7 +202,7 @@ describe('the close word and the mirror', () => {
       state: 'ended',
       end: 'switch',
       slot: 4,
-      tera: true,
+      gimmick: true,
       target: 3,
     })
     view.setUint8(offsets.end, ends.back)

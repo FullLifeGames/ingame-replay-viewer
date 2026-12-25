@@ -53,10 +53,10 @@ describe('the bytes behind the header', () => {
   })
 })
 
-describe('the header of version 18', () => {
+describe('the header of version 19', () => {
   it('has 20 bytes, the background at 0x10 and three reserved bytes of 0', () => {
     const bytes = encodeStream({ ...streamOf([END]), background: 'rayquaza' })
-    expect([STREAM.version, STREAM.headerSize, STREAM.trainersOffset]).toEqual([18, 0x14, 0x14])
+    expect([STREAM.version, STREAM.headerSize, STREAM.trainersOffset]).toEqual([19, 0x14, 0x14])
     expect([STREAM.monsOffset, STREAM.tablesEnd]).toEqual([0x44, 0x164])
     expect([STREAM_OFFSET.background, STREAM_OFFSET.reserved]).toEqual([0x10, 0x11])
     expect([...bytes.subarray(0x10, 0x14)]).toEqual([22, 0, 0, 0])
