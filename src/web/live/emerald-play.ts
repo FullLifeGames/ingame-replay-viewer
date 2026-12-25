@@ -334,9 +334,9 @@ class EmeraldPlayer {
     } else this.opened(mirror.menu, menu)
   }
 
-  private opened(number: number, { round, choose }: Menu): void {
+  private opened(number: number, { round: { request, picks }, choose }: Menu): void {
     if (!this.menus.firstSight(number)) return
-    this.status.opened(menuLines(round.request, placeOf(choose), choose).open, this.owned())
+    this.status.opened(menuLines(request, placeOf(choose), choose, picks).open, this.owned())
   }
 
   /** Closes a menu the battle left behind. The foe may still decide, so that no part follows: a
