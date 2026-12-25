@@ -17,6 +17,7 @@ import { chooseOf } from './live-choose'
 import { arrivals } from './live-arrivals'
 import { NO_PP_SEEN, ppAfter, type PpSeen } from './live-pp'
 import { partyRecords } from './live-sets'
+import type { PosedScript } from './live-script'
 import { inSlots, placesOf, slotOf } from './live-slots'
 import { liveStart, type LiveStart } from './live-start'
 import { LiveChangedError } from './live-stop'
@@ -44,7 +45,7 @@ export interface LiveStream {
 }
 
 interface Translated {
-  readonly script: BattleScript
+  readonly script: PosedScript
   readonly fallbacks: readonly Fallback[]
 }
 
@@ -109,15 +110,21 @@ function asked(
   return { own, pp: seen }
 }
 
+/** The disguises of `script` by team index, where `order` has the index at each row of the first
+ * request's list. */
+const posesIn = ({ poses }: PosedScript, order: readonly number[]): ReadonlyMap<number, number> =>
+  new Map([...(poses ?? [])].map(([line, row]) => [line, order[row] ?? row]))
+
 /** The translation of `script` with the near party's slots, which opens with what the game holds,
  * and the MONs that its new instructions need. The same script object gives the held one back, as
  * it was translated already. */
-function translationOf({ start, held, whole: had, translated }: LiveStream, script: BattleScript) {
+function translationOf({ start, held, whole: had, translated }: LiveStream, script: PosedScript) {
   if (translated?.script === script) {
     return { next: held, mons: [], fallbacks: translated.fallbacks }
   }
   const { script: whole, places } = placesOf(start, script)
-  const translation = translate(whole, { nearMaxHp: places.nearMaxHp, live: true })
+  const { nearMaxHp, order } = places
+  const translation = translate(whole, { nearMaxHp, live: true, poses: posesIn(script, order) })
   const instructions = translation.instructions.map(({ instruction }) => instruction)
   const next = inSlots(instructions, places.brought)
   checkHeld(held, next)
@@ -128,7 +135,7 @@ function translationOf({ start, held, whole: had, translated }: LiveStream, scri
 
 function grow(
   stream: LiveStream,
-  script: BattleScript,
+  script: PosedScript,
   request: Protocol.Request | undefined,
   ask: Ask = {},
 ): LivePart | undefined {
@@ -153,7 +160,7 @@ function grow(
 
 /** The first part, at the player's first request for a move at turn 1. Throws by name as
  * `liveStart` does. */
-export function beginLive(script: BattleScript, request: Protocol.MoveRequest): LivePart {
+export function beginLive(script: PosedScript, request: Protocol.MoveRequest): LivePart {
   const start = liveStart(script, request)
   const bytes = new Uint8Array()
   const empty = { start, held: [], whole: [], bytes, ended: false, pp: NO_PP_SEEN }
@@ -170,7 +177,7 @@ export function beginLive(script: BattleScript, request: Protocol.MoveRequest): 
  */
 export function nextPart(
   stream: LiveStream,
-  script: BattleScript,
+  script: PosedScript,
   request: Protocol.Request | undefined,
   ask?: Ask,
 ): LivePart | undefined {

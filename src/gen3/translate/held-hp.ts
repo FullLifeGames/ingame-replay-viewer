@@ -28,6 +28,9 @@ export interface TranslateOptions {
   readonly nearMaxHp?: readonly number[]
   /** The battle goes on: a log with no result ends the translation where it is, with no END. */
   readonly live?: boolean
+  /** The near entries that Illusion disguises, by their log line: the team index of the member that
+   * each shows as (#258). */
+  readonly poses?: ReadonlyMap<number, number>
 }
 
 /** The first maximum that a replay's log gives each member of its `exact` sides, by team index. */

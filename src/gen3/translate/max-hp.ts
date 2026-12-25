@@ -49,12 +49,16 @@ export function newMaxAhead(who: PokemonRef, ctx: Context): void {
   if (isSilentHeal(heal, who)) newMax(heal, ctx)
 }
 
-/** The Pokémon of an entry comes in at its position, on the maximum its line logs. */
+/** The Pokémon of an entry comes in at its position, on the maximum its line logs, and under the
+ * disguise that the line shows: DISGUISE holds for the entry right behind it (#258). */
 export function bringIn(op: 'sendOut' | 'switchIn', event: EventOf<'switchIn'>, ctx: Context) {
   const { who, line, status = 'none' } = event
   newMax(event, ctx)
   const hp = scaleHp(event.hp, ctx.hpScale(who))
-  ctx.emit(line, { op, side: ctx.positionOf(who), slot: who.index, hp, status })
+  const side = ctx.positionOf(who)
+  const copied = ctx.posesAs(who)
+  if (copied !== undefined) ctx.emit(line, { op: 'disguise', side, slot: copied })
+  ctx.emit(line, { op, side, slot: who.index, hp, status })
 }
 
 /** HP on the maximum the ROM holds: a TOGETHER plays HPs alone, so no MAX_HP may stand between. */
