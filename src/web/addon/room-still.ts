@@ -3,7 +3,9 @@
 // Showdown opens its box, which lies above our frame and hides the game's menu for as long as the
 // player plays by keys. Such a box stays hidden over the frame until the mouse moves
 // (room-css.ts). The class goes on our own box: Showdown's nodes are read and never changed. The
-// browser's `mousemove` after such a change may name the same place, so places are compared.
+// browser's `mousemove` after such a change may name the same place, so places are compared. They
+// come from mouse events alone: on a scaled display Chromium gives a `pointerdown` fractions of a
+// pixel and the `mouseover` after it whole ones.
 
 /** Listens on Showdown's page and marks our frame while the last `mouseover` came without a move. */
 export function watchStill(document: Document): void {
@@ -31,7 +33,7 @@ export function watchStill(document: Document): void {
   on('mousemove', (event) => {
     if (moved(event)) still = false
   })
-  on('pointerdown', (event) => {
+  on('mousedown', (event) => {
     moved(event)
     still = false
   })

@@ -34,7 +34,7 @@ function watched({ box = true } = {}) {
 describe('the info box that opens under a resting mouse (#248)', () => {
   it('counts as still: a mouseover where the mouse was last', () => {
     const { send, still } = watched()
-    send('pointerdown', 100)
+    send('mousedown', 100)
     send('mouseover', 100)
     expect(still()).toBe(true)
   })
@@ -49,7 +49,7 @@ describe('the info box that opens under a resting mouse (#248)', () => {
 
   it.each([
     ['a move to another place', 'mousemove', 101],
-    ['a press', 'pointerdown', 100],
+    ['a press', 'mousedown', 100],
     ['a key, as the Tab that focuses a button', 'keydown', 100],
   ])('ends at %s', (_, type, at) => {
     const { send, still } = watched()

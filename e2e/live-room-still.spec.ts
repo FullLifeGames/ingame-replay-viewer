@@ -97,6 +97,18 @@ test('hides a box that opened under the resting mouse, until the mouse moves', a
   await expect(box(page)).toBeVisible()
 })
 
+// On a scaled display the mouse rests between two CSS pixels, and Chromium gives the click's pointer
+// events that place and its mouse events a whole one.
+test('hides the box after a click between two pixels', async ({ page }) => {
+  await room(page)
+  await page.mouse.move(REST.x + 0.5, REST.y + 0.5)
+  await page.mouse.down()
+  await page.mouse.up()
+  await nextButton(page)
+  await expect(box(page)).toBeAttached()
+  await expect(box(page)).toBeHidden()
+})
+
 test('shows a box that the player hovers for, over the game too', async ({ page }) => {
   await room(page)
   await nextButton(page)
