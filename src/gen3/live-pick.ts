@@ -2,26 +2,28 @@
 // stream's party slot is the team index and never moves; Showdown's request moves each incoming
 // Pokémon to the front. CHOOSE's `order` (the follower's `followOrder`) gives the row of the list
 // for each slot, and the request's member at that row must hold the picked slot's base species, or
-// the battle stops by name.
+// the battle stops by name. In a double the game names a target for every move, also for one that
+// takes none, and `targetOf` turns it into Showdown's (#251).
 import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
-import type { PlayerPick } from '../live/answer'
+import { aimsAt, aimsAtAllyOnly, type PlayerPick } from '../live/answer'
 import type { TeamMember } from '../script/types'
 import { Gen3Error } from './errors'
 import { LiveStopError } from './live-stop'
+import { POSITION } from './stream/format'
 
-/** What the player picked in the game: a move place of the action menu, or a party slot (a team
- * index) in the list. */
+/** What the player picked in the game: a move place of the action menu, or a party slot in the
+ * list. */
 export type GamePick =
   | { readonly kind: 'move'; readonly place: number }
   | { readonly kind: 'switch'; readonly slot: number }
 
 /** The player's party as the game holds it. */
 export interface GameParty {
-  /** The base species of each team index. */
+  /** The base species of each party slot. */
   readonly species: readonly string[]
-  /** The team index at each row of the list now: `followOrder`. */
+  /** The party slot at each row of the list now: CHOOSE's `order`. */
   readonly order: readonly number[]
 }
 
@@ -56,4 +58,33 @@ export function livePick(
   const showdown = member === undefined ? 'nobody' : baseOf(member.speciesForme)
   if (row === -1 || showdown !== game) throw new LiveStopError({ game, showdown })
   return { kind: 'switch', slot: row }
+}
+
+/** How Showdown counts each position of the game's target pick: the foes 1 and 2, the player's own
+ * places -1 and -2. */
+const AIMED: ReadonlyMap<number, number> = new Map([
+  [POSITION.near, -1],
+  [POSITION.far, 1],
+  [POSITION.nearRight, -2],
+  [POSITION.farRight, 2],
+])
+
+/**
+ * The target Showdown's choice names for the move in `slot` of the request's `place`, given the
+ * position `picked` in the game (a `POSITION`). Empty where Showdown takes no target. Where it
+ * allows the ally alone, the ally, whatever the game picked. `target` as the reason where Showdown
+ * does not take the picked one.
+ */
+export function targetOf(
+  request: Protocol.MoveRequest,
+  place: number,
+  slot: number,
+  picked: number,
+): { target?: number } | { reason: 'target' } {
+  const aims = aimsAt(request, place, slot)
+  if (aims.length === 0) return {}
+  const target = AIMED.get(picked)
+  if (target !== undefined && aims.includes(target)) return { target }
+  if (aimsAtAllyOnly(request, place, slot)) return { target: aims[0] as number }
+  return { reason: 'target' }
 }
