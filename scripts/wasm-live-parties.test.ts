@@ -10,6 +10,7 @@ import { GEN9_TEAM_A, GEN9_TEAM_B } from './live-teams-gen9.ts'
 import {
   compareParty,
   farHp,
+  hiddenIn,
   type Member,
   type MonRead,
   partyOf,
@@ -133,10 +134,50 @@ describe('the check of a party against Showdown’s request (#194)', () => {
       ['p1', GEN9_TEAM_A],
       ['p2', GEN9_TEAM_B],
     ] as const) {
-      const { team, members } = partyOf(sets, game.live[player].request)
+      const side = player === 'p1' ? 'near' : 'far'
+      const { team, members } = partyOf(side, sets, game.live[player].request)
       expect(team).toEqual(sets.map(({ species }) => species))
       expect(members.map(({ hp, maxhp }) => hp === maxhp && hp > 200)).toEqual(team.map(() => true))
     }
+  })
+})
+
+describe('the parties of a battle that brings part of the team (#251)', () => {
+  const sets = TEAM.map((species) => ({ species }))
+  const request = (...members: Member[]) =>
+    ({ side: { pokemon: members } }) as unknown as Parameters<typeof partyOf>[2]
+  const two = [member('Dragonite'), member('Gholdengo')]
+
+  it('gives the near side the brought Pokémon alone, in the team’s order, and no hole', () => {
+    const near = partyOf('near', sets, request(...two))
+    expect(near.team).toEqual(['Gholdengo', 'Dragonite'])
+    const game = [read('Gholdengo'), read('Dragonite'), EMPTY, EMPTY, EMPTY, EMPTY]
+    expect(compareParty('near', game, near).differences).toEqual([])
+    expect(compareParty('near', GAME, near).differences).not.toEqual([])
+  })
+
+  it('wants a foe that stayed at home whole, as Team Preview showed it', () => {
+    const far = partyOf('far', sets, request(...two))
+    expect(far.team).toEqual(TEAM)
+    const whole = (name: string, hp = 100) => read(name, { hp, maxHp: 100 })
+    const game = (hp: number) => [
+      whole('Great Tusk', hp),
+      whole('Gholdengo'),
+      whole('Dragonite'),
+      ...[EMPTY, EMPTY, EMPTY],
+    ]
+    expect(compareParty('far', game(100), far)).toMatchObject({ differences: [], compared: 3 })
+    expect(compareParty('far', game(99), far).differences).toEqual([
+      'far slot 1 (Great Tusk): not brought, but not whole in the game',
+    ])
+  })
+
+  it('finds the foe’s formes that Team Preview hid and no switch has shown', () => {
+    const preview = '|poke|p2|Urshifu-*, L50, M|\n|poke|p2|Dragonite, L50|\n'
+    const team = ['Urshifu-Rapid-Strike', 'Dragonite']
+    expect([...hiddenIn(preview, team)]).toEqual(['Urshifu-Rapid-Strike'])
+    const came = `${preview}|switch|p2a: Urshifu|Urshifu-Rapid-Strike, L50, M|100/100`
+    expect([...hiddenIn(came, team)]).toEqual([])
   })
 })
 

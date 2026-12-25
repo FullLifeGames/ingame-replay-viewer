@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { STREAM_OFFSET } from '../../gen3/stream/format'
+import { MON_OFFSET, monOffset, STREAM_OFFSET } from '../../gen3/stream/format'
 import type { SlotDescription } from '../../patch/slot'
 import progressHeader from '../../../rom/gen3/include/replay_progress.h?raw'
 import liveHeader from '../../../rom/gen3/include/replay_live.h?raw'
@@ -120,6 +120,41 @@ describe('a part the page appends', () => {
 
   it("gets the room the slot leaves after the stream's held bytes", () => {
     expect(liveRoom(ROM_SLOT, new Uint8Array(0x60))).toBe(0x80)
+  })
+})
+
+describe('a foe’s species that a part corrects (#251)', () => {
+  const species = (game: GameModule, slot: number) =>
+    new DataView(game.HEAPU8.buffer, STREAM).getUint16(
+      monOffset('far', slot) + MON_OFFSET.species,
+      true,
+    )
+
+  it('stands in the far table once the part shows, and in no other slot', () => {
+    const game = liveGame([1])
+    const { live, onFrame } = liveRun(game, 16)
+    appendPart(live, Uint8Array.of(2), [
+      { slot: 1, species: 0x1234 },
+      { slot: 5, species: 7 },
+    ])
+    expect(species(game, 1)).toBe(0)
+    onFrame(PIXELS)
+    expect([0, 1, 2, 3, 4, 5].map((slot) => species(game, slot))).toEqual([0, 0x1234, 0, 0, 0, 7])
+    expect(heldLength(game)).toBe(2)
+    appendPart(live, Uint8Array.of(3))
+    onFrame(PIXELS)
+    expect(species(game, 1)).toBe(0x1234)
+  })
+
+  it('is not written for a part past the room', () => {
+    const game = liveGame([1])
+    const { live, onFrame } = liveRun(game, 1)
+    expect(() => {
+      appendPart(live, Uint8Array.of(2, 3), [{ slot: 0, species: 9 }])
+    }).toThrow(LiveRoomError)
+    appendPart(live, Uint8Array.of(2))
+    onFrame(PIXELS)
+    expect(species(game, 0)).toBe(0)
   })
 })
 

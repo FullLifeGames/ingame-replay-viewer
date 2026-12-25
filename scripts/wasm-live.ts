@@ -1,10 +1,13 @@
-// node scripts/wasm-live.ts near|far|revive|<seed> --out <dir> [--suspend] (#194): plays a whole Gen 9 OU battle live
-// in the WebAssembly build (build/wasm/irv-emerald.js) in Node, by keys alone. The practice
-// battle's two sample teams meet in @pkmn/sim, and the page's own player writes the parts and takes
-// the picks (scripts/wasm-live-battle.ts), so the run tests the shipped code from the server's
-// messages to the pick; the add-on, the browser and the worker are missing. `near` and `far` are
+// node scripts/wasm-live.ts near|far|revive|doubles-near|doubles-far|vgc|<seed> --out <dir>
+// [--suspend] (#194): plays a whole Gen 9 battle live in the WebAssembly build
+// (build/wasm/irv-emerald.js) in Node, by keys alone. The practice battle's two sample teams meet
+// in @pkmn/sim, and the page's own player writes the parts and takes the picks
+// (scripts/wasm-live-battle.ts), so the run tests the shipped code from the server's messages to
+// the pick; the add-on, the browser and the worker are missing. `near` and `far` are
 // the pinned battles that the near and the far side win, and `revive` is the pinned battle in which
-// the near side's Pawmot uses Revival Blessing (#231, scripts/wasm-live-seeds.ts).
+// the near side's Pawmot uses Revival Blessing (#231, scripts/wasm-live-seeds.ts). `doubles-near`
+// and `doubles-far` are whole Doubles OU battles, and `vgc` a VGC 2025 Reg I battle that brings
+// four of six (#251, wasm-live-double-setups.ts).
 // A dry run without the module comes first: it counts the menus, which bound the frames, and the
 // module's run must give the same choices. At each menu the run compares both parties of the game
 // with Showdown's requests, and at the END the game's outcome with the simulator's winner. It
@@ -41,7 +44,8 @@ import {
 } from './wasm-run-hook.ts'
 import { runPlace } from './wasm-run.ts'
 
-const USAGE = 'usage: node scripts/wasm-live.ts near|far|revive|<seed> --out <dir> [--suspend]'
+const RUNS = Object.keys(LIVE_SEEDS).join('|')
+const USAGE = `usage: node scripts/wasm-live.ts ${RUNS}|<seed> --out <dir> [--suspend]`
 
 const say = (line: string) => process.stderr.write(`wasm-live: ${line}\n`)
 
@@ -55,13 +59,13 @@ interface Args {
   readonly play: boolean
 }
 
-const isPinned = (name: string): name is keyof typeof LIVE_SEEDS => name in LIVE_SEEDS
+const isPinned = (name: string): name is keyof typeof LIVE_SEEDS => Object.hasOwn(LIVE_SEEDS, name)
 
 const seedOf = (name: string): number => (isPinned(name) ? LIVE_SEEDS[name] : Number(name))
 
 function parseArgs(argv: readonly string[]): Args {
   const [name = '', flag, out, ...options] = argv
-  const seed = /^(?:near|far|revive|\d+)$/.test(name) ? seedOf(name) : undefined
+  const seed = isPinned(name) || /^\d+$/.test(name) ? seedOf(name) : undefined
   const known = options.every((option) => option === '--suspend' || option === '--play')
   if (seed === undefined || flag !== '--out' || out === undefined || !known) throw new Error(USAGE)
   const [suspend, play] = [options.includes('--suspend'), options.includes('--play')]

@@ -45,7 +45,7 @@ describe('the channel of an Emerald run', () => {
   it('hands the run a live buffer that takes a part as soon as start returns', () => {
     const { channel, run } = opened()
     channel.start(STREAM)
-    channel.append(new Uint8Array([1, 2]))
+    channel.append(new Uint8Array([1, 2]), [])
     expect(run()).toBe(RUN)
     expect(picked().stream).toBe(STREAM)
     expect([...partsWritten(picked().live)]).toEqual([1, 2])
@@ -54,15 +54,15 @@ describe('the channel of an Emerald run', () => {
   it('leaves the room that the slot has after the stream', () => {
     const { channel } = opened()
     channel.start(STREAM)
-    channel.append(new Uint8Array(20))
+    channel.append(new Uint8Array(20), [])
     expect(() => {
-      channel.append(new Uint8Array(1))
+      channel.append(new Uint8Array(1), [])
     }).toThrow('room for 0 more')
   })
 
   it('does nothing before the run and shows an idle menu', () => {
     const { channel, run, stop } = opened()
-    channel.append(new Uint8Array([1]))
+    channel.append(new Uint8Array([1]), [])
     channel.close(1)
     stop()
     expect(run()).toBeUndefined()

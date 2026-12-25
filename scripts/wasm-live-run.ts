@@ -4,8 +4,7 @@
 // simulator's winner. Any difference, a stall and a run past its frames end it by name.
 import type { Player } from '../src/script/types.ts'
 import type { readOutcome } from '../src/web/wasm/reads.ts'
-import type { NearAct } from './wasm-live-acts.ts'
-import { LiveDuel, type Scenes, type Setup } from './wasm-live-battle.ts'
+import { LiveDuel, type MenuAct, type NearSide, type Setup } from './wasm-live-battle.ts'
 import { compareParty, type MonRead } from './wasm-live-parties.ts'
 import { AFTER_END } from './wasm-run-choose-driver.ts'
 import type { Pick } from './wasm-run-choose-keys.ts'
@@ -24,6 +23,9 @@ export type Outcome = ReturnType<typeof readOutcome>
 /** The game's own state, which the live block does not hold. */
 export interface GameReads {
   mon(side: 'near' | 'far', slot: number): MonRead
+  /** The party slot at a position (`POSITION`). The module has no read of it, so only the dry game
+   * gives it. */
+  onField?(position: number): number
   outcome(): Outcome
 }
 
@@ -61,7 +63,8 @@ interface End {
 export interface LiveResult extends End {
   readonly menus: number
   readonly choices: readonly string[]
-  readonly scenes: Scenes
+  readonly scenes: NearSide['scenes']
+  readonly when?: NearSide['when']
   readonly turns: number
   readonly parties: Parties
 }
@@ -74,7 +77,7 @@ export class LiveRun {
   private readonly limit: number
   private readonly parties: Parties = { menus: 0, compared: 0, faintedStatuses: 0 }
   private readonly due: { name: string; frame: number }[] = []
-  private kind: NearAct['kind'] | undefined
+  private kind: MenuAct['kind'] | undefined
   private end: End | undefined
 
   /** A run of at most `menus` menus' frames. */
@@ -91,17 +94,18 @@ export class LiveRun {
 
   get result(): LiveResult {
     if (this.end === undefined) throw new Error('the battle has not ended')
-    const { choices, scenes, turn } = this.duel
+    const { choices, scenes, when, turn } = this.duel
     const { parties, end } = this
-    return { menus: parties.menus, choices, scenes, turns: turn, parties, ...end }
+    const named = when === undefined ? {} : { when }
+    return { menus: parties.menus, choices, scenes, ...named, turns: turn, parties, ...end }
   }
 
   step(view: FrameView, reads: GameReads): Act {
     const act: Act = { held: 0, shots: [], done: false }
     this.checkLimits(view)
-    const { refused } = this.duel.scenes
-    const { menu, append, close } = this.duel.look(view.mirror)
-    if (append !== undefined) act.append = append
+    const { refusals } = this.duel
+    const { menu, append, species, close } = this.duel.look(view.mirror)
+    if (append !== undefined) Object.assign(act, { append, species })
     if (menu !== undefined) {
       this.compareParties(menu.number, reads)
       this.kind = menu.kind
@@ -109,7 +113,7 @@ export class LiveRun {
     }
     const pick = this.keys.step(view, act)
     if (close !== undefined) act.close = close
-    if (pick !== undefined) this.keepShots(pick, this.duel.scenes.refused > refused, view.frame)
+    if (pick !== undefined) this.keepShots(pick, this.duel.refusals > refusals, view.frame)
     if (view.progress.finished) this.finish(view, reads, act)
     this.takeShots(view.frame, act)
     return act
@@ -134,10 +138,23 @@ export class LiveRun {
       this.parties.compared += report.compared
       this.parties.faintedStatuses += report.faintedStatuses
     }
+    differences.push(...this.fieldDifferences(reads))
     this.parties.menus += 1
     if (differences.length > 0) {
       throw new ChooseError(`menu ${String(menu)}: ${differences.join('; ')}`)
     }
+  }
+
+  /** Each standing position whose party slot in the game is another than the request's. */
+  private fieldDifferences(reads: GameReads): string[] {
+    if (reads.onField === undefined) return []
+    return this.duel.field().flatMap(({ position, slot }) => {
+      const game = reads.onField?.(position)
+      if (game === slot) return []
+      return [
+        `position ${String(position)}: slot ${String(game)} in the game, ${String(slot)} in Showdown’s request`,
+      ]
+    })
   }
 
   /** The frames after a pick with no answer, whose line the game prints, and after a Tera. */
