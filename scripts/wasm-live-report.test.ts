@@ -10,7 +10,7 @@ const result = (scenes: LiveResult['scenes']): LiveResult => ({
   turns: 9,
   choices: [],
   scenes,
-  parties: { menus: 12, compared: 144, faintedStatuses: 3 },
+  parties: { menus: 12, compared: 144, faintedStatuses: 3, positions: 0 },
   winner: 'p1',
   outcome: 'nearWon',
   finishedAt: 4000,
@@ -41,5 +41,15 @@ describe('the module’s run over its scenes (#230)', () => {
     expect(() => {
       checkScenes('7', scenes)
     }).toThrow('7: the battle held no teras, refused')
+  })
+
+  // Scene: the module says no position, the dry run says each one (#251).
+  it('says whether the positions on the field were compared', () => {
+    const module = result(EVERY)
+    const dry = { ...module, parties: { ...module.parties, positions: 48 } }
+    const unread = 'which Pokémon stands at which position'
+    expect(report(module).join('\n')).toContain(unread)
+    expect(report(dry).join('\n')).not.toContain(unread)
+    expect(report(dry)).toContain('the 48 positions on the field equal the requests’ too')
   })
 })
