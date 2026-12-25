@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { asksRevival } from '../live/revival'
 import { chooseOf } from './live-choose'
+import { NO_PP_SEEN, ppAfter } from './live-pp'
 import { Gen9Game, setOf } from './live-sim-testing'
 import { moveOf, typeOf } from './tables/lookup'
 
@@ -117,5 +118,98 @@ it('opens the list for reviving for Revival Blessing (#231)', () => {
     menu: 'revive',
     order: [1, 0, 2, 3, 4, 5],
     trapped: false,
+  })
+})
+
+const DOUBLE_MOVES = ['Splash', 'Outrage', 'Hyper Beam', 'Psystrike']
+
+// Scene: Scizor and Blissey lead a double with Snorlax and Gengar behind them. The list's rows are
+// party slots 2, 0, 1, 3.
+describe('CHOOSE for a place of a double (#251)', () => {
+  const near = ['Scizor', 'Blissey', 'Snorlax', 'Gengar'].map((name) => setOf(name, DOUBLE_MOVES))
+  const game = new Gen9Game({ p1: near, p2: near }, 'gen9doublescustomgame')
+  game.choose('team 1234', 'team 1234')
+  const request = requestOf(game) as Protocol.MoveRequest
+  const order = [2, 0, 1, 3]
+  const both = (left: object, right: object = {}): Protocol.MoveRequest =>
+    ({
+      ...request,
+      active: [
+        { ...request.active[0], canTerastallize: 'Steel', ...left },
+        { ...request.active[1], canTerastallize: 'Water', ...right },
+      ],
+    }) as Protocol.MoveRequest
+  const moved = { kind: 'move', slot: 0 } as const
+
+  it('asks the left first, with nothing taken and no way back', () => {
+    expect(chooseOf(both({}), order)).toMatchObject({
+      position: 'near',
+      taken: 6,
+      back: false,
+      teraType: typeOf('Steel'),
+      order: [2, 0, 1, 3, 4, 5],
+    })
+  })
+
+  it('asks the right after the left’s pick, with its own moves and the way back', () => {
+    const right = both({}, { moves: [{ name: 'U-turn', id: 'uturn', pp: 5, maxpp: 32 }] })
+    const choose = chooseOf(right, order, { picks: [moved] })
+    expect(choose).toMatchObject({ position: 'nearRight', back: true, teraType: typeOf('Water') })
+    expect(choose?.moves[0]).toEqual({ move: moveOf('U-turn').number, pp: 5, maxPp: 32 })
+  })
+
+  it('names the party slot that the left’s switch took', () => {
+    const picks = [{ kind: 'switch', slot: 3 }] as const
+    expect(chooseOf(both({}), order, { picks })?.taken).toBe(3)
+    const first = [{ kind: 'switch', slot: 2 }] as const
+    expect(chooseOf(both({}), order, { picks: first })?.taken).toBe(1)
+  })
+
+  it('offers the right no Tera once the left took it', () => {
+    const picks = [{ ...moved, tera: true }] as const
+    expect(chooseOf(both({}), order, { picks })?.teraType).toBe(0)
+  })
+
+  it('takes the last PP of the place’s own Pokémon for a move shown without them', () => {
+    const seen = ppAfter(NO_PP_SEEN, request, order)
+    const locked = both({}, { moves: [{ name: 'Outrage', id: 'outrage' }] })
+    const last = request.active[1]?.moves[1]
+    const pp = last !== undefined && 'pp' in last ? last.pp : 0
+    expect(pp).toBeGreaterThan(0)
+    expect(chooseOf(locked, order, { seen, picks: [moved] })?.moves[0]?.pp).toBe(pp - 1)
+  })
+
+  it('stands the right’s first move in for its recharge turn', () => {
+    const tired = both({}, { moves: [{ name: 'Recharge', id: 'recharge' }] })
+    expect(chooseOf(tired, order, { picks: [moved] })?.moves[0]?.move).toBe(moveOf('Splash').number)
+  })
+
+  it('passes over a fainted place, and offers no way back to it', () => {
+    const fallen = structuredClone(request)
+    Object.assign(fallen.side.pokemon[0] ?? {}, { fainted: true })
+    const gone = { ...fallen, active: [null, fallen.active[1]] } as unknown as Protocol.MoveRequest
+    expect(chooseOf(gone, order)).toMatchObject({ position: 'nearRight', back: false })
+    expect(ppAfter(NO_PP_SEEN, gone, order).size).toBeGreaterThan(0)
+  })
+
+  it('opens no menu once both places have their pick', () => {
+    expect(chooseOf(request, order, { picks: [moved, moved] })).toBeUndefined()
+  })
+
+  it('opens the right’s list alone for a switch forced there', () => {
+    const forced = (forceSwitch: boolean[]) =>
+      ({ ...request, requestType: 'switch', forceSwitch }) as unknown as Protocol.Request
+    expect(chooseOf(forced([false, true]), order)).toMatchObject({
+      menu: 'switch',
+      position: 'nearRight',
+      back: false,
+    })
+    const second = { picks: [{ kind: 'switch', slot: 2 }] } as const
+    expect(chooseOf(forced([true, true]), order, second)).toMatchObject({
+      menu: 'switch',
+      position: 'nearRight',
+      taken: 1,
+      back: true,
+    })
   })
 })

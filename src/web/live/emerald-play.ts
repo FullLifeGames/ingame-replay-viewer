@@ -244,7 +244,7 @@ class EmeraldPlayer {
     }
     // Why a menu opens again comes before what the menu itself has to say.
     const line = (reopening?.log === log ? reopening.line : undefined) ?? menuLines(request).before
-    return nextPart(stream, this.script(), request, this.printed(line))
+    return nextPart(stream, this.script(), request, { line: this.printed(line) })
   }
 
   /** `line` as Emerald prints it, in the words of where the page stands. */

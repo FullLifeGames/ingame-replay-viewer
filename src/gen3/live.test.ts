@@ -7,7 +7,10 @@ import { beginLive, type LivePart, type LiveStream, nextPart } from './live'
 import { Gen9Game, setOf } from './live-sim-testing'
 import { LiveChangedError } from './live-stop'
 import { decodeStream } from './stream/decode'
+import { encodeStream } from './stream/encode'
 import { STREAM } from './stream/format'
+import { speciesOf } from './tables/lookup'
+import { translate } from './translate'
 
 const MOVES = ['Splash', 'Psystrike']
 const WAIT = { requestType: 'wait', rqid: 1, side: undefined } as unknown as Protocol.Request
@@ -108,7 +111,7 @@ describe('a line of the page before the menu (#193)', () => {
   const game = newGame()
   const [script, request] = [scriptOf(game), moveRequest(game)]
   const first = beginLive(script, request).stream
-  const again = (line: string) => nextPart(first, script, request, line)
+  const again = (line: string) => nextPart(first, script, request, { line })
 
   it('puts PRINT before the CHOOSE and keeps it out of the held instructions', () => {
     const part = again('No Bag here.')
@@ -172,5 +175,58 @@ describe('the battle of the specs (#193)', () => {
     expect(() => {
       game.choose('move 4')
     }).toThrow(/refused/)
+  })
+})
+
+// Scene: Mewtwo and Snorlax lead a double. The player picked for Mewtwo, and the game asks Snorlax
+// while the log stands as it did.
+describe('the second menu of a request (#251)', () => {
+  const team = () => [setOf('Mewtwo', MOVES), setOf('Snorlax', MOVES)]
+  const game = new Gen9Game({ p1: team(), p2: team() }, 'gen9doublescustomgame')
+  game.choose('team 12', 'team 12')
+  const [script, request] = [scriptOf(game), moveRequest(game)]
+  const first = beginLive(script, request).stream
+  const picks = [{ kind: 'move', slot: 0 }] as const
+  const second = nextPart(first, script, request, { picks })
+
+  it('holds its CHOOSE alone', () => {
+    expect(addedTo(first, second)).toMatchObject([{ op: 'choose', position: 'nearRight' }])
+  })
+
+  it('does not translate the same script again', () => {
+    expect(second?.stream.held).toBe(first.held)
+    expect(second?.fallbacks).toEqual(beginLive(script, request).fallbacks)
+  })
+
+  it('translates a script that is another object, and holds the same', () => {
+    const again = nextPart(first, scriptOf(game), request, { picks })
+    expect(again?.stream.held).not.toBe(first.held)
+    expect(again?.stream.bytes).toEqual(second?.stream.bytes)
+  })
+})
+
+// Scene: a Gen 9 OU battle with the whole team, where Scizor leads from Team Preview's second
+// place and switches out. The stream is the one that the translation's party indexes give.
+describe('the party slots of a single with the whole team (#251)', () => {
+  const six = ['Blissey', 'Scizor', 'Snorlax', 'Gengar', 'Garchomp', 'Lucario']
+  const team = () => six.map((name) => setOf(name, MOVES))
+  const game = new Gen9Game({ p1: team(), p2: team() }, 'gen9ou')
+  game.choose('team 213456', 'team 123456')
+  let stream = beginLive(scriptOf(game), moveRequest(game)).stream
+  for (const choice of ['switch 3', 'move 1', 'switch 2']) {
+    game.choose(choice, 'move 1')
+    stream = nextPart(stream, scriptOf(game), moveRequest(game))?.stream ?? stream
+  }
+
+  it('writes the bytes that no map would change', () => {
+    const { tables, nearMaxHp } = stream.start
+    const script = scriptOf(game)
+    const plain = translate(script, { nearMaxHp, live: true }).instructions
+    expect(stream.held).toEqual(plain.map(({ instruction }) => instruction))
+    const whole = encodeStream({ ...tables, instructions: stream.whole })
+    expect(stream.bytes).toEqual(whole)
+    const near = tables.parties.near.map((mon) => mon?.species)
+    expect(near).toEqual(six.map((name) => speciesOf(name).number))
+    expect(stream.start.brought).toEqual([0, 1, 2, 3, 4, 5])
   })
 })

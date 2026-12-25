@@ -3,14 +3,17 @@
 // the translation, then a CHOOSE or the END. The game holds the earlier translation already, so
 // the new one must open with it unchanged, or the battle stops by name. The tables stay as the
 // start fixed them. The page writes `part` after the held bytes, then the new length (D3). A part
-// may hold a line of the page before its CHOOSE, such as why a pick has no answer (#193).
+// may hold a line of the page before its CHOOSE, such as why a pick has no answer (#193). A double's
+// request gives a part for each place that is asked (#251): the second holds its CHOOSE alone.
 import type { Protocol } from '@pkmn/protocol'
 
+import type { PlacePick } from '../live/answer'
 import { followOrder } from '../live/party'
 import type { BattleScript } from '../script/events'
 import type { Fallback } from './fallbacks'
 import { chooseOf } from './live-choose'
 import { NO_PP_SEEN, ppAfter, type PpSeen } from './live-pp'
+import { inSlots, slotOf } from './live-slots'
 import { liveStart, type LiveStart } from './live-start'
 import { LiveChangedError } from './live-stop'
 import { encodeStream } from './stream/encode'
@@ -32,6 +35,8 @@ export interface LiveStream {
   readonly ended: boolean
   /** The PP the requests of the parts showed. */
   readonly pp: PpSeen
+  /** The script that `held` is the translation of, with that translation's fallbacks. */
+  readonly translated?: { readonly script: BattleScript; readonly fallbacks: readonly Fallback[] }
 }
 
 /** A part and the stream with it. */
@@ -66,45 +71,65 @@ const printsOf = (line: string): Instruction[] =>
     ? []
     : splitForPrint(fitCharset(line).text).map((text) => ({ op: 'print', text }) as const)
 
-/** The page's own instructions at the end of a part, `line` and the menu `request` opens, with the
- * PP seen from that request on. */
+/** What the page asks of a part beside the log and the request. */
+export interface Ask {
+  /** A line of the page for the text box, which a CHOOSE's part prints before the menu opens. */
+  readonly line?: string | undefined
+  /** The picks of the places before the one to ask, as `chooseOf` takes them. */
+  readonly picks?: readonly PlacePick[]
+}
+
+/** The page's own instructions at the end of a part, the line and the menu `request` opens, with
+ * the PP seen from that request on. */
 function asked(
   { start, pp }: LiveStream,
   script: BattleScript,
   request: Protocol.Request | undefined,
-  line: string,
+  { line = '', picks }: Ask,
 ): { own: Instruction[]; pp: PpSeen } | undefined {
   if (request === undefined) return undefined
-  const order = followOrder(start.order, script.events, 'near')
-  const choose = chooseOf(request, order, pp)
+  const order = followOrder(start.order, script.events, 'near').map((index) =>
+    slotOf(start.brought, index),
+  )
+  const choose = chooseOf(request, order, { seen: pp, ...(picks === undefined ? {} : { picks }) })
   if (choose === undefined) return undefined
   const own: Instruction[] = [...printsOf(line), { op: 'choose', ...choose }]
-  return { own, pp: ppAfter(pp, request, order[0] ?? 0) }
+  return { own, pp: ppAfter(pp, request, order) }
+}
+
+/** The translation of `script` with the near party's slots, which opens with what the game holds.
+ * The same script object gives the held one back, as it was translated already. */
+function translationOf({ start, held, translated }: LiveStream, script: BattleScript) {
+  if (translated?.script === script) return { next: held, fallbacks: translated.fallbacks }
+  const translation = translate(script, { nearMaxHp: start.nearMaxHp, live: true })
+  const instructions = translation.instructions.map(({ instruction }) => instruction)
+  const next = inSlots(instructions, start.brought)
+  checkHeld(held, next)
+  return { next, fallbacks: translation.fallbacks }
 }
 
 function grow(
   stream: LiveStream,
   script: BattleScript,
   request: Protocol.Request | undefined,
-  line = '',
+  ask: Ask = {},
 ): LivePart | undefined {
   if (stream.ended) return undefined
   const { start } = stream
-  const translation = translate(script, { nearMaxHp: start.nearMaxHp, live: true })
-  const next = translation.instructions.map(({ instruction }) => instruction)
-  checkHeld(stream.held, next)
+  const { next, fallbacks } = translationOf(stream, script)
   const ended = next.at(-1)?.op === 'end'
-  const menu = ended ? { own: [], pp: stream.pp } : asked(stream, script, request, line)
+  const menu = ended ? { own: [], pp: stream.pp } : asked(stream, script, request, ask)
   if (menu === undefined) return undefined
   const { own, pp } = menu
   const whole = [...stream.whole, ...next.slice(stream.held.length), ...own]
   const bytes = encodeStream({ ...start.tables, instructions: whole })
   const before = stream.bytes.length === 0 ? STREAM.tablesEnd : stream.bytes.length
+  const translated = { script, fallbacks }
   return {
-    stream: { start, held: next, whole, bytes, ended, pp },
+    stream: { start, held: next, whole, bytes, ended, pp, translated },
     part: bytes.slice(before),
     length: bytes.length - STREAM.tablesEnd,
-    fallbacks: [...start.fallbacks, ...translation.fallbacks],
+    fallbacks: [...start.fallbacks, ...fallbacks],
   }
 }
 
@@ -122,15 +147,14 @@ export function beginLive(script: BattleScript, request: Protocol.MoveRequest): 
 /**
  * The next part for the log `script` and the player's open `request`: a CHOOSE when the request
  * opens a menu, the END when the log holds a result, and nothing otherwise, when the foe decides,
- * no request is open or the stream ended. `line` is a line of the page for the text box, which a
- * CHOOSE's part prints before the menu opens (#193). Throws a `LiveChangedError` when the log
- * changed what the game played.
+ * no request is open, every asked place has its pick or the stream ended. Throws a
+ * `LiveChangedError` when the log changed what the game played.
  */
 export function nextPart(
   stream: LiveStream,
   script: BattleScript,
   request: Protocol.Request | undefined,
-  line?: string,
+  ask?: Ask,
 ): LivePart | undefined {
-  return grow(stream, script, request, line)
+  return grow(stream, script, request, ask)
 }
