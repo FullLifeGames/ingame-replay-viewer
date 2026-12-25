@@ -2,12 +2,7 @@
 // stream the page writes, opens the menu of its last CHOOSE at once, and ends it with the pick once
 // the run pressed the menu's keys. Its parties are what the stream tells Emerald of them. The dry
 // run gives the count of menus that bounds the module's run, and the choices it must repeat.
-import {
-  type BattlerPosition,
-  POSITION,
-  sideOf,
-  type SpeciesFix,
-} from '../src/gen3/stream/format.ts'
+import { type BattlerPosition, type MonFix, POSITION, sideOf } from '../src/gen3/stream/format.ts'
 import type { Instruction, Stream } from '../src/gen3/stream/instructions.ts'
 import { moveOf } from '../src/gen3/tables/lookup.ts'
 import type { LiveMirror } from '../src/web/wasm/live-channel.ts'
@@ -99,8 +94,8 @@ export class DryGame implements GameReads {
     return end.outcome === 'unknown' ? 'tie' : end.outcome
   }
 
-  append(part: Uint8Array, species: readonly SpeciesFix[] = []): void {
-    for (const fix of species) this.fixed.set(fix.slot, fix.species)
+  append(part: Uint8Array, fixes: readonly MonFix[] = []): void {
+    for (const fix of fixes) this.fixed.set(fix.slot, fix.species)
     this.stream = this.bytes.add(part)
     this.play()
   }
@@ -184,9 +179,9 @@ export function dryRun(
   const game = gameOf(run.stream)
   for (let frame = 1; ; frame += 1) {
     const view = { frame, mirror: game.mirror(), progress: game.progress() }
-    const { append, species, done } = run.step(view, game)
+    const { append, fixes, done } = run.step(view, game)
     if (done) return { result: run.result, printed: game.printed }
-    if (append !== undefined) game.append(append, species)
+    if (append !== undefined) game.append(append, fixes)
     else if (run.pressed !== undefined) game.answer(run.pressed)
   }
 }

@@ -336,6 +336,11 @@ void ReplayStream_PartPastRoom(void);
 u32 ReplayStream_PartCount(void);
 u32 ReplayStream_PartLength(u32 n);
 u32 ReplayStream_Room(void);
+// Called in STREAM: as the runner raises the length to part n (counted from 0), it writes this byte of
+// the stream first, as the page corrects the far table for a mon that the part brings in (#251, #252).
+// A test writes REPLAY_TEST_PART_WRITES bytes at most.
+#define REPLAY_TEST_PART_WRITES 4
+void ReplayTest_WriteAtPart(u32 n, u32 offset, u32 value);
 // How often the interpreter waited at a held end and took a raise.
 u32 ReplayTest_HeldEnds(void);
 // Raises the length only after the interpreter waited `frames` frames at a held end, as a page

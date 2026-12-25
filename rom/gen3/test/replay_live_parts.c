@@ -1,9 +1,11 @@
 #include "global.h"
 #include "battle.h"
 #include "main.h"
+#include "pokemon.h"
 #include "replay_progress.h"
 #include "test/replay_test.h"
 #include "constants/moves.h"
+#include "constants/pokemon.h"
 #include "constants/rgb.h"
 #include "constants/species.h"
 
@@ -244,4 +246,61 @@ REPLAY_TEST("Live parts: a part that comes many frames late is taken after the w
         EXPECT_EQ(LIVE.menu, 2);
         EXPECT_EQ(gBattleOutcome, B_OUTCOME_WON);
     }
+}
+
+// Team Preview writes `Urshifu-*` and marks no shiny Pokémon, so the far table starts without both, and
+// the page writes them with the part that brings the mon in (#251, #252). The interpreter reads them
+// from the table at each switch-in.
+static void WriteFarMonAtPart(u32 part, u32 slot, u32 species, bool32 shiny)
+{
+    u32 at = ReplayStream_MonOffset(REPLAY_SIDE_FAR, slot);
+
+    ReplayTest_WriteAtPart(part, at + REPLAY_MON_OFFSET_SPECIES, species & 0xFF);
+    ReplayTest_WriteAtPart(part, at + REPLAY_MON_OFFSET_SPECIES + 1, species >> 8);
+    ReplayTest_WriteAtPart(part, at + REPLAY_MON_OFFSET_SHINY, shiny);
+}
+
+static void ExpectFarLook(const struct BattlePokemon *farMon, u32 slot, u32 species, bool32 shiny)
+{
+    struct Pokemon *mon = &gParties[B_TRAINER_OPPONENT_A][slot];
+
+    EXPECT_EQ(farMon->species, species);
+    EXPECT_EQ((bool32)farMon->isShiny, shiny);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_SPECIES), species);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_IS_SHINY), shiny);
+    // GetMonFrontSpritePal reads the party mon, whose shininess the line above checks.
+    EXPECT(ReplayTest_IsPaletteBlended(REPLAY_POSITION_FAR, 0, 0));
+}
+
+static void EndParts(void)
+{
+    ReplayStream_Print(COMPOUND_STRING("The parts are done."));
+    ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    ReplayStream_Part();
+    ReplayTest_PressKeys(sMoveKeys, ARRAY_COUNT(sMoveKeys));
+}
+
+REPLAY_TEST("Live parts: a foe comes in with the species and the shininess that its part writes into the table")
+{
+    STREAM
+    {
+        ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_URSHIFU, 100);
+        FirstPart();
+        WriteFarMonAtPart(1, 1, SPECIES_URSHIFU_RAPID_STRIKE, TRUE);
+        ReplayStream_Withdraw(REPLAY_SIDE_FAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 100, REPLAY_STATUS_NONE);
+        EndParts();
+    }
+    THEN { ExpectFarLook(farMon, 1, SPECIES_URSHIFU_RAPID_STRIKE, TRUE); }
+}
+
+REPLAY_TEST("Live parts: a foe on the field keeps its look when the table changes, until it comes in again")
+{
+    STREAM
+    {
+        FirstPart();
+        WriteFarMonAtPart(1, 0, SPECIES_WOBBUFFET, TRUE);
+        EndParts();
+    }
+    THEN { ExpectFarLook(farMon, 0, SPECIES_WOBBUFFET, FALSE); }
 }

@@ -51,8 +51,8 @@ export function runChannel({ built, sound, failed }: RunChannelDeps) {
       run = startRun(built, { id: 'live', stream, live }, '1x', sound())
       watchRun(run, failed)
     },
-    append: (part, species) => {
-      if (live !== undefined) appendPart(live, part, species)
+    append: (part, fixes) => {
+      if (live !== undefined) appendPart(live, part, fixes)
     },
     close: (menu) => {
       if (live !== undefined) askClose(live, menu)

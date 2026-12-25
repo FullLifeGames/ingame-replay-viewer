@@ -8,7 +8,7 @@ import type { Protocol } from '@pkmn/protocol'
 import type { PokemonSet } from '@pkmn/sim'
 
 import { Gen9Game } from '../src/gen3/live-sim-testing.ts'
-import { POSITION, type SpeciesFix } from '../src/gen3/stream/format.ts'
+import { type MonFix, POSITION } from '../src/gen3/stream/format.ts'
 import type { Player, Side } from '../src/script/types.ts'
 import { emeraldPlayer } from '../src/web/live/emerald-play.ts'
 import type { LiveMirror } from '../src/web/wasm/live-channel.ts'
@@ -88,7 +88,7 @@ interface OpenMenu extends MenuAct {
 export interface Look {
   readonly append?: Uint8Array
   /** The foe's species that `append` corrects. */
-  readonly species?: readonly SpeciesFix[]
+  readonly fixes?: readonly MonFix[]
   readonly close?: number
   /** The menu that stands open since this look, with the near side's act in it. */
   readonly menu?: OpenMenu
@@ -123,7 +123,7 @@ export class LiveDuel {
   private readonly foe: () => number
   private readonly sent: string[] = []
   private readonly parts: Uint8Array[] = []
-  private readonly fixes: SpeciesFix[] = []
+  private readonly fixes: MonFix[] = []
   private readonly held = new GrowingStream()
   private closing: number | undefined
   private mirror = IDLE
@@ -152,9 +152,9 @@ export class LiveDuel {
     const started: Uint8Array[] = []
     this.player.picked({
       start: (stream) => started.push(stream),
-      append: (part, species) => {
+      append: (part, fixes) => {
         this.parts.push(part)
-        this.fixes.push(...species)
+        this.fixes.push(...fixes)
       },
       close: (menu) => (this.closing = menu),
       mirror: () => this.mirror,
@@ -205,7 +205,7 @@ export class LiveDuel {
     const append = this.parts.length === 0 ? undefined : joined(this.parts.splice(0))
     if (append !== undefined) this.held.add(append)
     return {
-      ...(append === undefined ? {} : { append, species: this.fixes.splice(0) }),
+      ...(append === undefined ? {} : { append, fixes: this.fixes.splice(0) }),
       ...(closing === undefined ? {} : { close: closing }),
       ...(opens ? { menu: this.openMenu(progress.menu) } : {}),
     }

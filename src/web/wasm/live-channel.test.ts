@@ -123,38 +123,39 @@ describe('a part the page appends', () => {
   })
 })
 
-describe('a foe’s species that a part corrects (#251)', () => {
+describe('a foe’s species and shininess that a part corrects (#251, #252)', () => {
+  const record = (game: GameModule, slot: number) =>
+    new DataView(game.HEAPU8.buffer, STREAM + monOffset('far', slot))
   const species = (game: GameModule, slot: number) =>
-    new DataView(game.HEAPU8.buffer, STREAM).getUint16(
-      monOffset('far', slot) + MON_OFFSET.species,
-      true,
-    )
+    record(game, slot).getUint16(MON_OFFSET.species, true)
+  const shiny = (game: GameModule, slot: number) => record(game, slot).getUint8(MON_OFFSET.shiny)
 
-  it('stands in the far table once the part shows, and in no other slot', () => {
+  it('stand in the far table once the part shows, and in no other slot', () => {
     const game = liveGame([1])
     const { live, onFrame } = liveRun(game, 16)
     appendPart(live, Uint8Array.of(2), [
-      { slot: 1, species: 0x1234 },
-      { slot: 5, species: 7 },
+      { slot: 1, species: 0x1234, shiny: false },
+      { slot: 5, species: 7, shiny: true },
     ])
     expect(species(game, 1)).toBe(0)
     onFrame(PIXELS)
     expect([0, 1, 2, 3, 4, 5].map((slot) => species(game, slot))).toEqual([0, 0x1234, 0, 0, 0, 7])
+    expect([0, 1, 2, 3, 4, 5].map((slot) => shiny(game, slot))).toEqual([0, 0, 0, 0, 0, 1])
     expect(heldLength(game)).toBe(2)
     appendPart(live, Uint8Array.of(3))
     onFrame(PIXELS)
-    expect(species(game, 1)).toBe(0x1234)
+    expect([species(game, 1), shiny(game, 5)]).toEqual([0x1234, 1])
   })
 
-  it('is not written for a part past the room', () => {
+  it('are not written for a part past the room', () => {
     const game = liveGame([1])
     const { live, onFrame } = liveRun(game, 1)
     expect(() => {
-      appendPart(live, Uint8Array.of(2, 3), [{ slot: 0, species: 9 }])
+      appendPart(live, Uint8Array.of(2, 3), [{ slot: 0, species: 9, shiny: true }])
     }).toThrow(LiveRoomError)
     appendPart(live, Uint8Array.of(2))
     onFrame(PIXELS)
-    expect(species(game, 0)).toBe(0)
+    expect([species(game, 0), shiny(game, 0)]).toEqual([0, 0])
   })
 })
 

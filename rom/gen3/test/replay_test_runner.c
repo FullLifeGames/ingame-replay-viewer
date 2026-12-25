@@ -81,6 +81,8 @@ static EWRAM_DATA u32 sWaited = 0;
 static EWRAM_DATA u32 sHeldFrames = 0;
 static EWRAM_DATA u16 sDoneAtWait = 0;
 static EWRAM_DATA bool8 sHeldMoved = FALSE;
+static EWRAM_DATA struct { u8 part; u8 value; u16 offset; } sPartWrites[REPLAY_TEST_PART_WRITES] = {0};
+static EWRAM_DATA u32 sPartWriteCount = 0;
 
 static void CB2_ReplayTest_Done(void);
 
@@ -137,6 +139,7 @@ static void ReplayTest_SetUp(void *data)
     sHeldFrames = 0;
     sDoneAtWait = 0;
     sHeldMoved = FALSE;
+    sPartWriteCount = 0;
     Replay_Unload();
 }
 
@@ -194,6 +197,26 @@ void ReplayTest_AtEnd(void)
     STATE->runThen = FALSE;
 }
 
+void ReplayTest_WriteAtPart(u32 n, u32 offset, u32 value)
+{
+    if (sPartWriteCount >= REPLAY_TEST_PART_WRITES)
+        Test_ExitWithResult(TEST_RESULT_FAIL, SourceLine(0), "%s:%d: more than %d bytes written with the parts", gTestRunnerState.test->filename, SourceLine(0), REPLAY_TEST_PART_WRITES);
+    sPartWrites[sPartWriteCount].part = n;
+    sPartWrites[sPartWriteCount].value = value;
+    sPartWrites[sPartWriteCount++].offset = offset;
+}
+
+static void WriteWithPart(u32 n)
+{
+    u32 i;
+
+    for (i = 0; i < sPartWriteCount; i++)
+    {
+        if (sPartWrites[i].part == n)
+            ReplayStream_SetU8(sPartWrites[i].offset, sPartWrites[i].value);
+    }
+}
+
 // The page writes a part's bytes first and the length after them; the bytes are in the buffer
 // already. With ReplayTest_DelayParts the length goes up only after that many frames of waiting,
 // and each of them is checked to have played nothing.
@@ -209,6 +232,7 @@ void ReplayTest_AtHeldEnd(void)
     if (sWaited++ < sPartDelay)
         return;
     sWaited = 0;
+    WriteWithPart(sNextPart);
     ReplayStream_SetU32(REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH, ReplayStream_PartLength(sNextPart++));
     sHeldEnds++;
 }

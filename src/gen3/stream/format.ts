@@ -79,11 +79,12 @@ export const MON_OFFSET = {
   reservedTail: 21,
 } as const
 
-/** A far party slot's species that a later part of a live stream corrects (#251): the page writes
- * it into the slot's record of the table. */
-export interface SpeciesFix {
+/** What a later part of a live stream corrects in a far party slot (#251, #252), since Team Preview
+ * hid it: the page writes both into the slot's record of the table. */
+export interface MonFix {
   readonly slot: number
   readonly species: number
+  readonly shiny: boolean
 }
 
 /** Where a side's trainer sits in the stream. */

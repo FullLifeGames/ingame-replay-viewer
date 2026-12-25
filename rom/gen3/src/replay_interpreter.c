@@ -408,19 +408,23 @@ u32 Replay_GetStatus1(u32 status)
 // form (FORM_CHANGE) enters in its own, as the game's Castform does after a switch; Showdown logs
 // no change back. That holds unless its party slot Mega Evolved (MEGA_EVOLVE): the game reverts a
 // Mega only when it faints or the battle ends (CanBattlerFormChange), so a Mega enters as the
-// Mega. The side is the battler's (REPLAY_SIDE_NEAR is B_SIDE_PLAYER, replay_setup.c).
+// Mega. It takes the table's shininess too: in a live stream the page corrects both for a foe that
+// Team Preview showed in part (#251, #252). A mon on the field keeps what it has. The side is the battler's (REPLAY_SIDE_NEAR is B_SIDE_PLAYER, replay_setup.c).
 void Replay_PutMonOnField(u32 battler, u32 slot, u32 hp, u32 status)
 {
     struct Pokemon *mon = &GetBattlerParty(battler)[slot];
     u32 side = GetBattlerSide(battler);
+    const volatile u8 *entry = Replay_GetMon(sReplay.stream, side, slot);
     u32 species = sReplay.lastingForms[side][slot];
     u32 status1 = sStatus1[status];
+    u8 shiny = entry[REPLAY_MON_OFFSET_SHINY];
 
     if (species == SPECIES_NONE)
-        species = Replay_ReadU16(Replay_GetMon(sReplay.stream, side, slot) + REPLAY_MON_OFFSET_SPECIES);
+        species = Replay_ReadU16(entry + REPLAY_MON_OFFSET_SPECIES);
     gBattlerPartyIndexes[battler] = slot;
     if (GetActiveGimmick(battler) != GIMMICK_MEGA)
         SetMonData(mon, MON_DATA_SPECIES, &species);
+    SetMonData(mon, MON_DATA_IS_SHINY, &shiny);
     hp = min(hp, GetMonData(mon, MON_DATA_MAX_HP));
     SetMonData(mon, MON_DATA_HP, &hp);
     SetMonData(mon, MON_DATA_STATUS, &status1);

@@ -8,7 +8,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { crc32, deflateSync } from 'node:zlib'
 
-import type { SpeciesFix } from '../src/gen3/stream/format.ts'
+import type { MonFix } from '../src/gen3/stream/format.ts'
 import { writeKeyInput } from '../src/web/wasm/keys.ts'
 import { type LiveLayout, readLiveLayout } from '../src/web/wasm/live.ts'
 import {
@@ -65,7 +65,7 @@ export interface Act {
   close?: number
   append?: Uint8Array
   /** The foe's species that `append` corrects (#251). */
-  species?: readonly SpeciesFix[]
+  fixes?: readonly MonFix[]
   shots: string[]
   done: boolean
 }
@@ -97,7 +97,7 @@ export function sayFrame(frame: number, done: number): void {
 /** The close word and the next part of `act`, into the channel. */
 export function passOn(channel: ArrayBufferLike, act: Act): void {
   if (act.close !== undefined) askClose(channel, act.close)
-  if (act.append !== undefined) appendPart(channel, act.append, act.species)
+  if (act.append !== undefined) appendPart(channel, act.append, act.fixes)
 }
 
 /** One frame of the page's side: the run's act for the next frame, through the channel. */
