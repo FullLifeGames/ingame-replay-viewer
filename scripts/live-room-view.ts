@@ -19,6 +19,8 @@ export interface Windows {
   readonly red: Page
   readonly blue: Page
   readonly client: RealClient
+  /** Blue's team, where it is another than Red's. */
+  readonly blueTeam?: PackedTeam | undefined
 }
 
 const sidesOf = ({ left, top, width, height }: Box) => [left, top, width, height]
@@ -39,12 +41,15 @@ export function viewFaults(before: Seen, after: Seen): string[] {
 
 /** Red challenges Blue with `team` and Blue accepts, both by the client's own commands. The
  * forms of the old client take the first team of a window's storage alone. */
-export async function challenge({ red, blue, client }: Windows, team: PackedTeam): Promise<void> {
+export async function challenge(
+  { red, blue, client, blueTeam }: Windows,
+  team: PackedTeam,
+): Promise<void> {
   const flow = clientFlow(client)
   await flow.send(red, `/utm ${team.team}`, '')
   await flow.send(red, `/challenge Blue, ${team.format}`, '')
   await pause(CHALLENGE_MS)
-  await flow.send(blue, `/utm ${team.team}`, '')
+  await flow.send(blue, `/utm ${(blueTeam ?? team).team}`, '')
   await flow.send(blue, '/accept Red', '')
 }
 

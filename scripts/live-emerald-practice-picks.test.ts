@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { Gen9Game } from '../src/gen3/live-sim-testing.ts'
 import { RELAY_KEYS, RELAY_VERSION } from '../src/live/relay.ts'
 import {
+  foeTeamOf,
   hasEnded,
   practiceActor,
   roomAct,
@@ -112,6 +113,12 @@ describe('the run’s team and the stored battle', () => {
     expect(teamOf('gen9doublesou').name).toContain('Incineroar')
     expect(speciesIn('gen9vgc2025regi')[0]).toBe('Flutter Mane')
     expect(speciesIn('gen9ou')).toEqual(GEN9_TEAM_A.map(({ species }) => species))
+  })
+
+  // Scene: Blue's picks by default must not flinch or redirect Red's in the room's double (#251).
+  it('gives the friend in the battle room the other team in a double alone', () => {
+    expect(foeTeamOf('gen9ou')).toEqual(teamOf('gen9ou'))
+    expect(foeTeamOf('gen9doublesou').name).toContain('Kingambit')
   })
 
   it('reads the turn, the open request and each refusal from the add-on’s store', () => {

@@ -16,6 +16,7 @@ import { seededRandom } from './live-opponent.ts'
 import { type PackedTeam, packedTeams, PRACTICE_TEAMS } from './live-teams.ts'
 import { type NearAct, NearActor, type Wish } from './wasm-live-acts.ts'
 import { turnOf } from './wasm-live-battle.ts'
+import { runFormat, type RunFormat } from './live-emerald-practice-options.ts'
 
 /** The battle's end rule, for the steps that plain Node loads: they take it from this module. */
 export { hasEnded }
@@ -35,6 +36,16 @@ export function storedIn(store: ReadonlyMap<string, unknown>) {
 export function teamOf(format: string): PackedTeam {
   const team = packedTeams().find((each) => each.format === format)
   if (team === undefined) throw new Error(`no sample team of ${format}`)
+  return team
+}
+
+/** The team of the friend in the battle room: the same one in a single, the format's other one in a
+ * double, where the first moves of the near team would flinch and redirect. */
+export function foeTeamOf(format: string): PackedTeam {
+  const [first, second] = packedTeams().filter((team) => team.format === format)
+  const own = !runFormat(format as RunFormat).doubles
+  const team = own ? first : second
+  if (team === undefined) throw new Error(`no second sample team of ${format}`)
   return team
 }
 

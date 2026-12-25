@@ -90,7 +90,8 @@ export const friendOf = ({ options, blue, random }: EmeraldRun, room: string): F
 /** Red challenges Blue to the run's format, and both stand at Team Preview. */
 export async function challengeFirst({ red, blue, options, picks }: EmeraldRun): Promise<string> {
   const team = picks.teamOf(options.format)
-  await challenge({ red, blue, client: options.client }, team)
+  const blueTeam = picks.foeTeamOf(options.format)
+  await challenge({ red, blue, client: options.client, blueTeam }, team)
   for (const window of [red, blue]) await window.waitForURL(battleRoom(team.format))
   return new URL(red.url()).pathname.slice(1)
 }

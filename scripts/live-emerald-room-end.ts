@@ -54,7 +54,8 @@ export async function endBattle({ run, room, game, keys, friend, before }: Battl
 
 /** A further challenge of the two windows with the run's team, up to both players' leads. */
 function again({ red, blue, options, picks }: EmeraldRun, last: string): Promise<string> {
-  const windows = { red, blue, client: options.client }
+  const blueTeam = picks.foeTeamOf(options.format)
+  const windows = { red, blue, client: options.client, blueTeam }
   return challengeAgain(
     windows,
     picks.teamOf(options.format),
