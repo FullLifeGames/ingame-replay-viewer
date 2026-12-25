@@ -1,0 +1,160 @@
+#include "global.h"
+#include "battle.h"
+#include "pokemon.h"
+#include "test/replay_test.h"
+#include "constants/moves.h"
+#include "constants/pokemon.h"
+#include "constants/species.h"
+
+// SET (#258): the stats, the moves and the PP of a party slot, which the summary of the battle's party
+// list shows. The game keeps no max PP: the summary works it out from the PP Ups of the slot
+// (CalculatePPWithBonus).
+
+#define NEAR REPLAY_POSITION_NEAR
+#define NEAR_RIGHT REPLAY_POSITION_NEAR_RIGHT
+#define SLOT(slot) (&gParties[B_TRAINER_PLAYER][slot])
+
+// Tackle has 35 PP and Ember 25; each PP Up adds a fifth.
+static const struct ReplayStreamSet sTwoMoves =
+{
+    .stats = { 301, 202, 403, 104, 505 },
+    .moves = { { MOVE_TACKLE, 12, 56 }, { MOVE_EMBER, 25, 25 } },
+};
+
+static const struct ReplayStreamSet sFourMoves =
+{
+    .stats = { 11, 12, 13, 14, 15 },
+    .moves = { { MOVE_EMBER, 0, 40 }, { MOVE_SURF, 15, 15 }, { MOVE_TACKLE, 1, 42 }, { MOVE_THUNDERBOLT, 24, 24 } },
+};
+
+static void ExpectSet(u32 slot, const struct ReplayStreamSet *set)
+{
+    struct Pokemon *mon = SLOT(slot);
+    u32 i, bonuses = GetMonData(mon, MON_DATA_PP_BONUSES);
+
+    EXPECT_EQ(GetMonData(mon, MON_DATA_ATK), set->stats[0]);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_DEF), set->stats[1]);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_SPEED), set->stats[2]);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_SPATK), set->stats[3]);
+    EXPECT_EQ(GetMonData(mon, MON_DATA_SPDEF), set->stats[4]);
+    for (i = 0; i < MAX_MON_MOVES; i++)
+    {
+        EXPECT_EQ(GetMonData(mon, MON_DATA_MOVE1 + i), set->moves[i].move);
+        EXPECT_EQ(GetMonData(mon, MON_DATA_PP1 + i), set->moves[i].pp);
+        if (set->moves[i].move != MOVE_NONE)
+            EXPECT_EQ(CalculatePPWithBonus(set->moves[i].move, bonuses, i), set->moves[i].maxPp);
+    }
+}
+
+static void StartBattle(void)
+{
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 1, SPECIES_LATIOS, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+}
+
+REPLAY_TEST("SET gives a benched slot and the one on the field their stats, moves and PP")
+{
+    STREAM
+    {
+        StartBattle();
+        ReplayStream_Set(REPLAY_SIDE_NEAR, 0, &sTwoMoves);
+        ReplayStream_Set(REPLAY_SIDE_NEAR, 1, &sFourMoves);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        ExpectSet(0, &sTwoMoves);
+        ExpectSet(1, &sFourMoves);
+        EXPECT_EQ(GetMonData(SLOT(0), MON_DATA_HP), 100);
+        EXPECT_EQ(GetMonData(SLOT(0), MON_DATA_MAX_HP), 100);
+        EXPECT_EQ(ReplayTest_FrameAtOpStart(4) - ReplayTest_FrameAtOpStart(3), 1); // it draws nothing
+    }
+}
+
+REPLAY_TEST("A later SET takes the place of the first, its PP Ups and its last moves included")
+{
+    STREAM
+    {
+        StartBattle();
+        ReplayStream_Set(REPLAY_SIDE_NEAR, 1, &sFourMoves);
+        ReplayStream_Set(REPLAY_SIDE_NEAR, 1, &sTwoMoves);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN { ExpectSet(1, &sTwoMoves); }
+}
+
+REPLAY_TEST("SET's stats and moves stay with the slot over a SWITCH_IN")
+{
+    STREAM
+    {
+        StartBattle();
+        ReplayStream_Set(REPLAY_SIDE_NEAR, 1, &sTwoMoves);
+        ReplayStream_Withdraw(REPLAY_SIDE_NEAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_NEAR, 1, 60, REPLAY_STATUS_NONE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        ExpectSet(1, &sTwoMoves);
+        EXPECT_EQ(nearMon->hp, 60);
+    }
+}
+
+// The target pick of a double reads the move from the party mon (HandleInputChooseTarget), so CHOOSE
+// lends its own moves to the slot while the move menu is up, and the slot's come back after it.
+static void StartDouble(void)
+{
+    ReplayStream_Double();
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 1, SPECIES_LATIOS, 100);
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_WYNAUT, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_POSITION_FAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(NEAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Set(REPLAY_SIDE_NEAR, 0, &sTwoMoves);
+}
+
+static void ChooseScratch(void)
+{
+    struct ReplayStreamChoose choose = { .menu = REPLAY_CHOOSE_MENU_TURN, .moves = { { MOVE_SCRATCH, 5, 5 } }, .order = { 0, 1, 2, 3, 4, 5 }, .taken = REPLAY_CHOOSE_TAKEN_NONE };
+
+    ReplayStream_Choose(NEAR, &choose);
+    ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+}
+
+REPLAY_TEST("Double: SET's moves stand again after the pick of a CHOOSE with other moves")
+{
+    static const u16 keys[] = { A_BUTTON, A_BUTTON, A_BUTTON };
+
+    STREAM
+    {
+        StartDouble();
+        ChooseScratch();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        EXPECT_EQ(gReplayLive.end, REPLAY_LIVE_END_MOVE);
+        ExpectSet(0, &sTwoMoves);
+    }
+}
+
+REPLAY_TEST("Double: SET's moves stand again after the page closes the target pick of a CHOOSE")
+{
+    static const u16 keys[] = { A_BUTTON, A_BUTTON, REPLAY_TEST_KEY_CLOSE(1) };
+
+    STREAM
+    {
+        StartDouble();
+        ChooseScratch();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        EXPECT_EQ(gReplayLive.end, REPLAY_LIVE_END_CLOSED);
+        ExpectSet(0, &sTwoMoves);
+    }
+}

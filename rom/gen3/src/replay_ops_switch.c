@@ -86,6 +86,11 @@ bool32 Replay_OpSwitchIn(const volatile u8 *operands, u32 step)
     return FALSE;
 }
 
+bool32 Replay_OpDisguise(const volatile u8 *operands, u32 step)
+{
+    return TRUE;
+}
+
 // The real mon behind a disguise takes the position from its party slot, as Replay_PutMonOnField
 // puts a mon there. It keeps the HP, the status, the stat stages and the volatiles of the
 // disguise: in the game the two are one battle mon, and the battle log's client copies HP and

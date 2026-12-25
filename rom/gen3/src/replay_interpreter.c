@@ -114,9 +114,12 @@ static const ReplayOpFunc sOps[] =
     [REPLAY_OP_TERRAIN]        = Replay_OpTerrain,
     [REPLAY_OP_CHOOSE]         = Replay_OpChoose,
     [REPLAY_OP_MAX_HP]         = Replay_OpMaxHp,
+    [REPLAY_OP_MON]            = Replay_OpMon,
+    [REPLAY_OP_DISGUISE]       = Replay_OpDisguise,
+    [REPLAY_OP_SET]            = Replay_OpSet,
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sOps) == REPLAY_OP_MAX_HP + 1, ReplayOpsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sOps) == REPLAY_OP_SET + 1, ReplayOpsCoverTheFormat);
 
 // The battle outcome of each REPLAY_OUTCOME_*. A tie and an unknown end are draws.
 static const u8 sOutcomes[] =
