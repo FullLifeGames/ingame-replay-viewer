@@ -3,7 +3,6 @@
 // second battle in the same browser, whose press starts the game from the kept file.
 import { seen } from '../e2e/live-room-seen.ts'
 import { livePage } from './gen5-live-page.ts'
-import { linkLine } from './gen5-live-practice-steps.ts'
 import { ENDED } from './gen5-live-practice-verdict.ts'
 import {
   atFault,
@@ -13,7 +12,7 @@ import {
   type RoomRun,
   startGame,
 } from './gen5-room-battle.ts'
-import { waitFor } from './live-room-game.ts'
+import { endLine, waitFor } from './live-room-game.ts'
 import { challengeAgain, viewFaults } from './live-room-view.ts'
 import type { PackedTeam } from './live-teams.ts'
 
@@ -26,7 +25,7 @@ export async function endBattle({ run, room, game, friend, before }: RoomBattle)
   await friend.forfeit()
   const phase = async () => (await livePage(game).progress())?.phase === 'ended'
   await waitFor("the battle's end in the game", phase, END_MS)
-  const line = await linkLine(game)
+  const line = await endLine(game)
   report.check('end', ENDED.test(line), `the page says "${line}"`)
   const back = game.locator('#room-back')
   await waitFor(CLOSE, async () => (await back.textContent()) === CLOSE)

@@ -8,7 +8,6 @@ import { look } from '../e2e/live-emerald-keys.ts'
 import { seen } from '../e2e/live-room-seen.ts'
 import type { Tabs } from '../e2e/live-tabs.ts'
 import { EMERALD_LIVE_PATH } from '../src/web/practice/live-names.ts'
-import { linkLine } from './gen5-live-practice-steps.ts'
 import { ENDED } from './gen5-live-practice-verdict.ts'
 import { pause } from './gen5-live-waits.ts'
 import { runFormat } from './live-emerald-practice-options.ts'
@@ -25,7 +24,7 @@ import {
 } from './live-emerald-room-battle.ts'
 import { figureLine, figuresOf } from './live-emerald-room-checks.ts'
 import { listenFor } from './live-emerald-room-game.ts'
-import { asksForFile, waitFor } from './live-room-game.ts'
+import { asksForFile, endLine, waitFor } from './live-room-game.ts'
 import { challengeAgain, viewFaults } from './live-room-view.ts'
 
 const END_MS = 8 * 60_000
@@ -40,7 +39,7 @@ export async function endBattle({ run, room, game, keys, friend, before }: Battl
   await friend.forfeit()
   const phase = async () => (await look(keys)).progress.phase === 'ended'
   await waitFor("the battle's end in the game", phase, END_MS)
-  const line = await linkLine(game)
+  const line = await endLine(game)
   report.check('end', ENDED.test(line), `the page says "${line}"`)
   const back = game.locator('#room-back')
   await waitFor(CLOSE, async () => (await back.textContent()) === CLOSE)

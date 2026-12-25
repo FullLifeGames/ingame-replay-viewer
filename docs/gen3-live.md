@@ -143,7 +143,7 @@ These stop or limit the battle later:
 
 Emerald plays a live battle at 1x, 1,600 to 1,700 game frames a turn (1,400 to 1,500 a menu). In the runs below a turn took about 30 seconds, the start included: 17.8 minutes for 35 turns, 33.9 minutes for 69, 32.1 minutes for 70. On Showdown's own server a battle timer runs, and this pace counts against it. A long turn eats into the player's time. These figures come from singles. A double has two menus a turn and more to animate.
 
-TURN_TIME
+Inside the module, a turn of a double takes 2,700 to 3,000 game frames, about 45 to 50 seconds at full speed. In the browser runs in the battle room it took 58 to 101 seconds from one turn's first menu to the next, the picks of both Pokémon included. The longest turns held a faint and the switch after it.
 
 ## The practice battle
 

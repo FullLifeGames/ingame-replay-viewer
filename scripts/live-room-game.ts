@@ -5,6 +5,8 @@ import type { Frame, Page } from '@playwright/test'
 
 import { RELAY_KEYS } from '../src/live/relay.ts'
 import type { GamePage, Point } from './gen5-live-page.ts'
+import { linkLine } from './gen5-live-practice-steps.ts'
+import { ENDED } from './gen5-live-practice-verdict.ts'
 import { LOOK_MS, pause } from './gen5-live-waits.ts'
 
 const FRAME = '#irv-room iframe'
@@ -22,6 +24,19 @@ export async function waitFor<T>(
     const got = await look()
     if (got !== false && got !== undefined) return got
     if (Date.now() >= until) throw new Error(`${what} did not come within ${String(ms / 1000)} s`)
+    await pause(LOOK_MS)
+  }
+}
+
+/** How long the page may take for the result once its game ended: it writes it at its next frame. */
+const RESULT_MS = 5_000
+
+/** The page's line once it names the result, or the one that stands after `ms`. */
+export async function endLine(game: Pick<Page, 'locator'>, ms = RESULT_MS): Promise<string> {
+  const until = Date.now() + ms
+  for (;;) {
+    const line = await linkLine(game)
+    if (ENDED.test(line) || Date.now() >= until) return line
     await pause(LOOK_MS)
   }
 }
