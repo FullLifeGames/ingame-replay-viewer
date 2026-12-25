@@ -47,7 +47,8 @@ export function wantedChecks(
   const unwanted: ReadonlySet<EmeraldCheck> = new Set([
     ...(https ? [] : (['secure'] as const)),
     ...(doubles ? [] : DOUBLE_CHECKS),
-    ...(tera ? [] : (['tera'] as const)),
+    // A run's leads hold the Mega Stone or the Z-Crystal and take it first, so no Tera is planned.
+    ...(tera && gimmicks.length === 0 ? [] : (['tera'] as const)),
     ...(gimmicks.length > 0 ? [] : (['gimmick'] as const)),
   ])
   return (Object.keys(EMERALD_CHECKS) as EmeraldCheck[]).filter((name) => !unwanted.has(name))

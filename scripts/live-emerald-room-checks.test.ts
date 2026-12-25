@@ -140,4 +140,12 @@ describe('the checks a run wants', () => {
     expect(wantedChecks(false, true, mega)).not.toContain('tera')
     expect(wantedChecks(false, true)).not.toContain('gimmick')
   })
+
+  // Scene: National Dex Doubles allows Tera, but the run's leads hold a Z-Crystal and a Mega Stone,
+  // and its one aimed turn takes their gimmicks first (#252).
+  it('asks for no Tera where the teams hold a Mega Stone or a Z-Crystal', () => {
+    const wanted = wantedChecks(false, true, { tera: true, gimmicks: ['mega', 'zmove'] })
+    expect(wanted).toContain('gimmick')
+    expect(wanted).not.toContain('tera')
+  })
 })
