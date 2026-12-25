@@ -6,9 +6,9 @@
 // for the game file by itself and joins without a press.
 import { LIVE_WAITING } from '../practice/live-said'
 import { BUILDING_LINE } from '../status'
+import { VISITOR_LINES } from '../visitor'
 import { JOIN_AGAIN } from '../wasm/failures'
 import { EMERALD, RUN_LINE, UNKNOWN_REFUSAL } from './emerald-words'
-import { VISITOR_LINES } from '../visitor'
 import { roomWords, type Words } from './room-words'
 
 const BUILDING = 'Building Emerald from your file. This takes a few seconds.'

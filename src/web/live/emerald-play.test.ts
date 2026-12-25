@@ -50,6 +50,22 @@ describe('the Emerald live player before the first menu (#193)', () => {
     expect(lines.at(-1)).toBe(EMERALD.playing)
   })
 
+  // Scene: the add-on hands over a whole turn at once, and the game takes no more parts, all before
+  // the page looks at the game for the first time.
+  it('keeps the sentence of a stop that comes before that look', () => {
+    const { game, live, play, said: lines } = emeraldPage()
+    game.channel.append = () => {
+      throw new Error('The live area is full')
+    }
+    live.picked(game.channel)
+    play('team 123', 'team 1')
+    play('move 2', 'move 1')
+    const stopped = lines.at(-1)
+    expect(live.progress()).toEqual({ phase: 'stopped', stopped })
+    live.tick()
+    expect(lines.at(-1)).toBe(stopped)
+  })
+
   it('says that the dump is missing once the battle is ready', () => {
     const { live, play, said: lines } = emeraldPage()
     play('team 123', 'team 1')
