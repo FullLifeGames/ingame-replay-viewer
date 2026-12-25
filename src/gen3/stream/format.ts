@@ -97,14 +97,6 @@ export const MON_OP_OFFSET = { side: 0, slot: 1, mon: 2 } as const
  */
 export const SET_OFFSET = { side: 0, slot: 1, stats: 2, moves: 12 } as const
 
-/** What a later part of a live stream corrects in a far party slot (#251, #252), since Team Preview
- * hid it: the page writes both into the slot's record of the table. */
-export interface MonFix {
-  readonly slot: number
-  readonly species: number
-  readonly shiny: boolean
-}
-
 /** Where a side's trainer sits in the stream. */
 export function trainerOffset(side: Side): number {
   return STREAM.trainersOffset + SIDE[side] * TRAINER.size

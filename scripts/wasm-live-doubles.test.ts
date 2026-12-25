@@ -4,7 +4,7 @@
 import type { Protocol } from '@pkmn/protocol'
 import { describe, expect, it } from 'vitest'
 
-import type { MonFix } from '../src/gen3/stream/format'
+import type { Instruction } from '../src/gen3/stream/instructions'
 import { speciesOf } from '../src/gen3/tables/lookup'
 import { decodeText, encodeText } from '../src/gen3/text/charset'
 import { BAG_LINE } from '../src/web/live/emerald-words'
@@ -92,26 +92,28 @@ describe('whole doubles played by keys (#251)', () => {
     )
   })
 
-  // The party table of a live battle is fixed before the foe's Urshifu shows its forme; the part
-  // that brings it in corrects it, and the run compares its species from then on.
+  // The party table of a live battle is fixed before the foe's Urshifu shows its forme; a MON in
+  // the part that brings it in holds it, and the run compares its species from then on.
   it('brings the foe’s Urshifu in after the leads, in the forme Team Preview hid', LIMIT, () => {
-    const corrected: MonFix[] = []
+    const arrived: Extract<Instruction, { op: 'mon' }>[] = []
     class Seen extends DryGame {
-      override append(part: Uint8Array, fixes: readonly MonFix[] = []) {
-        corrected.push(...fixes)
-        super.append(part, fixes)
+      override arrive(instruction: (typeof arrived)[number]) {
+        arrived.push(instruction)
+        super.arrive(instruction)
       }
     }
     dryRun(LIVE_SEEDS.vgc, (stream) => new Seen(stream), VGC)
     const { number: species } = speciesOf('Urshifu-Rapid-Strike')
-    expect(corrected).toEqual([{ slot: 2, species, shiny: false }])
+    expect(arrived.map(({ slot, mon }) => [slot, mon.species, mon.shiny])).toEqual([
+      [2, species, false],
+    ])
   })
 
-  // Without the species the part brings, the game would keep the preview's base forme.
+  // Without the MON the game would keep the preview's base forme.
   it('fails at the menu where the game keeps the base forme', LIMIT, () => {
     class Deaf extends DryGame {
-      override append(part: Uint8Array) {
-        super.append(part)
+      override arrive() {
+        // It misses the MON.
       }
     }
     expect(() => dryRun(LIVE_SEEDS.vgc, (stream) => new Deaf(stream), VGC)).toThrow(

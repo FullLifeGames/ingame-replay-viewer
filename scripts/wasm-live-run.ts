@@ -106,8 +106,8 @@ export class LiveRun {
     const act: Act = { held: 0, shots: [], done: false }
     this.checkLimits(view)
     const { refusals } = this.duel
-    const { menu, append, fixes, close } = this.duel.look(view.mirror)
-    if (append !== undefined) Object.assign(act, { append, fixes })
+    const { menu, append, close } = this.duel.look(view.mirror)
+    if (append !== undefined) act.append = append
     if (menu !== undefined) {
       this.compareParties(menu.number, reads)
       this.kind = menu.kind

@@ -2,7 +2,7 @@
 // stream the page writes, opens the menu of its last CHOOSE at once, and ends it with the pick once
 // the run pressed the menu's keys. Its parties are what the stream tells Emerald of them. The dry
 // run gives the count of menus that bounds the module's run, and the choices it must repeat.
-import { type BattlerPosition, type MonFix, POSITION, sideOf } from '../src/gen3/stream/format.ts'
+import { type BattlerPosition, POSITION, sideOf } from '../src/gen3/stream/format.ts'
 import type { Instruction, Stream } from '../src/gen3/stream/instructions.ts'
 import { moveOf } from '../src/gen3/tables/lookup.ts'
 import type { LiveMirror } from '../src/web/wasm/live-channel.ts'
@@ -31,8 +31,8 @@ export class DryGame implements GameReads {
   private stream: Stream
   private readonly held: Instruction[] = []
   private readonly parties: Readonly<Record<PartySide, MonRead[]>>
-  /** The species a part corrected in the far table, by slot: the game reads it at a switch-in. */
-  private readonly fixed = new Map<number, number>()
+  /** The species a MON brought, by party slot: the game reads it at a switch-in. */
+  private readonly arrived = new Map<string, number>()
   /** The form a party slot keeps: a Mega Evolution, or a lasting change (#252). */
   private readonly kept = new Map<string, number>()
   /** The party slot at each position. */
@@ -99,8 +99,7 @@ export class DryGame implements GameReads {
     return end.outcome === 'unknown' ? 'tie' : end.outcome
   }
 
-  append(part: Uint8Array, fixes: readonly MonFix[] = []): void {
-    for (const fix of fixes) this.fixed.set(fix.slot, fix.species)
+  append(part: Uint8Array): void {
     this.stream = this.bytes.add(part)
     this.play()
   }
@@ -124,8 +123,16 @@ export class DryGame implements GameReads {
       this.menus += 1
       this.live = { ...this.live, menu: this.menus, state: 'open' }
     }
+    if (instruction.op === 'mon') this.arrive(instruction)
     this.noteParty(instruction)
     this.noteForm(instruction)
+  }
+
+  /** MON: the slot holds another record from then on; a spec's game may miss it. */
+  protected arrive({ side, slot, mon }: Extract<Instruction, { op: 'mon' }>): void {
+    const { species, maxHp, level } = mon
+    this.arrived.set(`${side} ${String(slot)}`, species)
+    this.change(side, slot, { species, maxHp, hp: maxHp, level, status: 0 })
   }
 
   private noteParty(instruction: Instruction): void {
@@ -151,9 +158,9 @@ export class DryGame implements GameReads {
 
   /** A mon enters in the form its slot keeps, else in the table's, as Replay_PutMonOnField does. */
   private comeIn(side: PartySide, slot: number): void {
-    const listed = this.stream.parties[side][slot]?.species
-    const fixed = side === 'far' ? this.fixed.get(slot) : undefined
-    const species = this.kept.get(`${side} ${String(slot)}`) ?? fixed ?? listed
+    const key = `${side} ${String(slot)}`
+    const listed = this.arrived.get(key) ?? this.stream.parties[side][slot]?.species
+    const species = this.kept.get(key) ?? listed
     if (species !== undefined) this.change(side, slot, { species })
   }
 
@@ -200,9 +207,9 @@ export function dryRun(
   const game = gameOf(run.stream)
   for (let frame = 1; ; frame += 1) {
     const view = { frame, mirror: game.mirror(), progress: game.progress() }
-    const { append, fixes, done } = run.step(view, game)
+    const { append, done } = run.step(view, game)
     if (done) return { result: run.result, printed: game.printed }
-    if (append !== undefined) game.append(append, fixes)
+    if (append !== undefined) game.append(append)
     else if (run.pressed !== undefined) game.answer(run.pressed)
   }
 }

@@ -2,10 +2,11 @@
 // request that opens a menu, and a log with a result, gives the next part: the new instructions of
 // the translation, then a CHOOSE or the END. The game holds the earlier translation already, so
 // the new one must open with it unchanged, or the battle stops by name. The tables stay as the
-// start fixed them, but for a foe's forme and shininess that Team Preview hid (live-fixes.ts). The
-// page writes `part` after the held bytes, then the new length (D3). A part may hold a line of the
-// page before its CHOOSE, such as why a pick has no answer (#193). A double's request gives a part
-// for each place that is asked (#251): the second holds its CHOOSE alone.
+// start fixed them: a foe that they do not hold as the log shows it comes by a MON at the front of
+// its part (live-arrivals.ts, #258). The page writes `part` after the held bytes, then the new
+// length (D3). A part may hold a line of the page before its CHOOSE, such as why a pick has no
+// answer (#193). A double's request gives a part for each place that is asked (#251): the second
+// holds its CHOOSE alone.
 import type { Protocol } from '@pkmn/protocol'
 
 import type { PlacePick } from '../live/answer'
@@ -13,14 +14,14 @@ import { followOrder } from '../live/party'
 import type { BattleScript } from '../script/events'
 import type { Fallback } from './fallbacks'
 import { chooseOf } from './live-choose'
-import { correctedFar } from './live-fixes'
+import { arrivals } from './live-arrivals'
 import { NO_PP_SEEN, ppAfter, type PpSeen } from './live-pp'
 import { inSlots, placesOf, slotOf } from './live-slots'
 import { liveStart, type LiveStart } from './live-start'
 import { LiveChangedError } from './live-stop'
 import { encodeStream } from './stream/encode'
-import { type MonFix, STREAM } from './stream/format'
-import type { Instruction, Party } from './stream/instructions'
+import { STREAM } from './stream/format'
+import type { Instruction } from './stream/instructions'
 import { fitCharset, splitForPrint } from './text/charset'
 import { translate } from './translate'
 
@@ -29,10 +30,8 @@ export interface LiveStream {
   readonly start: LiveStart
   /** The translation's instructions that the game holds, without the page's own CHOOSEs. */
   readonly held: readonly Instruction[]
-  /** Every instruction of the stream: the held ones and the page's. */
+  /** Every instruction of the stream: the held ones, and the page's MONs and CHOOSEs. */
   readonly whole: readonly Instruction[]
-  /** The far table the game holds. */
-  readonly far: Party
   /** The whole stream's bytes, header and tables first; empty before the first part. */
   readonly bytes: Uint8Array
   /** The stream holds its END. */
@@ -55,8 +54,6 @@ export interface LivePart {
   readonly part: Uint8Array
   /** The instructions' length now, which the page writes into the header last. */
   readonly length: number
-  /** What the part corrects in the far table, which the page writes before the bytes. */
-  readonly fixes: readonly MonFix[]
   /** The start's fallbacks and the translation's, in line order. */
   readonly fallbacks: readonly Fallback[]
 }
@@ -109,16 +106,21 @@ function asked(
   return { own, pp: ppAfter(pp, request, order) }
 }
 
-/** The translation of `script` with the near party's slots, which opens with what the game holds.
- * The same script object gives the held one back, as it was translated already. */
-function translationOf({ start, held, far, translated }: LiveStream, script: BattleScript) {
-  if (translated?.script === script) return { next: held, far, fallbacks: translated.fallbacks }
+/** The translation of `script` with the near party's slots, which opens with what the game holds,
+ * and the MONs that its new instructions need. The same script object gives the held one back, as
+ * it was translated already. */
+function translationOf({ start, held, whole: had, translated }: LiveStream, script: BattleScript) {
+  if (translated?.script === script) {
+    return { next: held, mons: [], fallbacks: translated.fallbacks }
+  }
   const { script: whole, places } = placesOf(start, script)
   const translation = translate(whole, { nearMaxHp: places.nearMaxHp, live: true })
   const instructions = translation.instructions.map(({ instruction }) => instruction)
   const next = inSlots(instructions, places.brought)
   checkHeld(held, next)
-  return { next, far: translation.parties.far, fallbacks: translation.fallbacks }
+  const records = { table: start.tables.parties.far, shown: translation.parties.far }
+  const mons = arrivals(records, had, next.slice(held.length))
+  return { next, mons, fallbacks: translation.fallbacks }
 }
 
 function grow(
@@ -129,22 +131,19 @@ function grow(
 ): LivePart | undefined {
   if (stream.ended) return undefined
   const { start } = stream
-  const { next, far, fallbacks } = translationOf(stream, script)
+  const { next, mons, fallbacks } = translationOf(stream, script)
   const ended = next.at(-1)?.op === 'end'
   const menu = ended ? { own: [], pp: stream.pp } : asked(stream, script, request, ask)
   if (menu === undefined) return undefined
   const { own, pp } = menu
-  const whole = [...stream.whole, ...next.slice(stream.held.length), ...own]
-  const corrected = correctedFar(stream.far, far, stream.whole)
-  const parties = { near: start.tables.parties.near, far: corrected.far }
-  const bytes = encodeStream({ ...start.tables, parties, instructions: whole })
+  const whole = [...stream.whole, ...mons, ...next.slice(stream.held.length), ...own]
+  const bytes = encodeStream({ ...start.tables, instructions: whole })
   const before = stream.bytes.length === 0 ? STREAM.tablesEnd : stream.bytes.length
   const translated = { script, fallbacks }
   return {
-    stream: { start, held: next, whole, far: corrected.far, bytes, ended, pp, translated },
+    stream: { start, held: next, whole, bytes, ended, pp, translated },
     part: bytes.slice(before),
     length: bytes.length - STREAM.tablesEnd,
-    fixes: corrected.fixes,
     fallbacks: [...start.fallbacks, ...fallbacks],
   }
 }
@@ -154,8 +153,7 @@ function grow(
 export function beginLive(script: BattleScript, request: Protocol.MoveRequest): LivePart {
   const start = liveStart(script, request)
   const bytes = new Uint8Array()
-  const { far } = start.tables.parties
-  const empty = { start, held: [], whole: [], far, bytes, ended: false, pp: NO_PP_SEEN }
+  const empty = { start, held: [], whole: [], bytes, ended: false, pp: NO_PP_SEEN }
   const first = grow(empty, script, request)
   if (first === undefined) throw new Error('the first request opens no menu')
   return first

@@ -5,7 +5,7 @@ import { expect } from 'vitest'
 
 import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
 import { decodeStream } from '../../gen3/stream/decode'
-import { type MonFix, POSITION, STREAM_OFFSET } from '../../gen3/stream/format'
+import { POSITION, STREAM_OFFSET } from '../../gen3/stream/format'
 import type { Instruction } from '../../gen3/stream/instructions'
 import { decodeText, encodeText } from '../../gen3/text/charset'
 import type { LiveChoice } from '../../live/choice'
@@ -26,8 +26,6 @@ function fakeGame() {
   const parts: Instruction[][] = []
   /** What the page asked, in order: `start`, `append`, `close 3`. */
   const asked: string[] = []
-  /** What came with a part for the foe's table, in order (#251, #252). */
-  const corrected: MonFix[] = []
   const take = (more: Uint8Array) => {
     bytes = new Uint8Array([...bytes, ...more])
     const header = new DataView(bytes.buffer)
@@ -42,9 +40,8 @@ function fakeGame() {
       asked.push('start')
       take(stream)
     },
-    append: (part, fixes) => {
+    append: (part) => {
       asked.push('append')
-      corrected.push(...fixes)
       take(part)
     },
     close: (menu) => {
@@ -57,7 +54,6 @@ function fakeGame() {
     channel,
     parts,
     asked,
-    corrected,
     /** The op names of the last part. */
     lastOps: () => parts.at(-1)?.map(({ op }) => op) ?? [],
     /** The game played the END. */

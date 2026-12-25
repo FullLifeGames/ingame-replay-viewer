@@ -94,15 +94,6 @@ function drawn(request: Protocol.Request, random: Random): string {
 
 const HEALS_ON_THE_BENCH: ReadonlySet<string> = new Set(['regenerator', 'naturalcure'])
 
-/** `stream` with the foe's first Pokémon in the empty slots of its table. The table holds the foes
- * that are in at the start alone, and the encoder refuses an entry by an empty slot. */
-function withFoes(stream: LiveStream): LiveStream {
-  const { tables } = stream.start
-  const far = stream.far.map((mon) => mon ?? stream.far[0] ?? null)
-  const parties = { near: tables.parties.near, far }
-  return { ...stream, far, start: { ...stream.start, tables: { ...tables, parties } } }
-}
-
 /** The player's side: the truth, the stream, and the battle that the stream leaves. */
 class Near {
   stream: LiveStream | undefined
@@ -151,7 +142,7 @@ class Near {
     for (const instruction of stream.whole.slice(this.stream?.whole.length ?? 0)) {
       apply<Instruction['op']>(this.state, instruction)
     }
-    this.stream = this.stream === undefined ? withFoes(stream) : stream
+    this.stream = stream
   }
 
   private compare(order: readonly number[], { members }: Truth, asked: readonly RequestMon[]) {

@@ -13,7 +13,6 @@
 // next part while the foe decides.
 import { type LivePart, type LiveStream, nextPart } from '../../gen3/live'
 import { askedPlace } from '../../gen3/live-choose'
-import type { MonFix } from '../../gen3/stream/format'
 import { type LiveBattle, NO_BATTLE, receive } from '../../live/battle'
 import type { LiveChoice } from '../../live/choice'
 import { ownStands } from '../../live/own-pick'
@@ -36,9 +35,8 @@ import type { Words } from './room-words'
 export interface GameChannel {
   /** Starts the game with the stream's first part, header and tables first. */
   start(stream: Uint8Array): void
-  /** Appends the instructions of one more part, with what it corrects in the far table (#251, #252).
-   * Throws when the replay slot has no room. */
-  append(part: Uint8Array, fixes: readonly MonFix[]): void
+  /** Appends the instructions of one more part. Throws when the replay slot has no room. */
+  append(part: Uint8Array): void
   /** Asks the game to close its open menu `menu`. */
   close(menu: number): void
   /** The live block after the last frame. */
@@ -86,7 +84,7 @@ class EmeraldPlayer {
   private game: GameChannel | undefined
   private started = false
   /** The parts the game does not hold yet, the first one with the stream's header and tables. */
-  private readonly waiting: Pick<LivePart, 'part' | 'fixes'>[] = []
+  private readonly waiting: Uint8Array[] = []
   private readonly menus = new EmeraldMenus()
   /** What the game does not show of the lines its newest part holds. */
   private rows: readonly NotShownRow[] = []
@@ -280,7 +278,7 @@ class EmeraldPlayer {
     const own = part.stream.whole.at(-1)
     if (own?.op === 'choose' && round !== undefined) this.menus.add(own, round)
     const bytes = stream === undefined ? part.stream.bytes : part.part
-    this.waiting.push({ part: bytes, fixes: part.fixes })
+    this.waiting.push(bytes)
     if (this.started) this.hand(part.stream.ended ? EMERALD.ended : EMERALD.playing)
   }
 
@@ -294,7 +292,7 @@ class EmeraldPlayer {
 
   /** Writes the waiting parts into the running game, and the list of what they do not show. */
   private hand(line: string): void {
-    for (const { part, fixes } of this.waiting.splice(0)) this.game?.append(part, fixes)
+    for (const part of this.waiting.splice(0)) this.game?.append(part)
     this.deps.notShown(this.rows)
     this.status.tell(line, this.owned())
   }
@@ -309,7 +307,7 @@ class EmeraldPlayer {
     else if (game === undefined) this.status.say(EMERALD.noDump)
     else {
       this.waiting.shift()
-      game.start(first.part)
+      game.start(first)
       this.started = true
       this.hand(this.stream?.ended === true ? EMERALD.ended : EMERALD.starting)
     }
