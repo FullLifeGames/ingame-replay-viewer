@@ -27,7 +27,7 @@ export interface NearMember {
 }
 
 /** Where the near party stands in the team of a battle script. */
-export interface NearPlaces {
+interface NearPlaces {
   /** The team index at each row of the first request's list: the follower's first order. */
   readonly order: readonly number[]
   /** The team index of each near party slot, as the game holds the party. */
