@@ -75,6 +75,7 @@ describe('the start page', () => {
     }
     expect(body).toContain('Play in Black 2')
     expect(body).not.toContain('Emerald')
+    expect(body).not.toContain('Random')
   })
 
   // Scene: the page server serves Emerald's page too, so a Gen 9 battle gets its button.
@@ -83,6 +84,11 @@ describe('the start page', () => {
     expect(body).toContain('You play your battle in Black 2 or in Emerald.')
     expect(body).toContain('Choose the format [Gen 5] OU for Black 2 or [Gen 9] OU for Emerald')
     expect(body).toContain('“Play in Black 2” or “Play in Emerald” stands over the scene')
+    // Scene: Random Battles and Random Doubles take neither a paste nor a lead (#258).
+    expect(body).toContain(
+      'For Emerald you can also choose [Gen 9] Random Battle or [Gen 9] Random Doubles Battle, which need no team.',
+    )
+    expect(body).toContain('A Random Battle has no lead to pick.')
   })
 
   // Scene: the client opened over https behind a proxy, for Emerald's frame (#248). The friend's

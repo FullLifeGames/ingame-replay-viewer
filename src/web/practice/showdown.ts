@@ -42,7 +42,7 @@ const LOG_LINES = 200
 const NOTES: Record<FlowNote, (name: string) => string> = {
   ready: (name) => `You play as ${name}. Press Find a battle.`,
   challenged: () =>
-    `You challenged ${PRACTICE_FOE}. Showdown checks both teams first, which can take half a minute.`,
+    `You challenged ${PRACTICE_FOE}. Showdown sets up the battle, which can take half a minute.`,
   lead: () => 'Pick your lead.',
   joining: () => 'Joining your battle.',
   joined: () => 'You are in your battle. Play your turns on the live page.',

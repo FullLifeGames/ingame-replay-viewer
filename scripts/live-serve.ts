@@ -136,17 +136,18 @@ async function within<T>(promise: Promise<T>, ms: number, what: string): Promise
 
 const RUNNER = { configFile: false as const, logLevel: 'silent' as const }
 
-/** The sample teams, and the one the random player takes into a challenge of a format: another of
+/** The sample teams, what the stand-in offers, and the team the random player takes into a challenge of a format: another of
  * the format than the player took, the format's second until the player picks. */
 async function practiceTeams() {
   const { module } = await runnerImport<typeof LiveTeams>(LIVE_PATHS.teams, RUNNER)
   const teams = module.packedTeams()
+  const offered = module.offeredTeams()
   let taken: number | undefined
   const foe = (format: string) => module.foeTeam(teams, format, taken)?.team
   const picked = (index: number) => {
     taken = index
   }
-  return { teams, foe, picked }
+  return { teams, offered, foe, picked }
 }
 
 /** Starts the random player through Vite's module runner: src/live/ imports without extensions. */
@@ -237,7 +238,7 @@ export async function startLive(options: LiveOptions): Promise<Live> {
   let client: Server | undefined
   try {
     await showdown.ready
-    const { teams, foe, picked } = await practiceTeams()
+    const { teams, offered, foe, picked } = await practiceTeams()
     const { host, also } = options
     const emerald = options.emerald !== undefined
     const clientOptions = { host, signInKey: showdown.signInKey, teams, also, emerald }
@@ -255,7 +256,7 @@ export async function startLive(options: LiveOptions): Promise<Live> {
       port: ports.standIn,
       showdownPort: ports.showdown,
       folder,
-      teams,
+      teams: offered,
       picked,
     })
     const player = opponent
