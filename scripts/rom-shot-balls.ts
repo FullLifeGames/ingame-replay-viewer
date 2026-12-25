@@ -1,7 +1,7 @@
 // The ball display of the intro (#21): one ball per member of a side's team, revealed or not, and
 // an empty circle in each slot past the team size. The intro reads the display from the party
 // (U/src/battle_main.c:3216-3245; U = .cache/rom/expansion at 79dd436), and the ROM fills each
-// party up to the stream's team size (rom/gen3/src/replay_setup.c).
+// party up to the stream's team size and, in a live stream, takes the balls past it off (rom/gen3/src/replay_setup.c).
 import { STREAM } from '../src/gen3/stream/format.ts'
 import type { Stream } from '../src/gen3/stream/instructions.ts'
 import type { Side } from '../src/script/types.ts'
@@ -39,11 +39,13 @@ function cellsOf(stream: Stream, side: Side): Region[] {
 // The top colour of a ball, which the empty circle lacks. Measured on the same frame.
 const BALL_COLOUR = 0xf79473
 
-// The ROM's rule: the revealed mons stay, and the party fills up to the team size, at most a full
-// party.
+// The ROM's rule: the party fills up to the team size, at most a full party. A table that holds more
+// mons, as Team Preview's of a battle that brings fewer, shows them all in a replay and the team size
+// in a live stream (#252).
 function ballsOf(stream: Stream, side: Side): number {
-  const revealed = stream.parties[side].filter((mon) => mon !== null).length
-  return Math.max(revealed, Math.min(stream.trainers[side].teamSize, STREAM.partySize))
+  const size = Math.min(stream.trainers[side].teamSize, STREAM.partySize)
+  if (stream.live === true) return size
+  return Math.max(stream.parties[side].filter((mon) => mon !== null).length, size)
 }
 
 /** The side's ball display on the frame before the first SEND_OUT, where both displays are up. */

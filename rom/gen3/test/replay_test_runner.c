@@ -48,6 +48,7 @@ static EWRAM_DATA u16 sPrintWaits[REPLAY_TEST_RECORDED_OPS] = {0};
 static EWRAM_DATA bool8 sMoveAnimRecorded = FALSE;
 static EWRAM_DATA u8 sMoveTypeAtMoveAnim = TYPE_NONE;
 static EWRAM_DATA struct ReplayTestTrainerSprite sTrainerSpritesAtOpStart[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
+static EWRAM_DATA u8 sBallsAtOpStart[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
 static EWRAM_DATA const u16 *sKeys = NULL;
 static EWRAM_DATA u32 sKeyCount = 0;
 static EWRAM_DATA u32 sKeyAt = 0;
@@ -110,6 +111,7 @@ static void ReplayTest_SetUp(void *data)
     sMoveAnimRecorded = FALSE;
     sMoveTypeAtMoveAnim = TYPE_NONE;
     memset(sTrainerSpritesAtOpStart, 0, sizeof(sTrainerSpritesAtOpStart));
+    memset(sBallsAtOpStart, 0, sizeof(sBallsAtOpStart));
     sKeys = NULL;
     sKeyCount = 0;
     sKeyAt = 0;
@@ -282,6 +284,27 @@ static void RecordTrainerSprites(struct ReplayTestTrainerSprite *recorded)
     }
 }
 
+// CreatePartyStatusSummarySprites (battle_interface.c) keeps the six sprites in its task's data from
+// the fourth on, and marks an empty circle in a sprite's last data.
+static void RecordBalls(u8 *balls)
+{
+    u32 side, i;
+
+    for (side = 0; side < REPLAY_STREAM_SIDE_COUNT; side++)
+    {
+        u32 battler = Replay_GetBattler(side);
+
+        balls[side] = 0;
+        if (!gBattleSpritesDataPtr->healthBoxesData[battler].partyStatusSummaryShown)
+            continue;
+        for (i = 0; i < PARTY_SIZE; i++)
+        {
+            if (gSprites[gTasks[gBattlerStatusSummaryTaskId[battler]].data[3 + i]].data[7] == 0)
+                balls[side]++;
+        }
+    }
+}
+
 static void RecordIndicators(bool8 *shown)
 {
     u32 side;
@@ -303,6 +326,7 @@ void ReplayTest_AtOpStart(u32 op)
     RecordIndicators(sIndicatorsShownAtOpStart[op]);
     sPopUpsHeldAtOpStart[op] = gBattleScripting.fixedPopup;
     RecordTrainerSprites(sTrainerSpritesAtOpStart[op]);
+    RecordBalls(sBallsAtOpStart[op]);
 }
 
 void ReplayTest_PlayOutro(void)
@@ -792,6 +816,12 @@ u32 ReplayTest_PrintWait(u32 op)
 u32 ReplayTest_MoveTypeAtMoveAnim(void)
 {
     return sMoveTypeAtMoveAnim;
+}
+
+u32 ReplayTest_BallsAtOpStart(u32 op, u32 side)
+{
+    CheckRecordedOp(op);
+    return sBallsAtOpStart[op][side];
 }
 
 const struct ReplayTestTrainerSprite *ReplayTest_TrainerSpriteAtOpStart(u32 op, u32 side)

@@ -65,6 +65,10 @@ struct ReplayTestTrainerSprite
 };
 const struct ReplayTestTrainerSprite *ReplayTest_TrainerSpriteAtOpStart(u32 op, u32 side);
 
+// The balls in a side's row (the party summary, its empty circles not counted) when the interpreter
+// started op number op, recorded as the KO animation counter is; 0 with no row on the screen.
+u32 ReplayTest_BallsAtOpStart(u32 op, u32 side);
+
 // The animation turn of the last move animation (gAnimMoveTurn) when the interpreter started op
 // number op, recorded as the KO animation counter is. At the start of the op after a MOVE it is
 // the turn that MOVE's animation read.

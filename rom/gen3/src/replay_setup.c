@@ -1,11 +1,13 @@
 #include "global.h"
 #include "battle.h"
+#include "battle_controllers.h"
 #include "battle_main.h"
 #include "malloc.h"
 #include "pokemon.h"
 #include "random.h"
 #include "recorded_battle.h"
 #include "replay_interpreter.h"
+#include "replay_ops.h"
 #include "replay_stream.h"
 #include "test_runner.h"
 #include "constants/battle.h"
@@ -161,6 +163,33 @@ static void FillUnrevealedTeamMembers(struct Pokemon *party, const volatile u8 *
             continue;
         CreateReplayMon(&party[slot], firstMon, rng);
         mons++;
+    }
+}
+
+// A live stream's far table holds every mon of Team Preview, and the battle may bring fewer of them:
+// four of six, or one. The party keeps them all, as any of them may come, so the row of balls would
+// show too many. The intro alone shows the row (SWITCH_IN plays no battle script), with every mon at
+// full HP, so the balls past the team size go from the last slot on. A replay's row stays as it is.
+void Replay_LimitPartySummaries(const volatile u8 *stream)
+{
+    u32 side, slot, balls, teamSize;
+
+    if (!Replay_IsLive(stream))
+        return;
+    for (side = 0; side < REPLAY_STREAM_SIDE_COUNT; side++)
+    {
+        struct HpAndStatus *mons = (struct HpAndStatus *)&gBattleResources->bufferA[Replay_GetBattler(side)][4];
+
+        teamSize = Replay_GetTrainer(stream, side)[REPLAY_TRAINER_OFFSET_TEAM_SIZE];
+        for (slot = 0, balls = 0; slot < PARTY_SIZE; slot++)
+        {
+            if (mons[slot].hp == HP_EMPTY_SLOT)
+                continue;
+            if (balls == teamSize)
+                mons[slot].hp = HP_EMPTY_SLOT;
+            else
+                balls++;
+        }
     }
 }
 

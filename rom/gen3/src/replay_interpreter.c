@@ -552,9 +552,13 @@ static bool32 Op_Pause(const volatile u8 *operands, u32 step)
 // summaries; the texts and send-outs after it come as PRINT and SEND_OUT.
 static bool32 Op_Intro(const volatile u8 *operands, u32 step)
 {
-    if (gBattleStruct->eventState.battleIntro >= BATTLE_INTRO_STATE_INTRO_TEXT)
+    u32 state = gBattleStruct->eventState.battleIntro;
+
+    if (state >= BATTLE_INTRO_STATE_INTRO_TEXT)
         return TRUE;
     sReplay.upstreamIntro();
+    if (state == BATTLE_INTRO_STATE_DRAW_PARTY_SUMMARY && gBattleStruct->eventState.battleIntro != state)
+        Replay_LimitPartySummaries(sReplay.stream);
     return FALSE;
 }
 

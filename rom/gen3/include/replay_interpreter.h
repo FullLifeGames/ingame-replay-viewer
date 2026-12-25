@@ -110,6 +110,10 @@ bool32 Replay_IsLoaded(void);
 // its own pic.
 u32 Replay_GetTrainerPic(u32 battler, u32 fallback);
 
+// Called as the intro has sent both rows of balls to the controllers, which draw them after it:
+// takes the balls past the team size off in a live stream (#252).
+void Replay_LimitPartySummaries(const volatile u8 *stream);
+
 // Called where the battle picks its environment and draws its background (patch 0005): the stream's
 // background plus one while a replay is loaded, else what the test runner forces, 0 for none, so
 // every other battle keeps its own.
