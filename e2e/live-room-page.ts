@@ -1,6 +1,7 @@
 // What the specs of Black 2 in Showdown's battle room share (#247): the page around the frame
 // (live-room-parent.ts) with Black 2's live page in it, and a game in EmulatorJS's place that draws
-// two plain screens in the layout the page asks for.
+// two plain screens in the layout the page asks for, or the top one alone, and keeps what reaches
+// it.
 import { type BrowserContext, expect, type Page } from '@playwright/test'
 
 import { BLACK2 } from '../src/web/addon/room-game.ts'
@@ -44,9 +45,10 @@ box.replaceChildren()
 box.tabIndex = -1
 const canvas = document.createElement('canvas')
 canvas.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain'
-const draw = (side) => {
+const draw = (layout) => {
+  const side = layout === 'Left/Right'
   canvas.width = side ? 512 : 256
-  canvas.height = side ? 192 : 384
+  canvas.height = side || layout === 'Top Only' ? 192 : 384
   const pen = canvas.getContext('2d')
   for (const [at, color, name] of [[0, '#345a8a', 'top screen'], [1, '#8a3434', 'touch screen']]) {
     const [x, y] = side ? [at * 256, 0] : [0, at * 192]
@@ -59,8 +61,8 @@ const draw = (side) => {
     pen.fillText(name, x + 70, y + 100)
   }
 }
-draw(false)
-const fake = window.fake = { sets: [], frame: 0, resumed: 0, gain: { value: 0.5 } }
+draw('Top/Bottom')
+const fake = window.fake = { sets: [], inputs: [], frame: 0, resumed: 0, gain: { value: 0.5 } }
 fake.audio = {
   state: options.held ? 'suspended' : 'running',
   resume() { fake.resumed += 1; fake.audio.state = 'running'; return Promise.resolve() },
@@ -68,12 +70,14 @@ fake.audio = {
 setInterval(() => { if (fake.audio.state === 'running') fake.frame += 1 }, 50)
 const config = { noAutoFocus: window.EJS_noAutoFocus }
 box.addEventListener('mousedown', () => { box.focus() })
+box.addEventListener('keydown', ({ key }) => { fake.inputs.push(key) })
+canvas.addEventListener('mousedown', () => { fake.inputs.push('tap') })
 window.EJS_emulator = {
   pause() {}, on() {}, config, elements: { parent: box }, canvas,
   failedToStart: options.fails === true,
   gameManager: {
     getFrameNum: () => fake.frame,
-    setVariable(option, value) { fake.sets.push([option, value]); draw(value === 'Left/Right') },
+    setVariable(option, value) { fake.sets.push([option, value]); draw(value) },
     Module: {
       HEAPU8: new Uint8Array(0),
       AL: { currentCtx: { sources: { 1: { gain: { gain: fake.gain } } }, audioCtx: fake.audio } },
@@ -155,9 +159,16 @@ export async function writeList({ page }: RoomPage, lines: readonly string[]): P
 export const fake = ({ game }: RoomPage) =>
   game.locator('#game').evaluate(() => {
     const { fake: seen } = globalThis as unknown as {
-      fake: { sets: [string, string][]; resumed: number; gain: { value: number } }
+      fake: {
+        sets: [string, string][]
+        inputs: string[]
+        frame: number
+        resumed: number
+        gain: { value: number }
+      }
     }
-    return { sets: seen.sets, resumed: seen.resumed, gain: seen.gain.value }
+    const { sets, inputs, frame, resumed, gain } = seen
+    return { sets, inputs, frame, resumed, gain: gain.value }
   })
 
 /** The pixels of `selector` that lie outside its own height. */

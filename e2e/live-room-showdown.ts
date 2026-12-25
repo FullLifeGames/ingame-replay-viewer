@@ -9,7 +9,7 @@ import { packedTeams } from '../scripts/live-teams.ts'
 import { roomGame } from '../src/web/addon/room-game.ts'
 import type { Box } from '../src/web/addon/room-place.ts'
 import { drawGame, type FakeGame, type RoomPage } from './live-room-page.ts'
-import { frameFault, seen } from './live-room-seen.ts'
+import { frameFault, type Screens, seen } from './live-room-seen.ts'
 import { countLoads, framePage, type RoomStack } from './live-room-stack.ts'
 import { type CLIENT_OBJECT, openTabs, type Tabs } from './live-tabs.ts'
 
@@ -94,12 +94,26 @@ export async function atPreview(
 
 export const button = ({ s }: RoomPlayer) => s.locator('#irv-play')
 
-/** The frame stands on the scene: on it alone before the lead, else down to the room's foot. */
-export async function onScene(player: RoomPlayer, begun: boolean, message: string): Promise<void> {
+/** The frame stands on the scene: with both screens on it alone before the lead, else down to the
+ * room's foot. */
+export async function onScene(
+  player: RoomPlayer,
+  begun: boolean,
+  message: string,
+  screens: Screens = 2,
+): Promise<void> {
   await expect
-    .poll(async () => frameFault(await seen(player), begun) ?? 'on the scene', { message })
+    .poll(async () => frameFault(await seen(player), begun, screens) ?? 'on the scene', { message })
     .toBe('on the scene')
 }
+
+/** The frame with the top screen ends above Showdown's buttons, at any turn (#257). */
+export const topOnScene = (player: RoomPlayer, message: string) =>
+  onScene(player, true, message, 'top')
+
+/** Goes from the top screen to both, as the player does. */
+export const bothScreens = ({ game }: Pick<RoomPlayer, 'game'>) =>
+  game.getByRole('button', { name: 'Both screens' }).click()
 
 /** Counts the keys in Showdown's page and in the frame from now on. */
 export async function watchKeys({ s, game }: RoomPlayer) {

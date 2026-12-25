@@ -16,6 +16,8 @@ export interface RoomWindow {
 export interface Seen {
   readonly scene: Box | undefined
   readonly room: Box | undefined
+  /** The chat with Showdown's controls begins right under the scene. */
+  readonly flush?: boolean
   readonly frame: Box | undefined
   readonly focus: 'game' | 'room' | 'elsewhere'
   /** The line around the frame shows. */
@@ -61,9 +63,10 @@ function seenIn(room: string): Seen {
   return {
     scene: boxOf(element?.querySelector('.battle')),
     room: boxOf(element),
+    flush: Boolean(element?.querySelector('.battle-log .battle-controls')),
     frame: shows ? boxOf(frame) : undefined,
     focus: game ? 'game' : element?.contains(active) === true ? 'room' : 'elsewhere',
-    line: frame?.className === 'irv-keys',
+    line: frame?.className.split(' ').includes('irv-keys') === true,
     muted: scope.BattleSound.muted,
     window: { width: scope.innerWidth, height: scope.innerHeight },
   }
@@ -71,12 +74,23 @@ function seenIn(room: string): Seen {
 
 export const seen = ({ s, room }: RoomWindow): Promise<Seen> => s.evaluate(seenIn, room)
 
+/** The screens in the frame: both, a game's only one, or Black 2's top one alone. */
+export type Screens = 1 | 2 | 'top'
+
+/** How far a frame reaches under the scene, of `full` width or not. */
+function underScene(screens: Screens, full: boolean, flush = false): number {
+  if (screens === 'top' && flush) return -2
+  if (!full || screens === 2) return 0
+  return screens === 1 ? 8 : 7
+}
+
 /** Where the frame stands wrong, or none: it stands on the scene, else, for a game of two screens
  * after the lead, down to the room's foot. A game of one screen reaches 8 px under a scene of full
- * width, above Showdown's buttons. */
-export function frameFault({ scene, room, frame, window }: Seen, begun: boolean, screens = 2) {
+ * width, above Showdown's buttons, and Black 2's top screen alone as far as they leave it (#257). */
+export function frameFault(now: Seen, begun: boolean, screens: Screens = 2) {
+  const { scene, room, frame, window } = now
   if (scene === undefined || room === undefined || frame === undefined) return 'out of sight'
-  const under = screens === 1 && scene.width >= 640 ? 8 : 0
+  const under = underScene(screens, scene.width >= 640, now.flush)
   const sceneFoot = scene.top + scene.height + under
   const reaches = begun && screens === 2
   const foot = reaches ? Math.max(sceneFoot, room.top + room.height) : sceneFoot
