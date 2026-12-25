@@ -79,6 +79,13 @@ export const MON_OFFSET = {
   reservedTail: 21,
 } as const
 
+/** A far party slot's species that a later part of a live stream corrects (#251): the page writes
+ * it into the slot's record of the table. */
+export interface SpeciesFix {
+  readonly slot: number
+  readonly species: number
+}
+
 /** Where a side's trainer sits in the stream. */
 export function trainerOffset(side: Side): number {
   return STREAM.trainersOffset + SIDE[side] * TRAINER.size
