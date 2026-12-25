@@ -2,22 +2,24 @@ import { describe, expect, it } from 'vitest'
 
 import { hasRoom } from './client'
 import type { Box } from './room-place'
-import { sightOf } from './room-watch'
+import { sightOf, typingIn } from './room-watch'
 import { OTHER, ROOM } from './testing'
 
 const SCENE: Box = { left: 0, top: 56, width: 640, height: 360 }
 const COLUMN: Box = { ...SCENE, height: 844 }
 
 /** Showdown's page with the room `ROOM` in it; `boxes` counts the scene's, none while it hides. */
-function page({ boxes = 1, scene = true } = {}) {
+function page({ boxes = 1, scene = true, overlay = false } = {}) {
   const chat = {}
   const element = {
     getBoundingClientRect: () => COLUMN,
     contains: (other: unknown) => other === chat,
-    querySelector: (selector: string) =>
-      scene && selector === '.battle'
+    querySelector: (selector: string) => {
+      if (overlay && selector === '.overlay-controls') return {}
+      return scene && selector === '.battle'
         ? { getClientRects: () => ({ length: boxes }), getBoundingClientRect: () => SCENE }
-        : null,
+        : null
+    },
   }
   const document = {
     activeElement: {},
@@ -29,7 +31,17 @@ function page({ boxes = 1, scene = true } = {}) {
 describe('the battle room in sight', () => {
   it('has the boxes of its scene and its element', () => {
     const { document } = page()
-    expect(sightOf(document, ROOM)).toEqual({ scene: SCENE, room: COLUMN, focused: false })
+    expect(sightOf(document, ROOM)).toEqual({
+      scene: SCENE,
+      room: COLUMN,
+      focused: false,
+      overlaid: false,
+    })
+  })
+
+  // The new client draws them into the scene in a low room, or by the player's layout.
+  it('tells whether Showdown’s controls lie in the scene', () => {
+    expect(sightOf(page({ overlay: true }).document, ROOM)?.overlaid).toBe(true)
   })
 
   it('tells whether the focus lies in it', () => {
@@ -42,6 +54,29 @@ describe('the battle room in sight', () => {
     expect(sightOf(page({ boxes: 0 }).document, ROOM)).toBeUndefined()
     expect(sightOf(page({ scene: false }).document, ROOM)).toBeUndefined()
     expect(sightOf(page().document, OTHER)).toBeUndefined()
+  })
+})
+
+describe('whether the player is typing', () => {
+  const at = (activeElement: object | null) => typingIn({ activeElement } as unknown as Document)
+
+  it('is so with text in a text field, a textarea or a contenteditable', () => {
+    expect(at({ tagName: 'INPUT', type: 'text', value: 'gg' })).toBe(true)
+    expect(at({ tagName: 'TEXTAREA', value: 'gg' })).toBe(true)
+    expect(at({ tagName: 'PRE', isContentEditable: true, textContent: 'gg\n' })).toBe(true)
+  })
+
+  // Both clients put the focus into the empty chat box by themselves.
+  it('is not so in an empty one', () => {
+    expect(at({ tagName: 'TEXTAREA', value: '' })).toBe(false)
+    expect(at({ tagName: 'PRE', isContentEditable: true, textContent: '\n' })).toBe(false)
+  })
+
+  it('is not so at a button, a box to tick, the body or nothing', () => {
+    expect(at({ tagName: 'BUTTON', textContent: 'Pikachu' })).toBe(false)
+    expect(at({ tagName: 'INPUT', type: 'checkbox', value: 'on' })).toBe(false)
+    expect(at({ tagName: 'BODY', textContent: 'Showdown' })).toBe(false)
+    expect(at(null)).toBe(false)
   })
 })
 

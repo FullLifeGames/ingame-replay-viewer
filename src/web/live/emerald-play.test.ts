@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
 import { SAID } from '../practice/live-said'
 import { atFirstMenu, emeraldPage, reopened, ROOM, teams } from './emerald-testing'
+import { emeraldRoomWords } from './emerald-room-words'
 import { BAG_LINE, EMERALD, RUN_LINE } from './emerald-words'
 
 /** Alice's refused switch out of Shadow Tag: the page with her pick handed out, the battle it holds,
@@ -38,6 +39,31 @@ describe('the Emerald live player before the first menu (#193)', () => {
     expect(game.asked).toEqual(['start'])
     expect(game.lastOps().at(-1)).toBe('choose')
     expect(lines.at(-1)).toBe(EMERALD.starting)
+  })
+
+  // The game shows its opening long before the first menu brings the next line.
+  it('says that the game plays at its first look after the start', () => {
+    const { game, live, play, said: lines } = emeraldPage()
+    live.picked(game.channel)
+    play('team 123', 'team 1')
+    live.tick()
+    expect(lines.at(-1)).toBe(EMERALD.playing)
+  })
+
+  // Scene: the add-on hands over a whole turn at once, and the game takes no more parts, all before
+  // the page looks at the game for the first time.
+  it('keeps the sentence of a stop that comes before that look', () => {
+    const { game, live, play, said: lines } = emeraldPage()
+    game.channel.append = () => {
+      throw new Error('The live area is full')
+    }
+    live.picked(game.channel)
+    play('team 123', 'team 1')
+    play('move 2', 'move 1')
+    const stopped = lines.at(-1)
+    expect(live.progress()).toEqual({ phase: 'stopped', stopped })
+    live.tick()
+    expect(lines.at(-1)).toBe(stopped)
   })
 
   it('says that the dump is missing once the battle is ready', () => {
@@ -258,5 +284,19 @@ describe('a pick with no answer (#193)', () => {
     live.answered(0, 'kind')
     live.tick()
     expect(game.asked).toEqual(['start'])
+  })
+})
+
+// Scene: the page stands in Showdown's battle room, whose player has no other tab (#248).
+describe('a line that Emerald prints in the battle room', () => {
+  it('says the room’s words, and Showdown’s own as they come', () => {
+    const { game, picks, live, opens } = atFirstMenu(undefined, emeraldRoomWords)
+    picks('run')
+    live.tick()
+    expect(game.parts.at(-1)).toEqual(reopened('To give up, forfeit on Showdown.'))
+    opens(2)
+    picks('bag')
+    live.tick()
+    expect(game.parts.at(-1)).toEqual(reopened(BAG_LINE))
   })
 })

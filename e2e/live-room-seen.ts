@@ -71,12 +71,15 @@ function seenIn(room: string): Seen {
 
 export const seen = ({ s, room }: RoomWindow): Promise<Seen> => s.evaluate(seenIn, room)
 
-/** Where the frame stands wrong, or none: it stands on the scene, before the lead on it alone, else
- * down to the room's foot. */
-export function frameFault({ scene, room, frame, window }: Seen, begun: boolean) {
+/** Where the frame stands wrong, or none: it stands on the scene, else, for a game of two screens
+ * after the lead, down to the room's foot. A game of one screen reaches 8 px under a scene of full
+ * width, above Showdown's buttons. */
+export function frameFault({ scene, room, frame, window }: Seen, begun: boolean, screens = 2) {
   if (scene === undefined || room === undefined || frame === undefined) return 'out of sight'
-  const sceneFoot = scene.top + scene.height
-  const foot = begun ? Math.max(sceneFoot, room.top + room.height) : sceneFoot
+  const under = screens === 1 && scene.width >= 640 ? 8 : 0
+  const sceneFoot = scene.top + scene.height + under
+  const reaches = begun && screens === 2
+  const foot = reaches ? Math.max(sceneFoot, room.top + room.height) : sceneFoot
   const wanted = [
     scene.left,
     scene.top,

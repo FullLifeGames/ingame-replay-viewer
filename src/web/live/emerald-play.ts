@@ -23,9 +23,10 @@ import { OWN_LINE, SENT_LINE, showdownLine } from '../practice/live-said'
 import { endedIn } from '../practice/live-state'
 import type { LiveMirror } from '../wasm/live-channel'
 import { menuLines } from './emerald-menu-line'
-import { EmeraldMenus, type Menu, pickedIn } from './emerald-menus'
+import { asksTheSame, EmeraldMenus, type Menu, pickedIn } from './emerald-menus'
 import { startLive } from './emerald-start'
 import { addonLine, EMERALD, errorLine } from './emerald-words'
+import type { Words } from './room-words'
 
 /** The game as the player needs it; its module is ready, and it runs from `start` on. */
 export interface GameChannel {
@@ -48,6 +49,8 @@ export interface EmeraldDeps {
   readonly chose: (choice: LiveChoice) => void
   /** Takes what the battle does not show so far, with each part the game gets (#231). */
   readonly notShown: (rows: readonly NotShownRow[]) => void
+  /** The words of where the page stands, for a line that Emerald prints; as it stands without. */
+  readonly words?: Words | undefined
 }
 
 /** Where live play stands: before the game starts, playing a part, a menu open for the request
@@ -68,11 +71,6 @@ interface Reopening {
 /** A refusal after which Showdown sends its request anew, such as a switch out of a trap that the
  * first request only hinted at. */
 const ASKS_ANEW = '[Unavailable choice]'
-
-/** Whether `part` adds nothing but a CHOOSE equal to the last one. */
-const asksTheSame = ({ whole }: LiveStream, next: LivePart): boolean =>
-  next.stream.whole.length === whole.length + 1 &&
-  JSON.stringify(next.stream.whole.at(-1)) === JSON.stringify(whole.at(-1))
 
 class EmeraldPlayer {
   readonly choices: LiveChoice[] = []
@@ -138,6 +136,9 @@ class EmeraldPlayer {
   /** Takes the player's pick or closes a menu the battle left behind, then opens a menu again
    * where one is due. A refusal waits for this, or for the new request that Showdown sends. */
   tick(): void {
+    // The game shows its opening by now. A stop's sentence stays.
+    const opens = this.stopped === undefined && this.under === EMERALD.starting
+    if (opens) this.tell(EMERALD.playing)
     this.guarded(() => {
       this.watch()
     })
@@ -246,7 +247,12 @@ class EmeraldPlayer {
     }
     // Why a menu opens again comes before what the menu itself has to say.
     const line = (reopening?.log === log ? reopening.line : undefined) ?? menuLines(request).before
-    return nextPart(stream, this.script(), request, line)
+    return nextPart(stream, this.script(), request, this.printed(line))
+  }
+
+  /** `line` as Emerald prints it, in the words of where the page stands. */
+  private printed(line: string | undefined): string | undefined {
+    return line === undefined ? undefined : (this.deps.words?.(line) ?? line)
   }
 
   private script(): BattleScript {

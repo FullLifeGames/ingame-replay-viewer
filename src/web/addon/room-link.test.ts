@@ -23,7 +23,13 @@ afterEach(() => {
 function link() {
   const store = portStore('showdown')
   const handed: MessagePort[] = []
-  const heard = { answered: vi.fn(), silent: vi.fn(), back: vi.fn(), closed: vi.fn() }
+  const heard = {
+    answered: vi.fn(),
+    silent: vi.fn(),
+    back: vi.fn(),
+    closed: vi.fn(),
+    waits: vi.fn<(on: boolean) => void>(),
+  }
   const made = frameLink({
     store,
     hand: (port) => {
@@ -35,7 +41,7 @@ function link() {
   return { store, handed, heard, made }
 }
 
-/** Our page in the frame: it takes the last port, as `in-room.ts` does. */
+/** Our page in the frame: it takes the last port, as `room-page.ts` does. */
 function pageOn(handed: readonly MessagePort[]) {
   const port = handed.at(-1)
   if (port === undefined) throw new Error('no port came')
@@ -79,6 +85,30 @@ describe('the port to the frame', () => {
     expect(page.words).toEqual(['shown'])
     expect(heard.back).toHaveBeenCalledOnce()
     expect(heard.closed).toHaveBeenCalledOnce()
+  })
+})
+
+describe('the page’s wait for the battle', () => {
+  it('is heard, and so is its end', async () => {
+    const { handed, heard, made } = link()
+    made.loaded()
+    const page = pageOn(handed)
+    sayWord(page.port, 'waiting')
+    sayWord(page.port, 'show')
+    await portsQuiet()
+    expect(heard.waits.mock.calls).toEqual([[false], [true], [false]])
+    expect(heard.back).not.toHaveBeenCalled()
+    expect(heard.closed).not.toHaveBeenCalled()
+  })
+
+  // Scene: the page reloads itself while the add-on has its word that it waits.
+  it('ends with each load of the frame', async () => {
+    const { handed, heard, made } = link()
+    made.loaded()
+    sayWord(pageOn(handed).port, 'waiting')
+    await portsQuiet()
+    made.loaded()
+    expect(heard.waits).toHaveBeenLastCalledWith(false)
   })
 })
 

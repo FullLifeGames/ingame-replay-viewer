@@ -1,6 +1,6 @@
 // The live channel (#192): what a live battle's page and its worker share beside protocol.ts's
 // buffers. The worker reads no message after the start, so the parts of the stream, the close word
-// and the live block (live.ts) go through one more SharedArrayBuffer: Int32 words at the indexes
+// and the live block (live.ts) go through one more buffer: Int32 words at the indexes
 // of WORD, then a byte area as large as the room the slot leaves after the stream's held bytes.
 // The page writes a part's bytes into the area, then raises the written word. Between two frames
 // the worker copies the new bytes after the stream's held instructions and raises the stream
@@ -11,6 +11,7 @@ import { STREAM_OFFSET } from '../../gen3/stream/format.ts'
 import type { SlotDescription } from '../../patch/slot.ts'
 import type { GameModule } from './game.ts'
 import { closeMenu, END_NAMES, type Live, type LiveLayout, readLive, STATE_NAMES } from './live.ts'
+import { newBuffer, type RunMemory } from './protocol.ts'
 import { type Outcome, OUTCOMES, type ReadIds, readOutcome } from './reads.ts'
 
 /** The channel's words: what the page wrote and asked, what the worker took and saw. */
@@ -44,17 +45,17 @@ export const liveRoom = (slot: SlotDescription, stream: Uint8Array): number =>
   slot.capacity - stream.length
 
 /** A fresh channel for one live battle, with room for `room` bytes of parts. */
-export function createLiveShared(room: number): SharedArrayBuffer {
-  return new SharedArrayBuffer(AREA + room)
+export function createLiveShared(room: number, memory: RunMemory = 'shared'): ArrayBufferLike {
+  return newBuffer(AREA + room, memory)
 }
 
-const wordsOf = (live: SharedArrayBuffer) => new Int32Array(live, 0, AREA / 4)
+const wordsOf = (live: ArrayBufferLike) => new Int32Array(live, 0, AREA / 4)
 
 /**
  * The page's side: appends a part after the parts before it. The bytes go first, then the written
  * word, so the worker never reads a part half written. A part past the room is refused whole.
  */
-export function appendPart(live: SharedArrayBuffer, part: Uint8Array): void {
+export function appendPart(live: ArrayBufferLike, part: Uint8Array): void {
   const words = wordsOf(live)
   const written = Atomics.load(words, WORD.written)
   const left = live.byteLength - AREA - written
@@ -69,12 +70,12 @@ export function appendPart(live: SharedArrayBuffer, part: Uint8Array): void {
 }
 
 /** The bytes of every part the page appended so far, for the checks of what the game received. */
-export function partsWritten(live: SharedArrayBuffer): Uint8Array {
+export function partsWritten(live: ArrayBufferLike): Uint8Array {
   return new Uint8Array(live, AREA, Atomics.load(wordsOf(live), WORD.written))
 }
 
 /** The page's side: asks the interpreter to close the menu with this number. */
-export function askClose(live: SharedArrayBuffer, menu: number): void {
+export function askClose(live: ArrayBufferLike, menu: number): void {
   Atomics.store(wordsOf(live), WORD.close, menu)
 }
 
@@ -86,7 +87,7 @@ function nameAt<K extends string>(names: readonly K[], index: number): K {
 }
 
 /** The page's side: the live block as the worker saw it after the last frame. */
-export function readLiveMirror(live: SharedArrayBuffer): LiveMirror {
+export function readLiveMirror(live: ArrayBufferLike): LiveMirror {
   const words = wordsOf(live)
   const word = (name: keyof typeof WORD) => Atomics.load(words, WORD[name])
   return {
@@ -100,7 +101,7 @@ export function readLiveMirror(live: SharedArrayBuffer): LiveMirror {
 
 /** The page's side: the battle's outcome as the worker saw it after the last frame; `none` until
  * the game played the END. */
-export function readLiveOutcome(live: SharedArrayBuffer): Outcome {
+export function readLiveOutcome(live: ArrayBufferLike): Outcome {
   return nameAt(OUTCOMES, Atomics.load(wordsOf(live), WORD.outcome))
 }
 
@@ -117,7 +118,7 @@ export interface LiveSide {
  * the live block's layout from replay_live.h and the outcome's ids from irv_wasm_read.h.
  */
 export function liveSide(
-  live: SharedArrayBuffer,
+  live: ArrayBufferLike,
   layout: LiveLayout,
   slot: SlotDescription,
   ids: ReadIds,
@@ -146,7 +147,7 @@ export function liveSide(
 
 // The bytes the page wrote since the last frame go after the stream's held instructions, then the
 // header's instructions length grows by them (D3: bytes first, then the length).
-function takeParts(module: GameModule, live: SharedArrayBuffer, slot: SlotDescription): void {
+function takeParts(module: GameModule, live: ArrayBufferLike, slot: SlotDescription): void {
   const words = wordsOf(live)
   const written = Atomics.load(words, WORD.written)
   const taken = Atomics.load(words, WORD.taken)

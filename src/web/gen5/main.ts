@@ -2,9 +2,10 @@
 // and starts EmulatorJS's melonDS core on it from the fetched packages under /emulatorjs/. The dump
 // stays in the browser as a Blob URL; EmulatorJS's databases are off, so it never lands in
 // IndexedDB. The frame in Showdown's battle room alone keeps it there, for the next battle
-// (room-kept.ts, #247). The address picks the core build and vsync (src/gen5/pacing.ts); vsync is off unless
-// it says `?vsync=1`; over plain HTTP the core is the plain one. The game's clock is fixed and runs
-// with the emulated frames, and a macro can play from boot or from a state (frame-hook.ts).
+// (../live/room-kept.ts, #247). The address picks the core build and vsync (src/gen5/pacing.ts);
+// vsync is off unless it says `?vsync=1`; over plain HTTP the core is the plain one. The game's clock
+// is fixed and runs with the emulated frames, and a macro can play from boot or from a state
+// (frame-hook.ts).
 // EmulatorJS unpacks the core in the page's own worker, which window.EJS_paths names for its 7z
 // unpacker (src/gen5/unpacker.ts, #79). With `?save=<name>` the page fetches that save from its own
 // server and loads it before the game starts; the save folder lives in memory alone, never in

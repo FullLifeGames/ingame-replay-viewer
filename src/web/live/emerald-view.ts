@@ -6,10 +6,10 @@ import type { NotShownRow } from '../not-shown-list'
 import { notShownList } from '../not-shown-parts'
 import { growList, showList } from '../not-shown-view'
 import { element as pageElement, showLine, showOnly, showVisitorLine } from '../replay-view'
-import type { StatusLine } from '../status'
 import { battleLine, type VisitorLine } from '../visitor'
 import { ADDON_SCRIPT, LIVE_PAGE_PATH } from '../practice/live-names'
 import { KEY_TABLE } from './keys'
+import type { Words } from './room-words'
 
 const PAGE = 'the Emerald live page'
 
@@ -29,8 +29,9 @@ function fillKeyTable(body: HTMLElement): void {
   )
 }
 
-/** The page's controls, and the calls that show its lines. */
-export function findEmeraldView() {
+/** The page's controls, and the calls that show its lines, each in the `words` of where the page
+ * stands. */
+export function findEmeraldView(words: Words) {
   const link = element('link', HTMLParagraphElement)
   const install = element('live-install', HTMLParagraphElement)
   fillKeyTable(element('keys-body', HTMLTableSectionElement))
@@ -39,12 +40,13 @@ export function findEmeraldView() {
     join: element('join', HTMLButtonElement),
     canvas: element('screen', HTMLCanvasElement),
     /** The line of the game's side: the dump, the start and the battle's course. */
-    status: (line: string | StatusLine): void => {
-      showLine(PAGE, line)
+    status: (line: string): void => {
+      showLine(PAGE, words(line))
     },
     /** A failure as its visitor line: a wrong dump, a module that fails to load, a stopped run. */
     failure: (error: unknown): void => {
-      showVisitorLine(PAGE, battleLine(error))
+      const shown = battleLine(error)
+      showVisitorLine(PAGE, { ...shown, line: words(shown.line) })
     },
     /** Hides everything but `shown`, for a browser that cannot run the game. */
     showOnly: (shown: VisitorLine): void => {
@@ -60,7 +62,7 @@ export function findEmeraldView() {
     },
     /** The line for the Showdown tab. */
     say: (line: string): void => {
-      link.textContent = line
+      link.textContent = words(line)
     },
     /** The link that installs the add-on. */
     offerAddon: (): void => {

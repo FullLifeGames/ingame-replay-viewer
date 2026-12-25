@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest'
 
 import { Gen9Game } from '../src/gen3/live-sim-testing.ts'
 import { RELAY_KEYS, RELAY_VERSION } from '../src/live/relay.ts'
-import { hasEnded, practiceActor, RUN_TEAM, storedIn } from './live-emerald-practice-picks.ts'
+import {
+  hasEnded,
+  practiceActor,
+  roomAct,
+  RUN_TEAM,
+  runRandom,
+  storedIn,
+} from './live-emerald-practice-picks.ts'
 import { DEFAULT_SEED } from './live-emerald-practice-options.ts'
 import { pickChoice, seededRandom } from './live-opponent.ts'
 import { GEN9_TEAM_A, GEN9_TEAM_B } from './live-teams-gen9.ts'
@@ -116,5 +123,34 @@ describe('the run’s team and the stored battle', () => {
       refusals: [error],
       keys: [RELAY_KEYS.battle],
     })
+  })
+})
+
+// Scene: the run in Showdown's battle room plans its turns: a move, then a switch (#248).
+describe('the near side’s act in the battle room (#248)', () => {
+  const atTurnOne = () => {
+    const game = new Gen9Game({ p1: [...GEN9_TEAM_A], p2: [...GEN9_TEAM_B] }, 'gen9ou', '1,2,3,4')
+    game.offer('p1', 'team 1')
+    game.offer('p2', 'team 1')
+    const { request } = game.live.p1
+    if (request === undefined) throw new Error('no request at turn 1')
+    return request
+  }
+
+  it('draws the same numbers for the same seed', () => {
+    const [one, other] = [runRandom(3), runRandom(3)]
+    expect([one(), one()]).toEqual([other(), other()])
+  })
+
+  it('picks a move without Terastallization when a move is wanted', () => {
+    const { kind, choice, keys } = roomAct(atTurnOne(), 'move', seededRandom(1))
+    expect([kind, keys.want.tera]).toEqual(['move', false])
+    expect(choice).toMatch(/^move [1-4](\||$)/)
+  })
+
+  it('sends in another Pokémon when a switch is wanted', () => {
+    const { kind, choice } = roomAct(atTurnOne(), 'switch', seededRandom(1))
+    expect(kind).toBe('switch')
+    expect(choice).toMatch(/^switch [2-6](\||$)/)
   })
 })

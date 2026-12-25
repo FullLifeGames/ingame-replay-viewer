@@ -122,3 +122,60 @@ describe('the audio opener', () => {
     })
   })
 })
+
+// Emerald's frame in Showdown's battle room may have had no click yet: the browser then leaves
+// resume() pending, and the game must not wait for it (#248).
+describe('the audio opener without the wait', () => {
+  /** A context whose resume() never settles. */
+  const pending = (log: string[]): AudioContext => {
+    const context = fakeContext(log)
+    context.resume = () => {
+      log.push('resume')
+      return new Promise<void>(() => undefined)
+    }
+    return context
+  }
+
+  it('hands out the context although resume() never settles', async () => {
+    const log: string[] = []
+    const context = pending(log)
+    await expect(opener(log, context).openNow()).resolves.toBe(context)
+    expect(log).toEqual(['create', 'resume'])
+  })
+
+  it('resumes an open context before openNow() returns', async () => {
+    const log: string[] = []
+    const context = fakeContext(log)
+    const audio = opener(log, context)
+    await audio.open()
+    log.length = 0
+    const opened = audio.openNow()
+    expect(log).toEqual(['resume'])
+    await expect(opened).resolves.toBe(context)
+  })
+
+  it('makes one context when open() is called too', async () => {
+    const log: string[] = []
+    const context = fakeContext(log)
+    const audio = opener(log, context)
+    const both = await Promise.all([audio.openNow(), audio.open(), audio.openNow()])
+    expect(both).toEqual([context, context, context])
+    expect(log.filter((call) => call === 'create')).toEqual(['create'])
+  })
+
+  // Vitest fails the run on an unhandled rejection.
+  it('hands out the context when the browser refuses the resume', async () => {
+    const log: string[] = []
+    const context = fakeContext(log, 'refused for the test')
+    await expect(opener(log, context).openNow()).resolves.toBe(context)
+  })
+
+  it('says why the page could not open its audio, and asks the factory again', async () => {
+    const log: string[] = []
+    const audio = opener(log, 'no audio device')
+    const silence = { reason: 'the page could not open its audio', words: 'no audio device' }
+    await expect(audio.openNow()).resolves.toEqual(silence)
+    await expect(audio.openNow()).resolves.toEqual(silence)
+    expect(log).toEqual(['create', 'create'])
+  })
+})

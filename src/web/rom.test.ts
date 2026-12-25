@@ -6,6 +6,7 @@ import type { SlotDescription } from '../patch/slot'
 import {
   BuildMismatchError,
   checkBaseRom,
+  hasBaseSize,
   DumpRefusal,
   patchBaseRom,
   readSlotDescription,
@@ -50,6 +51,14 @@ function unread(size: number): Blob {
   }
   return Object.assign(file, { arrayBuffer: refuse, bytes: refuse, stream: refuse, text: refuse })
 }
+
+describe('hasBaseSize', () => {
+  it('knows a file by its size alone, for one the browser kept', () => {
+    expect(hasBaseSize(new Blob([BASE]), BASE_ROM)).toBe(true)
+    expect(hasBaseSize(new Blob([BASE, BASE]), BASE_ROM)).toBe(false)
+    expect(hasBaseSize(new Blob([BASE]))).toBe(false)
+  })
+})
 
 describe('checkBaseRom', () => {
   it('passes the dump the patch was made from and gives its bytes', async () => {

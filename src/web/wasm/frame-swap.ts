@@ -7,7 +7,7 @@ import { FRAME_BYTES } from './frame.ts'
 import { CONTROL, NOT_READING } from './protocol.ts'
 
 /** Frame buffer `index` (0 or 1) of the shared frames. */
-export const frameBuffer = (frames: SharedArrayBuffer, index: number): Uint8Array =>
+export const frameBuffer = (frames: ArrayBufferLike, index: number): Uint8Array =>
   new Uint8Array(frames, index * FRAME_BYTES, FRAME_BYTES)
 
 /** The worker's side: the buffer the next frame goes into, the one not in front. */
@@ -59,7 +59,7 @@ export const releaseFrame = (control: Int32Array): void => {
 /** The page's one way to the frame: copies the newest whole frame into `into`, RGBA. */
 export function readFrame(
   control: Int32Array,
-  frames: SharedArrayBuffer,
+  frames: ArrayBufferLike,
   into: Uint8Array | Uint8ClampedArray,
 ): void {
   if (into.length !== FRAME_BYTES) {

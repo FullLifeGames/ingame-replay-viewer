@@ -3,8 +3,10 @@
 // battle from the dump's pick to the last picture, what Showdown got against what the page handed
 // out (e2e/live-send-counter.ts), and the verdict on it.
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 import type { Browser, BrowserContext, Page } from '@playwright/test'
+import { runnerImport } from 'vite'
 
 import { look } from '../e2e/live-emerald-keys.ts'
 import { chooses, countSends } from '../e2e/live-send-counter.ts'
@@ -50,6 +52,13 @@ export interface Run extends RunOptions {
   readonly origin: string
   readonly deadline: number
   readonly picks: typeof Picks
+}
+
+/** The picks load through Vite's module runner: src/live/ imports without extensions. */
+export async function loadPicks(): Promise<typeof Picks> {
+  const path = join(import.meta.dirname, 'live-emerald-practice-picks.ts')
+  const runner = { configFile: false, logLevel: 'silent' } as const
+  return (await runnerImport<typeof Picks>(path, runner)).module
 }
 
 /** Everything the tabs asked for, and what went wrong in them. */
@@ -105,7 +114,7 @@ async function servedAddon(origin: string, client: string): Promise<string> {
 }
 
 /** Picks the dump and joins: the game starts once the battle's first part is there. */
-async function join(p: Page): Promise<void> {
+export async function joinPage(p: Page): Promise<void> {
   await p.locator('#join:not([disabled])').waitFor({ timeout: BUILD_MS })
   // The bytes under a name of ours: the dump's own name reaches neither the page nor a log.
   const buffer = readFileSync(DUMP)
@@ -180,7 +189,7 @@ async function sentFaults({ ctx, s, room }: Ending): Promise<string[]> {
 async function battleFaults(end: Ending): Promise<string[]> {
   const { run, ctx } = end
   try {
-    await join(ctx.p)
+    await joinPage(ctx.p)
     await shotOnce(ctx, 'joined')
     if (await play(ctx, run.turns)) return await endFaults(end)
     log(`SHORT RUN: stopped after turn ${String(run.turns)} as asked; no winner was compared`)

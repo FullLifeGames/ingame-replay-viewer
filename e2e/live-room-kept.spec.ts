@@ -7,7 +7,7 @@ import type { ViteDevServer } from 'vite'
 
 import { startGen5Server } from '../scripts/gen5-serve.ts'
 import { HEADER_SIZE } from '../src/gen5/nds-header.ts'
-import { forgottenLine, keptLine, notKeptLine } from '../src/web/gen5/room-kept.ts'
+import { forgottenLine, keptLine, notKeptLine } from '../src/web/live/room-kept.ts'
 import { KEPT_DATABASE } from '../src/web/kept-name.ts'
 import { header } from './gen5-fake-core.ts'
 import { battleTo, GEN5 } from './live-gen5-tabs.ts'
@@ -17,11 +17,11 @@ import {
   openRoom,
   pickFile,
   placeFrame,
-  PLAIN_HOST,
   type RoomPage,
   startGame,
   startShowdownPage,
 } from './live-room-page.ts'
+import { PLAIN_HOST } from './live-room-parent.ts'
 
 let gen5: ViteDevServer
 let showdown: Awaited<ReturnType<typeof startShowdownPage>>

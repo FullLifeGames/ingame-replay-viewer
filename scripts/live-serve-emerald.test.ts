@@ -164,6 +164,12 @@ describe('the add-on’s addresses', () => {
     ])
   })
 
+  it('names no page of Emerald where it serves none', async () => {
+    const port = await pageServer({})
+    const script = (await get(port, '/live/addon.user.js', FIRST)).body
+    expect(script).toContain('const irvPages = ["http://192.0.2.10:5184/live/"];\n')
+  })
+
   it('takes the plain scheme without the header or with another value', async () => {
     const port = await pageServer({ emerald })
     expect(matchesOf((await get(port, '/live/addon.user.js', FIRST)).body)[0]).toBe(
@@ -182,7 +188,8 @@ describe('the add-on’s addresses', () => {
     // The battle room's frame takes our page at the address of the page it stands in (#247).
     const script = (await get(port, '/live/addon.user.js', FIRST)).body
     expect(script).toContain(
-      'const irvPages = ["http://192.0.2.10:5184/live/","https://emerald.example/live/"];\n',
+      'const irvPages = ["http://192.0.2.10:5184/live/","http://192.0.2.10:5184/live/emerald/",' +
+        '"https://emerald.example/live/","https://emerald.example/live/emerald/"];\n',
     )
     expect(here).toEqual([
       'http://192.0.2.10:5184/live/*',

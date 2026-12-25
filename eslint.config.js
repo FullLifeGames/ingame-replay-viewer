@@ -122,7 +122,7 @@ const emeraldLiveZone = {
           {
             group: ['**/gen5', '**/gen5/**'],
             message:
-              "src/web/live/ is Emerald's live page and imports nothing from Black 2's code.",
+              "src/web/live/ is Emerald's live page and what both games share in the battle room; it imports nothing from Black 2's code.",
           },
         ],
       },

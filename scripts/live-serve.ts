@@ -101,6 +101,8 @@ interface LiveOptions {
   emerald?: EmeraldFolders
   /** The other addresses of this server, as origins (`--also`). */
   also?: readonly string[]
+  /** Further addresses of Showdown's own client, as origins (`--also-client`). */
+  alsoClient?: readonly string[]
   /** The number of the first battle room (scripts/live-server.ts, not on the default port). */
   firstBattle?: number
 }
@@ -169,9 +171,13 @@ function closeServer(server: Server | undefined): void {
 
 /** The two windows of one PC, when `ports` names the friend's port: the sample teams for both and
  * the page server's port for the add-on. */
-function twoWindows({ friend, page }: LivePorts, teams: readonly LiveTeams.PackedTeam[]) {
+function twoWindows(
+  { friend, page }: LivePorts,
+  { teams, also = [], emerald = false }: LiveClientOptions,
+) {
   if (friend === undefined) return {}
-  return { start: { friendPort: friend, pagePort: page, teamLines: teams.map(teamLine) } }
+  const teamLines = teams.map(teamLine)
+  return { start: { friendPort: friend, pagePort: page, teamLines, also, emerald } }
 }
 
 interface LiveClientOptions {
@@ -179,16 +185,21 @@ interface LiveClientOptions {
   signInKey: KeyObject
   /** The sample teams a new window gets. */
   teams: readonly LiveTeams.PackedTeam[]
+  /** The page server's further addresses, for the start page's add-on link. */
+  also?: readonly string[] | undefined
+  /** The page server serves Emerald's page too, which the start page then names. */
+  emerald?: boolean
 }
 
 /** Starts Showdown's own client when `ports` names its port (the stand-in's runs do not) and its
  * build is there; else resolves to undefined, and `say` hears how to build it. */
 export async function startLiveClient(
   ports: LivePorts,
-  { host, signInKey, teams }: LiveClientOptions,
+  options: LiveClientOptions,
   say: (line: string) => void,
 ): Promise<Server | undefined> {
   if (ports.client === undefined) return undefined
+  const { host, signInKey } = options
   return startBuiltClient(
     {
       host,
@@ -198,15 +209,19 @@ export async function startLiveClient(
       serverCheckout: CLIENT_PATHS.server,
       sources: CLIENT_PATHS.sources,
       signInKey,
-      ...twoWindows(ports, teams),
+      ...twoWindows(ports, options),
     },
     say,
   )
 }
 
 /** What the routes take of the options beside the folders: Emerald's page and the other addresses. */
-function addresses({ emerald, also }: LiveOptions) {
-  return { ...(emerald === undefined ? {} : { emerald }), ...(also === undefined ? {} : { also }) }
+function addresses({ emerald, also, alsoClient }: LiveOptions) {
+  return {
+    ...(emerald === undefined ? {} : { emerald }),
+    ...(also === undefined ? {} : { also }),
+    ...(alsoClient === undefined ? {} : { alsoClient }),
+  }
 }
 
 /** Starts live play beside the page server: Showdown, its random player, the stand-in and
@@ -223,7 +238,9 @@ export async function startLive(options: LiveOptions): Promise<Live> {
   try {
     await showdown.ready
     const { teams, foe, picked } = await practiceTeams()
-    const clientOptions = { host: options.host, signInKey: showdown.signInKey, teams }
+    const { host, also } = options
+    const emerald = options.emerald !== undefined
+    const clientOptions = { host, signInKey: showdown.signInKey, teams, also, emerald }
     client = await startLiveClient(ports, clientOptions, say)
     opponent = await startPlayer(showdown, options, ports.showdown, foe)
     const { code } = await bundleAddon()

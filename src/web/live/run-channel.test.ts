@@ -35,7 +35,7 @@ const opened = () => {
 }
 
 /** What the run was started with. */
-function picked(): Picked & { live: SharedArrayBuffer } {
+function picked(): Picked & { live: ArrayBufferLike } {
   const given = vi.mocked(startRun).mock.calls[0]?.[1]
   if (given?.live === undefined) throw new Error('the run got no live buffer')
   return { ...given, live: given.live }

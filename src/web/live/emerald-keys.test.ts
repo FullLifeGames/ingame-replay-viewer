@@ -23,11 +23,11 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function wired() {
+function wired(mine?: (target: EventTarget | null) => boolean) {
   const control = new Int32Array(createShared(16).control)
   const run = { control, failure: undefined as string | undefined }
   const holder = keyHolder()
-  const release = wireKeys(holder, () => run as Run)
+  const release = wireKeys(holder, () => run as Run, mine)
   /** Sends a key event; whether the page kept it from the browser. */
   const key = (type: 'keydown' | 'keyup', code = 'KeyX'): boolean => {
     const event = Object.assign(new Event(type, { cancelable: true }), { code, repeat: false })
@@ -101,5 +101,17 @@ describe('the Emerald page’s keyboard', () => {
     finished(control)
     expect(key('keydown')).toBe(false)
     expect(held()).toBe(0)
+  })
+
+  // Scene: the focus stands on a button of the bar in Showdown's battle room (#248).
+  it('takes a key only where the page says it is the game’s, and lets it go anywhere', () => {
+    const place = { game: true }
+    const { key, held } = wired(() => place.game)
+    expect(key('keydown', 'ArrowDown')).toBe(true)
+    place.game = false
+    expect(key('keydown', 'Enter')).toBe(false)
+    expect(held()).toBe(KEY.DOWN)
+    key('keyup', 'ArrowDown')
+    expect(key('keydown', 'ArrowDown')).toBe(false)
   })
 })

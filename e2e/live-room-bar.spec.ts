@@ -14,12 +14,11 @@ import {
   openRoom,
   type RoomPage,
   rowsOf,
-  say,
-  SCENE,
   startGame,
   startShowdownPage,
   writeList,
 } from './live-room-page.ts'
+import { say, SCENE } from './live-room-parent.ts'
 
 let gen5: ViteDevServer
 let showdown: Awaited<ReturnType<typeof startShowdownPage>>

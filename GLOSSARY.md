@@ -216,8 +216,12 @@ _Avoid_: override, stub header
 The control word in which the page holds the GBA keys the player presses, one bit per key. After each frame's wait the worker writes it into `REG_KEYINPUT`, so the next frame reads those keys; at 0 every key is up, as in a replay (#192).
 _Avoid_: input buffer, joypad state
 
+**Suspended module**:
+The WebAssembly build on the page's own thread, for a page without shared memory: the browser suspends the game at each frame until the page allows the next one (`src/web/wasm/own-thread.ts`, #248). Elsewhere the module runs in a worker, which blocks at each frame.
+_Avoid_: single-threaded build (the build is the same), JSPI mode
+
 **Live channel**:
-The shared memory a live battle's page and its worker use beside the frames and the sound: the bytes of each appended part, the close word, and a copy of the live block after each frame (`src/web/wasm/live-channel.ts`, #192). The worker reads no message after the start, so everything a live battle sends the game goes through it.
+The memory a live battle's page and its game share beside the frames and the sound: the bytes of each appended part, the close word, and a copy of the live block after each frame (`src/web/wasm/live-channel.ts`, #192). The worker reads no message after the start, so everything a live battle sends the game goes through it.
 _Avoid_: relay (the add-on's storage), pipe
 
 ## The pages
@@ -263,7 +267,7 @@ The link under a visitor line that opens the repository's issue form "Replay pro
 _Avoid_: feedback link, bug button
 
 **Audio ring**:
-The shared buffer between the worker and the audio worklet: the worker writes each frame's samples into it, and the worklet plays them from it.
+The buffer the game's samples wait in until the audio worklet plays them. A worker writes each frame's samples into a ring it shares with the worklet. A game on the page's own thread sends them to a ring the worklet keeps.
 _Avoid_: audio buffer, queue
 
 **Reserve**:
@@ -329,11 +333,11 @@ Our user script for Violentmonkey (`src/web/addon/`). In the Showdown tab it hoo
 _Avoid_: extension, plugin
 
 **Battle room**:
-The part of Showdown's page that holds one battle: the scene, the buttons under it and the chat. In a Gen 5 battle the add-on offers "Play in Black 2" over the scene.
+The part of Showdown's page that holds one battle: the scene, the buttons under it and the chat. The add-on offers "Play in Black 2" over the scene of a Gen 5 battle and "Play in Emerald" over that of a Gen 9 singles battle with Team Preview.
 _Avoid_: battle page, battle tab
 
 **Frame**:
-Our live page inside the battle room, in the Showdown tab, over the scene and, from turn 1 on, over Showdown's buttons (`src/web/addon/room-*.ts`, ADR 0012). It talks with the tab over a message port in place of the script manager's storage.
+Our live page inside the battle room, in the Showdown tab, over the scene. Black 2's two screens also take the place of Showdown's buttons from turn 1 on (`src/web/addon/room-*.ts`, ADR 0012). It talks with the tab over a message port in place of the script manager's storage. Its page keeps the picked game file in the browser for the next battle, one file for each game.
 _Avoid_: overlay, embed, widget
 
 **Relay**:

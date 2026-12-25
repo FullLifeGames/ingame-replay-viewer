@@ -12,11 +12,26 @@ import type { Size } from '../src/web/addon/room-place.ts'
 import { PORTS, type RoomStack } from './live-room-stack.ts'
 import { openTabs, type Tabs } from './live-tabs.ts'
 
-const HOST = `127.0.0.1:${String(PORTS.client)}`
-const FRIEND_HOST = `127.0.0.1:${String(PORTS.friend)}`
-export const YOU = `http://${HOST}`
-export const FRIEND = `http://${FRIEND_HOST}`
+export const YOU = `http://127.0.0.1:${String(PORTS.client)}`
+export const FRIEND = `http://127.0.0.1:${String(PORTS.friend)}`
 const STEP = { timeout: 60_000 }
+
+/** The addresses of Showdown's client: your window's and your friend's. */
+export interface Windows {
+  readonly you: string
+  readonly friend: string
+}
+/** Both over plain http, as the client server listens. */
+const PLAIN: Windows = { you: YOU, friend: FRIEND }
+
+/** What the windows of one PC need of the stack; with `at`, the client's other addresses. */
+type PcStack = Pick<RoomStack, 'page' | 'script'> & { readonly at?: Windows }
+
+/** The socket `client` opens from a window at `origin`. */
+export function windowSocket(client: RealClient, origin: string) {
+  const { protocol, host } = new URL(origin)
+  return socketOf(client, host, protocol === 'https:' ? 'wss' : 'ws')
+}
 
 /** Showdown's own buttons at an open request that take a click: every move, the move at `place` of
  * the menu from 1, every Pokémon to send in, and the Cancel after a pick. */
@@ -44,21 +59,24 @@ const setViewport: SetSize = (page, size) => page.setViewportSize(size)
 
 /** The browser of one PC: the add-on in every window of your port, and nowhere else. */
 export async function onePc(
-  { page, script }: RoomStack,
+  { page, script, at = PLAIN }: PcStack,
   browser: Browser,
   client: RealClient,
   context: BrowserContextOptions = {},
 ) {
-  const origins = [page, YOU, FRIEND]
-  const sockets = [socketOf(client, HOST), socketOf(client, FRIEND_HOST)]
+  const origins = [page, at.you, at.friend]
+  const sockets = [windowSocket(client, at.you), windowSocket(client, at.friend)]
   // The header says `@noframes`.
   const topOnly = `if (window === window.top) {\n${script}\n}`
   const tabs = await openTabs(browser, topOnly, origins, { sockets, context })
-  await tabs.everyWindowAt(YOU)
-  const cookies = clientFlow(client).cookies.map((cookie) => ({ ...cookie, url: YOU }))
+  await tabs.everyWindowAt(at.you)
+  // A cookie of the host, for every port and both schemes: not `url`, which over https would make it
+  // one that the friend's window over http never gets.
+  const { hostname: domain } = new URL(at.you)
+  const cookies = clientFlow(client).cookies.map((cookie) => ({ ...cookie, domain, path: '/' }))
   await tabs.context.addCookies(cookies)
   const errors: string[] = []
-  const clients = [`${YOU}/`, `${FRIEND}/`]
+  const clients = [`${at.you}/`, `${at.friend}/`]
   watchPageErrors(
     tabs.context,
     (url) => clients.some((each) => url.startsWith(each)),
@@ -89,11 +107,11 @@ export const named = (page: Page, name: string) =>
   page.locator('.usernametext').filter({ hasText: name }).waitFor(STEP)
 
 /** The start page, and both windows from its two links, named and with teams. */
-export async function bothWindows(tabs: Tabs, setSize = setViewport) {
+export async function bothWindows(tabs: Tabs, setSize = setViewport, at = PLAIN) {
   const start = await tabs.context.newPage()
-  await start.goto(`${YOU}/start`)
-  const blue = await openWindow(start, 'Your friend’s window', FRIEND, setSize)
-  const red = await openWindow(start, 'Your window', YOU, setSize)
+  await start.goto(`${at.you}/start`)
+  const blue = await openWindow(start, 'Your friend’s window', at.friend, setSize)
+  const red = await openWindow(start, 'Your window', at.you, setSize)
   return { start, red, blue }
 }
 

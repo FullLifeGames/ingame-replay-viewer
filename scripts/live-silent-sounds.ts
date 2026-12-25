@@ -1,7 +1,9 @@
 // The page errors of a browser that shows Showdown's own client (#194, #247). The client's source at
 // the pin holds no `audio/` folder, and the client does not catch a play that fails, so each sound
-// leaves an error on Showdown's page. This module holds the one rule for them: an error counts
-// unless it says that a sound of a Showdown tab has no file, and a sound answered 404 in that tab.
+// leaves an error on Showdown's page. A browser also holds a sound back until the player's first press
+// in the tab, with an error of its own. This module holds the one rule for both: an error counts
+// unless it came from a Showdown tab, the frames in it included, and says that the browser held a
+// sound back, or that a sound has no file where one answered 404 in that tab.
 // The run through the add-on in Emerald and the specs of the two windows of one PC use it.
 import type { BrowserContext, Page } from '@playwright/test'
 
@@ -16,6 +18,12 @@ const NO_SOUND: ReadonlySet<string> = new Set([
   'The media resource indicated by the src attribute or assigned media provider object was not suitable.',
 ])
 
+/** The browsers' words for a sound held back before the first press in a tab: Chromium's, Firefox's. */
+const HELD_BACK: ReadonlySet<string> = new Set([
+  "play() failed because the user didn't interact with the document first. https://goo.gl/xX8pDD",
+  'The play method is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.',
+])
+
 /** A page error and the tab it came from, none when the browser names none. */
 interface PageError<Tab> {
   readonly tab: Tab | undefined
@@ -23,8 +31,8 @@ interface PageError<Tab> {
   readonly message: string
 }
 
-/** Tells the errors of sounds without a file from every other one. A sound that answered 404 in a tab
- * excuses each error there that says so. */
+/** Tells the errors of Showdown's silent sounds from every other one. A sound that answered 404 in a
+ * tab excuses each error there that says so. */
 export class SilentSounds<Tab> {
   /** The tabs in which a sound answered 404. */
   private readonly missing = new Set<Tab>()
@@ -34,13 +42,14 @@ export class SilentSounds<Tab> {
     if (new URL(url).pathname.includes('/audio/')) this.missing.add(tab)
   }
 
-  /** Whether a 404 excuses the error. */
+  /** Whether the error is one of a silent sound. */
   excuses({ tab, showdown, message }: PageError<Tab>): boolean {
-    return tab !== undefined && showdown && this.missing.has(tab) && NO_SOUND.has(message)
+    if (tab === undefined || !showdown) return false
+    return HELD_BACK.has(message) || (this.missing.has(tab) && NO_SOUND.has(message))
   }
 }
 
-/** Hands `fault` every page error in `context` but those of Showdown's sounds without a file;
+/** Hands `fault` every page error in `context` but those of Showdown's silent sounds;
  * `isShowdown` tells a Showdown tab by its address. */
 export function watchPageErrors(
   context: BrowserContext,
@@ -59,7 +68,7 @@ export function watchPageErrors(
     const tab = error.page() ?? undefined
     const showdown = tab !== undefined && isShowdown(tab.url())
     if (sounds.excuses({ tab, showdown, message })) {
-      log(`known: Showdown's client has no file for a sound: ${message}`)
+      log(`known: a sound of Showdown's client did not play: ${message}`)
     } else fault(message)
   })
 }

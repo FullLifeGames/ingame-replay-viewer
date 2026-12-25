@@ -1,102 +1,29 @@
-// What the specs of our live page in Showdown's battle room share (#247): a page of another origin
-// that stands for Showdown's, with a scene, a chat field and the frame, and a game in EmulatorJS's
-// place that draws two plain screens in the layout the page asks for. The page around the frame
-// speaks the add-on's part over the port by hand; the add-on's own part comes with its specs.
-import { createServer } from 'node:http'
-import type { AddressInfo } from 'node:net'
+// What the specs of Black 2 in Showdown's battle room share (#247): the page around the frame
+// (live-room-parent.ts) with Black 2's live page in it, and a game in EmulatorJS's place that draws
+// two plain screens in the layout the page asks for.
+import { type BrowserContext, expect, type Page } from '@playwright/test'
 
-import { type BrowserContext, expect, type FrameLocator, type Page } from '@playwright/test'
-
-import type { BattleValue } from '../src/live/relay.ts'
-import { RELAY_KEYS, RELAY_VERSION } from '../src/live/relay.ts'
 import { BLACK2 } from '../src/web/addon/room-game.ts'
-import { type Box, placeRoom } from '../src/web/addon/room-place.ts'
+import type { Box } from '../src/web/addon/room-place.ts'
 import { ROOM } from '../src/web/addon/testing.ts'
-import { handPort, ROOM_BAR, ROOM_QUERY, type TO_PAGE } from '../src/web/live/room-port.ts'
+import { ROOM_QUERY } from '../src/web/live/room-port.ts'
 import { droppedRow } from '../src/web/not-shown-list.ts'
 import { notShownList } from '../src/web/not-shown-parts.ts'
 import { header } from './gen5-fake-core.ts'
 import { battleTo, GEN5 } from './live-gen5-tabs.ts'
+import {
+  chooseFile,
+  hearIn,
+  openFramed,
+  placeIn,
+  type RoomPage,
+  startParent,
+} from './live-room-parent.ts'
 
-/** A name that both browsers resolve to this machine and that is no secure context over http. */
-export const PLAIN_HOST = 'showdown.test'
+export type { RoomPage }
 
-/** Showdown's old client at a window 1600 px wide: its scene and its left column. */
-export const SCENE: Box = { left: 0, top: 56, width: 640, height: 360 }
-export const WIDTH = 1600
-
-/** The message that carries the port, as `handPort` posts it. */
-function portWord(): unknown {
-  let word: unknown
-  const frame = {
-    postMessage: (message: unknown) => {
-      word = message
-    },
-  }
-  handPort(frame, GEN5, undefined)
-  return word
-}
-
-/** What the page around the frame holds: the store's other end, and the page's words. */
-interface RoomScope {
-  room: {
-    values: Record<string, unknown>
-    words: string[]
-    loads: number
-    port: { postMessage(message: unknown): void }
-  }
-}
-
-const SHOWDOWN = `<!doctype html><meta charset="utf-8"><title>Showdown's stand-in</title>
-<style>
-  body { margin: 0; background: #dfe6ee; font: 14px sans-serif }
-  #scene { position: absolute; left: 0; top: 56px; width: 640px; height: 360px; background: #9db }
-  #moves { position: absolute; left: 0; top: 416px; width: 640px }
-  #chat { position: absolute; left: 700px; top: 80px }
-  iframe { position: fixed; border: 0 }
-</style>
-<div id="scene">Showdown's scene</div><div id="moves"><button>Showdown's own move</button></div>
-<input id="chat" aria-label="Chat">
-<script>
-  const room = globalThis.room = { values: {}, words: [], loads: 0 }
-  const take = (key, value) => {
-    if (value === undefined) delete room.values[key]
-    else room.values[key] = value
-  }
-  const frame = document.createElement('iframe')
-  frame.allow = 'autoplay; fullscreen; gamepad; screen-wake-lock'
-  frame.src = ${JSON.stringify(`${GEN5}/?live=1&${ROOM_QUERY}`)}
-  frame.onload = () => {
-    room.loads += 1
-    const { port1, port2 } = new MessageChannel()
-    room.port = port1
-    port1.onmessage = ({ data }) => {
-      if (data.content) for (const [key, value] of data.content) take(key, value)
-      else if (data.key) take(data.key, data.value)
-      else if (data.room) room.words.push(data.room)
-    }
-    frame.contentWindow.postMessage(${JSON.stringify(portWord())}, ${JSON.stringify(GEN5)}, [port2])
-  }
-  document.body.append(frame)
-</script>`
-
-/** Serves the page around the frame on loopback; no isolation headers, as Showdown sends none. */
-export async function startShowdownPage() {
-  const server = createServer((_, response) => {
-    response.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' })
-    response.end(SHOWDOWN)
-  })
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
-  const port = String((server.address() as AddressInfo).port)
-  return {
-    origin: `http://127.0.0.1:${port}`,
-    plain: `http://${PLAIN_HOST}:${port}`,
-    close: () => {
-      server.close()
-      server.closeAllConnections()
-    },
-  }
-}
+/** The page around the frame with Black 2's live page in it. */
+export const startShowdownPage = () => startParent(`${GEN5}/?live=1&${ROOM_QUERY}`)
 
 /** How the game in EmulatorJS's place behaves. */
 export interface FakeGame {
@@ -184,84 +111,28 @@ export async function drawGame(target: Page | BrowserContext, options: FakeGame 
   await target.addInitScript(installFake, options)
 }
 
-export interface RoomPage {
-  readonly page: Page
-  /** Our live page inside the frame. */
-  readonly game: FrameLocator
-  /** Page errors, and requests off the two origins. */
-  readonly faults: string[]
-}
-
 /** Opens the battle room at `origin`; the frame stands on the scene, as before the lead. */
 export async function openRoom(
   page: Page,
   origin: string,
   options: FakeGame = {},
 ): Promise<RoomPage> {
-  const faults: string[] = []
-  page.on('pageerror', (error) => faults.push(error.message))
-  page.on('request', (request) => {
-    const url = new URL(request.url())
-    if (url.protocol.startsWith('http') && ![origin, GEN5].includes(url.origin)) {
-      faults.push(request.url())
-    }
-  })
   await drawGame(page, options)
-  await page.setViewportSize({ width: WIDTH, height: 900 })
-  await page.goto(`${origin}/battle-gen5ou-1`)
-  await placeFrame(page, 900, false)
-  const game = page.frameLocator('iframe')
-  await expect(game.locator('#room-back')).toBeEnabled({ timeout: 60_000 })
-  return { page, game, faults }
+  const url = `${origin}/battle-gen5ou-1`
+  return openFramed(page, { url, frame: GEN5, screens: BLACK2.screens })
 }
 
 /** Puts the frame where the add-on does in a window of `height`, before the lead or after it. */
-export async function placeFrame(page: Page, height: number, begun: boolean): Promise<Box> {
-  await page.setViewportSize({ width: WIDTH, height })
-  const placed = placeRoom({
-    scene: SCENE,
-    room: { ...SCENE, height: height - SCENE.top },
-    window: { width: WIDTH, height },
-    bar: ROOM_BAR,
-    begun,
-    screens: BLACK2.screens,
-  })
-  if (placed === undefined) throw new Error('the frame hides')
-  await page.locator('iframe').evaluate((frame, { left, top, width, height: high }) => {
-    Object.assign((frame as unknown as { style: object }).style, {
-      left: `${String(left)}px`,
-      top: `${String(top)}px`,
-      width: `${String(width)}px`,
-      height: `${String(high)}px`,
-    })
-  }, placed.frame)
-  return placed.frame
-}
+export const placeFrame = (page: Page, height: number, begun: boolean): Promise<Box> =>
+  placeIn(page, BLACK2.screens, { height, begun })
 
 /** Presses the prompt's button and picks a file with `bytes` in the chooser it opens. */
-export async function pickFile({ page, game }: RoomPage, bytes = header()): Promise<void> {
-  const chooser = page.waitForEvent('filechooser')
-  await game.locator('#room-file').click()
-  await (
-    await chooser
-  ).setFiles({ name: 'game.nds', mimeType: 'application/octet-stream', buffer: bytes })
-}
+export const pickFile = (room: RoomPage, bytes = header()): Promise<void> =>
+  chooseFile(room, 'game.nds', bytes)
 
-/** The store's values at the add-on's end. */
-export const values = (page: Page) =>
-  page.evaluate(() => (globalThis as unknown as RoomScope).room.values)
-
-export const words = (page: Page) =>
-  page.evaluate(() => (globalThis as unknown as RoomScope).room.words)
-
-export const loads = (page: Page) =>
-  page.evaluate(() => (globalThis as unknown as RoomScope).room.loads)
-
-/** Says `word` to the page in the frame, as the add-on does. */
-export const say = (page: Page, word: (typeof TO_PAGE)[number]) =>
-  page.evaluate((room) => {
-    ;(globalThis as unknown as RoomScope).room.port.postMessage({ room })
-  }, word)
+/** The page's join arrived, then the add-on writes the battle's `messages`. */
+export const hearBattle = (page: Page, messages: readonly string[]): Promise<void> =>
+  hearIn(page, ROOM, messages)
 
 /** The game started in the room: the file is picked and the battle stands at turn 1. */
 export async function startGame(opened: RoomPage): Promise<void> {
@@ -278,18 +149,6 @@ export async function writeList({ page }: RoomPage, lines: readonly string[]): P
   const frame = page.frames().find((each) => each.url().startsWith(GEN5))
   if (frame === undefined) throw new Error('no frame holds our page')
   await frame.evaluate(`import('/not-shown-view.ts').then((view) => view.growNotShown(${list}))`)
-}
-
-/** The page's join arrived, then the add-on writes the battle's `messages`. */
-export async function hearBattle(page: Page, messages: readonly string[]): Promise<void> {
-  await expect.poll(async () => RELAY_KEYS.wanted in (await values(page))).toBe(true)
-  const value: BattleValue = { version: RELAY_VERSION, room: ROOM, messages, state: 'playing' }
-  await page.evaluate(
-    ([key, battle]) => {
-      ;(globalThis as unknown as RoomScope).room.port.postMessage({ key, value: battle })
-    },
-    [RELAY_KEYS.battle, value] as const,
-  )
 }
 
 /** What the game in EmulatorJS's place saw. */

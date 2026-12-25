@@ -1,6 +1,6 @@
-// One run of the game on the viewer (#35): the module built from the dump, the
-// worker, the shared buffers, the tick clock and the sound. main.ts holds the page's state and
-// starts and stops runs through this file. The e2e covers it, as it covers the page's wiring.
+// One run of the game on the viewer (#35): the module built from the dump, the thread it
+// plays on (module-way.ts), the shared buffers, the tick clock and the sound. main.ts holds the
+// page's state and starts and stops runs through this file. The e2e covers it, as it covers the page's wiring.
 import { applyBps } from '../../patch/bps-apply'
 import type { SlotDescription } from '../../patch/slot'
 import { fetchBytes, fetchJson } from '../fetch'
@@ -10,10 +10,15 @@ import { AUDIO_PROCESSOR, AUDIO_STOP, AudioMeter, type AudioProcessorOptions } f
 import { type Silence, silenceOf, type Sound } from './audio-opener'
 import workletUrl from './audio-worklet.ts?worker&url'
 import { TickClock } from './clock'
-import { buildFailure, type FailedReport, RunFailure, workerFailure } from './failures'
+import { buildFailure, RunFailure, workerFailure } from './failures'
 import { WASM_FILES } from './files'
-import { startMessage, type WorkerReport } from './messages'
+import { type GameReport, loadGlue } from './game-run'
+import { gameLayouts } from './layouts'
+import { startMessage, type StartMessage } from './messages'
+import { memoryOf, wayHere } from './module-way'
+import { type GameHost, startOnPage } from './own-thread'
 import type { Speakers } from './pause'
+import { MEASURED_SAMPLES, type PortedOptions, PortSound, type RingCounts } from './port-sound'
 import {
   createShared,
   GBA_FRAMES_PER_SECOND,
@@ -34,8 +39,8 @@ const AUDIO_LATENCY = 2 * Math.round(MIXER_RATE / 5)
 // The reserve (#47): two frames of sound, 1408 pairs or 33 ms, wait in the ring before the worklet
 // plays, at the start and after each dry spell. It stays under half of the cap's 0.1 s floor.
 const AUDIO_RESERVE = 2 * 2 * Math.round(MIXER_RATE / GBA_FRAMES_PER_SECOND)
-// The newest samples the test hook measures: about a tenth of a second.
-const MEASURED_SAMPLES = 8192
+// How the worklet plays on both ways, whoever keeps the ring.
+const PLAYED = { rate: MIXER_RATE, latency: AUDIO_LATENCY, reserve: AUDIO_RESERVE }
 
 export interface Built {
   readonly module: WebAssembly.Module
@@ -46,7 +51,7 @@ export interface Picked {
   readonly id: string
   readonly stream: Uint8Array
   /** A live battle's channel (live-channel.ts); a replay has none. */
-  readonly live?: SharedArrayBuffer
+  readonly live?: ArrayBufferLike
   /**
    * For a stream that opens at a turn (#217): the instructions of its catch-up, which play out of
    * sight (opening.ts).
@@ -54,14 +59,15 @@ export interface Picked {
   readonly opening?: number | undefined
 }
 
-/** One run of the game: its worker, its shared buffers, its clock and its sound, if any. */
+/** One run of the game: its thread, its shared buffers, its clock and its sound, if any. */
 export interface Run {
-  readonly worker: Worker
+  readonly host: GameHost
   readonly control: Int32Array
   /** The two frame buffers; the page reads them through readFrame (frame-swap.ts) only. */
-  readonly frames: SharedArrayBuffer
+  readonly frames: ArrayBufferLike
   readonly clock: TickClock
-  readonly ring: AudioRing
+  /** The counts of the run's audio ring, wherever it lies. */
+  readonly ring: RingCounts
   readonly output: AudioWorkletNode | undefined
   /** The processor's link to the speakers, which a Start during the run's pause cuts first. */
   readonly speakers: Speakers
@@ -77,12 +83,18 @@ export interface Run {
   finishedMs: number | undefined
   /** The samples written into the ring by the page's first look at END. */
   writtenToEnd: number | undefined
-  /** The worker's failure line, once it failed. */
+  /** The run's failure line, once it failed. */
   failure: string | undefined
 }
 
-export async function buildModule(dump: Blob): Promise<Built> {
+/**
+ * The module built from the dump. `checked` is called once the file passed checkBaseRom, before
+ * the patch is fetched. A rejection after that call says nothing against the file; an error that
+ * `checked` throws ends the build and comes out as it is.
+ */
+export async function buildModule(dump: Blob, checked?: () => void): Promise<Built> {
   const bytes = await checkBaseRom(dump)
+  checked?.()
   const [patch, json] = await Promise.all([fetchBytes(WASM_FILES.patch), fetchJson(ROM_FILES.slot)])
   const slot = readSlotDescription(json)
   try {
@@ -101,15 +113,10 @@ export async function openAudioContext(): Promise<AudioContext> {
   return context
 }
 
-/** The run's sound: a processor that plays the ring into the context, or why there is none. */
-function connectRing(sound: Sound, ring: SharedArrayBuffer) {
+/** The run's sound: a processor that plays a ring into the context, or why there is none. */
+function connectRing(sound: Sound, ring: { ring: ArrayBufferLike } | { capacity: number }) {
   if ('reason' in sound) return { output: undefined, silence: sound }
-  const processorOptions: AudioProcessorOptions = {
-    ring,
-    rate: MIXER_RATE,
-    latency: AUDIO_LATENCY,
-    reserve: AUDIO_RESERVE,
-  }
+  const processorOptions: AudioProcessorOptions | PortedOptions = { ...ring, ...PLAYED }
   try {
     const node = new AudioWorkletNode(sound, AUDIO_PROCESSOR, {
       numberOfInputs: 0,
@@ -141,26 +148,63 @@ function speakersOf(output: AudioWorkletNode | undefined): Speakers {
   }
 }
 
-/** Starts a run. The sound is connected before the worker exists, so nothing fails in between. */
-export function startRun(built: Built, picked: Picked, speed: Speed, sound: Sound): Run {
-  const buffers = createShared(AUDIO_CAPACITY)
-  writePace(new Int32Array(buffers.control), speed)
-  const { output, silence } = connectRing(sound, buffers.audio)
+/**
+ * A worker for the run. An error event, a throw the worker did not catch, reads as the game's stop
+ * (S5-11).
+ */
+function startInWorker(message: StartMessage): GameHost {
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
-  const message = startMessage(
-    built,
-    picked,
-    buffers,
-    new URL(WASM_FILES.glue, document.baseURI).href,
-  )
   worker.postMessage(message)
+  return {
+    watch: (failed) => {
+      worker.onmessage = ({ data }: MessageEvent<GameReport>) => {
+        if (data.type === 'failed') failed(data)
+      }
+      worker.onerror = (event) => {
+        failed(workerFailure(event.message))
+      }
+    },
+    stop: () => {
+      worker.terminate()
+    },
+  }
+}
+
+/**
+ * The thread of a run by the page's way, with its ring and its sound. A worker writes a ring that
+ * the page shares with it; a game on the page's thread sends its samples to the processor's ring
+ * (port-sound.ts), and the page allocates none. The sound is connected before the game's thread is,
+ * so nothing fails between.
+ */
+function startGame(built: Built, picked: Picked, speed: Speed, sound: Sound) {
+  // A page with no way was refused before its Start (module-way.ts).
+  const way = wayHere()
+  // Two samples is the smallest ring, for the page's thread, which leaves it empty.
+  const buffers = createShared(way === 'worker' ? AUDIO_CAPACITY : 2, memoryOf(way))
+  writePace(new Int32Array(buffers.control), speed)
+  const glue = new URL(WASM_FILES.glue, document.baseURI).href
+  const message = startMessage(built, picked, buffers, glue)
+  if (way === 'worker') {
+    const connected = connectRing(sound, { ring: buffers.audio })
+    const host = startInWorker(message)
+    return { ...connected, buffers, host, ring: new AudioRing(buffers.audio) }
+  }
+  const connected = connectRing(sound, { capacity: AUDIO_CAPACITY })
+  const ring = new PortSound(connected.output)
+  const host = startOnPage(message, gameLayouts(), loadGlue, ring)
+  return { ...connected, buffers, host, ring }
+}
+
+/** Starts a run of the pick on the built module: its game's thread, its clock and its sound. */
+export function startRun(built: Built, picked: Picked, speed: Speed, sound: Sound): Run {
+  const { buffers, host, ring, output, silence } = startGame(built, picked, speed, sound)
   const now = performance.now()
   return {
-    worker,
+    host,
     control: new Int32Array(buffers.control),
     frames: buffers.frames,
     clock: new TickClock(speed, now),
-    ring: new AudioRing(buffers.audio),
+    ring,
     output,
     speakers: speakersOf(output),
     silence,
@@ -174,26 +218,17 @@ export function startRun(built: Built, picked: Picked, speed: Speed, sound: Soun
   }
 }
 
-/**
- * Keeps the worker's failure line in the run, for the test hook, and hands the failure to `show`.
- * An error event, a throw the worker did not catch, reads as the game's stop (S5-11).
- */
+/** Keeps the run's failure line in it, for the test hook, and hands the failure to `show`. */
 export function watchRun(run: Run, show: (failure: RunFailure) => void): void {
-  const fail = (report: FailedReport) => {
+  run.host.watch((report) => {
     run.failure = report.line
     show(new RunFailure(report))
-  }
-  run.worker.onmessage = (event: MessageEvent<WorkerReport>) => {
-    if (event.data.type === 'failed') fail(event.data)
-  }
-  run.worker.onerror = (event) => {
-    fail(workerFailure(event.message))
-  }
+  })
 }
 
-/** Ends a run: its worker, and its processor on the audio thread (AUDIO_STOP). */
+/** Ends a run: its game, and its processor on the audio thread (AUDIO_STOP). */
 export function stopRun(run: Run): void {
-  run.worker.terminate()
+  run.host.stop()
   run.output?.port.postMessage(AUDIO_STOP)
   run.output?.disconnect()
 }

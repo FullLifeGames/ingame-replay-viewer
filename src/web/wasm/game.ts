@@ -1,5 +1,5 @@
 // The game module as its hosts see it: the exports and imports of build/wasm/irv-emerald.js, the
-// stream written into its slot, and the frame hook of the page's worker. DOM-free; the Node
+// stream written into its slot, and the frame hook. DOM-free; the Node
 // harness (scripts/wasm-run.ts) shares the module's shape.
 import {
   checkSlotHeader,
@@ -15,7 +15,7 @@ import { writeKeyInput } from './keys.ts'
 import type { LiveSide } from './live-channel.ts'
 import { openingGate } from './opening.ts'
 import { readProgress, type ProgressLayout } from './progress.ts'
-import { heldKeys, type SharedBuffers, waitForTick, writeOpening, writeStatus } from './protocol.ts'
+import { heldKeys, type RunBuffers, waitForTick, writeOpening, writeStatus } from './protocol.ts'
 
 /** What a host uses of the module that build/wasm/irv-emerald.js instantiates. */
 export interface GameModule {
@@ -82,43 +82,68 @@ export function writeStream(
   game.HEAPU8.set(written, at)
 }
 
+/** What the frame hook does on either side of its wait for the page. */
+export interface FrameSteps {
+  /**
+   * Hands frame `pixels` to the page and returns its number, which the page must allow; undefined
+   * for a frame out of sight, which waits for nothing.
+   */
+  handOver(pixels: number): number | undefined
+  /** After the wait: what the page wrote for the next frame. */
+  goOn(): void
+}
+
 /**
- * The worker's irvFrame: the frame widened into the frame buffer the page does not copy and put in
- * front (frame-swap.ts), the frame count and the progress into the control words, then the wait
- * until the page allows the frame. After the wait the key word goes into KEYINPUT (keys.ts), so the
- * next frame reads the keys the page holds; at 0 that is the value the module starts with. A live
- * battle's channel (live-channel.ts) mirrors the live block before the wait and hands on the new
- * parts and the close word after it. While a jump opens (opening.ts), a frame is neither counted
- * nor handed on, only its progress is, and nothing is waited for.
+ * The frame hook's work: the frame widened into the frame buffer the page does not copy and put in
+ * front (frame-swap.ts), and the frame count and the progress into the control words. After the
+ * wait the key word goes into KEYINPUT (keys.ts), so the next frame reads the keys the page holds;
+ * at 0 that is the value the module starts with. A live battle's channel (live-channel.ts) mirrors
+ * the live block before the wait and hands on the new parts and the close word after it. While a
+ * jump opens (opening.ts), a frame is neither counted nor handed on, only its progress is.
  */
-export function frameHandler(
+export function frameSteps(
   game: () => GameModule,
-  buffers: SharedBuffers,
+  buffers: RunBuffers,
   layout: ProgressLayout,
   live?: LiveSide,
-): (pixels: number) => void {
+): FrameSteps {
   const control = new Int32Array(buffers.control)
   const hides = openingGate(control)
   let frame = 0
+  return {
+    handOver: (pixels) => {
+      const module = game()
+      const progress = readProgress(module.HEAPU8, module._IrvWasm_Progress(), layout)
+      // A frame out of sight tells its progress alone, for a catch-up that traps.
+      if (hides(progress)) {
+        writeStatus(control, 0, progress)
+        return undefined
+      }
+      frame++
+      const back = backBuffer(control)
+      waitUntilUnread(control, back)
+      widenFrame(module.HEAPU16, pixels >> 1, frameBuffer(buffers.frames, back), 4)
+      publishFrame(control, back)
+      writeStatus(control, frame, progress)
+      // After the frame: the page that sees the word at 0 finds frame 1 there.
+      writeOpening(control, 0)
+      live?.beforeTick(module)
+      return frame
+    },
+    goOn: () => {
+      const module = game()
+      writeKeyInput(module.HEAPU16, heldKeys(control))
+      live?.afterTick(module)
+    },
+  }
+}
+
+/** The worker's irvFrame: the steps of a frame with a wait between them that blocks the worker. */
+export function blockingFrame(steps: FrameSteps, control: Int32Array): ModuleHooks['irvFrame'] {
   return (pixels) => {
-    const module = game()
-    const progress = readProgress(module.HEAPU8, module._IrvWasm_Progress(), layout)
-    // A frame out of sight tells its progress alone, for a catch-up that traps.
-    if (hides(progress)) {
-      writeStatus(control, 0, progress)
-      return
-    }
-    frame++
-    const back = backBuffer(control)
-    waitUntilUnread(control, back)
-    widenFrame(module.HEAPU16, pixels >> 1, frameBuffer(buffers.frames, back), 4)
-    publishFrame(control, back)
-    writeStatus(control, frame, progress)
-    // After the frame: the page that sees the word at 0 finds frame 1 there.
-    writeOpening(control, 0)
-    live?.beforeTick(module)
+    const frame = steps.handOver(pixels)
+    if (frame === undefined) return
     waitForTick(control, frame)
-    writeKeyInput(module.HEAPU16, heldKeys(control))
-    live?.afterTick(module)
+    steps.goOn()
   }
 }

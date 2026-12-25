@@ -1,11 +1,19 @@
 // No state of the emulator leaves the visitor's memory (#223): the states of a jump hold the game's
-// memory, so every module of the Gen 5 page and of the Gen 5 code, and the one that keeps the game
-// file (../kept-file.ts), is read for a store of the browser or a request. A module that may use one stands in the table with what it uses it for; none of
-// them holds a kept state. Comments are left out of what is read.
+// memory, so every module of the Gen 5 page and of the Gen 5 code, those of the battle room that it
+// shares with Emerald (../live/room-*.ts), and the one that keeps the game file (../kept-file.ts), is
+// read for a store of the browser or a request. A module that may use one stands in the table with
+// what it uses it for; none of them holds a kept state. Comments are left out of what is read.
 import { describe, expect, it } from 'vitest'
 
 const SOURCES = import.meta.glob<string>(
-  ['./**/*.ts', '../kept-file.ts', '../../gen5/**/*.ts', '!**/*.test.ts', '!**/*-testing.ts'],
+  [
+    './**/*.ts',
+    '../live/room-*.ts',
+    '../kept-file.ts',
+    '../../gen5/**/*.ts',
+    '!**/*.test.ts',
+    '!**/*-testing.ts',
+  ],
   { query: '?raw', import: 'default', eager: true },
 )
 
@@ -51,7 +59,7 @@ describe('what the Gen 5 modules store and send', () => {
     const users = Object.entries(SOURCES).filter(([, source]) =>
       /^import \{[^}]*\} from '\.\.\/kept-file(\.ts)?'/m.test(source),
     )
-    expect(users.map(([name]) => name)).toEqual(['./in-room.ts'])
+    expect(users.map(([name]) => name)).toEqual(['../live/room-page.ts'])
   })
 
   it('uses a store or a request only where the table says', () => {

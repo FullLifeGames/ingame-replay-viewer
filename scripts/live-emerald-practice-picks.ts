@@ -20,6 +20,8 @@ import { turnOf } from './wasm-live-battle.ts'
 
 /** The battle's end rule, for the steps that plain Node loads: they take it from this module. */
 export { hasEnded }
+/** The run's seeded random numbers, for the same reason. */
+export const runRandom = (seed: number): (() => number) => seededRandom(seed)
 
 /** The battle as the add-on's store holds it: its open request, its turn, and each message in which
  * Showdown refused a pick. */
@@ -99,6 +101,43 @@ function choiceOf(request: Protocol.Request, { kind, keys }: NearAct): string | 
   const answer = answerTo(request, pick)
   if ('reason' in answer) throw new Error(`the act ${kind} has no answer: ${answer.reason}`)
   return answer.choice
+}
+
+/** The rows of the request's party that may be sent in. */
+const benchRows = ({ side }: Protocol.MoveRequest): number[] =>
+  side.pokemon.flatMap((mon, row) => (row > 0 && !mon.fainted ? [row] : []))
+
+/** The pick of the wanted kind that the request allows, if any: a move without Tera that keeps its
+ * user in, or a switch. */
+function roomWish(
+  request: Protocol.Request,
+  want: 'move' | 'switch',
+  random: () => number,
+): PlayerPick | undefined {
+  if (request.requestType !== 'move') return undefined
+  const moves = request.active[0]?.moves ?? []
+  const places =
+    want === 'switch'
+      ? benchRows(request)
+      : moves.flatMap((move, at) => (isUsable(move) && staysIn(move) ? [at] : []))
+  const slot = places[Math.floor(random() * places.length)]
+  if (slot === undefined) return undefined
+  const pick: PlayerPick =
+    want === 'move' ? { kind: 'move', slot, tera: false } : { kind: 'switch', slot }
+  return 'choice' in answerTo(request, pick) ? pick : undefined
+}
+
+/** The act of the run in Showdown's battle room (#248): the pick it wants, else one by `random`,
+ * with no Bag and no locked move. A forced switch is a pick by `random`. */
+export function roomAct(
+  request: Protocol.Request,
+  want: 'move' | 'switch',
+  random: () => number,
+): RunAct {
+  const wish = () => roomWish(request, want, random)
+  // A new actor opens no Bag: that comes with its second turn alone.
+  const act = new NearActor(SPECIES, random, wish).act(request)
+  return { ...act, choice: choiceOf(request, act) }
 }
 
 /** The near side's act for each request, by `seed`. */

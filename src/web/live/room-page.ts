@@ -1,0 +1,278 @@
+// A game's live page in a frame in Showdown's battle room (#247, #248), without the game: its page
+// gives that as a `GameInRoom`. The add-on hands the page a port (room-port.ts), and the page makes
+// `window.irvAddon` from it, so the rest of the page joins and plays as in a tab of its own. It shows
+// a bar and the game alone (room-html.ts, room.css): the live lines, the way back to Showdown's
+// view, the list of what the game does not show (room-list.ts), the sound and full screen
+// (room-bar.ts). It tells the add-on when its game waits for the battle (room-waits.ts). The browser
+// keeps the picked game file for the next battle (room-kept.ts). It may keep no Web Locks, no
+// `crypto.subtle` and no wake lock here: a frame in a page over plain http is no secure context.
+// Nothing in this module needs one.
+//
+// The page itself holds #stage with the list #beside in it, the file input #dump and the line
+// #status.
+import './room.css'
+
+import { addonOf } from '../addon/page.ts'
+import { portStore, type PortStore } from '../addon/port-store.ts'
+import { indexedBox, keptFile } from '../kept-file.ts'
+import { element } from '../practice/elements.ts'
+import { wayBack, wireFullScreen, wireKept, wireSound } from './room-bar.ts'
+import { roomHtml } from './room-html.ts'
+import { roomKept } from './room-kept.ts'
+import { roomList } from './room-list.ts'
+import type { Note } from './room-note.ts'
+import { roomPanels, type RoomPanels } from './room-panel.ts'
+import { waitWord } from './room-waits.ts'
+import {
+  hearWords,
+  isRoomFrame,
+  PORT_MS,
+  ROOM_BAR,
+  takePort,
+  TO_PAGE,
+  type ToPage,
+} from './room-port.ts'
+import { type RoomSilence, roomSilence, type Sound } from './room-silence.ts'
+
+// A game's page may replace `Date.now` with the game's clock after its imports ran. The Showdown tab
+// compares the time of the join with its own.
+const browserNow = Date.now.bind(Date)
+
+const LOOK_MS = 500
+
+/** What a look at the game finds. */
+interface Found {
+  /** The sentence for the game's place, if any. */
+  readonly note: Note | undefined
+  /** The game is over: it ended or stopped, or it never started. The bar offers to close it. */
+  readonly over: boolean
+}
+
+/** A game, as the room's page needs it. */
+export interface GameInRoom {
+  readonly name: string
+  /** The game's row in the browser's store of game files. */
+  readonly keptAs: string
+  /** The sentence above the button that picks the game file. */
+  readonly pickLine: string
+  /** The address of the page's licences. */
+  readonly licences: string
+  /** The ids of the page's live lines, which the bar takes in this order. */
+  readonly lines: readonly string[]
+  /** The check of a picked file, for the kept one. */
+  passes(file: File): Promise<boolean>
+  started(): boolean
+  /** Gives the keys to the game. */
+  focus(): void
+  readonly sound: Sound
+  /** One look at the game; `alone` once the add-on let its time pass without a port. */
+  look(alone: boolean): Found
+  /** The press that a note of the kind `sound` asks for. */
+  wake(): void
+  /** Fits the picture into #stage, once the bar stands; what it returns looks again. */
+  fit(): { look(): void }
+}
+
+export interface Room {
+  /** Resolves once the add-on's port and the game file are there: the page joins then. */
+  readonly ready: Promise<unknown>
+  /** The page plays with `file`: the game takes the prompt's place, and the browser keeps it. */
+  readonly picked: (file: File) => void
+  /** Takes the kept game file through `use`, the way of a picked one, or shows the prompt. */
+  readonly takeKept: (use: (file: File) => Promise<void>) => void
+  /** Whether a panel of the bar is open: it has the keys then. */
+  readonly panelOpen: () => boolean
+}
+
+const PAGE = 'the page in the battle room'
+const box = (id: string) => element(PAGE, id, HTMLElement)
+const button = (id: string) => element(PAGE, id, HTMLButtonElement)
+
+/** Gives the keys to the game, or to the prompt's button before there is a game. */
+function focusGame(game: GameInRoom): void {
+  if (!box('room-pick').hidden) button('room-file').focus()
+  else game.focus()
+}
+
+/** The prompt for the game file in the game's place. The status line stands there with it, so a
+ * wrong file's sentence does too; else it stands in the bar. */
+function filePrompt() {
+  const status = box('status')
+  button('room-file').addEventListener('click', () => {
+    element(PAGE, 'dump', HTMLInputElement).click()
+  })
+  return {
+    ask: () => {
+      box('room-pick').append(status)
+      box('room-pick').hidden = false
+    },
+    taken: () => {
+      box('room-lines').append(status)
+      box('room-pick').hidden = true
+    },
+  }
+}
+
+/** The room's file: the kept one, or the one picked at the prompt. `came` resolves with it. */
+function gameFile(game: GameInRoom, panels: RoomPanels) {
+  const prompt = filePrompt()
+  const panel = wireKept(panels, () => void kept.forget())
+  const store = keptFile(indexedBox(), game.keptAs, (file) => game.passes(file))
+  const kept = roomKept(store, panel, game.name)
+  let arrived: () => void = () => undefined
+  const came = new Promise<void>((resolve) => {
+    arrived = resolve
+  })
+  return {
+    came,
+    picked: (file: File) => {
+      prompt.taken()
+      kept.picked(file)
+      arrived()
+    },
+    takeKept: (use: (file: File) => Promise<void>) => void kept.start(use, prompt.ask),
+    look: (over: boolean) => {
+      kept.look(game.started(), over)
+    },
+  }
+}
+
+/** Shows `shown` in the game's place, or takes the note away. */
+function showNote(shown: Note | undefined): void {
+  const { kind, text } = shown ?? { kind: '', text: '' }
+  const note = box('room-note')
+  note.hidden = shown === undefined
+  note.dataset.kind = kind
+  const line = note.querySelector('p')
+  if (line && line.textContent !== text) line.textContent = text
+}
+
+/** Whether the add-on let its time pass without a port. */
+function portWatch(): { alone: () => boolean; came: () => void } {
+  let came = false
+  let late = false
+  setTimeout(() => {
+    late = true
+  }, PORT_MS)
+  return {
+    alone: () => late && !came,
+    came: () => {
+      came = true
+    },
+  }
+}
+
+/** Whether a press on the page lets a browser play sound by now. A click does, and most keys do;
+ * Escape and a bare modifier leave the page as it was. A browser that does not tell counts each. */
+function activated(): boolean {
+  const { userActivation } = navigator as Partial<Navigator>
+  return userActivation?.hasBeenActive ?? true
+}
+
+/** Keeps the note up to date, and takes a click or a key as the press the sound waits for. `keys`
+ * gives the focus on, but not away from a button, whose own key it was. Each look hands what it
+ * found to `seen`. */
+function notes(
+  game: GameInRoom,
+  alone: () => boolean,
+  keys: () => void,
+  seen: (found: Found) => void,
+): { look: () => void } {
+  const note = box('room-note')
+  const wake = ({ target }: Event) => {
+    if (note.dataset.kind !== 'sound' || !activated()) return
+    showNote(undefined)
+    game.wake()
+    if (!(target instanceof HTMLButtonElement)) keys()
+  }
+  note.addEventListener('click', wake)
+  window.addEventListener('keydown', wake)
+  return {
+    look: () => {
+      const found = game.look(alone())
+      showNote(found.note)
+      seen(found)
+    },
+  }
+}
+
+/** The compact view: the bar with the live lines, and the game under it. */
+function showBar(game: GameInRoom): void {
+  const { bar, stage } = roomHtml(game)
+  document.body.insertAdjacentHTML('afterbegin', bar)
+  box('beside').insertAdjacentHTML('beforebegin', stage)
+  document.documentElement.classList.add('in-room')
+  document.documentElement.style.setProperty('--room-bar', `${String(ROOM_BAR)}px`)
+  box('room-bar').hidden = false
+  box('room-lines').append(...game.lines.map(box))
+}
+
+/** Connects `store` to the add-on once it hands its port, and the bar's way back with it. */
+function connected(
+  store: PortStore,
+  back: ReturnType<typeof wayBack>,
+  waits: ReturnType<typeof waitWord>,
+  heard: (word: ToPage) => void,
+): Promise<void> {
+  return new Promise((resolve) => {
+    takePort(window, (port) => {
+      hearWords(port, TO_PAGE, heard)
+      store.connect(port)
+      back.connect(port)
+      waits.connect(port)
+      resolve()
+    })
+  })
+}
+
+/** The bar's buttons; `keys` gives the keys to the open panel, else to the game. */
+function bar(game: GameInRoom, silence: RoomSilence) {
+  const panels = roomPanels(() => {
+    focusGame(game)
+  })
+  const { keys } = panels
+  roomList(panels)
+  const sound = wireSound(silence, () => game.sound.silent?.(), keys)
+  wireFullScreen(keys)
+  return { panels, sound, back: wayBack(keys) }
+}
+
+/** Sets the page of `game` up for Showdown's battle room; undefined in a tab of its own. */
+export function roomPage(game: GameInRoom): Room | undefined {
+  if (!isRoomFrame(window)) return undefined
+  showBar(game)
+  const store = portStore('page')
+  Object.assign(window, { irvAddon: addonOf(store, browserNow) })
+  const watch = portWatch()
+  const silence = roomSilence(game.sound)
+  const { panels, sound, back } = bar(game, silence)
+  const { keys } = panels
+  const file = gameFile(game, panels)
+  const waits = waitWord(() => game.started())
+  const seen = (found: Found) => {
+    back.over(found.over)
+    file.look(found.over)
+    waits.look(found)
+  }
+  const parts = [game.fit(), notes(game, watch.alone, keys, seen), silence, sound] as const
+  setInterval(() => {
+    for (const part of parts) part.look()
+  }, LOOK_MS)
+  // The frame takes the keys on a press beside its buttons too, and on the tab key.
+  window.addEventListener('focus', () => {
+    if (document.activeElement === document.body) keys()
+  })
+  const port = connected(store, back, waits, (word) => {
+    if (word === 'focus') {
+      window.focus()
+      keys()
+    } else silence.away(word === 'hidden')
+  })
+  void port.then(watch.came)
+  const { came, takeKept } = file
+  const picked = (chosen: File) => {
+    waits.file()
+    file.picked(chosen)
+  }
+  return { ready: Promise.all([port, came]), picked, takeKept, panelOpen: panels.open }
+}

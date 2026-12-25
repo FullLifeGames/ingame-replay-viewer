@@ -38,7 +38,7 @@ export class AudioRing {
   private readonly header: Int32Array
   private readonly samples: Float32Array
 
-  constructor(buffer: SharedArrayBuffer) {
+  constructor(buffer: ArrayBufferLike) {
     this.header = new Int32Array(buffer, 0, Object.keys(RING).length)
     this.samples = new Float32Array(buffer, RING_HEADER_BYTES)
     this.capacity = this.samples.length

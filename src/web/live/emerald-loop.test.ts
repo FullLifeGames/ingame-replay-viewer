@@ -3,9 +3,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { readFrame } from '../wasm/frame-swap'
+import type { TickClock } from '../wasm/clock'
 import { grant, holdKeys, readStatus } from '../wasm/protocol'
 import type { Run } from '../wasm/run'
-import { drawLoop } from './emerald-loop'
+import { drawLoop, SILENT_MS, TIMER_MS } from './emerald-loop'
 import type { KeyHolder } from './keys'
 
 vi.mock('../wasm/protocol', () => ({ grant: vi.fn(), holdKeys: vi.fn(), readStatus: vi.fn() }))
@@ -36,19 +37,19 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function loop(run?: Run) {
+function loop(run?: Run, keepsOn = false) {
   const putImageData = vi.fn()
   const canvas = { getContext: () => ({ putImageData }) } as unknown as HTMLCanvasElement
   const tick = vi.fn()
   const holder = { bits: (frame: number) => frame + 1 } as KeyHolder
-  drawLoop({ canvas, current: () => run, holder, tick })
+  drawLoop({ canvas, current: () => run, holder, tick, keepsOn })
   /** The browser's next animation frame. */
   const frame = (now: number) => frames.shift()?.(now)
   return { frame, tick, putImageData }
 }
 
 const running = () => {
-  const [allowed, resume] = [vi.fn(() => 9), vi.fn()]
+  const [allowed, resume] = [vi.fn<TickClock['allowed']>(() => 9), vi.fn()]
   const clock = { allowed, resume }
   const run = { control: new Int32Array(1), frames: {}, clock } as unknown as Run
   return { run, allowed, resume }
@@ -86,5 +87,57 @@ describe('the frame loop (#230)', () => {
     page.visibilityState = 'visible'
     visibility()
     expect(resume).toHaveBeenCalledTimes(1)
+  })
+})
+
+// Scene: the frame in Showdown's battle room is out of sight, and the browser draws it no more. The
+// clock of these specs is the timers' own.
+describe('the loop without the browser’s frames (#248)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'performance'] })
+    page.visibilityState = 'visible'
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('goes on by a timer once no frame came for a while', () => {
+    const { run } = running()
+    const { tick } = loop(run, true)
+    vi.advanceTimersByTime(SILENT_MS - TIMER_MS)
+    expect(tick).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(TIMER_MS * 4)
+    expect(tick).toHaveBeenCalledTimes(4)
+    expect(grant).toHaveBeenCalledTimes(4)
+  })
+
+  it('leaves the game to the browser’s frames while they come', () => {
+    const { run } = running()
+    const { frame, tick } = loop(run, true)
+    for (let at = 0; at < 20; at++) {
+      vi.advanceTimersByTime(TIMER_MS)
+      frame(performance.now())
+    }
+    expect(tick).toHaveBeenCalledTimes(20)
+  })
+
+  it('never asks the clock for a moment before its last one', () => {
+    const { run, allowed } = running()
+    const { frame } = loop(run, true)
+    vi.advanceTimersByTime(SILENT_MS)
+    const last = performance.now()
+    frame(last - 9)
+    expect(allowed.mock.calls.map(([now]) => now)).toEqual([last, last])
+  })
+
+  it('stands still in a tab in the background, and on a page of its own', () => {
+    const { run } = running()
+    const [room, own] = [loop(run, true), loop(run)]
+    page.visibilityState = 'hidden'
+    vi.advanceTimersByTime(2000)
+    expect(room.tick).not.toHaveBeenCalled()
+    page.visibilityState = 'visible'
+    vi.advanceTimersByTime(2000)
+    expect(own.tick).not.toHaveBeenCalled()
   })
 })

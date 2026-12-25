@@ -15,9 +15,11 @@
 // name each (#247); it prints the address of the start page. With Emerald's outputs built (build/rom/ and build/wasm/)
 // it also serves Emerald's live page at /live/emerald/ (scripts/live-emerald-build.ts); without
 // them it says what is missing and goes on with Black 2. Each --also <origin> adds another address
-// of the server to the add-on's header, such as the https address of a proxy in front of it.
+// of the server to the add-on's header, such as the https address of a proxy in front of it, and
+// each --also-client <origin> another address of Showdown's own client (#248).
 // Ctrl-C or a closed terminal ends them all.
-// Usage: node scripts/gen5-serve.ts [--host] | --built [--host] [--port N] [--live] [--also <origin>]
+// Usage: node scripts/gen5-serve.ts [--host] | --built [--host] [--port N] [--live]
+//          [--also <origin>] [--also-client <origin>]
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
 
@@ -27,6 +29,7 @@ import {
   BUILT_PORT,
   buildGen5Page,
   builtServerOptions,
+  type BuiltServerOptions,
   bundleUnpacker,
   startBuiltServer,
 } from './gen5-built.ts'
@@ -175,12 +178,13 @@ function sayRefused(live: Live): void {
  * Starts live play; Ctrl-C, SIGTERM or a closed terminal's SIGHUP ends it, Showdown's processes
  * included, lists what the guard refused them, then ends the process.
  */
-async function serveLive(host: boolean, also: readonly string[]): Promise<Live> {
+async function serveLive({ host, also = [], alsoClient = [] }: BuiltServerOptions): Promise<Live> {
   await buildLivePages(LIVE_FOLDERS.serve)
   const say = (line: string) => process.stdout.write(`${line}\n`)
   const folders = emeraldFolders(LIVE_FOLDERS.serve)
   const emerald = (await prepareEmerald(folders, say)) ? { emerald: folders } : {}
-  const live = await startLive({ host, folder: LIVE_FOLDERS.serve, also, ...emerald })
+  const further = { also, alsoClient }
+  const live = await startLive({ host, folder: LIVE_FOLDERS.serve, ...further, ...emerald })
   onEndSignals(() => {
     void live
       .stop()
@@ -201,7 +205,7 @@ export function startLine(host: boolean): string {
 async function serveBuilt(argv: readonly string[]): Promise<void> {
   const options = builtServerOptions(argv)
   await buildGen5Page()
-  const live = options.live ? await serveLive(options.host, options.also ?? []) : undefined
+  const live = options.live ? await serveLive(options) : undefined
   await startBuiltServer(options, GEN5_PATHS, live?.routes)
   const where = options.host ? 'every interface' : '127.0.0.1'
   process.stdout.write(

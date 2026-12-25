@@ -19,7 +19,7 @@ import {
 import { pause } from './gen5-live-waits.ts'
 import { hook } from './gen5-moment-follow.ts'
 import { log } from './gen5-page.ts'
-import { type Friend, friendIn } from './gen5-room-friend.ts'
+import { type Friend, friendIn } from './live-room-friend.ts'
 import {
   asksForClick,
   asksForFile,
@@ -28,7 +28,7 @@ import {
   type RoomGame,
   roomGame,
   waitFor,
-} from './gen5-room-game.ts'
+} from './live-room-game.ts'
 import type { RoomOptions } from './gen5-room-options.ts'
 import type * as RoomPicks from './gen5-room-picks.ts'
 import type { RoomReport } from './gen5-room-report.ts'

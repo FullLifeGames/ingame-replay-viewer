@@ -1,4 +1,4 @@
-// node scripts/wasm-live.ts near|far|revive|<seed> --out <dir> (#194): plays a whole Gen 9 OU battle live
+// node scripts/wasm-live.ts near|far|revive|<seed> --out <dir> [--suspend] (#194): plays a whole Gen 9 OU battle live
 // in the WebAssembly build (build/wasm/irv-emerald.js) in Node, by keys alone. The practice
 // battle's two sample teams meet in @pkmn/sim, and the page's own player writes the parts and takes
 // the picks (scripts/wasm-live-battle.ts), so the run tests the shipped code from the server's
@@ -10,25 +10,38 @@
 // with Showdown's requests, and at the END the game's outcome with the simulator's winner. It
 // prints what it compared and what it left out, and fails on a scene the battle did not hold,
 // whatever the seed (wasm-live-report.ts). The menus' frames go to <dir> as PNG, outside the
-// tracked tree. The module plays in a child of its own (`--play`) under the watch of
+// tracked tree. `--suspend` plays the module as a page without shared memory does (#248,
+// wasm-live-suspended.ts). The module plays in a child of its own (`--play`) under the watch of
 // wasm-run-child.ts.
-import { join, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { runnerImport } from 'vite'
 
 import { readMon, readOutcome } from '../src/web/wasm/reads.ts'
+import type { SlotDescription } from '../src/patch/slot.ts'
 import { runCliAsync } from './rom-cli.ts'
-import { REPO_DIR } from './rom-paths.ts'
+import { OUTPUT_NAMES } from './rom-outputs.ts'
+import { buildPaths, REPO_DIR } from './rom-paths.ts'
 import { wasmPaths } from './wasm-compile.ts'
 import type * as Dry from './wasm-live-dry.ts'
 import { checkScenes, report } from './wasm-live-report.ts'
 import { LIVE_SEEDS } from './wasm-live-seeds.ts'
 import { playChild } from './wasm-run-child.ts'
-import { type ModuleFactory, playHook, readLiveLayouts, writeFrames } from './wasm-run-hook.ts'
+import { LINK_OUTPUTS } from './wasm-link.ts'
+import { playSuspended } from './wasm-live-suspended.ts'
+import {
+  type LiveHook,
+  type LiveLayouts,
+  type ModuleFactory,
+  playHook,
+  readLiveLayouts,
+  writeFrames,
+} from './wasm-run-hook.ts'
 import { runPlace } from './wasm-run.ts'
 
-const USAGE = 'usage: node scripts/wasm-live.ts near|far|revive|<seed> --out <dir>'
+const USAGE = 'usage: node scripts/wasm-live.ts near|far|revive|<seed> --out <dir> [--suspend]'
 
 const say = (line: string) => process.stderr.write(`wasm-live: ${line}\n`)
 
@@ -36,6 +49,8 @@ interface Args {
   readonly name: string
   readonly seed: number
   readonly out: string
+  /** Without shared memory, on one thread that suspends the module at each frame. */
+  readonly suspend: boolean
   /** The child's side: plays the module here. */
   readonly play: boolean
 }
@@ -45,24 +60,40 @@ const isPinned = (name: string): name is keyof typeof LIVE_SEEDS => name in LIVE
 const seedOf = (name: string): number => (isPinned(name) ? LIVE_SEEDS[name] : Number(name))
 
 function parseArgs(argv: readonly string[]): Args {
-  const [name = '', flag, out, play, ...rest] = argv
+  const [name = '', flag, out, ...options] = argv
   const seed = /^(?:near|far|revive|\d+)$/.test(name) ? seedOf(name) : undefined
-  const known = (play === undefined || play === '--play') && rest.length === 0
+  const known = options.every((option) => option === '--suspend' || option === '--play')
   if (seed === undefined || flag !== '--out' || out === undefined || !known) throw new Error(USAGE)
-  return { name, seed, out: resolve(out), play: play !== undefined }
+  const [suspend, play] = [options.includes('--suspend'), options.includes('--play')]
+  return { name, seed, out: resolve(out), suspend, play }
 }
 
-async function playHere({ name, seed, out }: Args): Promise<void> {
+/** Plays `hook` in the built module, on the way the run asks for. */
+async function playModule(hook: LiveHook, layouts: LiveLayouts, suspend: boolean) {
+  const { module } = runPlace(wasmPaths(REPO_DIR).out)
+  const glueUrl = pathToFileURL(module).href
+  if (!suspend) {
+    const factory = ((await import(glueUrl)) as { default: ModuleFactory }).default
+    return playHook(factory, hook, layouts)
+  }
+  const wasm = readFileSync(join(dirname(module), LINK_OUTPUTS.wasm))
+  const slot = readFileSync(join(buildPaths().outDir, OUTPUT_NAMES.slot), 'utf8')
+  const place = {
+    module: new WebAssembly.Module(wasm),
+    glueUrl,
+    slot: JSON.parse(slot) as SlotDescription,
+  }
+  return playSuspended(place, hook, layouts)
+}
+
+async function playHere({ name, seed, out, suspend }: Args): Promise<void> {
   const path = join(REPO_DIR, 'scripts', 'wasm-live-dry.ts')
   const runner = await runnerImport<typeof Dry>(path, { configFile: false, logLevel: 'silent' })
   const { dry, run } = runner.module.planLive(seed, name)
   say(`${name}: the dry run of seed ${String(seed)} gives ${String(dry.result.menus)} menus`)
-  const { module } = runPlace(wasmPaths(REPO_DIR).out)
-  const factory = ((await import(pathToFileURL(module).href)) as { default: ModuleFactory }).default
   const layouts = readLiveLayouts()
   const start = performance.now()
-  const frames = await playHook(
-    factory,
+  const frames = await playModule(
     {
       stream: run.stream,
       step: (view, game) =>
@@ -72,6 +103,7 @@ async function playHere({ name, seed, out }: Args): Promise<void> {
         }),
     },
     layouts,
+    suspend,
   )
   writeFrames(out, frames)
   for (const line of report(run.result)) say(`${name}: ${line}`)
@@ -86,9 +118,16 @@ async function playHere({ name, seed, out }: Args): Promise<void> {
 async function main(): Promise<void> {
   await runCliAsync('wasm-live', async () => {
     const args = parseArgs(process.argv.slice(2))
-    const { name, out, play } = args
+    const { name, out, play, suspend } = args
     if (play) await playHere(args)
-    else await playChild(name, fileURLToPath(import.meta.url), [name, '--out', out, '--play'])
+    else
+      await playChild(name, fileURLToPath(import.meta.url), [
+        name,
+        '--out',
+        out,
+        ...(suspend ? ['--suspend'] : []),
+        '--play',
+      ])
   })
 }
 

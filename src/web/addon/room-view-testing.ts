@@ -2,8 +2,10 @@
 // focus, the browser's frames and what the player sees of the button and our frame.
 
 import type { ToPage } from '../live/room-port'
+import { EMERALD_LIVE_PATH, LIVE_PAGE_PATH } from '../practice/live-names'
 import { portStore } from './port-store'
 import type { Box } from './room-place'
+import type { RoomGame } from './room-game'
 import type { RoomHalf } from './room-half'
 import { startRoomView } from './room-view'
 import type { Battle, FrameHeard, FramePlace, RoomSight, ViewButton, ViewFrame } from './room-view'
@@ -11,6 +13,7 @@ import { OTHER, ROOM } from './testing'
 
 export const SCENE: Box = { left: 0, top: 56, width: 640, height: 360 }
 export const COLUMN: Box = { ...SCENE, height: 844 }
+export const EMERALD_ROOM = 'battle-gen9ou-7'
 
 export const battle = (turn = 0, more: Partial<Battle> = {}): Battle => ({
   room: ROOM,
@@ -34,10 +37,27 @@ interface PageState {
   button: ViewButton | undefined
   /** Who has the focus: `game`, a room by its name, or anything else. */
   focus: string
+  /** A text field of the page holds the focus and the player's text. */
+  typing: boolean
   /** Showdown's own sound is off. */
   quiet: boolean
   now: number
 }
+
+/** What the browser and the page server give: suspension, and the paths the server names. */
+interface Has {
+  readonly suspends: boolean
+  readonly paths: readonly string[]
+}
+
+const ALL: Has = { suspends: true, paths: [LIVE_PAGE_PATH, EMERALD_LIVE_PATH] }
+
+const given = ({ suspends, paths }: Has, rooms: ReadonlySet<string>, page: PageState) => ({
+  typing: () => page.typing,
+  holds: (room: string) => rooms.has(room),
+  suspends,
+  serves: (game: RoomGame) => paths.includes(game.page),
+})
 
 /** The frame's calls, kept in `shown`. */
 const fakeFrame = (shown: Shown, page: PageState): ViewFrame => ({
@@ -69,13 +89,21 @@ const fakeSound = (page: PageState) => ({
   },
 })
 
+const freshPage = (): PageState => ({
+  button: undefined,
+  focus: 'nothing',
+  typing: false,
+  quiet: false,
+  now: 0,
+})
+
 /** Showdown's page with the view on it: the rooms in sight, the focus and the frames by hand. */
-export function tab(first?: Battle, half?: RoomHalf) {
+export function tab(first?: Battle, half?: RoomHalf, has: Has = ALL) {
   const store = half?.store ?? portStore('showdown')
-  const rooms = new Set([ROOM, OTHER])
+  const rooms = new Set([ROOM, OTHER, EMERALD_ROOM])
   const sights = new Map<string, RoomSight>()
   const frames: Shown[] = []
-  const page: PageState = { button: undefined, focus: 'nothing', quiet: false, now: 0 }
+  const page = freshPage()
   let looks: (() => void)[] = []
   let tell: (battle: Battle | undefined) => void = () => undefined
   const onFollowed = (listener: typeof tell) => {
@@ -88,12 +116,19 @@ export function tab(first?: Battle, half?: RoomHalf) {
       return sight && { ...sight, focused: page.focus === room }
     },
     size: () => ({ width: 1600, height: 900 }),
-    holds: (room) => rooms.has(room),
     button: (button) => {
       page.button = button
     },
-    frame: (game, heard) => {
-      const shown: Shown = { game, heard, words: [], place: undefined, line: false, gone: false }
+    ...given(has, rooms, page),
+    frame: ({ name }, heard) => {
+      const shown: Shown = {
+        game: name,
+        heard,
+        words: [],
+        place: undefined,
+        line: false,
+        gone: false,
+      }
       frames.push(shown)
       return fakeFrame(shown, page)
     },
@@ -110,7 +145,7 @@ export function tab(first?: Battle, half?: RoomHalf) {
   const see = (room: string | undefined, more: Partial<RoomSight> = {}) => {
     sights.clear()
     if (room !== undefined) {
-      sights.set(room, { scene: SCENE, room: COLUMN, focused: false, ...more })
+      sights.set(room, { scene: SCENE, room: COLUMN, focused: false, overlaid: false, ...more })
     }
     look()
   }
@@ -119,7 +154,7 @@ export function tab(first?: Battle, half?: RoomHalf) {
     look()
   }
   const press = () => {
-    if (page.button === undefined) throw new Error('no button shows')
+    if (page.button?.press === undefined) throw new Error('no button to press shows')
     page.button.press()
   }
   return { store, rooms, frames, page, look, see, follow, press, waiting: () => looks.length }

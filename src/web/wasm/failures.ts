@@ -6,8 +6,8 @@
 // before it (the patch applied to the dump, then the compile) can run out of memory too, which
 // gets a line of its own. The worker's failed reports name their kind, so the page
 // can give a visitor a line for each (visitor.ts).
-import { SlotMismatchError } from '../../patch/slot'
-import { messageOf } from '../message'
+import { SlotMismatchError } from '../../patch/slot.ts'
+import { messageOf } from '../message.ts'
 
 /**
  * The module's fixed memory in bytes. src/web/ cannot import scripts/, so scripts/web-server.test.ts

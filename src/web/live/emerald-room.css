@@ -1,0 +1,17 @@
+/* Emerald in Showdown's battle room (#248). emerald-room.ts sets the place of #screen. The rules for
+ * each game are in room.css. */
+html.in-room #screen {
+  position: absolute;
+  aspect-ratio: auto;
+  outline: none;
+}
+/* The bar shows one line at a time, so none keeps an empty place there. */
+html.in-room #room-lines p {
+  min-height: 0;
+}
+/* The game runs on under this note, so the sentence stands at the edge and the picture stays bright. */
+html.in-room #room-note[data-kind='sound']:not([hidden]) {
+  justify-content: flex-start;
+  padding-top: 0.5rem;
+  background: none;
+}

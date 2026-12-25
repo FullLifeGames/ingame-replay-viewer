@@ -60,6 +60,13 @@ describe('the start of a live battle in Emerald (#193)', () => {
     )
   })
 
+  // Scene: a 1v1 battle shows three Pokémon at Team Preview and brings one.
+  it('refuses a battle that leaves some of the team at Team Preview', () => {
+    expect(refusal(started('gen91v1', undefined, 'team 2'))).toBe(
+      'Emerald plays live battles with your whole team only, and here you bring 1 of 3 Pokémon. Play it in your Showdown tab.',
+    )
+  })
+
   // Scene: the ability decides, whatever Pokémon has it.
   it.each([
     ['Zoroark', 'Zoroark'],

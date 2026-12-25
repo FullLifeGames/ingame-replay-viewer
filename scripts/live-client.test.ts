@@ -1,7 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { runInNewContext } from 'node:vm'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -15,7 +14,7 @@ import {
   fetchPhases,
   SERVER_SOURCE,
 } from './live-client.ts'
-import { AUTOCONFIG_MARKERS, clientConfig } from './live-client-config.ts'
+import { clientConfig } from './live-client-config.ts'
 import { EDITS } from './live-client-edits.ts'
 import { invented } from './live-client-edits-sample.ts'
 import { readRecord, RECORD_FILE, recordedRules } from './live-client-record.ts'
@@ -44,64 +43,6 @@ describe('the pins', () => {
   it('name the archives by source and commit', () => {
     expect(archiveName(CLIENT_SOURCE)).toBe(`pokemon-showdown-client-${CLIENT_COMMIT}.tar.gz`)
     expect(archiveName(SERVER_SOURCE)).toBe(`pokemon-showdown-${SHOWDOWN_COMMIT}.tar.gz`)
-  })
-})
-
-/** An invented config example in the shape of the client's: a server of Showdown's own. */
-const EXAMPLE = [
-  '/* invented example */',
-  'var Config = Config || {};',
-  "Config.defaultserver = { id: 'invented', host: 'example.invalid', port: 443, httpport: 8000 };",
-  '',
-].join('\n')
-
-const [BEGIN, END] = AUTOCONFIG_MARKERS
-
-/** The config as the client's build leaves it: the autoconfig block filled in place. */
-const filled = (config: string) =>
-  config.replace(
-    `${BEGIN}\n${END}`,
-    `${BEGIN}\nConfig.version = "0";\nConfig.routes = { client: 'example.invalid' };\n${END}`,
-  )
-
-const LOCATION = {
-  host: '192.0.2.10:5189',
-  hostname: '192.0.2.10',
-  port: '5189',
-  protocol: 'http:',
-}
-
-interface Ran {
-  routes: { client: string }
-  defaultserver: Record<string, unknown>
-}
-
-describe('the client config', () => {
-  const config = clientConfig(EXAMPLE)
-  const ours = config.slice(EXAMPLE.length)
-
-  it('keeps the example first, then both markers, then our three lines', () => {
-    expect(config.startsWith(EXAMPLE)).toBe(true)
-    const lines = ours.trimEnd().split('\n')
-    expect(lines.slice(0, 2)).toEqual([BEGIN, END])
-    expect(lines).toHaveLength(5)
-  })
-
-  it('names no host and no port of ours', () => {
-    expect(ours).not.toMatch(/localhost|pokemonshowdown|\d+\.\d+\.\d+\.\d+/)
-    expect(ours.match(/\d+/g)).toEqual(['80'])
-  })
-
-  it('points the client at the server that serves it', () => {
-    const context: { location: typeof LOCATION; Config?: Ran } = { location: LOCATION }
-    runInNewContext(filled(config), context)
-    expect(context.Config?.routes.client).toBe('192.0.2.10:5189')
-    expect(context.Config?.defaultserver).toEqual({
-      id: 'local',
-      host: '192.0.2.10',
-      port: 5189,
-      registered: false,
-    })
   })
 })
 

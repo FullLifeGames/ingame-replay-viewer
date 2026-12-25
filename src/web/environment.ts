@@ -1,9 +1,12 @@
 // What the page needs from the browser before the emulator can run: mGBA's threads need
 // SharedArrayBuffer, which a browser grants only to a secure, cross-origin isolated page. The
-// SHA1 check (crypto.subtle) needs the secure context as well. The viewer needs
-// the same for its worker and names the game instead. It runs the game in a module worker, which
+// viewer needs the same for its worker and names the game instead. It runs the game in a module worker, which
 // an older browser cannot start: the page would load, and Start would show nothing (#49). A
-// missing audio worklet is no such case: the game plays without sound and says why (run.ts).
+// missing audio worklet is no such case: the game plays without sound and says why (run.ts). A
+// game that runs on a framed page's own thread needs neither shared memory nor a secure context
+// (#248): over http it has no worklet, and sha1.ts hashes by itself.
+import type { wayHere } from './wasm/module-way'
+import { FIRST_SUSPENDING } from './wasm/suspending'
 
 /** The flags of the page's global scope that decide it. */
 export interface PageEnvironment {
@@ -11,11 +14,16 @@ export interface PageEnvironment {
   readonly crossOriginIsolated: boolean
   /** Whether the browser starts module workers (startsModuleWorkers); the emulator page leaves it out. */
   readonly moduleWorkers?: boolean
+  /**
+   * How a page in a frame of another page runs the module (module-way.ts, #248); a page in a tab of
+   * its own leaves it out and needs the isolation.
+   */
+  readonly way?: ReturnType<typeof wayHere> | undefined
 }
 
 /** What keeps `runner` from running, and the words for whoever runs the dev server. */
 export interface EnvironmentProblem {
-  readonly kind: 'insecure' | 'isolation' | 'workers'
+  readonly kind: 'insecure' | 'isolation' | 'workers' | 'suspension'
   readonly detail: string
 }
 
@@ -27,6 +35,14 @@ export function environmentProblem(
   environment: PageEnvironment,
   runner = 'the emulator',
 ): EnvironmentProblem | undefined {
+  if (environment.way === 'page') return undefined
+  if (environment.way === 'no-suspension') {
+    const { firefox, chrome } = FIRST_SUSPENDING
+    const detail =
+      `This browser cannot run ${runner} in a frame of another page. ${firefox}, ${chrome} ` +
+      'and their later versions can.'
+    return { kind: 'suspension', detail }
+  }
   if (!environment.isSecureContext) {
     const detail = `This page is not a secure context, so ${runner} cannot run. The page needs HTTPS.`
     return { kind: 'insecure', detail }

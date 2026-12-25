@@ -12,7 +12,7 @@ import { hook } from './gen5-moment-follow.ts'
 import { waitForStart } from './gen5-page.ts'
 import { loadAverage } from './gen5-proc.ts'
 import type { RoomBattle } from './gen5-room-battle.ts'
-import { waitFor } from './gen5-room-game.ts'
+import { waitFor } from './live-room-game.ts'
 import { RUN_VIEWPORT } from './gen5-shot-browser.ts'
 
 const PASSES = 3

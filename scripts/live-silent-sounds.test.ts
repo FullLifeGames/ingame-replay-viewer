@@ -5,6 +5,11 @@ import { describe, expect, it } from 'vitest'
 
 import { SilentSounds, watchPageErrors } from './live-silent-sounds.ts'
 
+/** The browsers' words for a sound they do not play before the first press: Chromium's, Firefox's. */
+const BLOCKED = [
+  "play() failed because the user didn't interact with the document first. https://goo.gl/xX8pDD",
+  'The play method is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.',
+]
 const SOUND = 'http://127.0.0.1:5192/audio/notification.wav'
 const CHROMIUM = 'Failed to load because no supported source was found.'
 const CHROMIUM_AGAIN = 'The element has no supported sources.'
@@ -34,6 +39,15 @@ describe('the sound that Showdown’s client has no file for (#194, #230, #247)'
     expect(missed('emerald').excuses({ ...error, message })).toBe(false)
     const sprite = 'http://127.0.0.1:5192/sprites/ani/x.gif'
     expect(missed('showdown', sprite).excuses({ ...error, message })).toBe(false)
+  })
+
+  // A challenge arrives in the friend's window before anyone pressed anything there. The browser holds
+  // its sound back, whether the file is there or not.
+  it.each(BLOCKED)('is no fault before the first press, with no 404: %s', (message) => {
+    const sounds = new SilentSounds<string>()
+    expect(sounds.excuses({ ...error, message })).toBe(true)
+    expect(sounds.excuses({ ...error, message, tab: undefined })).toBe(false)
+    expect(sounds.excuses({ ...error, message, showdown: false })).toBe(false)
   })
 
   it.each([[{ showdown: false }], [{ message: 'x is undefined' }], [{ tab: undefined }]])(
@@ -76,6 +90,14 @@ describe('the page errors of a browser with Showdown’s client (#247)', () => {
     threw(showdown, 'x is undefined')
     threw(tabAt('http://127.0.0.1:5186/live/'), words)
     expect(faults).toEqual(['x is undefined', words])
+  })
+
+  it.each(BLOCKED)('leaves out a sound the browser held back, on Showdown alone: %s', (words) => {
+    const { faults, threw } = watched()
+    threw(showdown, words)
+    expect(faults).toEqual([])
+    threw(tabAt('http://127.0.0.1:5186/live/'), words)
+    expect(faults).toEqual([words])
   })
 
   it('keeps the error of a sound that has its file', () => {

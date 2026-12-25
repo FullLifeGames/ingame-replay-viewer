@@ -32,6 +32,8 @@ function refusedLine(refusal: EmeraldRefusal): string {
       return `Emerald plays single battles live, and this one is a double. ${PLAY_THERE}`
     case 'preview':
       return `Emerald plays live battles with Team Preview only. ${PLAY_THERE}`
+    case 'part':
+      return `Emerald plays live battles with your whole team only, and here you bring ${String(refusal.brought)} of ${String(refusal.shown)} Pokémon. ${PLAY_THERE}`
     case 'illusion':
       return `Emerald cannot follow ${refusal.name}: Illusion hides it in the log. ${PLAY_THERE}`
   }
@@ -64,7 +66,8 @@ export const rechargeLine = (name: string) => `${name} must recharge. Any move p
 export const moreMovesLine = (name: string, shown: number, count: number) =>
   `Emerald shows ${String(shown)} of ${name}'s ${String(count)} moves. Pick another one in your Showdown tab.`
 
-const UNKNOWN_REFUSAL = 'Your Showdown tab did not take that pick. Pick again.'
+/** A refusal of the add-on that this page does not know. */
+export const UNKNOWN_REFUSAL = 'Your Showdown tab did not take that pick. Pick again.'
 
 /** What Emerald prints when the add-on refused a pick, or the Showdown tab lost it (`lost`). */
 export function addonLine(refusal: string): string {

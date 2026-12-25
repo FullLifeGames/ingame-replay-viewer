@@ -41,6 +41,34 @@ A pick that cannot go through prints its reason in the game's text box and opens
 
 If the player picks in the Showdown tab first, the game's menu stays open until Showdown closes the request or sends a new one. The status line says "You picked in your Showdown tab. A pick here replaces it." The add-on notices that the client sent a pick for this battle, never which (ADR 0011), and the line goes with Cancel on Showdown (`docs/gen5-backend.md`, "A pick among Showdown's own buttons"). The lines of a played turn close it. Timer, chat and join lines leave the menu open. While the other player has not chosen, a pick in the open menu replaces the one made in the Showdown tab, as in Black 2 (`docs/gen5-backend.md`). When the menu closes, the page sends nothing for it, and a status line that asked for something in it goes back to "Emerald plays your battle." A pick in the game that comes too late says "Your Showdown tab chose first.", and Emerald opens no menu until Showdown asks again. An open move description closes with it, so the next move menu takes its first A as a pick.
 
+## In the battle room
+
+Emerald can also stand in Showdown's own page, over the scene of the player's battle, as Black 2 does (#248, ADR 0012). Its page then runs in a frame at `/live/emerald/?in=showdown`. The bar, the prompt, the kept file and the port are the ones of `docs/gen5-backend.md`, "In the battle room". `src/web/live/emerald-room.ts` gives them what is Emerald's own. The page in a tab of its own stays as it is.
+
+- **The button.** The add-on offers "Play in Emerald" over the scene, up to turn 1 of a Gen 9 singles battle with Team Preview. Doubles, triples, multi battles, free-for-alls, formats without Team Preview, such as random battles, formats where you bring part of the team you show, such as Battle Stadium Singles and 1v1, and Champions formats get no button. The add-on goes by the format's ID, so a format new to it can get a button, and the page then refuses it by name. Neither does a player whose add-on came from a page server that serves no Emerald page; the add-on has to be installed again from one that does.
+- **The browser.** The game needs one that can suspend a WebAssembly module: Firefox 153 or Chrome 137, or a later version. In an older browser a sentence with those versions stands in the button's place and cannot be pressed.
+- **The file.** The frame asks for the US Emerald file once, and the browser keeps it for the next battle. A kept file passes by its size, and the build then checks its hash. The page joins the battle as soon as the hash fits and builds the game meanwhile: "Building Emerald from your file. This takes a few seconds." A file of another game is deleted, and the page asks again. If the build fails for another reason, such as a patch that did not load, the file stays, and the page says what to do.
+- **A low window.** Where Showdown's new client draws the lead's buttons into the scene, the frame clears them by itself while the game waits for turn 1, as Black 2's does (`docs/gen5-backend.md`, "In the battle room").
+- **The picture.** It is a whole multiple of 240x160 in the screen's own pixels, from two times on, and centred. A place too small for two times gets the largest picture that fits.
+- **The keys** are the same as in the tab. Emerald takes a key while the focus is on the game and no panel of the bar is open. Enter on a button of the bar presses that button, and Showdown's chat keeps its own keys. When the battle begins, the game takes the keys unless you are typing on Showdown's page, so a lead picked with Showdown's button needs no click on the game (`docs/gen5-backend.md`, "In the battle room"). One limit: a press of the button within a moment of turn 1 can leave the keys with Showdown's chat.
+- **The sound.** The page opens its sound as it loads, and a sound that opened before the game's start is kept, however long it took. Once your file is built, the game starts even while the browser holds the sound, or before any sound has opened, after three seconds at most. While the browser holds it, a note at the picture's edge says "Click the game for its sound." A click on the game or a key ends it, and the key still reaches the game. Escape and a bare modifier key do not end it before the first press in the frame, because browsers do not take them as a press that lets a page play sound. On a machine without an audio device the note does not come back. A sound that opens only after such a start is closed, and the bar's sound button is off with the reason as its title.
+- **Showdown over plain http.** Browsers give a page there no audio worklet, so Emerald plays without sound. It says so once at the picture's edge: "Emerald plays without sound, because this Showdown page came over http. Open it over https to hear the game." The sentence goes with a click or a key, as the note above does, or after ten seconds. The sound button is off and keeps the sentence as its title.
+- **Out of sight.** After "Back to Showdown's view" the game goes on without sound. Where the browser draws the hidden frame no more, a timer takes over. In a browser tab in the background the game stands still.
+- **The end.** Once the game has played the battle to its end, "Close the game" takes the place of the way back. It does so too when Emerald stops, refuses the battle or cannot run in this browser, and the reason stands in the game's place.
+- **The words** (`emerald-room-words.ts`). No line in the frame names a tab or Join my battle. One line asks for a reload: a page that got no port from the add-on says to reload, and reloading Showdown's page runs the add-on anew. A pick made on Showdown reads "You picked on Showdown. A pick here replaces it."
+
+### Trying the room on one machine
+
+One person can play both sides in one browser, each in a window of its own (`docs/gen5-backend.md`, "Two players on one PC").
+
+1. Fetch Showdown's server and its client at their pins: `node scripts/live-server.ts --fetch`, then `node scripts/live-client.ts --fetch`. The page server also builds the Gen 5 page, which needs `node scripts/gen5-fetch.ts` and `node scripts/gen5-sources.ts` once.
+2. Build the module's outputs as for "The practice battle" below.
+3. `node scripts/gen5-serve.ts --built --live` starts the servers.
+4. Open `http://127.0.0.1:5189/start`. Install the add-on from its link, or again if yours is older than the button, then open "Your window" and "Your friend's window".
+5. In your window, challenge your friend's in Gen 9 OU with a sample team and accept in the other. Press "Play in Emerald" over the scene and pick your game file.
+
+At `127.0.0.1` the page is a secure context and Emerald has its sound. At another address of the machine over plain http it plays without sound; `docs/gen5-backend.md`, "Over https", says how to put a proxy in front.
+
 ## What works
 
 Gen 9 singles with Team Preview:
@@ -64,6 +92,7 @@ Emerald refuses these before the game starts, with a sentence that says to play 
 - **Other generations.** The page follows Gen 9 battles only, and names the generation it met.
 - **Doubles.** The menus and the stream are for one Pokémon a side.
 - **A battle without Team Preview.** The stream starts from the preview's lists.
+- **A battle you bring part of your team to**, such as Battle Stadium Singles (three of six) or 1v1. The party would hold an empty slot for each Pokémon left out, and the game counts its party up to the first empty slot.
 - **Illusion in the player's own team.** Illusion hides the Pokémon in the log, so the page cannot follow it. The sample teams hold none.
 
 These stop or limit the battle later:
@@ -88,7 +117,7 @@ The practice battle needs no account and reaches no host off the machine (`docs/
 
 1. `node scripts/live-server.ts --fetch` fetches Showdown's server at its pin.
 2. Build the module's outputs: `npm run rom:build`, `npm run wasm:build -- --compile`, `npm run wasm:convert`, `npm run wasm:build -- --link`. The module needs a US Emerald dump at `IRV_BASE_ROM`.
-3. `node scripts/gen5-serve.ts --built --live [--host] [--also <origin>]` builds the Gen 5 page and Emerald's page and serves them.
+3. `node scripts/gen5-serve.ts --built --live [--host] [--also <origin>]` builds the Gen 5 page and Emerald's page and serves them. The Gen 5 page needs its own two fetches ("Trying the room on one machine", step 1).
 
 Practice Foe is a random player on the local server. It plays in two formats, Gen 5 OU and Gen 9 OU, and takes a sample team of the format the player challenged in, another than the player's. Four invented teams exist: two for each format (`scripts/live-teams.ts`, `scripts/live-teams-gen9.ts`). The Gen 9 teams are:
 
@@ -99,13 +128,13 @@ Both pass the pinned server's validator and `@pkmn/sim`'s. Neither holds Illusio
 
 The page server's port 5184 answers `/live/emerald/`: the built page, its `assets/`, the licences page, and four runtime files by name (`rom/irv-emerald.bps`, `rom/replay-slot.json`, `wasm/irv-emerald.js`, `wasm/irv-emerald-wasm.bps`). It never serves the built module (`irv-emerald.wasm`), a `.gba`, or any other file of `build/` (ADR 0002). Each start builds Emerald's page again, so it takes a build longer. Without the module's outputs the start says what is missing and how to build it, and Black 2 plays as before.
 
-The page needs a secure context with isolation. `http://127.0.0.1` has both. Any other address needs HTTPS in front of the server, such as a proxy that keeps the `Host` header and sends `X-Forwarded-Proto: https`. The add-on's header lists the pages of the address the request came under, with the scheme from that header. `--also <origin>` (repeatable, needs `--live`) adds an address, with its stand-in and client at the same host, so one add-on matches every address the player uses: pass the plain address and the proxy's, for example `--also https://proxy.example`. Host names in this document are invented.
+The page needs a secure context with isolation. `http://127.0.0.1` has both. Any other address needs HTTPS in front of the server, such as a proxy that keeps the `Host` header and sends `X-Forwarded-Proto: https`. The add-on's header lists the pages of the address the request came under, with the scheme from that header. `--also <origin>` (repeatable, needs `--live`) adds an address, with its stand-in and client at the same host, so one add-on matches every address the player uses: pass the plain address and the proxy's, for example `--also https://proxy.example`. Showdown's own client behind a proxy of its own is named with `--also-client <origin>` (`docs/gen5-backend.md`, "Over https"). Host names in this document are invented.
 
 ## The runs
 
 Each run needs the module's outputs and a US Emerald dump at `IRV_BASE_ROM`. Run one at a time; each takes 1 to 3 GB. Frames go to a folder outside the tree.
 
-### `npm run wasm:live -- near|far|revive|<seed> --out <dir>`
+### `npm run wasm:live -- near|far|revive|<seed> --out <dir> [--suspend]`
 
 Plays a whole Gen 9 OU battle in the module in Node, by keys alone. The two sample teams meet in `@pkmn/sim`, the page's own player writes the parts and takes the picks, and the module plays. The add-on, the browser and the worker are missing. A dry run without the module comes first: it counts the menus and the module's run must give the same choices. At each menu the run reads both parties from the game and compares species, HP and status with both players' requests (the far side's HP on the log's scale of 100). At the end it compares the game's outcome with the simulator's winner.
 
@@ -124,7 +153,11 @@ It fails by name on another pick than expected, a wrong species, HP or status, a
 
 It does not compare the status and maximum HP of fainted Pokémon (the game keeps a status word at 0 HP where Showdown says `fnt`), and the parties after the last menu (the requests close with the win). It prints both.
 
+`--suspend` plays the same battle without shared memory, as a frame in another site's page does (`docs/wasm-spike.md`, "Without shared memory").
+
 ### `npm run live:emerald -- --frames <dir> [--client old|new] [--seed <n>] [--turns <n>] [--minutes 70]`
+
+With `--room` the same command plays in the battle room, as the next section says. Without it the run is this one.
 
 Plays a whole battle through the add-on, as a player does, in headless Chromium. Showdown's own client takes the first Gen 9 OU sample team, challenges Practice Foe and picks the lead. The built Emerald page takes the dump and joins through the add-on as the server writes it, and the near side's picks go in by the page's keys. The run uses ports 5186, 5187, 5191 and 5192. `--turns` ends it early, to try the setup.
 
@@ -139,7 +172,32 @@ The second run played 63 moves, one Tera, 5 switches, 6 forced switches, Bag and
 
 It fails on a winner the three places do not agree on, on any request or socket to a host off the machine (and any host the Showdown server asked for beyond the two it asks by itself, which the guard refuses), on a page error, on a game that hangs or stops, on a choice other than the keys picked, and on a Showdown tab that sent another list of picks than the page handed out (the lead, picked in the tab, aside). A scene that did not come up is printed by name and does not fail the run: the first run had no locked move and no refused pick, the others no refused pick, and Showdown's own refusal came only in `wasm:live`. A short run (`--turns`) compares no winner: it prints "short run ended after N turns; no winner compared" and exits 0, so it is no verdict for criterion 3. The seed fixes the near side's and Practice Foe's picks; the server's dice are not seeded, so a seed does not replay a battle, as the two runs of seed 5 show.
 
-A page error with exactly these words is exempt: Showdown's client plays a sound whose file the pinned client lacks, and Chromium reports that no supported source was found. Each sound that answered 404 excuses one such error in the Showdown tab, which the run prints as known.
+A page error with exactly these words is exempt: Showdown's client plays a sound whose file the pinned client lacks, and Chromium reports that no supported source was found. A sound that answered 404 excuses such errors in the Showdown tab. The browser's words for a sound it holds back are exempt too, at any time, in the tab and in its frames. The run prints both as known.
+
+### `npm run live:emerald -- --room --frames <dir> [--browser chromium|firefox] [--https] [--client old|new] [--seed <n>] [--minutes 70]`
+
+Plays in Showdown's battle room (`scripts/live-emerald-room.ts`): two windows from the start page, Red with the add-on and Blue without, in Showdown's own client on the local server. It needs the fetches and outputs of steps 1 and 2 in "Trying the room on one machine" and the game file, and uses ports 5186, 5187 and 5191 to 5193, with `--https` also 5194 and 5195. `--browser` defaults to Chromium, which runs without a window. Firefox needs a window, on the build machine under `xvfb-run` with `LIBGL_ALWAYS_SOFTWARE=1`. `--turns` has no use here.
+
+- **The battles.** Red challenges Blue to Gen 9 OU, presses "Play in Emerald" at Team Preview and picks the game file. Then come a move, a switch and a move by the game's keys. After them Red goes back to Showdown's view, picks a move on Showdown's own button and returns with "Back to Emerald". Blue forfeits and Red closes the game. A second battle starts from the kept file and goes up to its first pick. A third battle has the page in a tab of its own, whose game plays in a worker.
+- **The picks** are read in Showdown's log in Blue's window. A pick that no line can show, such as that of a Pokémon that fainted first, is made again at a later menu.
+- **The figures**, in the report: the time from the press to the first menu in both battles, frames a second over a minute at 1x, the longest stand-still of Showdown's page during each start, the browser's memory at its highest, and the sound's counts in the frame and, over the same time, in the tab.
+- **It fails by name** on a pick the log lacks or shows otherwise, a line of the frame that names a tab, a second load of the frame, a page error, a request off the run's servers, a game that stops, and a way back that does not show the scene. With `--https` it also fails when the frame is no secure context or has no sound.
+- **The sound** fails the run on silence, an overrun of the ring, or a written rate off 1x. Dry spells are counted and fail nothing, since a loaded machine has them. A browser whose audio context does not run, after a click too, has no sound output: the check then reads OPEN. Firefox needs a sound output on the machine for the verdict.
+
+`--https` puts the runs' proxy (`scripts/live-https-proxy.ts`) in front of Showdown's client and the page server, with a certificate made at each start. Your window and the page are then https addresses, and your friend's window stays on http.
+
+The report names each check as passed, missed or open, and `--frames` gets it as `report.txt` beside the pictures. The pictures show the game, so they stay out of the repository.
+
+Four whole runs on the build machine, each with two battles in the room and one in the tab. They ran before the frame learned to clear the lead's buttons in a low window. "Frames" are frames a second and "sound" is the written share of the mixer's rate, both over a minute at 1x. The runs over http used an address of the machine itself, where a page has its sound.
+
+| Browser, client, address | First menu, 1st and 2nd battle | Frames in the room, in the tab | Sound in the room, in the tab | Dry spells | Browser's memory | Result              |
+| ------------------------ | ------------------------------ | ------------------------------ | ----------------------------- | ---------- | ---------------- | ------------------- |
+| Chromium, new, https     | 40.8 s, 25.9 s                 | 59.7, 59.7                     | 1.000, 1.000                  | 21, 19     | 1674 MB          | passed              |
+| Firefox, old, http       | 37.0 s, 22.3 s                 | 55.4, 59.5                     | 0.927, 0.996                  | 72, 49     | 2150 MB          | sound's rate missed |
+| Firefox, old, http       | 32.8 s, 30.2 s                 | 48.1, 59.4                     | 0.806, 0.994                  | 101, 16    | 2013 MB          | sound's rate missed |
+| Firefox, old, http       | 28.5 s, 20.1 s                 | 59.7, 59.8                     | 1.000, 1.000                  | 26, 39     | 2094 MB          | passed              |
+
+In the room one thread plays, draws and takes the messages, so it needs more of one core than the tab's worker does: 0.6 to 0.8 of a core of the build machine against 0.45 to 0.5. These shares come from the last run alone. The two slow runs have no such measurement; a machine busy with other programs is their likely cause. With a core free the room holds the same pace as the tab.
 
 ### `node scripts/wasm-run-choose.ts <run> --out <dir>`
 
@@ -152,7 +210,7 @@ Plays a recorded battle live, with a stand-in request at each cut (`docs/wasm-sp
 - The audio worklet's fetch: the browser's request list does not show a worklet's file.
 - Showdown's own refusal of a pick, which only `wasm:live` meets.
 - The silent sound above, which the run exempts.
-- Violentmonkey in Firefox: the runs use a stand-in for the script manager in Chromium.
+- Violentmonkey itself: the runs use a stand-in for the script manager.
 
 ## The evidence
 

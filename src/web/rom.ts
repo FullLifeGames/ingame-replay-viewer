@@ -82,6 +82,10 @@ const refusal = (why: string): DumpRefusal =>
     `This file is not the US Emerald dump the patch fits: ${why}. Pick your US Emerald dump.`,
   )
 
+/** Whether `dump` has the size of US Emerald: the check of a kept file, which costs no read. */
+export const hasBaseSize = (dump: Blob, base: BaseRom = build.baseRom): boolean =>
+  dump.size === base.size
+
 /**
  * The bytes of `dump`, refused unless it is the dump the patch was made from (rom/gen3/build.json's
  * by default). A file of another size is refused before a byte of it is read, so a large file of
@@ -89,7 +93,7 @@ const refusal = (why: string): DumpRefusal =>
  * a wrong file costs no download.
  */
 export async function checkBaseRom(dump: Blob, base: BaseRom = build.baseRom): Promise<Uint8Array> {
-  if (dump.size !== base.size) {
+  if (!hasBaseSize(dump, base)) {
     throw refusal(
       `its size is ${String(dump.size)} bytes, US Emerald's is ${String(base.size)} bytes`,
     )

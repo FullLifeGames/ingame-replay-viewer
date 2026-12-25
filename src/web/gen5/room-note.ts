@@ -3,9 +3,11 @@
 // browser holds its sound, which a press outside the frame may not open; a game whose frames go on
 // needs no click. Pure: in-room.ts looks at the game twice a second.
 import type { LiveProgress } from '../../gen5/hook.ts'
+import { NO_PORT, type Note } from '../live/room-note.ts'
 
-export const NO_PORT =
-  'The add-on did not connect this page to your battle. Reload this page. If that does not help, install the add-on again.'
+// The sentence of each game's page is one of this page's too, and the specs read them all from here.
+export { NO_PORT }
+
 export const START_SOUND = 'Click the game to start it.'
 export const NO_WEBGL = 'Black 2 needs WebGL, and this browser has it turned off.'
 export const NO_START = "Black 2 did not start. Go on in Showdown's view."
@@ -24,11 +26,6 @@ export interface Look {
   readonly audio: string | undefined
   /** The core's frame counter. */
   readonly frame: number
-}
-
-export interface Note {
-  readonly kind: 'failed' | 'stopped' | 'sound'
-  readonly text: string
 }
 
 /** Whether the game is over, so the bar offers to close it: it played the battle to its end or

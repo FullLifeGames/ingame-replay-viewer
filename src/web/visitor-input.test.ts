@@ -74,6 +74,10 @@ describe('the kept lines', () => {
     { isSecureContext: true, crossOriginIsolated: true, moduleWorkers: false },
     'the game',
   )
+  const suspension = environmentProblem(
+    { isSecureContext: true, crossOriginIsolated: false, way: 'no-suspension' },
+    'the game',
+  )
   it.each<[string, () => string]>([
     ['Start without a dump', () => visitorLine(new SessionError(PICK_DUMP)).line],
     ['Start without a replay', () => visitorLine(new SessionError(PICK_REPLAY)).line],
@@ -87,6 +91,13 @@ describe('the kept lines', () => {
       'the module worker',
       () =>
         workers === undefined ? '' : environmentLine(workers, { host: 'x', pathname: '/' }).line,
+    ],
+    [
+      'the suspended module',
+      () =>
+        suspension === undefined
+          ? ''
+          : environmentLine(suspension, { host: 'x', pathname: '/' }).line,
     ],
   ])('hold no developer word: %s', (_, lineOf) => {
     const line = lineOf()

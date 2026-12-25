@@ -5,7 +5,7 @@ import type { SlotDescription } from '../../patch/slot'
 import progressHeader from '../../../rom/gen3/include/replay_progress.h?raw'
 import liveHeader from '../../../rom/gen3/include/replay_live.h?raw'
 import readsHeader from '../../../rom/gen3/wasm/include/irv_wasm_read.h?raw'
-import { frameHandler, type GameModule } from './game'
+import { blockingFrame, frameSteps, type GameModule } from './game'
 import { readLive, readLiveLayout } from './live'
 import {
   appendPart,
@@ -32,6 +32,10 @@ const PIXELS = 0x4000
 // The stream in the module's slot: its header, then the held instructions from INSTRUCTIONS on.
 const STREAM = SLOT + 0x20
 const INSTRUCTIONS = 0x10
+
+/** The worker's frame hook, built as worker.ts and game-run.ts build it. */
+const frameHandler = (...given: Parameters<typeof frameSteps>) =>
+  blockingFrame(frameSteps(...given), new Int32Array(given[1].control))
 
 // The ROM's slot as replay-slot.json gives it: the slot at 0x3000 of the ROM image.
 const ROM_SLOT: SlotDescription = {

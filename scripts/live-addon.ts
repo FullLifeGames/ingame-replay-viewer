@@ -4,6 +4,7 @@
 // under (L4-2b), so no private address sits in the source. The build stays in memory; its cache
 // goes to build/addon/, out of the tracked tree. The specs run the script in node:vm and in two
 // Chromium tabs (e2e/live-addon.spec.ts).
+import type { IncomingMessage } from 'node:http'
 import { join } from 'node:path'
 
 import { build } from 'vite'
@@ -84,6 +85,13 @@ export function plainHost(value: string | undefined): string | undefined {
   return portFits && plainName(name) ? value : undefined
 }
 
+/** The scheme a request came under: https when a proxy in front says so, else http. */
+export function schemeOf(req: Pick<IncomingMessage, 'headers'>): 'http' | 'https' {
+  const forwarded = req.headers['x-forwarded-proto']
+  const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim()
+  return first === 'https' ? 'https' : 'http'
+}
+
 /** One address of our live server: its page, the stand-in and Showdown's client beside it. */
 export interface AddonAddress {
   pageOrigin: string
@@ -102,6 +110,8 @@ export interface HeaderOptions {
   viewerOrigin?: string
   /** Other addresses of the same server (`--also`): each adds its page, stand-in and client. */
   also?: readonly AddonAddress[]
+  /** Further origins of Showdown's own client (`--also-client`). */
+  clientOrigins?: readonly string[]
   /** Whether the script also runs on every page of Showdown's own client. */
   showdown: boolean
   /** When the script was built, in ms: its version, so the manager takes a new build. */
@@ -126,13 +136,14 @@ function alsoMatches({ pageOrigin, practiceOrigin, clientOrigin }: AddonAddress)
   return matches
 }
 
-/** The script's header: three addresses of ours and Showdown's client at most, five grants. */
+/** The script's header: each address of ours, Showdown's client and five grants. */
 export function addonHeader({
   pageOrigin,
   practiceOrigin,
   clientOrigin,
   viewerOrigin,
   also = [],
+  clientOrigins = [],
   showdown,
   builtAt,
 }: HeaderOptions): string {
@@ -142,6 +153,7 @@ export function addonHeader({
     if (origin !== undefined) matches.push(`${checkedOrigin(origin)}/*`)
   }
   for (const address of also) matches.push(...alsoMatches(address))
+  for (const origin of clientOrigins) matches.push(`${checkedOrigin(origin)}/*`)
   if (showdown) matches.push(SHOWDOWN_CLIENT)
   const tags = [
     ['name', 'Ingame Replay Viewer: live play'],

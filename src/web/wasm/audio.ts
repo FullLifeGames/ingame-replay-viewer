@@ -1,9 +1,10 @@
-// The game's sound on its way out of the viewer (#35): the worker's hook takes
-// each frame's samples from the module's memory into the audio ring (ring.ts), and the
-// audio worklet resamples them from the mixer's rate to the audio context's. DOM-free, so the
-// worker, the worklet and the Node harness share it.
+// The game's sound on its way out of the viewer (#35): the game thread's hook takes each frame's
+// samples from the module's memory to the audio ring (ring.ts), and the audio worklet resamples
+// them from the mixer's rate to the audio context's. A worker writes the ring itself; a game on the
+// page's own thread sends the samples to it (port-sound.ts). DOM-free, so the game's threads, the
+// worklet and the Node harness share it.
 import { HalfBand } from './half-band.ts'
-import { MIXER_RATE, readOpening, readPace, type SharedBuffers } from './protocol.ts'
+import { MIXER_RATE, readOpening, readPace } from './protocol.ts'
 import { AudioRing, trimFloor } from './ring.ts'
 
 /** The name the audio worklet registers its processor under. */
@@ -18,7 +19,7 @@ export const AUDIO_STOP = 'stop'
  * before it plays, at the start and after a dry spell). Both count left and right apart.
  */
 export interface AudioProcessorOptions {
-  readonly ring: SharedArrayBuffer
+  readonly ring: ArrayBufferLike
   readonly rate: number
   readonly latency: number
   readonly reserve: number
@@ -50,17 +51,22 @@ interface ModuleMemory {
   HEAPU8: Uint8Array
 }
 
+/** Where a frame's samples go: the worker's shared ring, or the page's port to the worklet's. */
+export interface SoundSink {
+  push(samples: Float32Array): unknown
+}
+
 /**
- * The worker's irvAudio (irv_wasm_sound.c): `count` floats at the address `samples`, mixed at
- * `rate`, into the ring at the pace the page asks for. While a jump opens (opening.ts), they are
- * dropped.
+ * The game's irvAudio (irv_wasm_sound.c): `count` floats at the address `samples`, mixed at
+ * `rate`, into the sink at the pace the page asks for in `words`. While a jump opens (opening.ts),
+ * they are dropped.
  */
 export function audioHandler(
   game: () => ModuleMemory,
-  buffers: SharedBuffers,
+  words: ArrayBufferLike,
+  sink: SoundSink,
 ): (samples: number, count: number, rate: number) => void {
-  const control = new Int32Array(buffers.control)
-  const ring = new AudioRing(buffers.audio)
+  const control = new Int32Array(words)
   const sound = new SoundPace()
   return (samples, count, rate) => {
     if (rate !== MIXER_RATE) {
@@ -71,7 +77,7 @@ export function audioHandler(
     if (readOpening(control) > 0) return
     const memory = game().HEAPU8
     const frame = new Float32Array(memory.buffer, memory.byteOffset + samples, count)
-    ring.push(sound.apply(frame, readPace(control)))
+    sink.push(sound.apply(frame, readPace(control)))
   }
 }
 

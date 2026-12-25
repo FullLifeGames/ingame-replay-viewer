@@ -23,6 +23,10 @@ export interface StartConfig {
   readonly friendPort: number
   /** The page server's port, which hands out the add-on. */
   readonly pagePort: number
+  /** The page server's further addresses (`--also`), each an origin. */
+  readonly also?: readonly string[]
+  /** The page server serves Emerald's page too. */
+  readonly emerald?: boolean
   /** The sample teams as lines of the clients' storage (scripts/live-team-line.ts). */
   readonly teamLines: readonly string[]
 }
@@ -31,6 +35,8 @@ export interface StartRequest {
   readonly path: string
   readonly host: string | undefined
   readonly cookie: string | undefined
+  /** The scheme the request came under (scripts/live-addon.ts); http by default. */
+  readonly scheme?: 'http' | 'https'
 }
 
 export interface StartAnswer {
@@ -84,17 +90,28 @@ const NO_HOST: StartAnswer = {
   body: 'live: open the start page under the address of this server',
 }
 
-/** The start page under the host the request names. */
-function startPage(host: string | undefined, config: StartConfig): StartAnswer {
+/** Where the add-on comes from for a start page at `name`: under https the page server's https
+ * address of `--also`, the one of the same host if it names one; else its port over http. A page of
+ * another host or scheme is the same script to the manager, which knows it by name and namespace. */
+function addonOrigin(name: string, scheme: string, config: StartConfig): string {
+  const secure = (config.also ?? []).filter((origin) => origin.startsWith('https://'))
+  const named = secure.find((origin) => new URL(origin).hostname === name.toLowerCase())
+  const https = scheme === 'https' ? (named ?? secure[0]) : undefined
+  return https ?? `http://${name}:${String(config.pagePort)}`
+}
+
+/** The start page under the host the request names. The friend's window stays on http: a window of
+ * its own is no mixed content. */
+function startPage({ host, scheme = 'http' }: StartRequest, config: StartConfig): StartAnswer {
   const plain = plainHost(host)
   if (plain === undefined) return NO_HOST
   const name = plain.replace(/:\d+$/, '')
-  const at = (port: number) => `http://${name}:${String(port)}`
   return page(
     startPageHtml({
       own: SEAT_PATHS.own,
-      friend: `${at(config.friendPort)}${SEAT_PATHS.friend}`,
-      addon: `${at(config.pagePort)}${LIVE_PAGE_PATH}${ADDON_SCRIPT}`,
+      friend: `http://${name}:${String(config.friendPort)}${SEAT_PATHS.friend}`,
+      addon: `${addonOrigin(name, scheme, config)}${LIVE_PAGE_PATH}${ADDON_SCRIPT}`,
+      emerald: config.emerald === true,
     }),
   )
 }
@@ -103,7 +120,7 @@ function startPage(host: string | undefined, config: StartConfig): StartAnswer {
  * for any other path, which is the client's. */
 export function answerStart(request: StartRequest, config: StartConfig): StartAnswer | undefined {
   if (request.path === START_PATH && config.seat === 'own') {
-    return startPage(request.host, config)
+    return startPage(request, config)
   }
   if (request.path !== SEAT_PATHS[config.seat]) return undefined
   return page(seatPageHtml(config.teamLines), seatCookies(config.seat, request.cookie))

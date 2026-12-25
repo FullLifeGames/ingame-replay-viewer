@@ -17,7 +17,7 @@ export type Words = (line: string) => string
 
 /** The words outside the room, and those in it. A whole sentence stands before a part of one. */
 const IN_ROOM: readonly (readonly [string, string])[] = [
-  [SAID.noBattle, 'Start or open your battle on Showdown.'],
+  [SAID.noBattle, 'Reading your battle from Showdown.'],
   [SAID.unknownClient, "Showdown changed its page. Go on in Showdown's view."],
   [SAID.closed, 'You closed Showdown. Open your battle there again.'],
   [SAID.gone, 'Showdown left this battle. If it still runs, open it again.'],
@@ -42,5 +42,7 @@ const IN_ROOM: readonly (readonly [string, string])[] = [
 export const roomWords: Words = (line) =>
   IN_ROOM.reduce((said, [outside, inside]) => said.replaceAll(outside, inside), line)
 
-/** The words of the page in `win`: the room's in its frame, else each line as it stands. */
-export const wordsHere = (win: PageFrame): Words => (isRoomFrame(win) ? roomWords : (line) => line)
+/** The words of the page in `win`: in its frame the room's, or those of its game in `inRoom`, else
+ * each line as it stands. */
+export const wordsHere = (win: PageFrame, inRoom: Words = roomWords): Words =>
+  isRoomFrame(win) ? inRoom : (line) => line

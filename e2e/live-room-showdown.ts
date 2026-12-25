@@ -1,11 +1,12 @@
 // What the spec of the battle room in Showdown's own client shares (#247): a player at Team Preview
 // with the add-on as the page server hands it out (live-room-stack.ts), and what the player does in
 // Showdown around the frame. A drawn picture stands for the game (live-room-page.ts).
-import { type Browser, expect, type FrameLocator } from '@playwright/test'
+import { type Browser, type BrowserContext, expect, type FrameLocator } from '@playwright/test'
 
 import { type BattlePreview, clientFlow, clientTab } from '../scripts/gen5-live-practice-client.ts'
 import { showdownSetup } from '../scripts/gen5-live-practice-driver.ts'
 import { packedTeams } from '../scripts/live-teams.ts'
+import { roomGame } from '../src/web/addon/room-game.ts'
 import type { Box } from '../src/web/addon/room-place.ts'
 import { drawGame, type FakeGame, type RoomPage } from './live-room-page.ts'
 import { frameFault, seen } from './live-room-seen.ts'
@@ -61,20 +62,28 @@ export interface RoomPlayer extends BattlePreview {
   loads(): number
 }
 
+/** What a player's browser brings beside the drawn game: the battle's format, and what it holds
+ * before the first tab opens. */
+interface AtOptions extends FakeGame {
+  readonly format?: string
+  readonly before?: (context: BrowserContext) => Promise<void>
+}
+
 export async function atPreview(
   browser: Browser,
   { page, script }: RoomStack,
   client: Client,
-  drawn: FakeGame = {},
+  { format = 'gen5ou', before, ...drawn }: AtOptions = {},
 ): Promise<RoomPlayer> {
   const { origin, origins, sockets } = showdownSetup(client, page)
   // The header says `@noframes`: the add-on never runs in our page's frame.
   const topOnly = `if (window === window.top) {\n${script}\n}`
   const tabs = await openTabs(browser, topOnly, origins, { sockets })
+  await before?.(tabs.context)
   await drawGame(tabs.context, drawn)
-  const loads = countLoads(tabs.context, framePage(page))
-  const [team] = packedTeams()
-  if (team === undefined) throw new Error('no sample team')
+  const loads = countLoads(tabs.context, framePage(page, roomGame(`battle-${format}-1`)?.page))
+  const team = packedTeams().find((each) => each.format === format)
+  if (team === undefined) throw new Error(`no sample team of ${format}`)
   const found = await clientTab(client, origin, team).preview(tabs, '')
   const { s } = found
   await s.setViewportSize({ width: 1600, height: 900 })
@@ -206,4 +215,34 @@ export async function forfeit({ s, room, client }: RoomPlayer): Promise<void> {
   await expect
     .poll(async () => (await flow.log(s, room)).some((each) => each.startsWith('|win|')))
     .toBe(true)
+}
+
+/** The ways Showdown's new client comes to draw the lead's buttons into the scene: a window too low
+ * for them under it, and a layout of the player's choice in a high one. */
+export const IN_SCENE = [
+  { how: 'in a low window', size: { width: 1280, height: 560 }, layout: null },
+  {
+    how: 'by an overlay layout in a high window',
+    size: { width: 1600, height: 900 },
+    layout: 'side-by-side-overlay',
+  },
+] as const
+
+/** The first of the lead's buttons where the new client draws them into the scene. */
+export const leadInScene = ({ s, room }: RoomPlayer) =>
+  s.locator(`#room-${room} .overlay-controls .switchmenu button[data-cmd^="/switch "]`).first()
+
+/** Gives Showdown's window `way` of drawing the controls, at Team Preview. */
+export async function drawInScene(player: RoomPlayer, way: (typeof IN_SCENE)[number]) {
+  await player.s.setViewportSize(way.size)
+  await setLayout(player, way.layout)
+  await expect(leadInScene(player)).toBeVisible()
+}
+
+/** The frame is gone from the lead's buttons, and the first takes the player's press. */
+export async function pickLeadInScene(player: RoomPlayer): Promise<void> {
+  await expect.poll(async () => (await seen(player)).frame).toBeUndefined()
+  expect(await seen(player)).toMatchObject({ line: false, muted: false })
+  // A click that anything of ours lay over would wait here.
+  await leadInScene(player).click({ timeout: 10_000 })
 }

@@ -1,7 +1,6 @@
-// What the run with the real game in Showdown's battle room checks (#247), each as a line of its
-// report: passed, missed with what it saw, or left without a verdict with the reason. A check that
-// the run wanted and never came to is a miss too. Notes stand beside the checks and decide nothing.
-// Pure but for the log it writes to.
+// What the run with the real Black 2 in Showdown's battle room checks (#247), for its report
+// (live-room-report.ts).
+import { ReportOf } from './live-room-report.ts'
 
 /** Each check by its name, with the sentence the report says. */
 export const ROOM_CHECKS = {
@@ -42,62 +41,8 @@ export function wantedChecks(turns: number): RoomCheck[] {
   return (Object.keys(ROOM_CHECKS) as RoomCheck[]).filter((name) => turns >= (from[name] ?? 1))
 }
 
-type Result = 'passed' | 'missed' | 'open'
-
-interface Entry {
-  readonly result: Result
-  readonly saw: string
-}
-
-const WORDS: Record<Result, string> = { passed: 'PASS', missed: 'MISS', open: 'OPEN' }
-
-export class RoomReport {
-  /** The misses the shared steps of the live runs add (`miss` in gen5-live-waits.ts). */
-  readonly misses: string[] = []
-  private readonly entries = new Map<RoomCheck, Entry>()
-  private readonly notes: string[] = []
-  private readonly say: (line: string) => void
-
+export class RoomReport extends ReportOf<RoomCheck> {
   constructor(say: (line: string) => void) {
-    this.say = say
-  }
-
-  /** A check's result. One miss stays, whatever the check sees later. */
-  check(name: RoomCheck, ok: boolean, saw: string): void {
-    this.enter(name, { result: ok ? 'passed' : 'missed', saw })
-  }
-
-  /** No verdict on a check, and why: this machine cannot show it. */
-  open(name: RoomCheck, why: string): void {
-    this.enter(name, { result: 'open', saw: why })
-  }
-
-  /** A figure or an observation that decides nothing. */
-  note(text: string): void {
-    this.notes.push(text)
-    this.say(`NOTE ${text}`)
-  }
-
-  /** Says every wanted check, the notes and the misses; the exit code. */
-  end(wanted: readonly RoomCheck[]): number {
-    let failed = this.misses.length
-    this.say('the report:')
-    for (const name of wanted) {
-      const { result, saw } = this.entries.get(name) ?? {
-        result: 'missed',
-        saw: 'the run did not come to it',
-      }
-      if (result === 'missed') failed += 1
-      this.say(`${WORDS[result]} ${name}: ${ROOM_CHECKS[name]} (${saw})`)
-    }
-    for (const miss of this.misses) this.say(`MISS ${miss}`)
-    for (const note of this.notes) this.say(`NOTE ${note}`)
-    this.say(failed === 0 ? 'the run passed' : `the run failed: ${String(failed)} missed`)
-    return failed === 0 ? 0 : 1
-  }
-
-  private enter(name: RoomCheck, entry: Entry): void {
-    this.say(`${WORDS[entry.result]} ${name}: ${entry.saw}`)
-    if (this.entries.get(name)?.result !== 'missed') this.entries.set(name, entry)
+    super(ROOM_CHECKS, say)
   }
 }

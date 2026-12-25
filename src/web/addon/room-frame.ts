@@ -99,6 +99,7 @@ function pageFrame(
       },
       back: heard.back,
       closed: heard.closed,
+      waits: heard.waits,
     },
   })
   const start = () => {

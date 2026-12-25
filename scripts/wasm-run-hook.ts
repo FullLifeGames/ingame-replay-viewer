@@ -79,12 +79,23 @@ class Stop extends Error {
 }
 
 interface Running {
-  live?: { channel: SharedArrayBuffer; side: LiveSide }
+  live?: { channel: ArrayBufferLike; side: LiveSide }
   failure?: Error
   frame: number
 }
 
 const gameLine = (line: string) => process.stderr.write(`game: ${line}\n`)
+
+/** Prints the frame line for the parent's watch, every FRAME_LINE_EVERY frames. */
+export function sayFrame(frame: number, done: number): void {
+  if (frame % FRAME_LINE_EVERY === 0) process.stderr.write(`${frameLine(frame, done)}\n`)
+}
+
+/** The close word and the next part of `act`, into the channel. */
+export function passOn(channel: ArrayBufferLike, act: Act): void {
+  if (act.close !== undefined) askClose(channel, act.close)
+  if (act.append !== undefined) appendPart(channel, act.append)
+}
 
 /** One frame of the page's side: the run's act for the next frame, through the channel. */
 function pageFrame(game: GameModule, run: Running, hook: LiveHook, layout: ProgressLayout): Act {
@@ -92,12 +103,9 @@ function pageFrame(game: GameModule, run: Running, hook: LiveHook, layout: Progr
   if (live === undefined) throw new Stop()
   live.side.beforeTick(game)
   const progress = readProgress(game.HEAPU8, game._IrvWasm_Progress(), layout)
-  if (frame % FRAME_LINE_EVERY === 0) {
-    process.stderr.write(`${frameLine(frame, progress.done)}\n`)
-  }
+  sayFrame(frame, progress.done)
   const act = hook.step({ frame, mirror: readLiveMirror(live.channel), progress }, game)
-  if (act.close !== undefined) askClose(live.channel, act.close)
-  if (act.append !== undefined) appendPart(live.channel, act.append)
+  passOn(live.channel, act)
   writeKeyInput(game.HEAPU16, act.held)
   live.side.afterTick(game)
   return act

@@ -13,6 +13,7 @@ import {
 } from '../wasm/live-channel'
 import type { Sound } from '../wasm/audio-opener'
 import { RunFailure } from '../wasm/failures'
+import { memoryOf, wayHere } from '../wasm/module-way'
 import { readStatus } from '../wasm/protocol'
 import type { Outcome } from '../wasm/reads'
 import { type Built, type Run, startRun, stopRun, watchRun } from '../wasm/run'
@@ -33,13 +34,13 @@ export interface RunChannelDeps {
 
 /** The player's channel for `built`, and the run it starts. */
 export function runChannel({ built, sound, failed }: RunChannelDeps) {
-  let live: SharedArrayBuffer | undefined
+  let live: ArrayBufferLike | undefined
   let run: Run | undefined
   let refused = false
   const channel: GameChannel = {
     start: (stream) => {
       // The buffer exists before the run does, since the player appends again at once.
-      live = createLiveShared(liveRoom(built.slot, stream))
+      live = createLiveShared(liveRoom(built.slot, stream), memoryOf(wayHere()))
       run = startRun(built, { id: 'live', stream, live }, '1x', sound())
       watchRun(run, failed)
     },
