@@ -43,6 +43,7 @@ describe('whole doubles played by keys (#251)', () => {
       menus: seed.menus,
     })
     expect(parties.compared).toBe(seed.compared * menus)
+    expect(parties.positions).toBeGreaterThan(2 * menus)
     expect(printed).toEqual(expect.arrayContaining([read(BAG_LINE), read(SAID.reasons.disabled)]))
     expect(report(result).join('\n')).toContain('each scene’s first turn:')
   })

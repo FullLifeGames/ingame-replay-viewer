@@ -167,11 +167,11 @@ An instruction stream whose header carries the live flag, for live play in Emera
 _Avoid_: growing replay, open stream
 
 **CHOOSE**:
-The instruction that opens the near side's own menus for the player: a turn's action menu with its move menu and party list, the party list alone after a faint, or Revival Blessing's list of the fainted (#231). It carries the moves with their PP, the Tera type and the list's row order from the request (#191).
+The instruction that opens one near Pokémon's own menus for the player: a turn's action menu with its move menu and party list, the party list alone after a faint, or Revival Blessing's list of the fainted (#231). It carries the moves with their PP, the Tera type and the list's row order from the request (#191). In a double each asked place gets its own, the left one first, and it also names that place, the party slot the other one took and whether Z may go back to the left one (#251).
 _Avoid_: prompt op, menu op
 
 **Live block**:
-The eight bytes in the game's memory (`gReplayLive`) where CHOOSE keeps the state of the last menu and the player's pick: a move's place with or without Tera, a party slot, Bag, Run or a closed menu. The page reads the pick there.
+The twelve bytes in the game's memory (`gReplayLive`, three of them free) where CHOOSE keeps the state of the last menu and the player's pick: a move's place with or without Tera and the position it aims at, a party slot, Bag, Run, a closed menu or the way back to the left Pokémon. The page reads the pick there.
 _Avoid_: result buffer, mailbox
 
 **Close word**:
@@ -221,7 +221,7 @@ The WebAssembly build on the page's own thread, for a page without shared memory
 _Avoid_: single-threaded build (the build is the same), JSPI mode
 
 **Live channel**:
-The memory a live battle's page and its game share beside the frames and the sound: the bytes of each appended part, the close word, and a copy of the live block after each frame (`src/web/wasm/live-channel.ts`, #192). The worker reads no message after the start, so everything a live battle sends the game goes through it.
+The memory a live battle's page and its game share beside the frames and the sound: the bytes of each appended part, a foe's corrected species, the close word, and a copy of the live block after each frame (`src/web/wasm/live-channel.ts`, #192). The worker reads no message after the start, so everything a live battle sends the game goes through it.
 _Avoid_: relay (the add-on's storage), pipe
 
 ## The pages
@@ -313,16 +313,24 @@ What the renderer shows in place of a content gap, such as a generic animation f
 _Avoid_: placeholder, substitute (a move)
 
 **Live play**:
-Using a target game's own menus to play a battle on Showdown as it runs. The battle stays in the player's own Showdown tab, and the add-on carries it to the game and the game's picks back (ADR 0010). Black 2 plays it since #178, Gen 5 singles and, since #199, doubles; Emerald since #193, with Gen 9 singles and Team Preview.
+Using a target game's own menus to play a battle on Showdown as it runs. The battle stays in the player's own Showdown tab, and the add-on carries it to the game and the game's picks back (ADR 0010). Black 2 plays it since #178, Gen 5 singles and, since #199, doubles; Emerald since #193, with Gen 9 singles and Team Preview and, since #251, doubles and formats that bring part of the team.
 _Avoid_: online mode, reverse mode
 
 **Part**:
-The lines of a running battle's log that Showdown's server sends at once: the players and teams, the first send-outs, or what followed the players' last choices. In a live stream, a part is also the instructions the page appends for those lines, ending with CHOOSE or END.
+The lines of a running battle's log that Showdown's server sends at once: the players and teams, the first send-outs, or what followed the players' last choices. In a live stream, a part is also the instructions the page appends for those lines, ending with CHOOSE or END. The part for a double's second menu holds its CHOOSE alone.
 _Avoid_: chunk, update
 
 **Request**:
 Showdown's question to one player after a part: a move or a switch, the replacement of a fainted Pokémon, or the lead at Team Preview. Its ID goes back with the answer. While the other player alone decides, the request says to wait.
 _Avoid_: prompt, decision
+
+**Place**:
+Which of a side's Pokémon a request asks about, counted from the left one: a double has two, a single one. Each asked place gets a menu of its own (#251). A Position is where a Pokémon stands on the field.
+_Avoid_: slot (the party's)
+
+**Round**:
+The picks the Emerald page has made so far for one request. It keeps them until each asked place has one, then sends one answer. A pick stands for its own request alone (#251).
+_Avoid_: turn, batch
 
 **Showdown tab**:
 The browser tab in which the player logs in and plays on Showdown as always, beside the live page. It holds the battle's one connection to Showdown; the live page opens none.
@@ -333,7 +341,7 @@ Our user script for Violentmonkey (`src/web/addon/`). In the Showdown tab it hoo
 _Avoid_: extension, plugin
 
 **Battle room**:
-The part of Showdown's page that holds one battle: the scene, the buttons under it and the chat. The add-on offers "Play in Black 2" over the scene of a Gen 5 battle and "Play in Emerald" over that of a Gen 9 singles battle with Team Preview.
+The part of Showdown's page that holds one battle: the scene, the buttons under it and the chat. The add-on offers "Play in Black 2" over the scene of a Gen 5 battle and "Play in Emerald" over that of a Gen 9 battle with Team Preview, singles or doubles.
 _Avoid_: battle page, battle tab
 
 **Frame**:

@@ -122,13 +122,16 @@ export function runFaults({ aborted, stray, refused, pageErrors, page }: RunTraf
 /** What the battle may hold: a move, a Tera, a turn's switch, one after a faint or U-turn, the Bag
  * and a locked move that the page answers, and a pick that Showdown refuses. */
 const SCENES = ['move', 'tera', 'switch', 'forced', 'bag', 'locked', 'refused'] as const
-export type Scene = (typeof SCENES)[number]
+/** A double's own: B back to the first Pokémon, and two forced switches at once (#251). */
+const DOUBLE_SCENES = ['back', 'forced two'] as const
+export type Scene = (typeof SCENES)[number] | (typeof DOUBLE_SCENES)[number]
 
 /** The scenes the run saw with their counts, and by name the ones that did not come up. */
-export function sceneLines(seen: ReadonlyMap<string, number>): string[] {
+export function sceneLines(seen: ReadonlyMap<string, number>, doubles = false): string[] {
   const count = (scene: Scene) => seen.get(scene) ?? 0
-  const came = SCENES.filter((scene) => count(scene) > 0)
-  const missing = SCENES.filter((scene) => count(scene) === 0)
+  const all: readonly Scene[] = doubles ? [...SCENES, ...DOUBLE_SCENES] : SCENES
+  const came = all.filter((scene) => count(scene) > 0)
+  const missing = all.filter((scene) => count(scene) === 0)
   return [
     `scenes: ${came.map((scene) => `${scene} ${String(count(scene))}`).join(', ')}`,
     ...(missing.length === 0 ? [] : [`NOT IN THIS BATTLE: ${missing.join(', ')}`]),

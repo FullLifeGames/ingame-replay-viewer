@@ -156,7 +156,7 @@ for (const client of ['old', 'new'] as const) {
     if (team === undefined) throw new Error('no sample team')
     // The old client's form takes the first team in storage, and the start page puts Gen 5's first.
     await challenge({ red, blue, client }, team)
-    await leads(client, [red, blue], team.format)
+    await leads(client, [red, blue], { format: team.format })
     const game = red.frameLocator('#irv-room iframe')
     const inFrame = { page: red, game, faults: [] }
     await playIn({ inFrame, game })

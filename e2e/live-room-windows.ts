@@ -34,20 +34,26 @@ export function windowSocket(client: RealClient, origin: string) {
 }
 
 /** Showdown's own buttons at an open request that take a click: every move, the move at `place` of
- * the menu from 1, every Pokémon to send in, and the Cancel after a pick. */
+ * the menu from 1, every target of a double's move that stands, every Pokémon to send in, and the
+ * Cancel after a pick. */
 export const SHOWDOWN_BUTTONS: Record<
   RealClient,
-  { moves: string; move(place: number): string; switches: string; cancel: string }
+  { moves: string; move(place: number): string; targets: string; switches: string; cancel: string }
 > = {
   old: {
     moves: '.battle-controls button[name="chooseMove"]:not([disabled])',
     move: (place) => `.battle-controls button[name="chooseMove"][value="${String(place)}"]`,
+    // The foe's buttons come first; a fallen Pokémon's has no tooltip.
+    targets: '.battle-controls button[name="chooseMoveTarget"][data-tooltip]',
     switches: '.battle-controls button[name="chooseSwitch"]',
     cancel: '.battle-controls button[name="undoChoice"]',
   },
   new: {
     moves: '.battle-controls button.movebutton[data-cmd^="/move "]:not(.disabled)',
     move: (place) => `.battle-controls button.movebutton[data-cmd="/move ${String(place)}"]`,
+    // The foe's buttons come first; an empty place's has no icon.
+    targets:
+      '.battle-controls button[data-cmd^="/move "]:is([data-cmd*=" +"], [data-cmd*=" -"]):has(.picon)',
     switches: '.battle-controls .switchmenu button[data-cmd^="/switch "]:not(.disabled)',
     cancel: '.battle-controls button[data-cmd="/cancel"]',
   },
@@ -124,23 +130,29 @@ export async function battle(client: RealClient, red: Page, blue: Page, team: Pa
       ? '.pm-window-red button[name="acceptChallenge"]'
       : '#room-dm-red .challenge button[type="submit"]'
   await blue.locator(accept).first().click(STEP)
-  await leads(client, [red, blue], team.format)
+  await leads(client, [red, blue], { format: team.format })
 }
 
-/** Both windows go to their new battle in `format`, past the room `last` they may still show, and
- * pick their first Pokémon. */
+/** The new battle that `leads` goes to: its format, the room that a window may still show from the
+ * battle before, and the places of the team that Team Preview picks, the first one by default. */
+export interface NewBattle {
+  readonly format: string
+  readonly last?: string | undefined
+  readonly places?: readonly number[] | undefined
+}
+
+/** Both windows go to their new battle and pick their leads. */
 export async function leads(
   client: RealClient,
   windows: readonly Page[],
-  format: string,
-  last?: string,
+  { format, last, places = [0] }: NewBattle,
 ): Promise<void> {
   const flow = clientFlow(client)
   const isNew = (url: URL) =>
     battleRoom(format).test(url.href) && (last === undefined || !url.pathname.endsWith(`/${last}`))
   for (const page of windows) {
     await page.waitForURL(isNew, STEP)
-    await page.locator(flow.lead(0)).first().click(STEP)
+    for (const place of places) await page.locator(flow.lead(place)).first().click(STEP)
   }
   // The turn comes once both leads are picked.
   for (const page of windows) await page.locator(flow.controls).first().waitFor(STEP)

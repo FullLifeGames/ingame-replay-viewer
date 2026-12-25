@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { LIVE_TEAMS, LiveGame } from '../src/gen5/backend/live-testing'
 import type { Player } from '../src/script/types'
-import { madeOf, saidOf, shownIn, standing } from './live-room-log'
+import { madeOf, marksOf, saidOf, shownIn, standing } from './live-room-log'
 import { practicePick, practicePrng } from './gen5-live-practice-picks'
 
 const LOG = [
@@ -108,5 +108,47 @@ describe('a battle of the simulator', () => {
     }
     expect(got.other).toBe(0)
     expect(got['as made']).toBeGreaterThan(20)
+  })
+})
+
+// Scene: in a double each place has its own lines, and a move its target and its Tera (#251).
+describe('what Showdown’s log shows of a double’s places', () => {
+  const log = [
+    '|turn|1',
+    '|switch|p1a: Rillaboom|Rillaboom, M|100/100',
+    '|-terastallize|p1b: Clefable|Water',
+    '|move|p1b: Clefable|Moonblast|p2a: Kingambit',
+    '|move|p2a: Kingambit|Sucker Punch|p1b: Clefable',
+    '|turn|2',
+  ]
+
+  it('reads each place by its letter', () => {
+    expect(shownIn(log, 1, 'p1a')).toEqual({ kind: 'switch', name: 'Rillaboom' })
+    expect(shownIn(log, 1, 'p1b')).toEqual({ kind: 'move', name: 'Moonblast' })
+  })
+
+  it('says whom the place’s move aimed at and whether it terastallized', () => {
+    expect(marksOf(log, 1, { side: 'p1', name: 'Clefable' })).toEqual({
+      target: 'p2a: Kingambit',
+      tera: true,
+    })
+    expect(marksOf(log, 1, { side: 'p1a' })).toEqual({ target: undefined, tera: false })
+  })
+
+  it('follows a Pokémon by its name to the other place, past Ally Switch', () => {
+    const swapped = ['|turn|2', '|swap|p1a: Cresselia|1', '|move|p1a: Clefable|Moonblast|p2a: A']
+    const by = { side: 'p1', name: 'Clefable' }
+    expect(shownIn(swapped, 2, by)).toEqual({ kind: 'move', name: 'Moonblast' })
+    expect(shownIn(swapped, 2, { side: 'p1b' })).toBeUndefined()
+  })
+
+  it('names what a place’s words pick, the move by the place and the switch by its row', () => {
+    const request = {
+      requestType: 'move',
+      active: [{ moves: [{ name: 'Fake Out' }] }, { moves: [{ name: 'Moonblast' }] }],
+      side: { pokemon: [{ speciesForme: 'Incineroar' }, { speciesForme: 'Clefable' }] },
+    } as unknown as Parameters<typeof madeOf>[0]
+    expect(madeOf(request, 'move 1 2 terastallize', 1)).toEqual({ kind: 'move', name: 'Moonblast' })
+    expect(madeOf(request, 'switch 2', 0)).toEqual({ kind: 'switch', name: 'Clefable' })
   })
 })

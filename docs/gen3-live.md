@@ -8,9 +8,9 @@ This document says how a player plays, what works, what stops and why, how to tr
 
 Once on each device: install Violentmonkey in the browser, then the add-on from the page server (`/live/addon.user.js`), and reload any open Showdown tab. An add-on installed before Champions got its button has to be installed again.
 
-1. Start a battle in the Showdown tab. Pick the lead there too: the add-on carries no Team Preview choice, and Emerald starts at turn 1.
+1. Start a battle in the Showdown tab. Answer Team Preview there too: the lead, in a double both leads, and in a format that brings part of the team also which Pokémon come. The add-on carries no Team Preview choice, and Emerald starts at turn 1.
 2. Open the Emerald page, pick the dump and press Join my battle. The page says "Waiting for your battle to reach turn 1." until the battle gets there. Either order works: dump first, or battle first.
-3. Play with the keys. Each turn Emerald shows its own action menu. A pick in the game goes to the Showdown tab, which sends it. The status line says "Sent to Showdown. Waiting for the other player." until the game goes on, and the turn then plays in the game.
+3. Play with the keys. Each turn Emerald shows its own action menu, in a double one for each of your two Pokémon ("How a double plays"). A pick in the game goes to the Showdown tab, which sends it. The status line says "Sent to Showdown. Waiting for the other player." until the game goes on, and the turn then plays in the game.
 4. At the win, the tie or a forfeit, the page names the result, the game plays its last lines, and Join my battle opens again for the next battle on the same page.
 
 The keys, as the page's own table lists them:
@@ -23,6 +23,8 @@ The keys, as the page's own table lists them:
 | Enter      | Start       | In the move menu, switches Terastallization on or off. |
 | C          | L           | In the move menu, shows what a move does.              |
 | Backspace  | Select      | Does nothing in a battle.                              |
+
+In a double, Enter in the action menu is the game's own Start there: it turns your two boxes between HP bars and HP numbers.
 
 Under the keys the page lists what this battle does not show in the game, in the words and the two parts of the viewer's "Not shown in the game" list: the open rows, and a closed part for empty lines, time stamps and the server's end-of-turn marks. The list grows each time the game gets a part of the battle, so it names nothing the game has yet to receive. Chat, the battle timer and people who join or leave stay in the Showdown tab, so the list has no rows for them, unlike the viewer's list for a replay. The closed part stays open while the list grows. The list stays after the battle's end, and Join my battle empties it.
 
@@ -43,11 +45,31 @@ If the player picks in the Showdown tab first, the game's menu stays open until 
 
 Emerald's move menu does not offer Mega Evolution, Z-Moves or Ultra Burst yet. Where Showdown offers one, the status line says so: "To Mega Evolve, pick this turn on Showdown's own buttons.", or the same for a Z-Move or Ultra Burst. Pick that turn on Showdown, and the game plays it.
 
+## How a double plays
+
+Emerald asks your left Pokémon first and then your right one, as the game does in its own doubles, and the page sends one answer for both after the second pick. Until then your Showdown tab has nothing from the game. The status line names who is asked: "Pick for X." in the first menu, and "Pick for Y. Z goes back to X." in the second.
+
+- **Aiming.** A move for one target opens the game's target cursor after you pick it. The arrow keys move it over the foes and your other Pokémon, X aims there and Z goes back to the moves. The cursor skips fainted Pokémon, and it reaches the user for a move that may aim there, such as Acupressure.
+- **Spread and field moves.** The game blinks each Pokémon the move hits. X confirms, and Z goes back to the moves.
+- **Moves without a choice**, such as Swords Dance or Helping Hand, end the menu at once.
+- **A target Showdown refuses**, such as Doodle at your own ally, prints "That move cannot aim there. Pick again." and opens that Pokémon's menu again.
+- **Terastallization.** Both move menus offer it while the request does. Once your left Pokémon took it, the right one's menu has no trigger.
+- **Switching.** The game's party list refuses the Pokémon your left one already picked, with its own line. Press X or Z to close the line and pick another.
+- **Going back.** Z in the right Pokémon's action menu returns to the left one and drops its pick. The page offers no way back when the left one has no menu.
+- **Who is not asked.** A place whose Pokémon fainted with nothing left to send in gets no menu, and neither does a Tatsugiri inside Dondozo. The page passes for it.
+- **Forced switches.** After one faint, or a U-turn, the party list opens for that place alone. After two faints the game opens a list for the left place and then one for the right, and Z in the second goes back to the first. With one Pokémon left, the left place takes it. The status line says "Pick who comes in for X."
+
+A line that refuses one pick, such as the Bag or a locked move, opens that menu again and keeps the pick before it. When Showdown refuses the whole answer, the page prints its reason and asks both again. If the request closes while a menu is open, as after the other player's forfeit or the clock, the menu closes and the page drops the kept pick. A rejoin asks both again.
+
+You can still pick on Showdown's own buttons between the game's menus. The status line then says "You picked in your Showdown tab. A pick here replaces it." once your tab has sent the answer. While the other player has not chosen, a pick in the game replaces it: the page sends its own answer after the last menu, with any pick you already made in the game.
+
+A format that brings part of the team, such as VGC's four of six, shows the brought Pokémon alone in the party list, in the order Showdown lists them.
+
 ## In the battle room
 
 Emerald can also stand in Showdown's own page, over the scene of the player's battle, as Black 2 does (#248, ADR 0012). Its page then runs in a frame at `/live/emerald/?in=showdown`. The bar, the prompt, the kept file and the port are the ones of `docs/gen5-backend.md`, "In the battle room". `src/web/live/emerald-room.ts` gives them what is Emerald's own. The page in a tab of its own stays as it is.
 
-- **The button.** The add-on offers "Play in Emerald" over the scene, up to turn 1 of a Gen 9 singles battle with Team Preview. Doubles, triples, multi battles, free-for-alls, formats without Team Preview, such as random battles, formats where you bring part of the team you show, such as Battle Stadium Singles and 1v1, get no button. Champions formats with Team Preview get one. The add-on goes by the format's ID, so a format new to it can get a button, and the page then refuses it by name. Neither does a player whose add-on came from a page server that serves no Emerald page; the add-on has to be installed again from one that does.
+- **The button.** The add-on offers "Play in Emerald" over the scene, up to turn 1 of a Gen 9 battle with Team Preview, singles or doubles, also where you bring part of the team (VGC, Battle Stadium Singles, 1v1). Triples, multi battles, free-for-alls, random formats, Hackmons Cup, Challenge Cup and the formats without Team Preview that the add-on knows get no button. Champions formats with Team Preview get one. The add-on goes by the format's ID, so a format new to it can get a button, and the page then refuses it by name. Neither does a player whose add-on came from a page server that serves no Emerald page; the add-on has to be installed again from one that does. An add-on from before #251 offers no button for a double or for part of a team, so install it again for those.
 - **The browser.** The game needs one that can suspend a WebAssembly module: Firefox 153 or Chrome 137, or a later version. In an older browser a sentence with those versions stands in the button's place and cannot be pressed.
 - **The file.** The frame asks for the US Emerald file once, and the browser keeps it for the next battle. A kept file passes by its size, and the build then checks its hash. The page joins the battle as soon as the hash fits and builds the game meanwhile: "Building Emerald from your file. This takes a few seconds." A file of another game is deleted, and the page asks again. If the build fails for another reason, such as a patch that did not load, the file stays, and the page says what to do.
 - **A low window.** Where Showdown's new client draws the lead's buttons into the scene, the frame clears them by itself while the game waits for turn 1, as Black 2's does (`docs/gen5-backend.md`, "In the battle room").
@@ -67,17 +89,19 @@ One person can play both sides in one browser, each in a window of its own (`doc
 2. Build the module's outputs as for "The practice battle" below.
 3. `node scripts/gen5-serve.ts --built --live` starts the servers.
 4. Open `http://127.0.0.1:5189/start`. Install the add-on from its link, or again if yours is older than the button, then open "Your window" and "Your friend's window".
-5. In your window, challenge your friend's in Gen 9 OU with a sample team and accept in the other. Press "Play in Emerald" over the scene and pick your game file.
+5. In your window, challenge your friend's in Gen 9 OU, Doubles OU or VGC 2025 Reg I with a sample team and accept in the other. Press "Play in Emerald" over the scene and pick your game file.
 
 At `127.0.0.1` the page is a secure context and Emerald has its sound. At another address of the machine over plain http it plays without sound; `docs/gen5-backend.md`, "Over https", says how to put a proxy in front.
 
 ## What works
 
-Gen 9 singles with Team Preview:
+Gen 9 singles and doubles with Team Preview, also where you bring part of the team:
 
-- The lead pick in the Showdown tab, and the turn-1 start.
-- Moves, Terastallization (Start in the move menu), switches, and the forced switch after a faint, where the game's party list opens at once with no way back.
+- The Team Preview picks in the Showdown tab, and the turn-1 start.
+- Moves, Terastallization (Start in the move menu), switches, and the forced switch after a faint, where the game's party list opens at once with no way back (a double's second list has one).
 - Refused picks with their line, as above.
+- In a double, each of your Pokémon gets its own menu ("How a double plays").
+- A foe's forme that Team Preview hides, such as Urshifu's, shows as it comes in: the page writes its species into the game's table before the part that brings it in. A Pokémon the game has already shown keeps what it had.
 - Revival Blessing: after the turn's lines the game's own list for reviving opens, and the page says "Pick the Pokémon to revive in the game." A on a fainted Pokémon picks it. B does nothing there, and neither does A on a Pokémon that has not fainted.
 - A recharge turn: Emerald says that the Pokémon must recharge and opens the menu, and any move passes the turn.
 - A move the Pokémon is locked into shows the PP last seen, less one. Against Pressure the number is one too high on the first locked turn.
@@ -89,29 +113,37 @@ The page appends each turn's part as the message comes, outside the frame loop. 
 
 ## What stops, and why
 
-Emerald refuses these before the game starts, with a sentence that says to play the battle in the Showdown tab:
+Emerald refuses these before the game starts, with a sentence that says to play the battle in the Showdown tab. In the battle room the sentence says Showdown in place of the tab.
 
-- **Other generations.** The page follows Gen 9 battles only, and names the generation it met.
-- **Doubles.** The menus and the stream are for one Pokémon a side.
-- **A battle without Team Preview.** The stream starts from the preview's lists.
-- **A battle you bring part of your team to**, such as Battle Stadium Singles (three of six) or 1v1. The party would hold an empty slot for each Pokémon left out, and the game counts its party up to the first empty slot.
+- **Other generations.** "Emerald plays Gen 9 battles live, and this one is Gen N. Play it in your Showdown tab."
+- **Triples, multi battles and free-for-alls.** "Emerald plays single and double battles live, and this one is of the type X. Play it in your Showdown tab."
+- **A battle without Team Preview**, such as a random battle. "Emerald plays live battles with Team Preview only. Play it in your Showdown tab." The stream starts from the preview's lists.
+- **A double in which a side leads one Pokémon.** "Emerald cannot play this battle. Live play in Emerald needs two Pokémon a side at the start of a double. Finish it in your Showdown tab."
 - **Illusion in the player's own team.** Illusion hides the Pokémon in the log, so the page cannot follow it. The sample teams hold none.
 
 These stop or limit the battle later:
 
 - **More than four moves** (custom games). Emerald shows the first four and says so; you pick the others in your Showdown tab.
-- **The foe's names.** The foe's nickname and shininess stay as Team Preview gives them, since no later request updates them.
+- **The foe's names.** The foe's nickname and shininess stay as Team Preview gives them, since no later request updates them. So a shiny foe that Team Preview showed plain stays plain.
 - **Any other failed run** (the module's memory, a build that does not match, a game file that does not load, the worker) shows a sentence, such as "The game stopped during this battle. Report it with the link below.", and opens Join my battle again.
 - **A part the game refuses.** If the game's own check refuses a part the page wrote, the game stops on its refusal screen. The page says: "Emerald stopped: it refused a part of your battle. Finish it in your Showdown tab." Join opens again; a new Join starts a new game, which a battle allows at turn 1 only.
 - **One live page at a time.** Two open live pages both follow the add-on's battle.
-- **Benched Pokémon that heal with no log line** (Regenerator, Natural Cure) show their old HP in the party list. The sample teams hold neither.
+- **Benched Pokémon that heal with no log line** (Regenerator, Natural Cure) show their old HP in the party list. The sample teams hold neither. A double switches more often, so you see it sooner there.
 - **A pick in the Showdown tab** leaves the game's menu open until Showdown closes or changes the request. While the other player has not chosen, a pick in that menu replaces the tab's pick.
 - **A closed Showdown tab** stops the page's link: the page says "You closed your Showdown tab. Open your battle there again." The line clears when the tab comes back from the browser's cache (the relay's and the join's specs play this), and a tab opened at the battle's address takes the battle over with its join (`docs/gen5-backend.md`). With two Showdown tabs in one battle, the other one takes over when the writing one closes or reloads. If that tab's last write is lost, as after a crash, this needs Showdown over HTTPS or at 127.0.0.1. If you close the battle's room in Showdown, the page says "Your Showdown tab left this battle. If it still runs, open it there again." Open the room again in the same tab and the page follows the battle again, with the next pick going out from that tab. A pick made in between is refused and stays unsent. An older add-on goes on playing without the offline line, the battle past two hours and that take-over after a lost write, so install it again from the page server. A different battle needs a new press of Join my battle.
 - **Joining late.** A game starts only at turn 1. A battle past turn 1 is refused, so the player finishes it in the Showdown tab.
 
+## What stays open
+
+- Team Preview, with the leads and the four of six, stays on Showdown's own buttons.
+- Emerald's menus offer no Mega Evolution, Z-Move or Dynamax.
+- Nobody has played a Champions battle live. The page in a tab of its own does not check for the format.
+
 ## The pace
 
-Emerald plays a live battle at 1x, 1,600 to 1,700 game frames a turn (1,400 to 1,500 a menu). In the runs below a turn took about 30 seconds, the start included: 17.8 minutes for 35 turns, 33.9 minutes for 69, 32.1 minutes for 70. On Showdown's own server a battle timer runs, and this pace counts against it. A long turn eats into the player's time.
+Emerald plays a live battle at 1x, 1,600 to 1,700 game frames a turn (1,400 to 1,500 a menu). In the runs below a turn took about 30 seconds, the start included: 17.8 minutes for 35 turns, 33.9 minutes for 69, 32.1 minutes for 70. On Showdown's own server a battle timer runs, and this pace counts against it. A long turn eats into the player's time. These figures come from singles. A double has two menus a turn and more to animate.
+
+TURN_TIME
 
 ## The practice battle
 
@@ -121,12 +153,21 @@ The practice battle needs no account and reaches no host off the machine (`docs/
 2. Build the module's outputs: `npm run rom:build`, `npm run wasm:build -- --compile`, `npm run wasm:convert`, `npm run wasm:build -- --link`. The module needs a US Emerald dump at `IRV_BASE_ROM`.
 3. `node scripts/gen5-serve.ts --built --live [--host] [--also <origin>]` builds the Gen 5 page and Emerald's page and serves them. The Gen 5 page needs its own two fetches ("Trying the room on one machine", step 1).
 
-Practice Foe is a random player on the local server. It plays in two formats, Gen 5 OU and Gen 9 OU, and takes a sample team of the format the player challenged in, another than the player's. Four invented teams exist: two for each format (`scripts/live-teams.ts`, `scripts/live-teams-gen9.ts`). The Gen 9 teams are:
+Practice Foe is a random player on the local server. It plays in five formats: Gen 5 OU and Gen 5 Doubles OU for Black 2, and Gen 9 OU, Gen 9 Doubles OU and Gen 9 VGC 2025 Reg I for Emerald (`src/web/practice/live-names.ts`). It takes a sample team of the format the player challenged in, another than the player's. Ten invented teams exist, two for each format (`scripts/live-teams.ts`, `scripts/live-teams-gen9.ts`, `scripts/live-teams-doubles.ts`, `scripts/live-teams-gen9-doubles.ts`). The Gen 9 OU teams are:
 
 - Great Tusk, Gholdengo, Dragonite, Corviknight, Clodsire and a Choice Band Rillaboom.
 - Kingambit, Iron Valiant, Garganacl, a Choice Specs Dragapult, Dondozo and Magnezone.
 
-Both pass the pinned server's validator and `@pkmn/sim`'s. Neither holds Illusion, Regenerator, Natural Cure or Revival Blessing. The Choice Band gives a pick the game refuses (a locked move), and Magnezone's Magnet Pull gives one Showdown refuses. Practice Foe Terastallizes at random when its request offers it.
+Both pass the pinned server's validator and `@pkmn/sim`'s. Neither holds Illusion, Regenerator, Natural Cure or Revival Blessing. The Choice Band gives a pick the game refuses (a locked move), and Magnezone's Magnet Pull gives one Showdown refuses. Practice Foe Terastallizes at random in a single when its request offers it, and never in a double.
+
+The Doubles OU teams and the VGC teams are:
+
+- Doubles OU, the player's: Incineroar, Clefable, Garchomp, Cresselia, Rillaboom and Rotom-Wash.
+- Doubles OU, the foe's: Kingambit, Tornadus, Gholdengo, Arcanine, Gastrodon and Iron Hands.
+- VGC, the player's: Flutter Mane, Rillaboom, Incineroar, Garchomp, Clefable and Cresselia.
+- VGC, the foe's: Gholdengo, Tornadus, Urshifu-Rapid-Strike, Landorus-Therian, Iron Hands and Arcanine.
+
+They hold no Illusion, Regenerator or Natural Cure either, and they hold what the runs press: a move at the ally, Follow Me, Fake Out, Ally Switch, a pivot, moves that hit both foes or the ally too, and a Choice item.
 
 The page server's port 5184 answers `/live/emerald/`: the built page, its `assets/`, the licences page, and four runtime files by name (`rom/irv-emerald.bps`, `rom/replay-slot.json`, `wasm/irv-emerald.js`, `wasm/irv-emerald-wasm.bps`). It never serves the built module (`irv-emerald.wasm`), a `.gba`, or any other file of `build/` (ADR 0002). Each start builds Emerald's page again, so it takes a build longer. Without the module's outputs the start says what is missing and how to build it, and Black 2 plays as before.
 
@@ -136,9 +177,9 @@ The page needs a secure context with isolation. `http://127.0.0.1` has both. Any
 
 Each run needs the module's outputs and a US Emerald dump at `IRV_BASE_ROM`. Run one at a time; each takes 1 to 3 GB. Frames go to a folder outside the tree.
 
-### `npm run wasm:live -- near|far|revive|<seed> --out <dir> [--suspend]`
+### `npm run wasm:live -- near|far|revive|doubles-near|doubles-far|vgc|<seed> --out <dir> [--suspend]`
 
-Plays a whole Gen 9 OU battle in the module in Node, by keys alone. The two sample teams meet in `@pkmn/sim`, the page's own player writes the parts and takes the picks, and the module plays. The add-on, the browser and the worker are missing. A dry run without the module comes first: it counts the menus and the module's run must give the same choices. At each menu the run reads both parties from the game and compares species, HP and status with both players' requests (the far side's HP on the log's scale of 100). At the end it compares the game's outcome with the simulator's winner.
+Plays a whole Gen 9 battle in the module in Node, by keys alone: `near`, `far`, `revive` and a bare seed in Gen 9 OU, `doubles-near` and `doubles-far` in Doubles OU, and `vgc` in VGC 2025 Reg I. The two sample teams meet in `@pkmn/sim`, the page's own player writes the parts and takes the picks, and the module plays. The add-on, the browser and the worker are missing. A dry run without the module comes first: it counts the menus and the module's run must give the same choices. At each menu the run reads both parties from the game and compares species, HP and status with both players' requests (the far side's HP on the log's scale of 100). At the end it compares the game's outcome with the simulator's winner.
 
 `near` and `far` are pinned seeds that the near and the far side win; each holds every scene: a move, a Tera, a switch, a forced switch, Bag, a locked move, Showdown's refusal and a winner.
 
@@ -146,6 +187,16 @@ Plays a whole Gen 9 OU battle in the module in Node, by keys alone. The two samp
 | ---- | ------ | ----- | ----- | ---------------- | ------------ | ----- |
 | 86   | near   | 41    | 34    | 492              | 61,097       | 148 s |
 | 35   | far    | 33    | 24    | 396              | 40,602       | 94 s  |
+
+The three runs of a double (`scripts/wasm-live-seeds.ts`):
+
+| Run            | Seed | Winner | Turns | Menus |
+| -------------- | ---- | ------ | ----- | ----- |
+| `doubles-near` | 10   | near   | 21    | 52    |
+| `doubles-far`  | 34   | far    | 17    | 41    |
+| `vgc`          | 118  | near   | 11    | 26    |
+
+The dry run gives these figures, and `scripts/wasm-live-doubles.test.ts` pins them. `vgc` brings four of six and leaves the player's first member at home, so the party slots differ from the team's indexes, and the foe's Urshifu, whose forme Team Preview hides, comes in after the leads. A double's run must hold eleven scenes: a move aimed at a foe and one at the ally, a spread move, a switch at each place, one forced switch and two at once, Z back to the first Pokémon, Tera at the right place, the Bag and a locked move. It compares both parties at each menu as a single's run does, and the foe's Pokémon that stayed home must stand whole as Team Preview showed them. The module has no read of which party slot stands at which of the four positions, so only the dry run compares the positions.
 
 `revive` plays seed 133 with a Pawmot in the near team in Clodsire's place: Pawmot uses Revival Blessing, the keys pick a fainted Pokémon from the game's list for reviving, and the run fails when no revival came up. It holds the scenes of the other two as well, in 42 menus and 32 turns.
 
@@ -157,11 +208,15 @@ It does not compare the status and maximum HP of fainted Pokémon (the game keep
 
 `--suspend` plays the same battle without shared memory, as a frame in another site's page does (`docs/wasm-spike.md`, "Without shared memory").
 
-### `npm run live:emerald -- --frames <dir> [--client old|new] [--seed <n>] [--turns <n>] [--minutes 70]`
+### `npm run live:emerald -- --frames <dir> [--format gen9ou|gen9doublesou|gen9vgc2025regi] [--client old|new] [--seed <n>] [--turns <n>] [--minutes 70]`
 
 With `--room` the same command plays in the battle room, as the next section says. Without it the run is this one.
 
-Plays a whole battle through the add-on, as a player does, in headless Chromium. Showdown's own client takes the first Gen 9 OU sample team, challenges Practice Foe and picks the lead. The built Emerald page takes the dump and joins through the add-on as the server writes it, and the near side's picks go in by the page's keys. The run uses ports 5186, 5187, 5191 and 5192. `--turns` ends it early, to try the setup.
+Plays a whole battle through the add-on, as a player does, in headless Chromium. Showdown's own client takes the first sample team of `--format` (Gen 9 OU without it), challenges Practice Foe and picks the lead, both leads in a double, or in VGC four of six with the first member left at home. The built Emerald page takes the dump and joins through the add-on as the server writes it, and the near side's picks go in by the page's keys. The run uses ports 5186, 5187, 5191 and 5192. `--turns` ends it early, to try the setup.
+
+In a double the run reads the status line at each menu against the Pokémon it expects, presses that menu's keys and holds the one answer to the picks of both. In VGC it fails unless the request lists four Pokémon. It names the scenes `back` (Z to the first Pokémon) and `forced two` beside the others, and it saves each menu's frames by side. It prints the median and the longest seconds a turn.
+
+The runs below are singles.
 
 | Seed | Client | Turns | Menus | Time     | END at frame | Winner (Showdown's log, the page, the module) |
 | ---- | ------ | ----- | ----- | -------- | ------------ | --------------------------------------------- |
@@ -176,14 +231,15 @@ It fails on a winner the three places do not agree on, on any request or socket 
 
 A page error with exactly these words is exempt: Showdown's client plays a sound whose file the pinned client lacks, and Chromium reports that no supported source was found. A sound that answered 404 excuses such errors in the Showdown tab. The browser's words for a sound it holds back are exempt too, at any time, in the tab and in its frames. The run prints both as known.
 
-### `npm run live:emerald -- --room --frames <dir> [--browser chromium|firefox] [--https] [--client old|new] [--seed <n>] [--minutes 70]`
+### `npm run live:emerald -- --room --frames <dir> [--format gen9ou|gen9doublesou] [--browser chromium|firefox] [--https] [--client old|new] [--seed <n>] [--minutes 70]`
 
-Plays in Showdown's battle room (`scripts/live-emerald-room.ts`): two windows from the start page, Red with the add-on and Blue without, in Showdown's own client on the local server. It needs the fetches and outputs of steps 1 and 2 in "Trying the room on one machine" and the game file, and uses ports 5186, 5187 and 5191 to 5193, with `--https` also 5194 and 5195. `--browser` defaults to Chromium, which runs without a window. Firefox needs a window, on the build machine under `xvfb-run` with `LIBGL_ALWAYS_SOFTWARE=1`. `--turns` has no use here.
+Plays in Showdown's battle room (`scripts/live-emerald-room.ts`), in Gen 9 OU or with `--format gen9doublesou`; the room run has no VGC: two windows from the start page, Red with the add-on and Blue without, in Showdown's own client on the local server. It needs the fetches and outputs of steps 1 and 2 in "Trying the room on one machine" and the game file, and uses ports 5186, 5187 and 5191 to 5193, with `--https` also 5194 and 5195. `--browser` defaults to Chromium, which runs without a window. Firefox needs a window, on the build machine under `xvfb-run` with `LIBGL_ALWAYS_SOFTWARE=1`. `--turns` has no use here.
 
 - **The battles.** Red challenges Blue to Gen 9 OU, presses "Play in Emerald" at Team Preview and picks the game file. Then come a move, a switch and a move by the game's keys. After them Red goes back to Showdown's view, picks a move on Showdown's own button and returns with "Back to Emerald". Blue forfeits and Red closes the game. A second battle starts from the kept file and goes up to its first pick. A third battle has the page in a tab of its own, whose game plays in a worker.
+- **In a double** the keys play a turn in which both Pokémon aim at a foe and the right one terastallizes, then one in which the left one switches, and the turn on Showdown's buttons picks for both. Blue picks by Showdown's default with the format's other sample team.
 - **The picks** are read in Showdown's log in Blue's window. A pick that no line can show, such as that of a Pokémon that fainted first, is made again at a later menu.
-- **The figures**, in the report: the time from the press to the first menu in both battles, frames a second over a minute at 1x, the longest stand-still of Showdown's page during each start, the browser's memory at its highest, and the sound's counts in the frame and, over the same time, in the tab.
-- **It fails by name** on a pick the log lacks or shows otherwise, a line of the frame that names a tab, a second load of the frame, a page error, a request off the run's servers, a game that stops, and a way back that does not show the scene. With `--https` it also fails when the frame is no secure context or has no sound.
+- **The figures**, in the report: the time from the press to the first menu in both battles, the median and longest seconds a turn, frames a second over a minute at 1x, the longest stand-still of Showdown's page during each start, the browser's memory at its highest, and the sound's counts in the frame and, over the same time, in the tab.
+- **It fails by name** on a pick the log lacks or shows otherwise, a line of the frame that names a tab, in a double a move that did not hit the foe or a Tera that did not happen, a second load of the frame, a page error, a request off the run's servers, a game that stops, and a way back that does not show the scene. With `--https` it also fails when the frame is no secure context or has no sound.
 - **The sound** fails the run on silence, an overrun of the ring, or a written rate off 1x. Dry spells are counted and fail nothing, since a loaded machine has them. A browser whose audio context does not run, after a click too, has no sound output: the check then reads OPEN. Firefox needs a sound output on the machine for the verdict.
 
 `--https` puts the runs' proxy (`scripts/live-https-proxy.ts`) in front of Showdown's client and the page server, with a certificate made at each start. Your window and the page are then https addresses, and your friend's window stays on http.
@@ -208,7 +264,7 @@ Plays a recorded battle live, with a stand-in request at each cut (`docs/wasm-sp
 ### What the runs do not compare or cover
 
 - The status and maximum HP of fainted Pokémon, and the parties after the last menu (`wasm:live`).
-- The parties: `wasm:live` checks both at every menu, `live:emerald` does not.
+- The parties and the four Pokémon on the field: `wasm:live` compares both parties at every menu and the four positions in its dry run, `live:emerald` compares neither.
 - The audio worklet's fetch: the browser's request list does not show a worklet's file.
 - Showdown's own refusal of a pick, which only `wasm:live` meets.
 - The silent sound above, which the run exempts.

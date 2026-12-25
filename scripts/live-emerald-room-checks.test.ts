@@ -130,5 +130,7 @@ describe('the checks a run wants', () => {
   it('asks for a secure frame over https alone', () => {
     expect(wantedChecks(true)).toContain('secure')
     expect(wantedChecks(false)).not.toContain('secure')
+    expect(wantedChecks(false)).not.toContain('tera')
+    expect(wantedChecks(false, true)).toEqual(expect.arrayContaining(['aimed', 'tera']))
   })
 })

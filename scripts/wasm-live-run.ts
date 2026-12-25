@@ -52,6 +52,8 @@ interface Parties {
   menus: number
   compared: number
   faintedStatuses: number
+  /** The positions on the field, 0 for the module, which has no read of them. */
+  positions: number
 }
 
 interface End {
@@ -75,7 +77,7 @@ export class LiveRun {
   private readonly keys = new MenuPress()
   private readonly stall = new StallWatch()
   private readonly limit: number
-  private readonly parties: Parties = { menus: 0, compared: 0, faintedStatuses: 0 }
+  private readonly parties: Parties = { menus: 0, compared: 0, faintedStatuses: 0, positions: 0 }
   private readonly due: { name: string; frame: number }[] = []
   private kind: MenuAct['kind'] | undefined
   private end: End | undefined
@@ -148,7 +150,9 @@ export class LiveRun {
   /** Each standing position whose party slot in the game is another than the request's. */
   private fieldDifferences(reads: GameReads): string[] {
     if (reads.onField === undefined) return []
-    return this.duel.field().flatMap(({ position, slot }) => {
+    const field = this.duel.field()
+    this.parties.positions += field.length
+    return field.flatMap(({ position, slot }) => {
       const game = reads.onField?.(position)
       if (game === slot) return []
       return [

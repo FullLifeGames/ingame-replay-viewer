@@ -22,7 +22,7 @@ import { DUMP } from '../e2e/wasm-hook.ts'
 import { EMERALD_LIVE_PATH } from '../src/web/practice/live-names.ts'
 import { ROOM_QUERY } from '../src/web/live/room-port.ts'
 import { log, sampleLine } from './gen5-page.ts'
-import type { RunOptions, RoomWay } from './live-emerald-practice-options.ts'
+import { runFormat, type RunOptions, type RoomWay } from './live-emerald-practice-options.ts'
 import { loadPicks } from './live-emerald-practice-steps.ts'
 import type { PageMenu } from './live-emerald-practice-watch.ts'
 import {
@@ -51,17 +51,22 @@ import {
   SETTLE_MS,
   workerWay,
 } from './live-emerald-room-end.ts'
+import { DOUBLE_TURNS } from './live-emerald-room-double.ts'
 import { listenFor } from './live-emerald-room-game.ts'
 import { type EmeraldStack, servedAddon, startEmeraldStack } from './live-emerald-room-stack.ts'
-import { keyTurn, playTurns } from './live-emerald-room-turns.ts'
+import { playTurns, SINGLE_TURNS, type TurnsWay } from './live-emerald-room-turns.ts'
 import { pause } from './gen5-live-waits.ts'
 import { DESKTOP, startBrowser } from './live-room-browser.ts'
 import { watchMemory } from './live-room-memory.ts'
 import { checkOutside, namedDump, watchPage } from './live-room-outside.ts'
 import { ReportOf } from './live-room-report.ts'
 import { configHash, watchdog } from './live-run-end.ts'
+import { TurnTimes } from './live-turn-times.ts'
 
 const NAME = 'live-emerald-room'
+
+const turnsOf = ({ options }: EmeraldRun): TurnsWay =>
+  runFormat(options.format).doubles ? DOUBLE_TURNS : SINGLE_TURNS
 
 /** The sound and the frame's rate at the first menu, over a minute at 1x. */
 async function listen(battle: Battle, https: boolean): Promise<void> {
@@ -95,7 +100,8 @@ async function firstBattle(run: EmeraldRun, https: boolean): Promise<string> {
     run.report.check('menu', true, `${room}: one press`)
     await shot(run, 'first-menu')
     await listen(battle, https)
-    await playTurns(battle, menu)
+    await playTurns(battle, menu, turnsOf(run))
+    run.report.note(run.times.line() ?? 'seconds a turn: no two turns in a row')
     checkLoads(battle)
     await endBattle(battle)
   } catch (error) {
@@ -107,7 +113,8 @@ async function firstBattle(run: EmeraldRun, https: boolean): Promise<string> {
 
 /** The second battle up to its first pick; then its end, so that the next has no frame. */
 async function lastBattle(run: EmeraldRun, last: string): Promise<string> {
-  const pick = (battle: Battle, menu: PageMenu) => keyTurn(battle, menu, 'move')
+  const way = turnsOf(run)
+  const pick = (battle: Battle, menu: PageMenu) => way.key(battle, menu, way.plan[0] ?? way.forced)
   const battle = await secondBattle(run, last, pick)
   await endBattle(battle)
   return battle.room
@@ -146,6 +153,7 @@ async function openRun(
     report,
     picks,
     random: picks.runRandom(options.seed),
+    times: new TurnTimes(),
     red,
     blue,
     setSize,
@@ -211,7 +219,7 @@ async function windowsIn(
 export async function runRoom(options: RunOptions, way: RoomWay): Promise<number> {
   const deadline = Date.now() + options.minutes * 60_000
   log(
-    `${NAME}: ${way.browser}, client ${options.client}, https ${String(way.https)}; ${sampleLine()}`,
+    `${NAME}: ${options.format}, ${way.browser}, client ${options.client}, https ${String(way.https)}; ${sampleLine()}`,
   )
   const before = configHash()
   const lines: string[] = []
@@ -231,7 +239,7 @@ export async function runRoom(options: RunOptions, way: RoomWay): Promise<number
   }
   if (configHash() !== before) report.misses.push('the fetched checkout’s config changed')
   log(sampleLine())
-  const code = report.end(wantedChecks(way.https))
+  const code = report.end(wantedChecks(way.https, runFormat(options.format).doubles))
   writeFileSync(join(options.frames, 'report.txt'), `${lines.join('\n')}\n`)
   return code
 }

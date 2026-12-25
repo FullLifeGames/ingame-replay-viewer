@@ -1,8 +1,11 @@
-// The turns of the run with the real Emerald in Showdown's battle room (#248): a move, a switch and
-// a move by the keys in the game, then a turn picked on Showdown's own button while the player is
-// back in Showdown's view, from where "Back to Emerald" shows the game a turn further. Each pick is
-// read in the server's log as Blue holds it. A pick that no line can show, such as that of a
-// Pokémon that fainted first, is made again at a later turn.
+// The turns of the run with the real Emerald in Showdown's battle room (#248): the picks by the keys
+// in the game, then a turn picked on Showdown's own buttons while the player is back in Showdown's
+// view, from where "Back to Emerald" shows the game a turn further. Each pick is read in the server's
+// log as Blue holds it. A pick that no line can show, such as that of a Pokémon that fainted first,
+// is made again at a later turn. A single plays a move, a switch and a move by the keys; a double's
+// picks are in live-emerald-room-double.ts.
+import type { Protocol } from '@pkmn/protocol'
+
 import { look, playFrames, pressMenu } from '../e2e/live-emerald-keys.ts'
 import { seen } from '../e2e/live-room-seen.ts'
 import { SHOWDOWN_BUTTONS } from '../e2e/live-room-windows.ts'
@@ -13,7 +16,7 @@ import type { PageMenu } from './live-emerald-practice-watch.ts'
 import { type Battle, nextMenu, shot } from './live-emerald-room-battle.ts'
 import { pickVerdict } from './live-emerald-room-checks.ts'
 import { refreshStore, waitFor } from './live-room-game.ts'
-import { type Made, madeOf, shownIn, type Shown } from './live-room-log.ts'
+import { type By, type Made, madeOf, shownIn, type Shown } from './live-room-log.ts'
 import { KEY_TIMING } from './wasm-run-choose-keys.ts'
 
 /** The menus after which the run gives up on its picks. */
@@ -24,20 +27,39 @@ const CHOICE_MS = 60_000
 const BUTTONS_MS = 90_000
 /** Into the turn's playback, for its picture. */
 const TURN_SHOT_MS = 6_000
-const GAME_PICKS = ['move', 'switch', 'move'] as const
 
-/** The open menu with the request it stands for and the battle's turn. */
-async function requestAt({ run, game, store }: Battle, { rqid }: PageMenu) {
+/** A pick made by a click on Showdown, and whose lines of the log show it. */
+export interface Clicked {
+  readonly made: Made
+  readonly by: string | By
+}
+
+/** How a single or a double plays the run's turns. */
+export interface TurnsWay<W extends string = string> {
+  /** The turns by the keys, before the one picked on Showdown. */
+  readonly plan: readonly W[]
+  /** The wish of a forced switch. */
+  readonly forced: W
+  /** A turn's or a forced switch's picks by the keys, checked in the log; true where each stands as
+   * made and the turn was the wanted one. */
+  key(battle: Battle, menu: PageMenu, want: W): Promise<boolean>
+  /** Makes the open request's picks by clicks on Showdown's buttons. */
+  clicks(battle: Battle, request: Protocol.Request): Promise<Clicked[]>
+}
+
+/** The open menu with the request it stands for, the battle's log and its turn. */
+export async function requestAt({ run, game, store }: Battle, { rqid }: PageMenu) {
   const found = await waitFor('the request of the menu', async () => {
     await refreshStore(game, store)
     const now = run.picks.storedIn(store)
-    return now.request?.rqid === rqid ? { request: now.request, turn: now.turn } : undefined
+    const { request, log: lines, turn } = now
+    return request?.rqid === rqid ? { request, log: lines, turn } : undefined
   })
   return found
 }
 
 /** What the log shows of Red's pick: in turn `turn`, or among the lines after the first `from`. */
-async function shownAfter(
+export async function shownAfter(
   { friend }: Battle,
   read: (lines: readonly string[]) => Shown | undefined,
 ): Promise<Shown | undefined> {
@@ -49,36 +71,41 @@ async function shownAfter(
   }
 }
 
-/** Presses the act's keys on the game, which has the focus then, and holds the page to its
- * choice. */
-async function pressAct(battle: Battle, act: RunAct) {
-  const { run, game, keys } = battle
+/** Presses the act's keys on the game, which has the focus then; gives the choices the page had
+ * handed out before. The pictures of the menu take `name`. */
+export async function pressKeys(
+  { run, game, keys }: Battle,
+  act: Pick<RunAct, 'keys'>,
+  name: string,
+): Promise<number> {
   await game.locator('#stage').click()
   const before = (await look(keys)).choices.length
   await playFrames(keys, KEY_TIMING.screen)
-  await pressMenu(keys, act.keys, (name) => shot(run, `menu-${name}`))
+  await pressMenu(keys, act.keys, (part) => shot(run, `${name}-${part}`))
+  return before
+}
+
+/** Holds the page to the choice it hands out after the `before` ones. */
+export async function handedOut({ keys }: Battle, before: number, wanted: string | undefined) {
   const got = await waitFor(
-    `the page's choice for ${act.kind}`,
+    `the page's choice ${String(wanted)}`,
     async () => (await look(keys)).choices.at(before),
     CHOICE_MS,
   )
-  if (got.choice !== act.choice)
-    throw new Error(`the page handed out ${got.choice}, the keys picked ${String(act.choice)}`)
+  if (got.choice !== wanted)
+    throw new Error(`the page handed out ${got.choice}, the keys picked ${String(wanted)}`)
   return got.choice
 }
 
 /** A menu's pick by the keys, checked in the log; true where the log shows it as made and it is
  * of the wanted kind. A forced switch is of any. */
-export async function keyTurn(
-  battle: Battle,
-  menu: PageMenu,
-  want: 'move' | 'switch',
-): Promise<boolean> {
+async function keyTurn(battle: Battle, menu: PageMenu, want: 'move' | 'switch'): Promise<boolean> {
   const { run, friend } = battle
   const { request, turn } = await requestAt(battle, menu)
   const act = run.picks.roomAct(request, want, run.random)
   const from = (await friend.log()).length
-  const choice = await pressAct(battle, act)
+  const before = await pressKeys(battle, act, 'menu')
+  const choice = await handedOut(battle, before, act.choice)
   const made = madeOf(request, choice)
   // A turn's menu: Blue picks too. A forced switch is Red's alone.
   const forced = act.kind === 'forced'
@@ -95,7 +122,7 @@ export async function keyTurn(
 }
 
 /** Books the pick's verdict under its check; a forced switch has none of its own. */
-function judge(
+export function judge(
   { run }: Battle,
   made: Made,
   shown: Shown | undefined,
@@ -134,39 +161,39 @@ async function backToGame({ run, room }: Battle): Promise<void> {
   await shot(run, 'shown')
 }
 
-/** Books the pick made on Showdown; `silent` where the game handed out none. False where no line
- * can show it. */
+/** Books the picks made on Showdown; `silent` where the game handed out none. False where no line
+ * can show one of them. */
 function judgeShowdown(
   { run }: Battle,
-  made: Made,
-  shown: Shown | undefined,
+  picks: readonly { made: Made; shown: Shown | undefined }[],
   silent: boolean,
 ): boolean {
-  const { verdict, saw } = pickVerdict(made, shown)
-  if (verdict === 'unseen') {
+  const verdicts = picks.map(({ made, shown }) => pickVerdict(made, shown))
+  const saw = verdicts.map((each) => each.saw).join('; ')
+  if (verdicts.some(({ verdict }) => verdict === 'unseen')) {
     run.report.note(`picked on Showdown again later: ${saw}`)
     return false
   }
-  const ok = verdict === 'found' && silent
+  const ok = verdicts.every(({ verdict }) => verdict === 'found') && silent
   run.report.check('showdown', ok, `${saw}; ${silent ? 'no' : 'a'} pick of the game went out`)
   return true
 }
 
-/** A turn picked on Showdown's own button from Showdown's view; gives the menu after it, at which
- * the player is back in the game, and whether the log showed the pick. */
-async function showdownTurn(battle: Battle, menu: PageMenu) {
+/** A turn picked on Showdown's own buttons from Showdown's view; gives the menu after it, at which
+ * the player is back in the game, and whether the log showed the picks. */
+async function showdownTurn(battle: Battle, menu: PageMenu, way: TurnsWay) {
   const { run, keys, friend } = battle
-  const { turn } = await requestAt(battle, menu)
+  const { request, turn } = await requestAt(battle, menu)
   const before = await look(keys)
   await backToShowdown(battle)
-  const button = run.red.locator(SHOWDOWN_BUTTONS[run.options.client].moves).first()
-  await button.waitFor({ timeout: BUTTONS_MS })
-  const name = (await button.innerText()).split('\n')[0]?.trim() ?? ''
-  await button.click({ timeout: BUTTONS_MS })
-  log(`Red clicks ${name} on Showdown`)
+  const clicked = await way.clicks(battle, request)
   await friend.move()
   const next = await nextMenu(battle)
-  const shown = await shownAfter(battle, (lines) => shownIn(lines, turn, 'p1'))
+  const picks: { made: Made; shown: Shown | undefined }[] = []
+  for (const { made, by } of clicked) {
+    const shown = await shownAfter(battle, (lines) => shownIn(lines, turn, by))
+    picks.push({ made, shown })
+  }
   await backToGame(battle)
   if (next === 'ended') throw new Error('the battle ended in the turn picked on Showdown')
   const after = await look(keys)
@@ -178,24 +205,46 @@ async function showdownTurn(battle: Battle, menu: PageMenu) {
     `menu ${String(menu.number)} then ${String(next.number)}, frame ${String(from)} then ${String(to)}`,
   )
   const silent = after.choices.length === before.choices.length
-  return { next, found: judgeShowdown(battle, { kind: 'move', name }, shown, silent) }
+  return { next, found: judgeShowdown(battle, picks, silent) }
+}
+
+/** Clicks the first button of Showdown's that `selector` finds, and gives its first line. */
+export async function clickFirst({ run }: Battle, selector: string): Promise<string> {
+  const button = run.red.locator(selector).first()
+  await button.waitFor({ timeout: BUTTONS_MS })
+  const name = (await button.innerText()).split('\n')[0]?.trim() ?? ''
+  await button.click({ timeout: BUTTONS_MS })
+  log(`Red clicks ${name} on Showdown`)
+  return name
+}
+
+/** A single's turns: the wishes by the keys, and one move on Showdown. */
+export const SINGLE_TURNS: TurnsWay<'move' | 'switch'> = {
+  plan: ['move', 'switch', 'move'],
+  forced: 'switch',
+  key: keyTurn,
+  clicks: async (battle) => {
+    const name = await clickFirst(battle, SHOWDOWN_BUTTONS[battle.run.options.client].moves)
+    return [{ made: { kind: 'move', name }, by: 'p1' }]
+  },
 }
 
 /** The run's turns from the first menu on, until each pick stands in the log. */
-export async function playTurns(battle: Battle, first: PageMenu): Promise<void> {
+export async function playTurns(battle: Battle, first: PageMenu, way: TurnsWay): Promise<void> {
   let menu: PageMenu = first
   let done = 0
   for (let count = 0; count < MENUS; count += 1) {
-    const { request } = await requestAt(battle, menu)
+    const { request, turn } = await requestAt(battle, menu)
+    battle.run.times.menu(turn, Date.now())
     const forced = request.requestType !== 'move'
-    const want = GAME_PICKS[done]
+    const want = way.plan[done]
     if (!forced && want === undefined) {
-      const turn = await showdownTurn(battle, menu)
-      if (turn.found) return
-      menu = turn.next
+      const picked = await showdownTurn(battle, menu, way)
+      if (picked.found) return
+      menu = picked.next
       continue
     }
-    const found = await keyTurn(battle, menu, forced ? 'switch' : (want ?? 'move'))
+    const found = await way.key(battle, menu, forced || want === undefined ? way.forced : want)
     if (found && !forced) done += 1
     const next = await nextMenu(battle)
     if (next === 'ended') throw new Error('the battle ended before the run’s picks were made')

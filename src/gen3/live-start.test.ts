@@ -1,9 +1,12 @@
 import type { Protocol } from '@pkmn/protocol'
+import type { PokemonSet } from '@pkmn/sim'
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../script/build'
 import { HP_SCALE } from '../script/hp-scale'
+import type { Player } from '../script/types'
 import { Gen3Error } from './errors'
+import { beginLive } from './live'
 import { liveStart } from './live-start'
 import { Gen9Game, setOf } from './live-sim-testing'
 import { LiveStartError } from './live-stop'
@@ -128,6 +131,23 @@ describe('the start of a double (#251)', () => {
     const [front] = moveRequest(game).side.pokemon
     expect(start.nearMaxHp[5]).toBe(front?.maxhp)
     expect(start.nearMaxHp[0]).toBe(HP_SCALE)
+  })
+
+  // Scene: the foe's Intimidate sets off the Eject Pack of a lead, which goes back before turn 1.
+  it.each(['p1', 'p2'] as const)('takes a double whose lead left before turn 1 (%s)', (player) => {
+    const [first, ...others] = six.slice(0, 4).map((name) => setOf(name, MOVES))
+    const leaving = [{ ...first, item: 'Eject Pack' }, ...others] as PokemonSet[]
+    const scaring = [{ ...first, ability: 'Intimidate' }, ...others] as PokemonSet[]
+    const foe = player === 'p1' ? 'p2' : 'p1'
+    const sides = { [player]: leaving, [foe]: scaring } as Record<Player, PokemonSet[]>
+    const left = new Gen9Game(sides, 'gen9doublescustomgame')
+    left.choose('team 1234', 'team 1234')
+    left.offer(player, 'switch 3, pass')
+    const { log } = left.live.p1
+    const { start: begun } = beginLive(buildBattleScript(log, 'p1'), moveRequest(left)).stream
+    const { tables, order } = begun
+    expect(tables.battleType).toBe('double')
+    expect(order).toEqual(player === 'p1' ? [2, 1, 0, 3] : [0, 1, 2, 3])
   })
 
   // The simulator itself cannot start such a double, so the log here is the battle's own with one

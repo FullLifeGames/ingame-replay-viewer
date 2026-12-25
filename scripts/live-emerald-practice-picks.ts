@@ -13,10 +13,10 @@ import { answerTo, type PlayerPick } from '../src/live/answer.ts'
 import { hasEnded } from '../src/live/battle.ts'
 import { battleOf, keysLeft, storedMessages } from './gen5-live-practice-picks.ts'
 import { seededRandom } from './live-opponent.ts'
-import { GEN9_TEAM_A } from './live-teams-gen9.ts'
-import { type PackedTeam, packedTeams } from './live-teams.ts'
+import { type PackedTeam, packedTeams, PRACTICE_TEAMS } from './live-teams.ts'
 import { type NearAct, NearActor, type Wish } from './wasm-live-acts.ts'
 import { turnOf } from './wasm-live-battle.ts'
+import { runFormat, type RunFormat } from './live-emerald-practice-options.ts'
 
 /** The battle's end rule, for the steps that plain Node loads: they take it from this module. */
 export { hasEnded }
@@ -29,19 +29,34 @@ export function storedIn(store: ReadonlyMap<string, unknown>) {
   const messages = storedMessages(store)
   const { request, log } = battleOf(messages)
   const refusals = messages.filter((text) => /(?:^|\n)\|error\|\[/.test(text))
-  return { request, turn: turnOf(log), refusals, keys: keysLeft(store) }
+  return { request, log, turn: turnOf(log), refusals, keys: keysLeft(store) }
 }
 
 /** The sample team of `format` that the run plays, the first one: the foe takes the other. */
-function teamOf(format: string): PackedTeam {
+export function teamOf(format: string): PackedTeam {
   const team = packedTeams().find((each) => each.format === format)
   if (team === undefined) throw new Error(`no sample team of ${format}`)
   return team
 }
 
-export const RUN_TEAM = teamOf('gen9ou')
-/** The species of each party slot, which the team order gives. */
-const SPECIES = GEN9_TEAM_A.map(({ species }) => species)
+/** The team of the friend in the battle room: the same one in a single, the format's other one in a
+ * double, where the first moves of the near team would flinch and redirect. */
+export function foeTeamOf(format: string): PackedTeam {
+  const [first, second] = packedTeams().filter((team) => team.format === format)
+  const own = !runFormat(format as RunFormat).doubles
+  const team = own ? first : second
+  if (team === undefined) throw new Error(`no second sample team of ${format}`)
+  return team
+}
+
+/** The species of the run's team of `format`, in the order of Team Preview. */
+export const speciesIn = (format: string): string[] =>
+  PRACTICE_TEAMS.find((team) => team.format === format)?.sets.map(({ species }) => species) ?? []
+
+/** The species of each party slot in a single, which the team order gives. */
+const SPECIES = speciesIn('gen9ou')
+
+export * from './live-emerald-practice-double.ts'
 
 /** An act in a menu, and the choice the page must hand out for it: none for the Bag and for a locked
  * move, which have no answer. */
