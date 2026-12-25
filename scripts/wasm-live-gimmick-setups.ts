@@ -1,7 +1,7 @@
 // The battles of the module's runs of the gimmicks (scripts/wasm-live.ts, #252). The National Dex
 // ones play the practice teams with Necrozma in the last place, which a custom rule allows. The
-// Dynamax one is Gen 8 OU without its Dynamax Clause, which the page refuses at its start; the run starts its
-// stream past the page. A single takes one Z-Move a battle, so each run has one kind of it.
+// Dynamax one is Gen 8 OU without its Dynamax Clause, which the page refuses at its start; the run
+// starts its stream past the page. A side takes one Z-Move a battle, so each run has one kind of it.
 import { Dex, type PokemonSet } from '@pkmn/sim'
 
 import { beginLive } from '../src/gen3/live.ts'
