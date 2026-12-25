@@ -3,19 +3,16 @@
 import type { Protocol } from '@pkmn/protocol'
 
 import type { PlacePick, PlaceReason, PlayerPick } from './answer.ts'
+import { gimmickTaken, offers } from './answer-gimmick.ts'
 import { asksRevival } from './revival.ts'
 
 /** The request of one kind. */
 export type RequestOf<T> = Extract<Protocol.Request, { requestType: T }>
 
-function moveReason(
-  { active, side }: RequestOf<'move'>,
-  { slot, tera }: PlayerPick,
-  place: number,
-) {
-  const shown = active[place]
-  if (tera === true && shown?.canTerastallize === undefined) return 'tera'
-  const move = shown?.moves[slot]
+function moveReason(request: RequestOf<'move'>, { slot, gimmick }: PlayerPick, place: number) {
+  const { active, side } = request
+  if (gimmick !== undefined && !offers(request, place, gimmick)) return 'gimmick'
+  const move = active[place]?.moves[slot]
   if (move === undefined) {
     return side.pokemon[place]?.moves[slot] === undefined ? 'absent' : 'locked'
   }
@@ -153,16 +150,14 @@ function forcedPlaceReason(
   return forced && passes.length > spareOf(request) ? 'none' : undefined
 }
 
-/** Whether a pick before `place` terastallizes, which a side does once a battle. */
-export const teraTaken = (picks: readonly PlacePick[], place: number): boolean =>
-  picks.slice(0, place).some((pick) => pick.kind === 'move' && pick.tera === true)
-
 /** What the pick for `place` asks for that an earlier place's pick took: the Pokémon it sends in,
- * or the side's one Terastallization. */
+ * or the side's one use of its gimmick. */
 function takenReason(picks: readonly PlacePick[], place: number) {
   const pick = picks[place]
-  if (pick?.kind === 'move')
-    return pick.tera === true && teraTaken(picks, place) ? 'tera' : undefined
+  if (pick?.kind === 'move') {
+    const { gimmick } = pick
+    return gimmick !== undefined && gimmickTaken(picks, place, gimmick) ? 'gimmick' : undefined
+  }
   if (pick?.kind !== 'switch') return undefined
   const twice = picks
     .slice(0, place)

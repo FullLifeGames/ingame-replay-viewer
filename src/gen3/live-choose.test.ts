@@ -168,7 +168,7 @@ describe('CHOOSE for a place of a double (#251)', () => {
   })
 
   it('offers the right no Tera once the left took it', () => {
-    const picks = [{ ...moved, tera: true }] as const
+    const picks = [{ ...moved, gimmick: 'terastallize' }] as const
     expect(chooseOf(both({}), order, { picks })).toMatchObject(NO_GIMMICK)
   })
 

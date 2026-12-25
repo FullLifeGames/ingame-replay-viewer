@@ -64,7 +64,7 @@ export class NearActor {
     const pick = this.wish(request) ?? allowedPick(request, this.random)
     if (pick === undefined) throw new Error(`no pick for the request ${JSON.stringify(request)}`)
     return pick.kind === 'move'
-      ? { kind: 'move', keys: moveKeys(pick.slot, pick.tera === true) }
+      ? { kind: 'move', keys: moveKeys(pick.slot, pick.gimmick !== undefined) }
       : this.switchTo(request, pick)
   }
 

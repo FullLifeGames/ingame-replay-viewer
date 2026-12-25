@@ -48,7 +48,7 @@ function randomPick(request: Protocol.Request, random: () => number): PlayerPick
     // picks it always gave.
     const offered = request.active[0]?.canTerastallize !== undefined
     return offered && random() < TERA_SHARE
-      ? { kind: 'move', slot, tera: true }
+      ? { kind: 'move', slot, gimmick: 'terastallize' }
       : { kind: 'move', slot }
   }
   return { kind: 'switch', slot: below(team) }

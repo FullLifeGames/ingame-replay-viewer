@@ -67,7 +67,7 @@ function turnWish(
   const places = moves.flatMap((move, at) => (isUsable(move) && staysIn(move) ? [at] : []))
   const slot = places[Math.floor(random() * places.length)]
   const tera = front?.canTerastallize !== undefined
-  if (tera && slot !== undefined) return { kind: 'move', slot, tera }
+  if (tera && slot !== undefined) return { kind: 'move', slot, gimmick: 'terastallize' }
   if (locked) return undefined
   const holder = side.pokemon.findIndex((mon) => holdsChoice(mon) && !mon.fainted)
   if (holder < 0) return undefined
@@ -96,7 +96,7 @@ function choiceOf(request: Protocol.Request, { kind, keys }: NearAct): string | 
   const team = SPECIES.map((species) => ({ species }))
   const pick: PlayerPick =
     kind === 'move'
-      ? { kind: 'move', slot, tera }
+      ? { kind: 'move', slot, ...(tera ? ({ gimmick: 'terastallize' } as const) : {}) }
       : { kind: 'switch', slot: startOrder(team, request).indexOf(slot) }
   const answer = answerTo(request, pick)
   if ('reason' in answer) throw new Error(`the act ${kind} has no answer: ${answer.reason}`)
@@ -122,8 +122,7 @@ function roomWish(
       : moves.flatMap((move, at) => (isUsable(move) && staysIn(move) ? [at] : []))
   const slot = places[Math.floor(random() * places.length)]
   if (slot === undefined) return undefined
-  const pick: PlayerPick =
-    want === 'move' ? { kind: 'move', slot, tera: false } : { kind: 'switch', slot }
+  const pick: PlayerPick = want === 'move' ? { kind: 'move', slot } : { kind: 'switch', slot }
   return 'choice' in answerTo(request, pick) ? pick : undefined
 }
 

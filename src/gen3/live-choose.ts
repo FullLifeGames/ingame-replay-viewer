@@ -5,7 +5,7 @@
 // (#251).
 import type { Protocol } from '@pkmn/protocol'
 
-import { asksPlace, type PlacePick, placesOf, teraTaken } from '../live/answer'
+import { asksPlace, gimmickTaken, type PlacePick, placesOf } from '../live/answer'
 import { asksRevival } from '../live/revival'
 import { Gen3Error } from './errors'
 import { requestMoveOf } from './live-move'
@@ -83,7 +83,8 @@ function beside(request: Protocol.Request, { place, order, picks }: Asked) {
 
 /** The gimmick of `place`'s menu: the Tera that the request offers and no earlier place took. */
 function gimmickOf(request: Protocol.MoveRequest, { place, picks }: Asked) {
-  const tera = teraTaken(picks, place) ? undefined : request.active[place]?.canTerastallize
+  const taken = gimmickTaken(picks, place, 'terastallize')
+  const tera = taken ? undefined : request.active[place]?.canTerastallize
   if (tera === undefined) return NO_GIMMICK
   const gimmickValue = typeOf(tera)
   if (gimmickValue === undefined) throw new Gen3Error(`the game has no type ${tera}`)

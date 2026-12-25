@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { Gen9Game, setOf } from '../gen3/live-sim-testing'
-import { answerAll, asksPlace, type PlacePick, placeReason, teraTaken } from './answer'
+import { answerAll, asksPlace, type PlacePick, placeReason, gimmickTaken } from './answer'
 import { NO_BATTLE, receive } from './battle'
 import { drawPick } from './draw'
 import { KNOWN, member, requestLine } from './testing'
@@ -15,7 +15,7 @@ const tera = (slot: number, target?: number): PlacePick => ({
   ...move(slot, target),
   kind: 'move',
   slot,
-  tera: true,
+  gimmick: 'terastallize',
 })
 const change = (slot: number): PlacePick => ({ kind: 'switch', slot })
 const PASS: PlacePick = { kind: 'pass' }
@@ -98,15 +98,18 @@ describe('a second Terastallization', () => {
 
   // Scene: both places offer Tera; Showdown takes one a battle.
   it('is refused at the second place', () => {
-    expect(answerAll(request, [tera(1), tera(1)])).toEqual({ reason: 'tera', place: 1 })
+    expect(answerAll(request, [tera(1), tera(1)])).toEqual({ reason: 'gimmick', place: 1 })
     expect(answerAll(request, [move(1), tera(1)])).toEqual({
       choice: 'move 2, move 2 terastallize|7',
     })
   })
 
   it('is told by the picks before the place', () => {
-    expect([0, 1].map((place) => teraTaken([tera(1)], place))).toEqual([false, true])
-    expect(teraTaken([move(1), change(2)], 2)).toBe(false)
+    expect([0, 1].map((place) => gimmickTaken([tera(1)], place, 'terastallize'))).toEqual([
+      false,
+      true,
+    ])
+    expect(gimmickTaken([move(1), change(2)], 2, 'terastallize')).toBe(false)
   })
 })
 

@@ -7,6 +7,7 @@
 import { Dex } from '@pkmn/dex'
 
 import type { LivePart, LiveStream } from '../../gen3/live'
+import { GIMMICK_WORDS } from '../../gen3/live-gimmick'
 import { type GamePick, livePick, targetOf } from '../../gen3/live-pick'
 import type { Instruction } from '../../gen3/stream/instructions'
 import type { PlacePick } from '../../live/answer'
@@ -106,9 +107,10 @@ function pickOf(
   const asked = livePick(request, pick, { species, order: choose.order })
   if (asked.kind !== 'move' || request.requestType !== 'move') return asked
   const aimed = targetOf(request, placeOf(choose), asked.slot, target)
+  const word = gimmick ? GIMMICK_WORDS[choose.gimmick] : undefined
   return {
     ...asked,
-    tera: gimmick && choose.gimmick === 'tera',
+    ...(word === undefined ? {} : { gimmick: word }),
     ...('reason' in aimed ? {} : aimed),
   }
 }
