@@ -207,7 +207,8 @@ test('goes on without sound while out of sight, and shows the newest picture whe
     `out of sight: ${(played / 8).toFixed(1)} frames/s of the game, ` +
       `${(hidden.animationFrames / 8).toFixed(1)} animation frames/s`,
   )
-  expect(played).toBeGreaterThan(60)
+  // Firefox draws one animation frame a second out of sight, so there this proves the timer.
+  expect(played).toBeGreaterThan(240)
   expect(after?.failure).toBeUndefined()
 
   await showFrame(page, true)
