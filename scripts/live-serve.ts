@@ -173,11 +173,11 @@ function closeServer(server: Server | undefined): void {
  * the page server's port for the add-on. */
 function twoWindows(
   { friend, page }: LivePorts,
-  teams: readonly LiveTeams.PackedTeam[],
-  also: readonly string[],
+  { teams, also = [], emerald = false }: LiveClientOptions,
 ) {
   if (friend === undefined) return {}
-  return { start: { friendPort: friend, pagePort: page, teamLines: teams.map(teamLine), also } }
+  const teamLines = teams.map(teamLine)
+  return { start: { friendPort: friend, pagePort: page, teamLines, also, emerald } }
 }
 
 interface LiveClientOptions {
@@ -187,16 +187,19 @@ interface LiveClientOptions {
   teams: readonly LiveTeams.PackedTeam[]
   /** The page server's further addresses, for the start page's add-on link. */
   also?: readonly string[] | undefined
+  /** The page server serves Emerald's page too, which the start page then names. */
+  emerald?: boolean
 }
 
 /** Starts Showdown's own client when `ports` names its port (the stand-in's runs do not) and its
  * build is there; else resolves to undefined, and `say` hears how to build it. */
 export async function startLiveClient(
   ports: LivePorts,
-  { host, signInKey, teams, also = [] }: LiveClientOptions,
+  options: LiveClientOptions,
   say: (line: string) => void,
 ): Promise<Server | undefined> {
   if (ports.client === undefined) return undefined
+  const { host, signInKey } = options
   return startBuiltClient(
     {
       host,
@@ -206,7 +209,7 @@ export async function startLiveClient(
       serverCheckout: CLIENT_PATHS.server,
       sources: CLIENT_PATHS.sources,
       signInKey,
-      ...twoWindows(ports, teams, also),
+      ...twoWindows(ports, options),
     },
     say,
   )
@@ -236,7 +239,8 @@ export async function startLive(options: LiveOptions): Promise<Live> {
     await showdown.ready
     const { teams, foe, picked } = await practiceTeams()
     const { host, also } = options
-    const clientOptions = { host, signInKey: showdown.signInKey, teams, also }
+    const emerald = options.emerald !== undefined
+    const clientOptions = { host, signInKey: showdown.signInKey, teams, also, emerald }
     client = await startLiveClient(ports, clientOptions, say)
     opponent = await startPlayer(showdown, options, ports.showdown, foe)
     const { code } = await bundleAddon()

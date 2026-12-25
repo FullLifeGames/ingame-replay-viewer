@@ -49,6 +49,8 @@ export interface StartPageLinks {
   readonly own: string
   /** The add-on on the page server. */
   readonly addon: string
+  /** The page server serves Emerald's page too, so the add-on offers it in a Gen 9 battle. */
+  readonly emerald: boolean
 }
 
 const windowLink = (side: 'left' | 'right', href: string, target: string, words: string) =>
@@ -61,17 +63,31 @@ function windows({ own, friend }: StartPageLinks): string {
 </div>`
 }
 
+/** What the page says of the games: the ones to play in, the format of each and its button. */
+const BLACK2_ALONE = {
+  games: 'Black 2',
+  format: 'Choose the format [Gen 5] OU and one of your teams',
+  button: '“Play in Black 2” stands',
+}
+const BOTH_GAMES = {
+  games: 'Black 2 or in Emerald',
+  format:
+    'Choose the format [Gen 5] OU for Black 2 or [Gen 9] OU for Emerald, and one of your teams',
+  button: '“Play in Black 2” or “Play in Emerald” stands',
+}
+
 /** The steps, in the words of the buttons of Showdown's clients at the pin. */
-function steps(addon: string): string {
+function steps({ addon, emerald }: StartPageLinks): string {
   const [you, friend] = [SEAT_NAMES.own, SEAT_NAMES.friend]
+  const { format, button } = emerald ? BOTH_GAMES : BLACK2_ALONE
   return `<h2>Then</h2>
 <ol>
 <li>Once on this browser, install <a href="${escapeHtml(addon)}">the add-on</a> with a userscript manager such as Violentmonkey, then reload your window. Your friend’s window plays on Showdown as always.</li>
 <li>Open both windows with the two links above.</li>
 <li>In your window, press “Find a user” and type ${friend}, or the name your friend’s window shows. Press “Open” (in the new client, “Look up”), then “Challenge”.</li>
-<li>Choose the format [Gen 5] OU and one of your teams, and press “Challenge”.</li>
+<li>${format}, and press “Challenge”.</li>
 <li>In your friend’s window, press “Accept”. It shows a challenge of ${you}.</li>
-<li>In both windows, click the Pokémon that leads. “Play in Black 2” stands over the scene in your window.</li>
+<li>In both windows, click the Pokémon that leads. ${button} over the scene in your window.</li>
 </ol>`
 }
 
@@ -80,9 +96,9 @@ export function startPageHtml(links: StartPageLinks): string {
   return document(
     'Two players on one PC',
     `<h1>Two players on one PC</h1>
-<p>You play your battle in Black 2. Your friend plays it on Showdown.</p>
+<p>You play your battle in ${(links.emerald ? BOTH_GAMES : BLACK2_ALONE).games}. Your friend plays it on Showdown.</p>
 ${windows(links)}
-${steps(links.addon)}
+${steps(links)}
 <script>
 ${OPEN_BESIDE}
 </script>`,

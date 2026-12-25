@@ -25,6 +25,8 @@ export interface StartConfig {
   readonly pagePort: number
   /** The page server's further addresses (`--also`), each an origin. */
   readonly also?: readonly string[]
+  /** The page server serves Emerald's page too. */
+  readonly emerald?: boolean
   /** The sample teams as lines of the clients' storage (scripts/live-team-line.ts). */
   readonly teamLines: readonly string[]
 }
@@ -109,6 +111,7 @@ function startPage({ host, scheme = 'http' }: StartRequest, config: StartConfig)
       own: SEAT_PATHS.own,
       friend: `http://${name}:${String(config.friendPort)}${SEAT_PATHS.friend}`,
       addon: `${addonOrigin(name, scheme, config)}${LIVE_PAGE_PATH}${ADDON_SCRIPT}`,
+      emerald: config.emerald === true,
     }),
   )
 }

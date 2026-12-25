@@ -74,6 +74,15 @@ describe('the start page', () => {
       expect(body).toContain(words)
     }
     expect(body).toContain('Play in Black 2')
+    expect(body).not.toContain('Emerald')
+  })
+
+  // Scene: the page server serves Emerald's page too, so a Gen 9 battle gets its button.
+  it('names Emerald and its format beside Black 2 where the page server serves both', () => {
+    const body = at('/start', { ...CONFIG, emerald: true })?.body ?? ''
+    expect(body).toContain('You play your battle in Black 2 or in Emerald.')
+    expect(body).toContain('Choose the format [Gen 5] OU for Black 2 or [Gen 9] OU for Emerald')
+    expect(body).toContain('“Play in Black 2” or “Play in Emerald” stands over the scene')
   })
 
   // Scene: the client opened over https behind a proxy, for Emerald's frame (#248). The friend's
