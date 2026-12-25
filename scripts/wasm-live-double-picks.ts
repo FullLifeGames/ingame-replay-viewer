@@ -61,7 +61,7 @@ interface MovePick {
 }
 
 /** A menu with the place it asks and the picks before it. */
-interface Place extends AskedMenu {
+export interface Place extends AskedMenu {
   readonly place: number
   readonly picks: readonly PlacePick[]
 }
@@ -150,47 +150,56 @@ export class DoublePicker {
     return drawn
   }
 
-  /** Whether the game's cursor can reach the pick's target: Showdown takes a fallen Pokémon's place
-   * as well, which the game never offers. */
-  private reachable(at: Place, pick: PlacePick): boolean {
-    const { request } = at
-    if (request.requestType !== 'move' || pick.kind !== 'move') return true
-    if (pick.target === undefined) return true
-    const aim = aimOf(request, at, { slot: pick.slot })
-    if (aim?.kind !== 'pick') return true
-    return at.standing().has(positionOf(request, at, pick.slot, pick.target))
-  }
-
   private allowed(at: Place): MenuAct {
-    const { request, place, picks } = at
-    const open = placePicks(request, place).filter(
-      (pick) =>
-        pick.kind !== 'pass' &&
-        placeReason(request, [...picks, pick], place) === undefined &&
-        this.reachable(at, pick),
-    )
+    const open = openPicks(at)
     const moves = open.filter((pick) => pick.kind === 'move')
     const others = open.filter((pick) => pick.kind === 'switch')
     const wanted = others.length === 0 || (moves.length > 0 && this.random() < MOVE_SHARE)
     const pick = this.draw(wanted ? moves : others)
-    if (pick.kind === 'switch') {
-      if (place === 0) this.left = pick
-      return this.switchTo(at, pick.slot)
-    }
-    if (pick.kind !== 'move' || request.requestType !== 'move') throw new Error('no pick')
-    const tera = place === 1 && at.choose().teraType !== NO_TYPE
-    if (place === 0) this.left = pick
-    const aim = aimOf(request, at, { slot: pick.slot, target: pick.target })
-    return { kind: 'move', keys: moveKeys(pick.slot, tera, aim) }
+    if (at.place === 0) this.left = pick
+    const tera = at.place === 1 && pick.kind === 'move' && at.choose().teraType !== NO_TYPE
+    return actOf(at, pick, tera)
   }
+}
 
-  /** The list's `row` is the request's, and CHOOSE names the party slot at each row. */
-  private switchTo(at: Place, row: number): MenuAct {
-    const { request } = at
-    const slot = at.choose().order[row]
-    if (slot === undefined) throw new Error(`the list has no row ${String(row)}`)
-    if (asksRevival(request)) return { kind: 'revive', keys: reviveKeys({ row, slot }) }
-    const fromTurn = request.requestType === 'move'
-    return { kind: fromTurn ? 'switch' : 'forced', keys: switchKeys({ row, slot, fromTurn }) }
-  }
+/** Whether the game's cursor can reach the pick's target: Showdown takes a fallen Pokémon's place
+ * as well, which the game never offers. */
+function reachable(at: Place, pick: PlacePick): boolean {
+  const { request } = at
+  if (request.requestType !== 'move' || pick.kind !== 'move') return true
+  if (pick.target === undefined) return true
+  const aim = aimOf(request, at, { slot: pick.slot })
+  if (aim?.kind !== 'pick') return true
+  return at.standing().has(positionOf(request, at, pick.slot, pick.target))
+}
+
+/** The picks the menu can make: the ones Showdown takes beside those before them and the game's
+ * cursors can reach. */
+export function openPicks(at: Place): PlacePick[] {
+  const { request, place, picks } = at
+  return placePicks(request, place).filter(
+    (pick) =>
+      pick.kind !== 'pass' &&
+      placeReason(request, [...picks, pick], place) === undefined &&
+      reachable(at, pick),
+  )
+}
+
+/** The list's `row` is the request's, and CHOOSE names the party slot at each row. */
+function switchTo(at: Place, row: number): MenuAct {
+  const { request } = at
+  const slot = at.choose().order[row]
+  if (slot === undefined) throw new Error(`the list has no row ${String(row)}`)
+  if (asksRevival(request)) return { kind: 'revive', keys: reviveKeys({ row, slot }) }
+  const fromTurn = request.requestType === 'move'
+  return { kind: fromTurn ? 'switch' : 'forced', keys: switchKeys({ row, slot, fromTurn }) }
+}
+
+/** The keys of the menu that make `pick`, one of `openPicks`, with Tera where `tera` says so. */
+export function actOf(at: Place, pick: PlacePick, tera: boolean): MenuAct {
+  const { request } = at
+  if (pick.kind === 'switch') return switchTo(at, pick.slot)
+  if (pick.kind !== 'move' || request.requestType !== 'move') throw new Error('no pick')
+  const aim = aimOf(request, at, { slot: pick.slot, target: pick.target })
+  return { kind: 'move', keys: moveKeys(pick.slot, tera, aim) }
 }
