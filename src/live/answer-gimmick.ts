@@ -41,3 +41,26 @@ export const offerOf = (
   picks: readonly PlacePick[],
 ): Gimmick | undefined =>
   offeredAt(request, place).find((kind) => !gimmickTaken(picks, place, kind))
+
+/** The Max Move in `slot` where the pick makes one: it Dynamaxes, or the Pokémon is Dynamaxed, so
+ * the request lists Max Moves and offers no Dynamax. */
+function maxMoveAt(shown: Shown, slot: number, gimmick: Gimmick | undefined) {
+  const runs = gimmick === 'max' || shown.canDynamax !== true
+  return runs ? shown.maxMoves?.[slot] : undefined
+}
+
+/** The request's word for where the move in `slot` aims, with the gimmick that the pick takes: a
+ * Z-Move and a Max Move have targets of their own. */
+export function targetKind(shown: Shown, slot: number, gimmick?: Gimmick): string | undefined {
+  const own = gimmick === 'zmove' ? shown.zMoves?.[slot] : maxMoveAt(shown, slot, gimmick)
+  const move = own ?? shown.moves[slot]
+  return move !== undefined && 'target' in move ? move.target : undefined
+}
+
+/** Why the request does not take the move in `slot` with the gimmick that the pick takes. A Z-Move
+ * needs an entry of its own and passes a disabled move; a Max Move goes by its own `disabled`. */
+export function ruledOut(shown: Shown, slot: number, gimmick?: Gimmick) {
+  if (gimmick === 'zmove') return shown.zMoves?.[slot] ? undefined : 'gimmick'
+  const move = maxMoveAt(shown, slot, gimmick) ?? shown.moves[slot]
+  return move !== undefined && 'disabled' in move && move.disabled ? 'disabled' : undefined
+}

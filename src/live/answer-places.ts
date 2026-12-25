@@ -3,7 +3,7 @@
 import type { Protocol } from '@pkmn/protocol'
 
 import type { PlacePick, PlaceReason, PlayerPick } from './answer.ts'
-import { gimmickTaken, offers } from './answer-gimmick.ts'
+import { type Gimmick, gimmickTaken, offers, ruledOut, targetKind } from './answer-gimmick.ts'
 import { asksRevival } from './revival.ts'
 
 /** The request of one kind. */
@@ -12,11 +12,11 @@ export type RequestOf<T> = Extract<Protocol.Request, { requestType: T }>
 function moveReason(request: RequestOf<'move'>, { slot, gimmick }: PlayerPick, place: number) {
   const { active, side } = request
   if (gimmick !== undefined && !offers(request, place, gimmick)) return 'gimmick'
-  const move = active[place]?.moves[slot]
-  if (move === undefined) {
+  const shown = active[place]
+  if (shown?.moves[slot] === undefined) {
     return side.pokemon[place]?.moves[slot] === undefined ? 'absent' : 'locked'
   }
-  return 'disabled' in move && move.disabled ? 'disabled' : undefined
+  return ruledOut(shown, slot, gimmick)
 }
 
 function switchReason(request: RequestOf<'move' | 'switch'>, slot: number, trapped = false) {
@@ -72,17 +72,23 @@ export function aimsOf(kind: string | undefined, place: number, places: number):
   return (AIMS.get(kind) ?? []).flatMap((whose) => at[whose])
 }
 
-/** Where the player may aim the move in `slot` of the request's `place` (`aimsOf`). */
-export function aimsAt({ active }: RequestOf<'move'>, place: number, slot: number): number[] {
-  const move = active[place]?.moves[slot]
-  const kind = move !== undefined && 'target' in move ? move.target : undefined
+/** Where the player may aim the move in `slot` of the request's `place` (`aimsOf`), with the
+ * gimmick that the pick takes. */
+export function aimsAt(
+  { active }: RequestOf<'move'>,
+  place: number,
+  slot: number,
+  gimmick?: Gimmick,
+): number[] {
+  const shown = active[place]
+  const kind = shown ? targetKind(shown, slot, gimmick) : undefined
   return aimsOf(kind, place, active.length)
 }
 
 /** `target` where the request takes no such one for the move that `pick` names. */
 function aimReason(request: RequestOf<'move'>, pick: PlacePick, place: number) {
   if (pick.kind !== 'move') return undefined
-  const aims = aimsAt(request, place, pick.slot)
+  const aims = aimsAt(request, place, pick.slot, pick.gimmick)
   const fits = pick.target === undefined ? aims.length === 0 : aims.includes(pick.target)
   return fits ? undefined : 'target'
 }
