@@ -72,6 +72,28 @@ describe('membersOf', () => {
   })
 })
 
+// Scene: Bob's lead left by its Eject Pack before turn 1, so the first request for a move lists the
+// party after it.
+describe('a lead that left before turn 1', () => {
+  const left = (lead: string, next: string, ...team: readonly object[]) =>
+    truthOf(begun(`${lead}\n${next}`, ...team)).sendIns
+  const ZAPDOS = mon('Zapdos', { condition: '321/321' })
+  const ZAPDOS_IN = '|switch|p2a: Zapdos|Zapdos|321/321'
+
+  it('is found on the bench by its name', () => {
+    expect(left(DRAGONITE_IN, ZAPDOS_IN, ZAPDOS, ZOROARK, DRAGONITE)).toEqual([2, 0])
+  })
+
+  it('is the Zoroark whose HP its line shows', () => {
+    expect(left(POSED_IN, ZAPDOS_IN, ZAPDOS, ZOROARK, DRAGONITE)).toEqual([1, 0])
+  })
+
+  it('goes by its name where no HP fits', () => {
+    const hurt = '|switch|p2a: Dragonite|Dragonite, M|100/100'
+    expect(left(hurt, ZAPDOS_IN, ZAPDOS, ZOROARK, DRAGONITE)).toEqual([2, 0])
+  })
+})
+
 describe('a lead Zoroark', () => {
   const battle = begun(POSED_IN, ZOROARK, SKARMORY, DRAGONITE)
   const truth = truthOf(battle)

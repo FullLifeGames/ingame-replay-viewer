@@ -126,6 +126,28 @@ const stepsOf = (log: string, player: Player): Step[] =>
 export const canShowAs = (member: Member, name: string): boolean =>
   member.name === name || member.poses
 
+/** The most HP in an HP such as `120/262`. */
+const mostOf = (hp: string): string | undefined => hp.split('/')[1]
+
+/** Who came in at each of `steps`, the send-ins up to the first request for a move, whose `party`
+ * has the ones in place first. The last one in at a place stands there. One before it left again
+ * ahead of turn 1, as by an Eject Pack, and is on the bench: its line shows its name, or a
+ * disguise's, and its own maximum HP. */
+function leadsOf(members: readonly Member[], hp: readonly string[], steps: readonly Step[]) {
+  const ins = steps.flatMap((step) => (step.kind === 'in' ? [step] : []))
+  return ins.map((step, at) => {
+    const { place, name } = step
+    if (!ins.slice(at + 1).some((later) => later.place === place)) return place
+    const standing = new Set(ins.map((other) => other.place))
+    const left = members.flatMap((member, who) =>
+      !standing.has(who) && canShowAs(member, name) ? [who] : [],
+    )
+    const fits = left.filter((who) => mostOf(hp[who] ?? '') === mostOf(step.hp))
+    const named = (who: number) => members[who]?.name === name
+    return fits.find(named) ?? fits[0] ?? left.find(named) ?? place
+  })
+}
+
 /** The truth at the battle's first request for a move, whose order names the leads. */
 export function truthOf({ log, player, request }: LiveBattle): Truth {
   if (player === undefined || request?.requestType !== 'move') {
@@ -133,6 +155,7 @@ export function truthOf({ log, player, request }: LiveBattle): Truth {
   }
   const steps = stepsOf(log, player)
   const members = membersOf(request.side.pokemon)
+  const hp = members.map(({ mon }) => hpOf(mon.condition))
   return {
     player,
     members,
@@ -140,9 +163,9 @@ export function truthOf({ log, player, request }: LiveBattle): Truth {
     order: members.map((_, at) => at),
     down: new Set(),
     revived: new Set(),
-    sendIns: steps.flatMap((step) => (step.kind === 'in' ? [step.place] : [])),
+    sendIns: leadsOf(members, hp, steps),
     steps: steps.length,
-    hp: members.map(({ mon }) => hpOf(mon.condition)),
+    hp,
   }
 }
 
