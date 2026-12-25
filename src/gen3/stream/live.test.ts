@@ -29,10 +29,9 @@ describe('a live stream (#192)', () => {
     expect(() => encodeStream(streamWithLeads([choose]))).toThrow(Gen3Error)
     expect(() => encodeStream(held([END, choose]))).toThrow(/END/)
     expect(() => encodeStream(held([choose, END, END]))).toThrow(/END/)
-    expect(() => encodeStream({ ...doubleOf([END]), live: true })).toThrow(/live.*double/)
   })
 
-  it('reads the live flag, a held CHOOSE end, and refuses a live double (#192)', () => {
+  it('reads the live flag, a held CHOOSE end, in a single and in a double (#192, #251)', () => {
     const live = { ...streamWithLeads([CHOOSE_TURN]), live: true }
     expect(decodeStream(encodeStream(live))).toEqual(live)
     const ended = { ...streamWithLeads([END]), live: true }
@@ -40,8 +39,8 @@ describe('a live stream (#192)', () => {
     expect(decodeStream(encodeStream(streamOf([END]))).live ?? false).toBe(false)
     const unflagged = rawBytes(streamWithLeads([CHOOSE_TURN]))
     expect(() => decodeStream(unflagged)).toThrow(/does not end with END/)
-    const double = rawBytes({ ...doubleOf([...DOUBLE_LEADS, END]), live: true })
-    expect(() => decodeStream(double)).toThrow(/live.*double/)
+    const double = { ...doubleOf([...DOUBLE_LEADS, CHOOSE_TURN]), live: true }
+    expect(decodeStream(encodeStream(double))).toEqual(double)
     const twice = rawBytes({ ...streamWithLeads([END, END]), live: true })
     expect(() => decodeStream(twice)).toThrow(/bytes after END/)
   })

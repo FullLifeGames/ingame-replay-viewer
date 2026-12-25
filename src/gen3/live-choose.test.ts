@@ -81,6 +81,9 @@ describe('CHOOSE from a request (#192, D11)', () => {
       teraType: 0,
       trapped: false,
       order: [1, 0, 2, 3, 4, 5],
+      position: 'near',
+      taken: 6,
+      back: false,
     })
   })
 

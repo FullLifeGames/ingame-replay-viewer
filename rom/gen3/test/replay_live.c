@@ -59,7 +59,8 @@ static void Choose(u32 menu, u32 moveCount, u32 teraType, bool32 trapped, const 
     choose.teraType = teraType;
     choose.trapped = trapped;
     memcpy(choose.order, order, REPLAY_STREAM_PARTY_SIZE);
-    ReplayStream_Choose(&choose);
+    choose.taken = REPLAY_CHOOSE_TAKEN_NONE;
+    ReplayStream_Choose(REPLAY_POSITION_NEAR, &choose);
 }
 
 static const u8 sIdentity[REPLAY_STREAM_PARTY_SIZE] = { 0, 1, 2, 3, 4, 5 };

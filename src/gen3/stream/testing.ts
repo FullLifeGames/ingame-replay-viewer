@@ -106,6 +106,9 @@ export const CHOOSE_TURN: Instruction = {
   teraType: 12,
   trapped: false,
   order: [0, 2, 1, 3, 4, 5],
+  position: 'near',
+  taken: 6,
+  back: false,
 }
 
 /** A switch's CHOOSE: the list at once, no moves, no Tera. */
@@ -121,12 +124,24 @@ export const CHOOSE_SWITCH: Instruction = {
   teraType: 0,
   trapped: false,
   order: [1, 0, 2, 3, 4, 5],
+  position: 'near',
+  taken: 6,
+  back: false,
 }
 
 /** Revival Blessing's CHOOSE (#231): the list of the fainted, with a switch's empty operands. */
 export const CHOOSE_REVIVE: Instruction = {
   ...CHOOSE_SWITCH,
   menu: 'revive',
+}
+
+/** The turn's CHOOSE of a double's right Pokémon after the left one picked a switch to slot 1: B in
+ * its action menu goes back to the left one. */
+export const CHOOSE_RIGHT: Instruction = {
+  ...CHOOSE_TURN,
+  position: 'nearRight',
+  taken: 1,
+  back: true,
 }
 
 /** Each op at least once, in an order the order rules allow. */

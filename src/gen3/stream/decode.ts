@@ -43,7 +43,7 @@ import {
   type StreamTrainer,
   TRAINER_FIELDS,
 } from './instructions'
-import { checkDecodedEnding, checkLiveBattleType } from './live'
+import { checkDecodedEnding } from './live'
 import { checkOrder } from './order'
 import { checkTeams } from './teams'
 
@@ -63,7 +63,6 @@ export function decodeStream(bytes: Uint8Array): Stream {
     parties: { near: readParty(bytes, 'near'), far: readParty(bytes, 'far') },
     instructions: readInstructions(bytes.subarray(offset, offset + length), header.live === true),
   }
-  checkLiveBattleType(stream)
   checkTeams(stream)
   checkOrder(stream)
   return stream

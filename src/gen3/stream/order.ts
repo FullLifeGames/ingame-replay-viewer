@@ -134,7 +134,7 @@ function refuseRight(instruction: Instruction, where: string): void {
 
 function checkPresence(instruction: Instruction, where: string, presences: Presences): void {
   if (instruction.op === 'choose') {
-    checkChoose(instruction.menu, where, presences)
+    checkChoose(instruction, where, presences)
   } else if (instruction.op === 'sendOut' || instruction.op === 'switchIn') {
     enter(instruction.op, instruction.side, where, presences)
   } else if (ON_FIELD_OPS.has(instruction.op)) {
@@ -143,23 +143,23 @@ function checkPresence(instruction: Instruction, where: string, presences: Prese
   }
 }
 
-// Rule 8 (#191): a menu for the near left battler, in a single alone. A turn's needs the battler
-// out, and so does a revival's list, whose move that battler uses (#231); a switch's list comes for
-// one out (U-turn) or gone by WITHDRAW or FAINT. A single lacks its right positions, a double has
-// them.
+// Rule 8 (#191): a menu for the battler of a near position (#251), and a single lacks the right one.
+// A turn's needs the battler out, and so does a revival's list, whose move that battler uses (#231);
+// a switch's list comes for one out (U-turn) or gone by WITHDRAW or FAINT.
 const OPENS: Readonly<Record<ChooseOperands['menu'], string>> = {
   turn: 'the action menu',
   switch: 'the party list',
   revive: "the revival's list",
 }
 
-function checkChoose(menu: ChooseOperands['menu'], where: string, presences: Presences): void {
-  if (presences.nearRight !== 'lacking') {
-    throw new Gen3Error(`${where} stands in a double, and a menu opens in a single alone`)
-  }
-  const presence = presences.near
+type Menu = Pick<ChooseOperands, 'menu' | 'position'>
+
+function checkChoose({ menu, position }: Menu, where: string, presences: Presences): void {
+  const presence = presences[position]
+  if (presence === 'lacking') refuse(where, position, 'which a single lacks')
   if (presence === 'out' || (menu === 'switch' && presence === 'left')) return
-  throw new Gen3Error(`${where} opens ${OPENS[menu]} where no Pokémon is out at the near left`)
+  const place = POSITION_WORDS[position]
+  throw new Gen3Error(`${where} opens ${OPENS[menu]} where no Pokémon is out at the ${place}`)
 }
 
 // Rule 4: every position the op names has its battler out; WITHDRAW and FAINT take it off. MOVE's

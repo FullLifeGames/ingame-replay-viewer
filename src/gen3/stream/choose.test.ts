@@ -15,7 +15,15 @@ import {
 } from './format'
 import type { ChooseMove } from './choose'
 import type { Instruction } from './instructions'
-import { CHOOSE_REVIVE, CHOOSE_SWITCH, CHOOSE_TURN, streamWithLeads } from './testing'
+import {
+  CHOOSE_REVIVE,
+  CHOOSE_RIGHT,
+  CHOOSE_SWITCH,
+  CHOOSE_TURN,
+  DOUBLE_LEADS,
+  doubleOf,
+  streamWithLeads,
+} from './testing'
 
 type Choose = Extract<Instruction, { op: 'choose' }>
 
@@ -62,31 +70,34 @@ function patchedTurn(at: number, values: readonly number[]): Uint8Array {
 const MOVE = (place: number) => CHOOSE_OFFSET.moves + place * CHOOSE.moveSize
 
 describe('CHOOSE in the stream (#191)', () => {
-  it('writes a turn CHOOSE as its 25 bytes and reads it back', () => {
+  it('writes a turn CHOOSE as its 28 bytes and reads it back', () => {
     expect(encodeInstruction(CHOOSE_TURN)).toEqual([
-      ...[0x22, 25, 0],
+      ...[0x22, 28, 0],
       ...[33, 0, 35, 35, 52, 0, 3, 25, 57, 0, 15, 15, 85, 0, 0, 15],
       ...[12, 0, 0, 2, 1, 3, 4, 5],
+      ...[0, 6, 0],
     ])
     const stream = streamWithLeads([CHOOSE_TURN, END])
     expect(decodeStream(encodeStream(stream))).toEqual(stream)
   })
 
-  it('writes a switch CHOOSE as its 25 bytes and reads it back after a faint', () => {
+  it('writes a switch CHOOSE as its 28 bytes and reads it back after a faint', () => {
     expect(encodeInstruction(CHOOSE_SWITCH)).toEqual([
-      ...[0x22, 25, 1],
+      ...[0x22, 28, 1],
       ...Array<number>(16).fill(0),
       ...[0, 0, 1, 0, 2, 3, 4, 5],
+      ...[0, 6, 0],
     ])
     const stream = streamWithLeads([FAINT, CHOOSE_SWITCH, END])
     expect(decodeStream(encodeStream(stream))).toEqual(stream)
   })
 
-  it('writes a revive CHOOSE as its 25 bytes and reads it back with the battler out (#231)', () => {
+  it('writes a revive CHOOSE as its 28 bytes and reads it back with the battler out (#231)', () => {
     expect(encodeInstruction(CHOOSE_REVIVE)).toEqual([
-      ...[0x22, 25, 2],
+      ...[0x22, 28, 2],
       ...Array<number>(16).fill(0),
       ...[0, 0, 1, 0, 2, 3, 4, 5],
+      ...[0, 6, 0],
     ])
     const stream = streamWithLeads([CHOOSE_REVIVE, END])
     expect(decodeStream(encodeStream(stream))).toEqual(stream)
@@ -98,13 +109,21 @@ describe('CHOOSE in the stream (#191)', () => {
     expect(decodeStream(encodeStream(stream))).toEqual(stream)
   })
 
-  it('refuses a CHOOSE of size 24 and of size 26', () => {
+  it('writes the place, the taken slot and the way back last, and reads a live double (#251)', () => {
+    const bytes = encodeInstruction(CHOOSE_RIGHT)
+    expect(bytes.slice(0, -3)).toEqual(encodeInstruction(CHOOSE_TURN).slice(0, -3))
+    expect(bytes.slice(-3)).toEqual([2, 1, 1])
+    const stream = { ...doubleOf([...DOUBLE_LEADS, CHOOSE_TURN, CHOOSE_RIGHT]), live: true }
+    expect(decodeStream(encodeStream(stream))).toEqual(stream)
+  })
+
+  it('refuses a CHOOSE of size 27 and of size 29', () => {
     const operands = chooseBytes(CHOOSE_TURN as Choose)
-    expect(OP_SIZE.choose).toBe(25)
-    expect(() => decodeStream(chooseStream(operands.slice(0, 24)))).toThrow(
-      'choose has size 24, not 25',
+    expect(OP_SIZE.choose).toBe(28)
+    expect(() => decodeStream(chooseStream(operands.slice(0, 27)))).toThrow(
+      'choose has size 27, not 28',
     )
-    expect(() => decodeStream(chooseStream([...operands, 0]))).toThrow('choose has size 26, not 25')
+    expect(() => decodeStream(chooseStream([...operands, 0]))).toThrow('choose has size 29, not 28')
   })
 
   it.each<[string, Choose, Uint8Array, RegExp]>([
@@ -162,9 +181,39 @@ describe('CHOOSE in the stream (#191)', () => {
       patchedTurn(CHOOSE_OFFSET.order, [0, 1, 2, 3, 4, 6]),
       /^choose order 0, 1, 2, 3, 4, 6 is no order of the six party slots$/,
     ],
+    [
+      'a far position',
+      turnWith({ position: 'far' as Choose['position'] }),
+      patchedTurn(CHOOSE_OFFSET.position, [1]),
+      /^choose position (far|1) is not in its enum$/,
+    ],
+    [
+      'a taken slot past 6, which says none',
+      turnWith({ taken: 7 }),
+      patchedTurn(CHOOSE_OFFSET.taken, [7]),
+      /^choose taken 7 is outside 0 to 6$/,
+    ],
+    [
+      'a way back at the near left, which is asked first',
+      turnWith({ back: true }),
+      patchedTurn(CHOOSE_OFFSET.back, [1]),
+      /^choose back stands at the near left, which has none before it$/,
+    ],
+    [
+      'the near right position in a single',
+      turnWith({ position: 'nearRight' }),
+      patchedTurn(CHOOSE_OFFSET.position, [2]),
+      /^the stream's instruction 4, CHOOSE, names the near right position, which a single lacks$/,
+    ],
   ])('refuses %s in the encoder and the decoder', (_, choose, bytes, refused) => {
     expect(() => encodeStream(streamWithLeads([choose, END]))).toThrow(refused)
     expect(() => decodeStream(bytes)).toThrow(refused)
+  })
+
+  it('refuses a mark of the way back other than 0 and 1', () => {
+    expect(() => decodeStream(patchedTurn(CHOOSE_OFFSET.back, [2]))).toThrow(
+      'choose back 2 is not a flag',
+    )
   })
 
   it('refuses a trapped mark other than 0 and 1', () => {

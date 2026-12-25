@@ -6,7 +6,7 @@ import type { Protocol } from '@pkmn/protocol'
 import { asksRevival } from '../live/revival'
 import { Gen3Error } from './errors'
 import { lastPp, NO_PP_SEEN, type PpSeen } from './live-pp'
-import { type ChooseMove, type ChooseOperands, NO_TYPE } from './stream/choose'
+import { type ChooseMove, type ChooseOperands, NO_SLOT, NO_TYPE } from './stream/choose'
 import { CHOOSE, STREAM } from './stream/format'
 import { moveOf, typeOf } from './tables/lookup'
 
@@ -15,6 +15,10 @@ const EMPTY: ChooseMove = { move: 0, pp: 0, maxPp: 0 }
 /** A move with no PP in the request and none seen before, as Struggle has, holds one, as the
  * game's list shows a PP for every place. */
 const NO_PP = { pp: 1, maxPp: 1 }
+
+/** What a single's CHOOSE says of its place: the left one, with no other place that took a slot or
+ * that B could go back to. */
+const ALONE = { position: 'near', taken: NO_SLOT, back: false } as const
 
 type Shown = Protocol.Request.ActivePokemon['moves'][number]
 
@@ -67,6 +71,7 @@ function turnOf(
     teraType,
     trapped: front?.trapped === true,
     order: rowsOf(order),
+    ...ALONE,
   }
 }
 
@@ -87,5 +92,5 @@ export function chooseOf(
   if (request.requestType !== 'switch' || request.forceSwitch[0] !== true) return undefined
   const moves = Array.from({ length: CHOOSE.moveCount }, () => EMPTY)
   const menu = asksRevival(request) ? 'revive' : 'switch'
-  return { menu, moves, teraType: NO_TYPE, trapped: false, order: rowsOf(order) }
+  return { menu, moves, teraType: NO_TYPE, trapped: false, order: rowsOf(order), ...ALONE }
 }

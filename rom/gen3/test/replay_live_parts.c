@@ -41,7 +41,8 @@ static void Choose(u32 menu)
     choose.moves[0].maxPp = 35;
     choose.teraType = TYPE_NONE;
     memcpy(choose.order, sIdentity, REPLAY_STREAM_PARTY_SIZE);
-    ReplayStream_Choose(&choose);
+    choose.taken = REPLAY_CHOOSE_TAKEN_NONE;
+    ReplayStream_Choose(REPLAY_POSITION_NEAR, &choose);
 }
 
 // The first part: the intro, both send-outs, turn 1 and its menu.

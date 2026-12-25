@@ -48,7 +48,7 @@ export interface Scenes {
   revived?: number
 }
 
-const IDLE: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, tera: false }
+const IDLE: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, tera: false, target: 0 }
 
 interface OpenMenu extends NearAct {
   readonly number: number

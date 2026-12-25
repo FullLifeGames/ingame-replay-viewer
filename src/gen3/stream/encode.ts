@@ -33,14 +33,13 @@ import {
   type Party,
   type Stream,
 } from './instructions'
-import { checkEnding, checkLiveBattleType } from './live'
+import { checkEnding } from './live'
 import { checkOrder } from './order'
 import { checkTeams } from './teams'
 
 const SIDES = Object.keys(SIDE) as Side[]
 
 export function encodeStream(stream: Stream): Uint8Array {
-  checkLiveBattleType(stream)
   checkEnding(stream)
   checkTeams(stream)
   checkOrder(stream)

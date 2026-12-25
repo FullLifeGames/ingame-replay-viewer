@@ -665,7 +665,7 @@ TEST("Replay: order: a PRINT_WAIT before END is refused")
     EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
 }
 
-// Rule 8 (#191): a CHOOSE opens its menu for the near left battler, in a single alone.
+// Rule 8 (#191): a CHOOSE opens its menu for the battler of a near position (#251).
 static const struct ReplayStreamChoose sChooseTurn =
 {
     .menu = REPLAY_CHOOSE_MENU_TURN,
@@ -673,6 +673,7 @@ static const struct ReplayStreamChoose sChooseTurn =
     .teraType = TYPE_WATER,
     .trapped = FALSE,
     .order = { 0, 2, 1, 3, 4, 5 },
+    .taken = REPLAY_CHOOSE_TAKEN_NONE,
 };
 
 static const struct ReplayStreamChoose sChooseSwitch =
@@ -681,6 +682,7 @@ static const struct ReplayStreamChoose sChooseSwitch =
     .teraType = TYPE_NONE,
     .trapped = FALSE,
     .order = { 1, 0, 2, 3, 4, 5 },
+    .taken = REPLAY_CHOOSE_TAKEN_NONE,
 };
 
 static const struct ReplayStreamChoose sChooseRevive =
@@ -689,13 +691,14 @@ static const struct ReplayStreamChoose sChooseRevive =
     .teraType = TYPE_NONE,
     .trapped = FALSE,
     .order = { 1, 0, 2, 3, 4, 5 },
+    .taken = REPLAY_CHOOSE_TAKEN_NONE,
 };
 
 TEST("Replay: order: a CHOOSE before any SEND_OUT is refused")
 {
     ReplayStream_Begin();
     ReplayStream_Intro();
-    ReplayStream_Choose(&sChooseTurn);
+    ReplayStream_Choose(REPLAY_SIDE_NEAR, &sChooseTurn);
     ReplayStream_End(REPLAY_OUTCOME_TIE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
 }
@@ -707,7 +710,7 @@ TEST("Replay: order: a turn CHOOSE after the near battler fainted is refused")
     ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
     ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
     ReplayStream_Faint(REPLAY_SIDE_NEAR);
-    ReplayStream_Choose(&sChooseTurn);
+    ReplayStream_Choose(REPLAY_SIDE_NEAR, &sChooseTurn);
     ReplayStream_End(REPLAY_OUTCOME_TIE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
 }
@@ -719,7 +722,7 @@ TEST("Replay: order: a switch CHOOSE after the near battler fainted passes")
     ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
     ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
     ReplayStream_Faint(REPLAY_SIDE_NEAR);
-    ReplayStream_Choose(&sChooseSwitch);
+    ReplayStream_Choose(REPLAY_SIDE_NEAR, &sChooseSwitch);
     ReplayStream_End(REPLAY_OUTCOME_TIE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
 }
@@ -728,7 +731,7 @@ TEST("Replay: order: a switch CHOOSE before any SEND_OUT is refused")
 {
     ReplayStream_Begin();
     ReplayStream_Intro();
-    ReplayStream_Choose(&sChooseSwitch);
+    ReplayStream_Choose(REPLAY_SIDE_NEAR, &sChooseSwitch);
     ReplayStream_End(REPLAY_OUTCOME_TIE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
 }
@@ -739,7 +742,7 @@ TEST("Replay: order: a switch CHOOSE with the near battler still out passes")
     ReplayStream_Intro();
     ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
     ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
-    ReplayStream_Choose(&sChooseSwitch);
+    ReplayStream_Choose(REPLAY_SIDE_NEAR, &sChooseSwitch);
     ReplayStream_End(REPLAY_OUTCOME_TIE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
 }
@@ -751,7 +754,7 @@ TEST("Replay: order: a revive CHOOSE with the near battler still out passes")
     ReplayStream_Intro();
     ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
     ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
-    ReplayStream_Choose(&sChooseRevive);
+    ReplayStream_Choose(REPLAY_SIDE_NEAR, &sChooseRevive);
     ReplayStream_End(REPLAY_OUTCOME_TIE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
 }
@@ -763,7 +766,7 @@ TEST("Replay: order: a revive CHOOSE after the near battler fainted is refused")
     ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
     ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
     ReplayStream_Faint(REPLAY_SIDE_NEAR);
-    ReplayStream_Choose(&sChooseRevive);
+    ReplayStream_Choose(REPLAY_SIDE_NEAR, &sChooseRevive);
     ReplayStream_End(REPLAY_OUTCOME_TIE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
 }
@@ -772,12 +775,12 @@ TEST("Replay: order: a revive CHOOSE before any SEND_OUT is refused")
 {
     ReplayStream_Begin();
     ReplayStream_Intro();
-    ReplayStream_Choose(&sChooseRevive);
+    ReplayStream_Choose(REPLAY_SIDE_NEAR, &sChooseRevive);
     ReplayStream_End(REPLAY_OUTCOME_TIE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
 }
 
-TEST("Replay: order: a CHOOSE in a double is refused")
+TEST("Replay: order: a CHOOSE for each near battler of a double passes")
 {
     ReplayStream_Begin();
     ReplayStream_Double();
@@ -788,7 +791,88 @@ TEST("Replay: order: a CHOOSE in a double is refused")
     ReplayStream_SendOut(REPLAY_POSITION_FAR, 0, 100, REPLAY_STATUS_NONE);
     ReplayStream_SendOut(REPLAY_POSITION_NEAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
     ReplayStream_SendOut(REPLAY_POSITION_NEAR, 0, 100, REPLAY_STATUS_NONE);
-    ReplayStream_Choose(&sChooseTurn);
+    ReplayStream_Choose(REPLAY_POSITION_NEAR, &sChooseTurn);
+    ReplayStream_Choose(REPLAY_POSITION_NEAR_RIGHT, &sChooseTurn);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: order: a turn CHOOSE where the near right battler fainted is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Double();
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 1, SPECIES_WYNAUT, 100);
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_WYNAUT, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_POSITION_FAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_NEAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Faint(REPLAY_POSITION_NEAR_RIGHT);
+    ReplayStream_Choose(REPLAY_POSITION_NEAR_RIGHT, &sChooseTurn);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
+TEST("Replay: order: a turn CHOOSE for the right battler after the left one fainted passes")
+{
+    ReplayStream_Begin();
+    ReplayStream_Double();
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 1, SPECIES_WYNAUT, 100);
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_WYNAUT, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_POSITION_FAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_NEAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Faint(REPLAY_POSITION_NEAR);
+    ReplayStream_Choose(REPLAY_POSITION_NEAR_RIGHT, &sChooseTurn);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: order: a switch CHOOSE for each near battler after both fainted passes")
+{
+    ReplayStream_Begin();
+    ReplayStream_Double();
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 1, SPECIES_WYNAUT, 100);
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_WYNAUT, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_POSITION_FAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_NEAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Faint(REPLAY_POSITION_NEAR);
+    ReplayStream_Faint(REPLAY_POSITION_NEAR_RIGHT);
+    ReplayStream_Choose(REPLAY_POSITION_NEAR, &sChooseSwitch);
+    ReplayStream_Choose(REPLAY_POSITION_NEAR_RIGHT, &sChooseSwitch);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: order: a revive CHOOSE where the near right battler fainted is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Double();
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 1, SPECIES_WYNAUT, 100);
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_WYNAUT, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_POSITION_FAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_NEAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Faint(REPLAY_POSITION_NEAR_RIGHT);
+    ReplayStream_Choose(REPLAY_POSITION_NEAR_RIGHT, &sChooseRevive);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
+TEST("Replay: order: a CHOOSE before the SEND_OUTs of a double is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Double();
+    ReplayStream_Intro();
+    ReplayStream_Choose(REPLAY_POSITION_NEAR_RIGHT, &sChooseTurn);
     ReplayStream_End(REPLAY_OUTCOME_TIE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
 }

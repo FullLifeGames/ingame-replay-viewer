@@ -22,7 +22,14 @@ import { EMERALD } from './emerald-words'
 import { gameOver } from './game-over'
 
 /** The live block before the worker's first frame. */
-const IDLE_MIRROR: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, tera: false }
+const IDLE_MIRROR: LiveMirror = {
+  menu: 0,
+  state: 'idle',
+  end: 'none',
+  slot: 0,
+  tera: false,
+  target: 0,
+}
 
 export interface RunChannelDeps {
   readonly built: Built

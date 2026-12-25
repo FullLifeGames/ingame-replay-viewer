@@ -27,7 +27,8 @@ const WORD = {
   end: 5,
   slot: 6,
   tera: 7,
-  outcome: 8,
+  target: 8,
+  outcome: 9,
 } as const
 
 const AREA = 4 * Object.keys(WORD).length
@@ -96,6 +97,7 @@ export function readLiveMirror(live: ArrayBufferLike): LiveMirror {
     end: nameAt(END_NAMES, word('end')),
     slot: word('slot'),
     tera: word('tera') !== 0,
+    target: word('target'),
   }
 }
 
@@ -133,6 +135,7 @@ export function liveSide(
       Atomics.store(words, WORD.end, END_NAMES.indexOf(seen.end))
       Atomics.store(words, WORD.slot, seen.slot)
       Atomics.store(words, WORD.tera, seen.tera ? 1 : 0)
+      Atomics.store(words, WORD.target, seen.target)
       Atomics.store(words, WORD.outcome, OUTCOMES.indexOf(readOutcome(module, ids)))
     },
     afterTick: (module) => {

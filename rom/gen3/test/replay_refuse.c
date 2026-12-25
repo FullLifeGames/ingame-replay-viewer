@@ -36,9 +36,9 @@ static void ExpectVersionRefused(u32 version)
 // animation (#198), version 13 the one before Protect's shield and the looks of the Primal
 // Reversion, Ultra Burst and Power Construct (#203), version 14 the one before MAX_HP, the HP
 // numbers' flag and the background (#218, #219), version 15 the one before the primal weathers and
-// ITEM_POP_UP's flush flag (#227, #228), version 16 the one before CHOOSE's revival (#231), as an
-// older backend writes them.
-TEST("Replay: a stream of version 1 to 16 or 18 is refused before a battle starts")
+// ITEM_POP_UP's flush flag (#227, #228), version 16 the one before CHOOSE's revival (#231),
+// version 17 the one before CHOOSE's position in a double (#251), as an older backend writes them.
+TEST("Replay: a stream of version 1 to 17 or 19 is refused before a battle starts")
 {
     ExpectVersionRefused(1);
     ExpectVersionRefused(2);
@@ -56,7 +56,8 @@ TEST("Replay: a stream of version 1 to 16 or 18 is refused before a battle start
     ExpectVersionRefused(14);
     ExpectVersionRefused(15);
     ExpectVersionRefused(16);
-    ExpectVersionRefused(18);
+    ExpectVersionRefused(17);
+    ExpectVersionRefused(19);
 }
 
 TEST("Replay: a stream of no bytes is refused as empty")
@@ -128,13 +129,13 @@ TEST("Replay: a reserved byte of the header other than 0 is refused")
     }
 }
 
-TEST("Replay: a live double is refused (#192)")
+TEST("Replay: a live double passes (#251)")
 {
     ReplayStream_Begin();
     ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
     ReplayStream_SetU8(REPLAY_STREAM_OFFSET_FLAGS, REPLAY_STREAM_FLAG_LIVE);
     ReplayStream_SetU8(REPLAY_STREAM_OFFSET_BATTLE_TYPE, REPLAY_BATTLE_TYPE_DOUBLE);
-    EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
 }
 
 TEST("Replay: instructions that lie outside the stream are refused")
@@ -220,7 +221,8 @@ static void StreamToChoose(void)
     choose.teraType = TYPE_NONE;
     for (i = 0; i < REPLAY_STREAM_PARTY_SIZE; i++)
         choose.order[i] = i;
-    ReplayStream_Choose(&choose);
+    choose.taken = REPLAY_CHOOSE_TAKEN_NONE;
+    ReplayStream_Choose(REPLAY_POSITION_NEAR, &choose);
 }
 
 TEST("Replay: a replay that ends with CHOOSE is refused, and a live stream passes")

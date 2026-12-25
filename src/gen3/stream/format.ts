@@ -1,4 +1,4 @@
-// The instruction stream, version 17 (plan §2): the numbers both sides of the seam share. The C
+// The instruction stream, version 18 (plan §2): the numbers both sides of the seam share. The C
 // side is rom/gen3/include/replay_stream.h; format.test.ts holds the two equal, name by name
 // (`OP.sendOut` is REPLAY_OP_SEND_OUT). The stream is little-endian; it starts with its version.
 //
@@ -21,9 +21,9 @@
 //    the whole party, and a benched Pokémon comes back with another maximum).
 //    An op from 0x20 on is free by rule (#146): ORDER's masks hold a bit for ops below 32 alone.
 // 7. PRINT_WAIT stands right before a PRINT (#146).
-// 8. CHOOSE stands in a single (#191) and opens its menu for the near left battler: a turn's
-//    CHOOSE and a revival's (#231) need that battler out, a switch's CHOOSE needs it out (U-turn,
-//    before its WITHDRAW) or gone by WITHDRAW or FAINT.
+// 8. CHOOSE (#191) opens its menu for the battler of a near position (#251), the right one in a
+//    double alone: a turn's CHOOSE and a revival's (#231) need that battler out, a switch's CHOOSE
+//    needs it out (U-turn, before its WITHDRAW) or gone by WITHDRAW or FAINT.
 // 9. A replay holds one END, last. A live stream (#192) grows by parts, and the instructions it
 //    holds end with CHOOSE or with its one END, as each part the page appends does (live.ts). So
 //    every op but END has an op after it, which PRINT, TOGETHER and rule 7 read.
@@ -33,7 +33,7 @@ import type { Side } from '../../script/types'
 
 /** The stream header's values and where the team tables and the instructions start. */
 export const STREAM = {
-  version: 17,
+  version: 18,
   headerSize: 0x14,
   sideCount: 2,
   partySize: 6,
@@ -168,7 +168,7 @@ export const OP_SIZE = {
   illusionOff: 2,
   printWait: 1,
   terrain: 1,
-  choose: 25,
+  choose: 28,
   maxHp: 6,
 } as const satisfies Record<Exclude<Op, 'print'>, number>
 
@@ -178,7 +178,7 @@ export const PRINT_SIZE = { min: 2, max: 255 } as const
 /**
  * CHOOSE's menus and move places (#191): the action menu first, the party list at once with no way
  * back, or the list of Revival Blessing, which takes a fainted Pokémon alone (#231); four move
- * places of four bytes each.
+ * places of four bytes each. `takenNone` says that no other place has picked a switch (#251).
  */
 export const CHOOSE = {
   menuTurn: 0,
@@ -186,13 +186,23 @@ export const CHOOSE = {
   menuRevive: 2,
   moveCount: 4,
   moveSize: 4,
+  takenNone: 6,
 } as const
 
 /** Where a move place's fields sit inside the place. */
 export const CHOOSE_MOVE_OFFSET = { move: 0, pp: 2, maxPp: 3 } as const
 
 /** Byte offsets of CHOOSE's operands. */
-export const CHOOSE_OFFSET = { menu: 0, moves: 1, teraType: 17, trapped: 18, order: 19 } as const
+export const CHOOSE_OFFSET = {
+  menu: 0,
+  moves: 1,
+  teraType: 17,
+  trapped: 18,
+  order: 19,
+  position: 25,
+  taken: 26,
+  back: 27,
+} as const
 
 export const SIDE = { near: 0, far: 1 } as const satisfies Record<Side, number>
 
@@ -203,9 +213,8 @@ export type BattleType = keyof typeof BATTLE_TYPE
 
 /**
  * The stream header's flags byte (#192). A live stream grows while the battle plays: it may end
- * with CHOOSE, the page appends the next part, and a single alone can be live. `hpNumbers` (#218)
- * says that the near side's HP are the Pokémon's own numbers, so its healthbox prints them. Any
- * other bit is unknown and refused.
+ * with CHOOSE, and the page appends the next part. `hpNumbers` (#218) says that the near side's HP
+ * are the Pokémon's own numbers, so its healthbox prints them. Any other bit is unknown and refused.
  */
 export const STREAM_FLAG = { live: 0x01, hpNumbers: 0x02 } as const
 

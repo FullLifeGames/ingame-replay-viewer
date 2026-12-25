@@ -32,7 +32,14 @@ export class DryGame implements GameReads {
   /** The slot on the field. */
   private readonly field = { near: 0, far: 0 }
   private menus = 0
-  private live: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, tera: false }
+  private live: LiveMirror = {
+    menu: 0,
+    state: 'idle',
+    end: 'none',
+    slot: 0,
+    tera: false,
+    target: 0,
+  }
 
   constructor(stream: Uint8Array) {
     const { parties } = this.decode(stream)
@@ -77,7 +84,7 @@ export class DryGame implements GameReads {
 
   /** The open menu ends with `pick`. */
   answer({ end, slot, tera }: Pick): void {
-    this.live = { menu: this.menus, state: 'ended', end, slot, tera }
+    this.live = { menu: this.menus, state: 'ended', end, slot, tera, target: 0 }
   }
 
   /** Holds `more` after the bytes before it. */
