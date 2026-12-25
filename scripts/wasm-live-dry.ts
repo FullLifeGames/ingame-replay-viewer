@@ -2,7 +2,12 @@
 // stream the page writes, opens the menu of its last CHOOSE at once, and ends it with the pick once
 // the run pressed the menu's keys. Its parties are what the stream tells Emerald of them. The dry
 // run gives the count of menus that bounds the module's run, and the choices it must repeat.
-import { type BattlerPosition, POSITION, sideOf } from '../src/gen3/stream/format.ts'
+import {
+  type BattlerPosition,
+  POSITION,
+  sideOf,
+  type SpeciesFix,
+} from '../src/gen3/stream/format.ts'
 import type { Instruction, Stream } from '../src/gen3/stream/instructions.ts'
 import { moveOf } from '../src/gen3/tables/lookup.ts'
 import type { LiveMirror } from '../src/web/wasm/live-channel.ts'
@@ -31,6 +36,8 @@ export class DryGame implements GameReads {
   private stream: Stream
   private readonly held: Instruction[] = []
   private readonly parties: Readonly<Record<PartySide, MonRead[]>>
+  /** The species a part corrected in the far table, by slot: the game reads it at a switch-in. */
+  private readonly fixed = new Map<number, number>()
   /** The party slot at each position. */
   private readonly field: Record<BattlerPosition, number> = {
     near: 0,
@@ -92,7 +99,8 @@ export class DryGame implements GameReads {
     return end.outcome === 'unknown' ? 'tie' : end.outcome
   }
 
-  append(part: Uint8Array): void {
+  append(part: Uint8Array, species: readonly SpeciesFix[] = []): void {
+    for (const fix of species) this.fixed.set(fix.slot, fix.species)
     this.stream = this.bytes.add(part)
     this.play()
   }
@@ -124,6 +132,7 @@ export class DryGame implements GameReads {
     if (op === 'sendOut' || op === 'switchIn') {
       const { side, slot, hp, status } = instruction
       this.field[side] = slot
+      this.comeIn(sideOf(side), slot)
       this.change(sideOf(side), slot, { hp, status: wordOf(status) })
     } else if (op === 'hp' || op === 'faint') {
       const { side } = instruction
@@ -137,6 +146,11 @@ export class DryGame implements GameReads {
     } else if (op === 'move' && instruction.move === moveOf('Ally Switch').number) {
       this.changePlaces(instruction.user)
     }
+  }
+
+  private comeIn(side: PartySide, slot: number): void {
+    const species = side === 'far' ? this.fixed.get(slot) : undefined
+    if (species !== undefined) this.change(side, slot, { species })
   }
 
   /** Ally Switch: the game's move animation changes the two Pokémon of the user's side. */
@@ -170,9 +184,9 @@ export function dryRun(
   const game = gameOf(run.stream)
   for (let frame = 1; ; frame += 1) {
     const view = { frame, mirror: game.mirror(), progress: game.progress() }
-    const { append, done } = run.step(view, game)
+    const { append, species, done } = run.step(view, game)
     if (done) return { result: run.result, printed: game.printed }
-    if (append !== undefined) game.append(append)
+    if (append !== undefined) game.append(append, species)
     else if (run.pressed !== undefined) game.answer(run.pressed)
   }
 }

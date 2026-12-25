@@ -4,6 +4,8 @@
 import type { Protocol } from '@pkmn/protocol'
 import { describe, expect, it } from 'vitest'
 
+import type { SpeciesFix } from '../src/gen3/stream/format'
+import { speciesOf } from '../src/gen3/tables/lookup'
 import { decodeText, encodeText } from '../src/gen3/text/charset'
 import { BAG_LINE } from '../src/web/live/emerald-words'
 import { SAID } from '../src/web/practice/live-said'
@@ -28,7 +30,7 @@ describe('whole doubles played by keys (#251)', () => {
     { name: 'doubles-near', winner: 'p1', turns: 21, menus: 52, compared: 12 },
     { name: 'doubles-far', winner: 'p2', turns: 17, menus: 41, compared: 12 },
     // Four of six near, and the foe's six, of which two stayed at home.
-    { name: 'vgc', winner: 'p1', turns: 15, menus: 37, compared: 10 },
+    { name: 'vgc', winner: 'p1', turns: 11, menus: 26, compared: 10 },
   ] as const)('$name holds each scene and $winner wins', LIMIT, (seed) => {
     const { result, printed } = run(seed.name)
     expect(() => {
@@ -47,17 +49,17 @@ describe('whole doubles played by keys (#251)', () => {
 
   it('names the turn of each scene', LIMIT, () => {
     expect(run('vgc').result.when).toEqual({
-      switchRight: 1,
+      spread: 1,
+      foeTarget: 1,
+      teraRight: 1,
+      forcedOne: 1,
       bag: 2,
       back: 2,
-      switchLeft: 2,
       allyTarget: 2,
-      teraRight: 2,
-      spread: 3,
-      locked: 4,
-      foeTarget: 6,
-      forcedOne: 6,
-      forcedTwo: 10,
+      switchLeft: 4,
+      switchRight: 4,
+      locked: 6,
+      forcedTwo: 6,
     })
   })
 
@@ -77,11 +79,28 @@ describe('whole doubles played by keys (#251)', () => {
     ).toThrow(/menu 1: position 2: slot 5 in the game/)
   })
 
-  // The fault that the VGC seed steps around: the party table of a live battle is fixed before the
-  // foe's Urshifu shows its forme, so the game keeps the base forme. When this spec turns red, the
-  // fault is gone.
-  it('fails once a forme that Team Preview hid comes in', LIMIT, () => {
-    expect(() => dryRun(1, undefined, VGC)).toThrow(
+  // The party table of a live battle is fixed before the foe's Urshifu shows its forme; the part
+  // that brings it in corrects it, and the run compares its species from then on.
+  it('brings the foe’s Urshifu in after the leads, in the forme Team Preview hid', LIMIT, () => {
+    const corrected: SpeciesFix[] = []
+    class Seen extends DryGame {
+      override append(part: Uint8Array, species: readonly SpeciesFix[] = []) {
+        corrected.push(...species)
+        super.append(part, species)
+      }
+    }
+    dryRun(LIVE_SEEDS.vgc, (stream) => new Seen(stream), VGC)
+    expect(corrected).toEqual([{ slot: 2, species: speciesOf('Urshifu-Rapid-Strike').number }])
+  })
+
+  // Without the species the part brings, the game would keep the preview's base forme.
+  it('fails at the menu where the game keeps the base forme', LIMIT, () => {
+    class Deaf extends DryGame {
+      override append(part: Uint8Array) {
+        super.append(part)
+      }
+    }
+    expect(() => dryRun(LIVE_SEEDS.vgc, (stream) => new Deaf(stream), VGC)).toThrow(
       'far slot 3 (Urshifu-Rapid-Strike): another species in the game',
     )
   })
