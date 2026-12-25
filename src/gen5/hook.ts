@@ -124,6 +124,8 @@ export interface LiveProgress {
   rqid?: number
   stopped?: string
   builds: number
+  /** The run in hand presses keys of the page's own. */
+  pressing?: boolean
 }
 
 /** Live play's side of the hook, on a page opened with `?live=1` (#177). */

@@ -17,8 +17,8 @@ import type { LiveHook, RunReport } from '../../gen5/hook.ts'
 import { firstPresses } from '../../gen5/live-first.ts'
 import { menuMoves } from '../../gen5/live-moves.ts'
 import { closeRun, firstCloseRun, holdRun, roundRun } from '../../gen5/live-plan.ts'
-import { forcedPlaces, liveAnswer, menuOf } from '../../gen5/live-round.ts'
-import { answerAt, fillPositions, readPicks } from '../../gen5/menu.ts'
+import { liveAnswer, menuOf } from '../../gen5/live-round.ts'
+import { answerAt, readPicks } from '../../gen5/menu.ts'
 import { playerAdapter } from '../../gen5/replay-run.ts'
 import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveChoice } from '../../live/choice.ts'
@@ -104,11 +104,15 @@ class LivePlayer {
 
   receive(room: string, text: string): void {
     if (this.stopped !== undefined) return
+    const asked = this.battle.battle.request?.rqid
     this.battle.receive(room, text)
     const { error } = this.battle.battle
     if (error !== undefined && text.split('\n').includes(`|error|${error}`)) {
-      this.print = showdownLine(error)
-      this.answeredRqid = undefined
+      // Showdown said itself why it refused a pick made on its own buttons (#257).
+      if (this.answeredRqid !== undefined && this.answeredRqid === asked) {
+        this.print = showdownLine(error)
+        this.answeredRqid = undefined
+      }
     }
     this.follow()
   }
@@ -219,18 +223,13 @@ class LivePlayer {
     const { pp, copies } = menuMoves(menu && request, this.battle.fronts(numbers))
     const moves = this.mons.writes(numbers, copies)
     const locks = this.battle.lockCommands(numbers, menu && request)
-    const fill = this.fill(numbers, request)
+    const fill = this.battle.fill(numbers, request)
     const print = boxed(this.print, this.deps.words)
     const round = { print, blocks, locks, pp, moves, menu, fill }
     const plan = roundRun(numbers, this.adapter, round)
     this.queue({ kind: 'round', plan, blocks, request: menu && request, log })
     this.deps.say(playingLine(this.print))
     this.print = undefined
-  }
-
-  /** The battle positions that a party list for `request` fills. */
-  private fill(numbers: Bw2Numbers, request: Protocol.Request | undefined): number[] {
-    return request ? fillPositions(this.battle.side(numbers).setup, forcedPlaces(request)) : []
   }
 
   private checkEnd(): void {
@@ -272,14 +271,15 @@ class LivePlayer {
   }
 
   /** The hold once the entry ended, at the first menu of the request and log the entry began
-   * with; when the battle moved on meanwhile, the hold closes that menu by keys at once. */
+   * with. When the battle moved on meanwhile, or the player picks outside the game, the hold closes
+   * that menu by keys at once: a close at turn 1 would hold the turn back by many seconds. */
   private held(entry: Running, numbers: Bw2Numbers): void {
     this.adapter = playerAdapter(numbers, (address) => this.deps.read(address, 4))
     // The line of the start would stay over the first menu (#185).
     this.deps.say(LIVE_PLAYING)
     const { request, log, copies = [] } = entry
     const moves = this.mons.writes(numbers, copies)
-    if (isOutrun(entry, this.battle.battle)) {
+    if (isOutrun(entry, this.battle.battle) || this.deps.picksElsewhere?.()) {
       const closed = { moves, movedOn: this.battle.style(), first: firstPresses(request) }
       const plan = holdRun(numbers, this.adapter, closed)
       this.queue({ kind: 'close', plan, log: this.battle.battle.log })
@@ -302,7 +302,7 @@ class LivePlayer {
       return
     }
     const place = this.battle.style() === 'double' ? answer.place : undefined
-    const round = { blocks: [], menu: menuOf(request), fill: this.fill(numbers, request) }
+    const round = { blocks: [], menu: menuOf(request), fill: this.battle.fill(numbers, request) }
     const print = refusalLine(answer.reason, place, round.menu === 'turn')
     const plan = roundRun(numbers, this.adapter, { ...round, print })
     this.queue({ kind: 'round', plan, request, log: this.battle.battle.log })

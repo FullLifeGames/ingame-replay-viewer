@@ -26,6 +26,8 @@ export interface LiveDeps extends LoadDeps {
   chose?: (choice: LiveChoice) => void
   /** The words of a line that the game's text box prints, in Showdown's battle room (#247). */
   words?: Words
+  /** The player picks outside the game, among Showdown's own buttons (#257). */
+  picksElsewhere?: () => boolean
 }
 
 /** The line `print` as the text box says it where the page stands. */
