@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
 import { clientFlow } from '../scripts/gen5-live-practice-client.ts'
+import { challenge } from '../scripts/live-room-view.ts'
 import { packedTeams } from '../scripts/live-teams.ts'
 import { moveKeys, switchKeys } from '../scripts/wasm-run-choose-keys.ts'
 import { KEY_TABLE } from '../src/web/live/keys.ts'
@@ -25,7 +26,7 @@ import { chooseFile, PLAIN_HOST, type RoomPage } from './live-room-parent.ts'
 import { seen } from './live-room-seen.ts'
 import { forfeit, type RoomPlayer } from './live-room-showdown.ts'
 import { type RoomStack, startRoomStack, stopRoomStack } from './live-room-stack.ts'
-import { battle, bothWindows, FRIEND, onePc, SHOWDOWN_BUTTONS } from './live-room-windows.ts'
+import { bothWindows, FRIEND, leads, onePc, SHOWDOWN_BUTTONS } from './live-room-windows.ts'
 import { DUMP, missingForModule } from './wasm-hook.ts'
 
 const missing = missingForStack()
@@ -152,7 +153,9 @@ for (const client of ['old', 'new'] as const) {
     const { red, blue } = await bothWindows(tabs, undefined, at)
     const team = packedTeams().find((each) => each.format === FORMAT)
     if (team === undefined) throw new Error('no sample team')
-    await battle(client, red, blue, team)
+    // The old client's form takes the first team in storage, and the start page puts Gen 5's first.
+    await challenge({ red, blue, client }, team)
+    await leads(client, [red, blue], team.format)
     const game = red.frameLocator('#irv-room iframe')
     const inFrame = { page: red, game, faults: [] }
     await playIn({ inFrame, game })

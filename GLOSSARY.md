@@ -337,7 +337,7 @@ The part of Showdown's page that holds one battle: the scene, the buttons under 
 _Avoid_: battle page, battle tab
 
 **Frame**:
-Our live page inside the battle room, in the Showdown tab, over the scene and, from turn 1 on, over Showdown's buttons (`src/web/addon/room-*.ts`, ADR 0012). It talks with the tab over a message port in place of the script manager's storage. Its page keeps the picked game file in the browser for the next battle, one file for each game.
+Our live page inside the battle room, in the Showdown tab, over the scene. Black 2's two screens also take the place of Showdown's buttons from turn 1 on (`src/web/addon/room-*.ts`, ADR 0012). It talks with the tab over a message port in place of the script manager's storage. Its page keeps the picked game file in the browser for the next battle, one file for each game.
 _Avoid_: overlay, embed, widget
 
 **Relay**:

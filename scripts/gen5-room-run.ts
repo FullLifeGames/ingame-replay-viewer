@@ -11,10 +11,11 @@
 // (gen5-room-pace.ts). `--ratio 2` is a screen of two device pixels per CSS pixel, in Chromium.
 //
 // Our page stands at gen5.localhost, Showdown at 127.0.0.1: two sites, as on Showdown's own address.
-// Firefox needs a window and draws in software, and has no sound device on the build machine, so
-// `sound` gets no verdict there; Chromium runs without a window (live-room-browser.ts). It needs the
-// built Showdown client (scripts/live-client.ts --fetch), about 3 GB of free memory and the ports of
-// e2e/live-room-stack.ts. The pictures go to `--frames`, never into the tracked tree (ADR 0002).
+// Firefox needs a window, draws in software and needs a sound output, without which its core stands
+// still at the first frames; Chromium runs without a window (live-room-browser.ts). The run needs
+// the built Showdown client (scripts/live-client.ts --fetch), about 3 GB of free memory and the
+// ports of e2e/live-room-stack.ts. The pictures go to `--frames`, never into the tracked tree
+// (ADR 0002).
 // Usage: GEN5_DUMP=<path> [LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1700x1000x24"]
 //        node scripts/gen5-room-run.ts [--browser firefox|chromium] [--client old|new] [--turns 5]
 //        [--seed 7] [--frames <dir>] [--minutes 45] [--ratio 1] [--pace]

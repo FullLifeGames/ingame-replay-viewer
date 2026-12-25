@@ -1,5 +1,5 @@
-// The browser of a run with a real game in Showdown's battle room (#247, #248): how each one starts on the build machine
-// and how its windows get their size.
+// The browser of a run with a real game in Showdown's battle room (#247, #248): how each one starts
+// on the build machine and how its windows get their size.
 //
 // Firefox without a window has no WebGL there, so it runs with one under `xvfb-run`, with
 // `LIBGL_ALWAYS_SOFTWARE=1` in the environment. Chromium runs without a window and draws through
