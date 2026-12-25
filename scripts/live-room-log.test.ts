@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
+import { Gen9Game } from '../src/gen3/live-sim-testing'
 import { LIVE_TEAMS, LiveGame } from '../src/gen5/backend/live-testing'
 import type { Player } from '../src/script/types'
 import { madeOf, marksOf, saidOf, shownIn, standing } from './live-room-log'
 import { practicePick, practicePrng } from './gen5-live-practice-picks'
+import { PRACTICE_TEAMS } from './live-teams'
 
 const LOG = [
   '|turn|1',
@@ -150,5 +152,47 @@ describe('what Showdown’s log shows of a double’s places', () => {
     } as unknown as Parameters<typeof madeOf>[0]
     expect(madeOf(request, 'move 1 2 terastallize', 1)).toEqual({ kind: 'move', name: 'Moonblast' })
     expect(madeOf(request, 'switch 2', 0)).toEqual({ kind: 'switch', name: 'Clefable' })
+  })
+})
+
+/** A battle of the format's sample teams at turn 1, after p1's pick `team` at Team Preview. */
+function atFirstTurn(format: string, team: string) {
+  const [near, far] = PRACTICE_TEAMS.filter((each) => each.format === format)
+  const game = new Gen9Game({ p1: [...(near?.sets ?? [])], p2: [...(far?.sets ?? [])] }, format)
+  expect(game.offer('p1', team)).toBe(true)
+  game.offer('p2', 'default')
+  const { request } = game.live.p1
+  if (request?.requestType !== 'move') throw new Error('no request for a move')
+  return { game, request }
+}
+
+// Scene: the log names a Z-Move, and a status one with "Z-" before the move, not the move that the
+// word picks (#252).
+describe('what a Z-Move’s word names', () => {
+  it.each([
+    { format: 'gen9nationaldex', team: 'team 2', word: 'move 1 zmove', name: 'Tectonic Rage' },
+    { format: 'gen9nationaldex', team: 'team 3', word: 'move 1 zmove', name: 'Z-Moonlight' },
+    {
+      format: 'gen9nationaldexdoubles',
+      team: 'team 13',
+      word: 'move 2 1 zmove',
+      name: 'Twinkle Tackle',
+    },
+    {
+      format: 'gen9nationaldexdoubles',
+      team: 'team 13',
+      word: 'move 1 zmove',
+      name: 'Z-Moonlight',
+    },
+  ])('$name in $format stands as made', ({ format, team, word, name }) => {
+    const { game, request } = atFirstTurn(format, team)
+    const place = request.active.length - 1
+    const made = madeOf(request, word, place)
+    expect(made).toEqual({ kind: 'move', name })
+    expect(game.offer('p1', place === 0 ? word : `move 4, ${word}`)).toBe(true)
+    game.offer('p2', 'default')
+    const by = { side: 'p1', name: request.side.pokemon[place]?.name }
+    const shown = shownIn(game.live.p1.log.split('\n'), 1, by)
+    expect(shown && standing(made, shown)).toBe('as made')
   })
 })

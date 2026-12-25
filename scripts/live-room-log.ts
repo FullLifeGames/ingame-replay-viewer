@@ -15,13 +15,20 @@ export type Shown = Made | { readonly kind: 'none'; readonly why: string }
 
 const speciesOf = (details: string) => details.split(',')[0] ?? ''
 
+/** The move that the log names for a pick at `place`: with a Z-Move the request's own entry. */
+function moveAt(request: Protocol.Request, side: number, place: number, z: boolean) {
+  if (request.requestType !== 'move') return undefined
+  const active = request.active[side]
+  return (z ? active?.zMoves?.[place] : active?.moves[place]) ?? undefined
+}
+
 /** What `choice` (`move 2`, `switch 3`, a double's `move 1 2` for its `place`) picks in
  * `request`, whose number may stand behind it (`move 2|4`). */
 export function madeOf(request: Protocol.Request, choice: string, side = 0): Made {
-  const [kind, at] = choice.replace(/\|\d+$/, '').split(' ')
+  const [kind, at, ...rest] = choice.replace(/\|\d+$/, '').split(' ')
   const place = Number(at) - 1
-  const move = request.requestType === 'move' ? request.active[side]?.moves[place] : undefined
-  if (kind === 'move' && move !== undefined) return { kind, name: move.name }
+  const move = kind === 'move' ? moveAt(request, side, place, rest.includes('zmove')) : undefined
+  if (move !== undefined) return { kind: 'move', name: move.name }
   const mon = request.side?.pokemon[place]
   if (kind === 'switch' && mon !== undefined) return { kind, name: mon.speciesForme }
   throw new Error(`the request holds no ${choice}`)
