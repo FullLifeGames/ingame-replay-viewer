@@ -3,9 +3,10 @@
 // `window.irvAddon` from it, so the rest of the page joins and plays as in a tab of its own. It shows
 // a bar and the game alone (room-html.ts, room.css): the live lines, the way back to Showdown's
 // view, the list of what the game does not show (room-list.ts), the sound and full screen
-// (room-bar.ts). It tells the add-on when its game waits for the battle (room-waits.ts). The browser keeps the picked game file for the next battle (room-kept.ts). It may
-// keep no Web Locks, no `crypto.subtle` and no wake lock here: a frame in a page over plain http is
-// no secure context. Nothing in this module needs one.
+// (room-bar.ts). It tells the add-on when its game waits for the battle (room-waits.ts). The browser
+// keeps the picked game file for the next battle (room-kept.ts). It may keep no Web Locks, no
+// `crypto.subtle` and no wake lock here: a frame in a page over plain http is no secure context.
+// Nothing in this module needs one.
 //
 // The page itself holds #stage with the list #beside in it, the file input #dump and the line
 // #status.

@@ -188,6 +188,17 @@ Plays in Showdown's battle room (`scripts/live-emerald-room.ts`): two windows fr
 
 The report names each check as passed, missed or open, and `--frames` gets it as `report.txt` beside the pictures. The pictures show the game, so they stay out of the repository.
 
+Four whole runs on the build machine, each with two battles in the room and one in the tab. "Frames" are frames a second and "sound" is the written share of the mixer's rate, both over a minute at 1x. The runs over http used an address of the machine itself, where a page has its sound.
+
+| Browser, client, address | First menu, 1st and 2nd battle | Frames in the room, in the tab | Sound in the room, in the tab | Dry spells | Browser's memory | Result              |
+| ------------------------ | ------------------------------ | ------------------------------ | ----------------------------- | ---------- | ---------------- | ------------------- |
+| Chromium, new, https     | 40.8 s, 25.9 s                 | 59.7, 59.7                     | 1.000, 1.000                  | 21, 19     | 1674 MB          | passed              |
+| Firefox, old, http       | 37.0 s, 22.3 s                 | 55.4, 59.5                     | 0.927, 0.996                  | 72, 49     | 2150 MB          | sound's rate missed |
+| Firefox, old, http       | 32.8 s, 30.2 s                 | 48.1, 59.4                     | 0.806, 0.994                  | 101, 16    | 2013 MB          | sound's rate missed |
+| Firefox, old, http       | 28.5 s, 20.1 s                 | 59.7, 59.8                     | 1.000, 1.000                  | 26, 39     | 2094 MB          | passed              |
+
+In the room one thread plays, draws and takes the messages, so it needs more of one core than the tab's worker does: 0.6 to 0.8 of a core of the build machine against 0.45 to 0.5. These shares come from the last run alone. The two slow runs have no such measurement; a machine busy with other programs is their likely cause. With a core free the room holds the same pace as the tab.
+
 ### `node scripts/wasm-run-choose.ts <run> --out <dir>`
 
 Plays a recorded battle live, with a stand-in request at each cut (`docs/wasm-spike.md`). It shares the frame limit and the stall watch with `wasm:live`. The Gen 9 OU replay `smogtours-gen9ou-886489` gave 52 menus and reached END at frame 64,681 of the at most 108,000 its menus allow, in 146 s.
