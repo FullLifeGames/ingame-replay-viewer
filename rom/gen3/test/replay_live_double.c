@@ -26,8 +26,10 @@
 // The battle screen that comes back after a list builds with no fade for longer than a gap, so the
 // script would press the next key into it.
 #define LIST_CLOSES REPLAY_TEST_KEY_WAIT, REPLAY_TEST_KEY_WAIT
-// The list's refusal prints and stays until a key: the party menu scrolls no text by itself.
-#define REFUSAL_GOES LIST_CLOSES, LIST_CLOSES, LIST_CLOSES, LIST_CLOSES, LIST_CLOSES, LIST_CLOSES, A_BUTTON
+// The list's refusal prints a letter each nine frames, the tests' text speed, and then stays until a
+// key: the party menu scrolls no text by itself.
+#define REFUSAL_PRINTS LIST_CLOSES, LIST_CLOSES, LIST_CLOSES, LIST_CLOSES, LIST_CLOSES, LIST_CLOSES
+#define REFUSAL_GOES REFUSAL_PRINTS, REFUSAL_PRINTS, A_BUTTON
 
 static const u16 sNearSpecies[] = { SPECIES_WOBBUFFET, SPECIES_DUGTRIO, SPECIES_STARMIE, SPECIES_BLISSEY };
 static const u8 sIdentity[REPLAY_STREAM_PARTY_SIZE] = { 0, 1, 2, 3, 4, 5 };
