@@ -74,7 +74,7 @@ Beside it: the three bundles of leftovers (#240 to #242), the trainer pictures (
 
 ## Open questions
 
-On the review page: `room-place`, `room-log`, `keep-file`, `dynamax-when`, and the checks `try-room-black2`, `try-room-emerald` and `tryout-public`. The store holds no answer newer than 24.12.2026, 09:09. The built code follows the recommendation on the three room questions. `vgc-which` left the page, since both VGC formats play.
+On the review page: `room-place`, `room-log`, `keep-file`, and the checks `try-room-black2`, `try-room-emerald` and `tryout-public`. The store holds no answer newer than 24.12.2026, 09:09. The built code follows the recommendation on the three room questions. `vgc-which` left the page, since both VGC formats play, and `dynamax-when` gave way to `wave12-cut` at the gate.
 
 ## Evidence
 
@@ -150,7 +150,7 @@ Each entry gives the scene, the choice and what a reversal costs.
 
 ### During the build
 
-- **The morph's colors.** A Terastallized Zoroark shows its own colors for about 45 frames. (a) Record it, (b) a seventh patch. Chosen a, since the end state is right. Reversal: the patch, a ROM and a module build.
+- **The morph's colours.** A Terastallized Zoroark shows its own colours for about 45 frames. (a) Record it, (b) a seventh patch. Chosen a, since the end state is right. Reversal: the patch, a ROM and a module build.
 - **The button past turn 1.** Chosen: it shows up to turn 1, so a tab that joined late offers nothing it cannot play.
 - **The kept file.** The plan kept it on both live pages. Chosen: the frame in the battle room alone, since `keep-file` asks about the room. Reversal: one call.
 - **"Forget" during a load.** Firefox takes the bytes away from a file that waits for its read. Chosen: the panel offers it once the game has started or failed.
@@ -171,7 +171,22 @@ Each entry gives the scene, the choice and what a reversal costs.
 
 ## Gate
 
-@GATE@
+State on 25.12.2026: the wave's eight issues are built and merged. #247 and #248 stay open for the user's own battles.
+
+The user's course `wave11-cut` b named three parts. Emerald plays doubles live, and its menu offers Mega Evolution and Z-Moves. The menu holds Dynamax too, but no format that plays live reaches it. On Showdown a player can Dynamax in Gen 8 Random Battle, which has no Team Preview, and in old formats when a friend takes the challenge.
+
+On the review page at the gate:
+
+1. `wave12-cut`: what wave 12 builds. (a) Random Battles in the battle room: Emerald plays Gen 9's, singles and doubles, then Gen 8's with Dynamax. The game would learn the other player's team one Pokémon at a time, as the player does. (b) The viewer goes online on a subdomain (#62, #145, #79), with live play and the add-on left out. (c) Gen 6 to 8 with Team Preview and Dynamax there, for challenges in old formats and for Gen 6 and 7 OU. (d) The leftovers alone. Recommended: a. The question takes the place of `dynamax-when`.
+2. `w12-fixes`: the leftovers as three issues (below). (a) all three, (b) some, by the note, (c) none now. Recommended: a.
+3. `room-place`, `room-log` and `keep-file`: three choices about the battle room, built by the recommendation.
+4. `try-room-black2`, `try-room-emerald` and `tryout-public`: the user's own battles (#247, #185, #248, #194, #178).
+
+The bundles of `w12-fixes`, three issue proposals:
+
+- The battle room: the game comes back after a reload of the Showdown tab (R22), a cancelled pick (R23), the keys at turn 1 (R24), what shows during a start and after a failed one (R29, R31), a renamed room and a forfeit at Team Preview (R30), the two ways to dial over the wrong address (R32), and a late join (R33).
+- Emerald's live battles: Zoroark in the player's own team (R8), the HP of a benched Pokémon that heals (R9), a revival without a candidate and the place of the last Pokémon in a double (R10), the ball row of four-of-six replays (R7), and a browser run that compares the parties (R36).
+- Black 2's live battles: the picture of a transformed Pokémon (R14, R15), the last PP of a Choice holder and its lock in the first menu (R16), and a message the page cannot read (R18).
 
 ## Rests
 
@@ -191,45 +206,44 @@ Emerald:
 - R10. A revival with an empty bench still takes `pass`, and two forced places with one Pokémon left always send it to the left (review and ledger of #251).
 - R11. A transformed holder of one species' own crystal gets no Z trigger, and in Mix and Mega a second Mega in one turn stays on Showdown's buttons (W11-103, W11-113).
 - R12. The frame needs more of one core than a tab's worker, so a busy machine slows the game there first (W11-82).
-- R13. The comment in `src/web/addon/room-game.ts` still says that Mega Evolution is picked on Showdown's buttons (read in the code for this booking).
-- R14. Over plain http the sound's sentence covers the top of the picture for about ten seconds; "Click the game for its sound." may flash for about 2 s on a return over https; a sound that opens more than 3 s after the game's start needs it stays gone for the battle (W11-87, W11-89).
+- R13. Over plain http the sound's sentence covers the top of the picture for about ten seconds; "Click the game for its sound." may flash for about 2 s on a return over https; a sound that opens more than 3 s after the game's start needs it stays gone for the battle (W11-87, W11-89).
 
 Black 2:
 
-- R15. A later Ditto keeps its own picture and a leading one takes the foe's; a Pokémon that uses Transform keeps its picture. Gate proposal (W11-12, W11-20, W11-26).
-- R16. A tab that joins after Team Preview with a copied Ditto in front gives Ditto's party the copies (W11-17, W11-26).
-- R17. A Choice-locked holder out of PP shows its last PP and goes out as Struggle. The first menu of a battle gets no lock, nor does a holder that used another move under Embargo or Magic Room (W11-19, W11-25).
-- R18. A change of side or a new replay plays the opening again. The trial of the skip did not run (W11-8).
-- R19. A page that cannot read Showdown's message tells Emerald's game, and Black 2's open menu stays (review of #251).
-- R20. No look at `Return 102` in Black 2 (ledger of #252).
+- R14. A later Ditto keeps its own picture and a leading one takes the foe's; a Pokémon that uses Transform keeps its picture. Gate proposal (W11-12, W11-20, W11-26).
+- R15. A tab that joins after Team Preview with a copied Ditto in front gives Ditto's party the copies (W11-17, W11-26).
+- R16. A Choice-locked holder out of PP shows its last PP and goes out as Struggle. The first menu of a battle gets no lock, nor does a holder that used another move under Embargo or Magic Room (W11-19, W11-25).
+- R17. A change of side or a new replay plays the opening again. The trial of the skip did not run (W11-8).
+- R18. A page that cannot read Showdown's message tells Emerald's game, and Black 2's open menu stays (review of #251).
+- R19. No look at `Return 102` in Black 2 (ledger of #252).
 
 Emerald's replays and the jump:
 
-- R21. Emergency Exit's slide off the screen; the mark of a shared party slot; a National Dex Mega's mark after its copy Terastallized; the Tera of a Zoroark that leaves with its disguise unbroken; its own colors for about 45 frames in the Tera morph (W11-3, W11-6, W11-10).
-- R22. With the menu's fast-forward on, a jump may run at the menu's ratio; untried (W11-7).
+- R20. Emergency Exit's slide off the screen; the mark of a shared party slot; a National Dex Mega's mark after its copy Terastallized; the Tera of a Zoroark that leaves with its disguise unbroken; its own colours for about 45 frames in the Tera morph (W11-3, W11-6, W11-10).
+- R21. With the menu's fast-forward on, a jump may run at the menu's ratio; untried (W11-7).
 
 The battle room and the add-on:
 
-- R23. A reload of the Showdown tab ends the game. After a reload at turn 2 or later the button still stands there and leads to the refusal. A catch-up from the kept start was left out (W11-11, W11-39).
-- R24. After the game's own pick a Cancel on Showdown leaves "Sent to Showdown. Waiting for the other player." up. A refused Cancel takes the own-pick line off although the pick stands. A lead and a typed `/move` do not count as a pick (W11-27, W11-45).
-- R25. A press within a moment of turn 1 can leave the keys with the chat, and a player who has clicked into an empty chat then loses them (W11-63, W11-69).
-- R26. In Firefox a computer with no sound output cannot start Black 2 (W11-36, W11-49).
-- R27. The friend's window of the start page once got no name; the cause is unknown (W11-65 to W11-68).
-- R28. A renamed friend may be "Blue" again when the start page is opened over https (W11-46).
-- R29. The kept file is stored on a best-effort basis, and a second tab's "Forget" while the first loads breaks that start in Firefox (W11-38).
-- R30. With a kept file the frame shows briefly before it clears the lead's buttons, and the old client's controls lose 1 to 2 px under it (W11-87).
-- R31. A renamed battle room loses its frame after 10 s; a forfeit at Team Preview leaves no "Close the game"; the button stands beside "Turn 100" (W11-16, W11-21, ledger of #247).
-- R32. Under a failed start EmulatorJS's own "Settings" button shows, and the game's area can stand white during a start (W11-39, W11-32).
-- R33. Over http the new client's direct fallback dials no port, and over https the old client dials `ws` for the host `localhost` (ledger of #248).
-- R34. A join queued in the port when a frame drops may still reach the tab's store (ledger of #247).
-- R35. Showdown's public site may make Chrome ask for `local-network-access` (W11-16).
-- R36. Firefox logs a harmless warning that it skips `autoplay` in `room-frame.ts` (the Violentmonkey runs). The rule for Showdown's own tooltip error knows Chromium's words, so in Firefox the runs would count it as a miss.
+- R22. A reload of the Showdown tab ends the game. After a reload at turn 2 or later the button still stands there and leads to the refusal. A catch-up from the kept start was left out (W11-11, W11-39).
+- R23. After the game's own pick a Cancel on Showdown leaves "Sent to Showdown. Waiting for the other player." up. A refused Cancel takes the own-pick line off although the pick stands. A lead and a typed `/move` do not count as a pick (W11-27, W11-45).
+- R24. A press within a moment of turn 1 can leave the keys with the chat, and a player who has clicked into an empty chat then loses them (W11-63, W11-69).
+- R25. In Firefox a computer with no sound output cannot start Black 2 (W11-36, W11-49).
+- R26. The friend's window of the start page once got no name; the cause is unknown (W11-65 to W11-68).
+- R27. A renamed friend may be "Blue" again when the start page is opened over https (W11-46).
+- R28. The kept file is stored on a best-effort basis, and a second tab's "Forget" while the first loads breaks that start in Firefox (W11-38).
+- R29. With a kept file the frame shows briefly before it clears the lead's buttons, and the old client's controls lose 1 to 2 px under it (W11-87).
+- R30. A renamed battle room loses its frame after 10 s; a forfeit at Team Preview leaves no "Close the game"; the button stands beside "Turn 100" (W11-16, W11-21, ledger of #247).
+- R31. Under a failed start EmulatorJS's own "Settings" button shows, and the game's area can stand white during a start (W11-39, W11-32).
+- R32. Over http the new client's direct fallback dials no port, and over https the old client dials `ws` for the host `localhost` (ledger of #248).
+- R33. A join queued in the port when a frame drops may still reach the tab's store (ledger of #247).
+- R34. Showdown's public site may make Chrome ask for `local-network-access` (W11-16).
+- R35. Firefox logs a harmless warning that it skips `autoplay` in `room-frame.ts` (the Violentmonkey runs). The rule for Showdown's own tooltip error knows Chromium's words, so in Firefox the runs would count it as a miss.
 
 Checks and runs:
 
-- R37. No browser run compares the parties; Node and module runs do (W11-69).
-- R38. `startEmeraldStack` repeats part of `startRoomStack`, the tab-words pattern stands twice, and the start page's wiring in `startLive` has no spec of its own (W11-69, review of #248).
-- R39. `scripts/live-client-check.ts` found its anchors on Showdown's `master` on 24.12.2026, at 33 of them. The anchors added since were checked at the pin alone (ledger of #247).
+- R36. No browser run compares the parties; Node and module runs do (W11-69).
+- R37. `startEmeraldStack` repeats part of `startRoomStack`, the tab-words pattern stands twice, and the start page's wiring in `startLive` has no spec of its own (W11-69, review of #248).
+- R38. `scripts/live-client-check.ts` found its anchors on Showdown's `master` on 24.12.2026, at 33 of them. The anchors added since were checked at the pin alone (ledger of #247).
 
 ## Notes
 
@@ -239,5 +253,4 @@ Checks and runs:
 - The stream is at version 19 and Black 2's numbers file at version 25: another checkout needs a ROM and module build and a new `build/gen5/bw2.json`.
 - An add-on installed before this wave's changes offers no button for Champions and refuses the new picks; it needs one new install.
 - The try-out restarted on `master` on 24.12., on #248's lane state and then its merge on 25.12., and on the merged #252 at 15:03 on 25.12. The way back is the copy before it.
-- #240 and #242 closed through their pull requests with their criteria boxes unticked.
 - A request to delete 64 old copies of earlier waves (14.3 GB) waits for the user's yes (W11-132).

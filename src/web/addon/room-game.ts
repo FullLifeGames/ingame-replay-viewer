@@ -50,10 +50,9 @@ const GAMES = [
   {
     generation: 'gen9',
     game: EMERALD,
-    // Champions formats with Team Preview play as the others; Mega Evolution is picked on
-    // Showdown's own buttons until Emerald's menu offers it (#252). The last four are formats of
-    // the pinned server without Team Preview that the simulator's list lacks. Battle Factory has
-    // Team Preview here.
+    // Champions formats with Team Preview play as the others. The last four are formats of the
+    // pinned server without Team Preview that the simulator's list lacks. Battle Factory has Team
+    // Preview here.
     notPlayed:
       /random|hackmonscup|challengecup|freeforall|triples|multi|draftfactory|brokencup|superstaffbros|chatbats/,
   },
