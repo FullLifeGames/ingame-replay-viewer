@@ -2,10 +2,10 @@
 // page and none of ours, so the browser may hold the sound until a press in the frame, and a
 // machine without an audio device holds it for good. Neither holds the game: from the moment its
 // start needs the sound it waits three seconds at most, then runs on in silence under a note that a
-// click or any key ends. The audio opens at the page's load, and what opened before the start is
-// kept, however late. Over plain http a
-// browser has no audio worklet: Emerald plays without sound there and says so once, in the same
-// place, until a press or for ten seconds. The bar's sound button keeps the sentence as its title.
+// click or a key ends. The audio opens at the page's load, and what opened before the start is kept,
+// however late. Over plain http a browser has no audio worklet: Emerald plays without sound there
+// and says so once, in the same place, until a press or for ten seconds. The bar's sound button
+// keeps the sentence as its title.
 import { type AudioOpener, type Silence, silenceOf, type Sound } from '../wasm/audio-opener'
 import type { Note } from './room-note'
 

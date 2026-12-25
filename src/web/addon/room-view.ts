@@ -14,8 +14,8 @@
 //
 // Who has the focus gets the keys. The game takes it at a press of the button, once when the battle
 // begins unless the player is typing, and again when the room comes back into sight if it had it
-// when the player left. Nothing of the battle goes to the
-// frame here: the page joins by itself over the port (ADR 0011).
+// when the player left. Nothing of the battle goes to the frame here: the page joins by itself over
+// the port (ADR 0011).
 //
 // This module decides; what it sees and does goes through `ViewParts` (room-screen.ts).
 
