@@ -103,3 +103,24 @@ describe('the formats with a Mega Evolution or a Z-Move (#252)', () => {
     ])
   })
 })
+
+// Scene: the same command plays a Random Battle, which has no Team Preview (#258).
+describe('the random formats of the run through the add-on (#258)', () => {
+  const FORMATS = ['gen9randombattle', 'gen9randomdoublesbattle'] as const
+
+  it('run in the page’s own tab and in the battle room', () => {
+    for (const format of FORMATS) {
+      for (const more of ['', ' --room']) {
+        const args = `--frames out${more} --format ${format}`.split(' ')
+        expect(runOptions(args).format).toBe(format)
+      }
+    }
+  })
+
+  it('pick no lead, and offer Terastallization', () => {
+    expect(FORMATS.map((format) => runFormat(format))).toEqual([
+      { doubles: false, leads: [], tera: true, gimmicks: [] },
+      { doubles: true, leads: [], tera: true, gimmicks: [] },
+    ])
+  })
+})

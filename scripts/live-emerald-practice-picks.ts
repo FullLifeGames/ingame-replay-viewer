@@ -11,10 +11,12 @@ import type { Protocol } from '@pkmn/protocol'
 import { startOrder } from '../src/gen3/live-pick.ts'
 import { answerTo, type PlayerPick } from '../src/live/answer.ts'
 import { hasEnded } from '../src/live/battle.ts'
+import { playsRandom } from '../src/live/random-formats.ts'
 import { battleOf, keysLeft, storedMessages } from './gen5-live-practice-picks.ts'
+import { doubleActor } from './live-emerald-practice-double.ts'
 import { gimmickWish } from './live-emerald-practice-gimmick.ts'
 import { seededRandom } from './live-opponent.ts'
-import { type PackedTeam, packedTeams, PRACTICE_TEAMS } from './live-teams.ts'
+import { type PackedTeam, packedTeams, PRACTICE_TEAMS, randomTeam } from './live-teams.ts'
 import { type NearAct, NearActor, type Wish } from './wasm-live-acts.ts'
 import { gimmickOf } from './wasm-run-choose-keys.ts'
 import { turnOf } from './wasm-live-battle.ts'
@@ -34,8 +36,10 @@ export function storedIn(store: ReadonlyMap<string, unknown>) {
   return { request, log, turn: turnOf(log), refusals, keys: keysLeft(store) }
 }
 
-/** The sample team of `format` that the run plays, the first one: the foe takes the other. */
+/** The sample team of `format` that the run plays, the first one: the foe takes the other. A random
+ * format takes none. */
 export function teamOf(format: string): PackedTeam {
+  if (playsRandom(format)) return randomTeam(format)
   const team = packedTeams().find((each) => each.format === format)
   if (team === undefined) throw new Error(`no sample team of ${format}`)
   return team
@@ -44,6 +48,7 @@ export function teamOf(format: string): PackedTeam {
 /** The team of the friend in the battle room: the same one in a single, the format's other one in a
  * double, where the first moves of the near team would flinch and redirect. */
 export function foeTeamOf(format: string): PackedTeam {
+  if (playsRandom(format)) return randomTeam(format)
   const [first, second] = packedTeams().filter((team) => team.format === format)
   const own = !runFormat(format as RunFormat).doubles
   const team = own ? first : second
@@ -54,6 +59,16 @@ export function foeTeamOf(format: string): PackedTeam {
 /** The species of the run's team of `format`, in the order of Team Preview. */
 export const speciesIn = (format: string): string[] =>
   PRACTICE_TEAMS.find((team) => team.format === format)?.sets.map(({ species }) => species) ?? []
+
+/**
+ * The species of the near party's slots in one battle of `format`, asked at each menu: a sample
+ * team's in Team Preview's order, and a random battle's by the rows of its first request, which is
+ * the game's order (#258).
+ */
+export function partyOf(format: string): (request: Protocol.Request) => readonly string[] {
+  let first: readonly string[] | undefined = playsRandom(format) ? undefined : speciesIn(format)
+  return (request) => (first ??= request.side?.pokemon.map((mon) => mon.speciesForme) ?? [])
+}
 
 export * from './live-emerald-practice-double.ts'
 
@@ -167,9 +182,8 @@ export function roomAct(
   request: Protocol.Request,
   want: 'move' | 'switch',
   random: () => number,
-  format: string = SINGLE,
+  species: readonly string[] = speciesIn(SINGLE),
 ): RunAct {
-  const species = speciesIn(format)
   const wish = () => roomWish(request, want, random)
   // A new actor opens no Bag: that comes with its second turn alone.
   const act = new NearActor(species, random, wish).act(request)
@@ -182,10 +196,19 @@ export function practiceActor(
   format: string = SINGLE,
 ): (request: Protocol.Request) => RunAct {
   const random = seededRandom(seed)
-  const species = speciesIn(format)
-  const actor = new NearActor(species, random, steered(random))
+  const party = partyOf(format)
+  let actor: NearActor | undefined
   return (request) => {
+    const species = party(request)
+    actor ??= new NearActor(species, random, steered(random))
     const act = actor.act(request)
     return { ...act, choice: choiceOf(request, act, species) }
   }
+}
+
+/** The near side's act for each menu of a double of `format`, by `seed`. */
+export function doubleActorOf(format: string, seed: number): ReturnType<typeof doubleActor> {
+  const party = partyOf(format)
+  let act: ReturnType<typeof doubleActor> | undefined
+  return (request, log) => (act ??= doubleActor(party(request), seed))(request, log)
 }

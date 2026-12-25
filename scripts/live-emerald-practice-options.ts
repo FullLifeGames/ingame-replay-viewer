@@ -7,6 +7,7 @@ import { parseArgs } from 'node:util'
 
 import { Dex } from '@pkmn/sim'
 
+import { PRACTICE_RANDOM_FORMATS } from '../src/web/practice/live-names.ts'
 import { parseClient, type RealClient } from './gen5-live-practice-driver.ts'
 import { ROOM_BROWSERS, type RoomBrowser } from './live-room-browser.ts'
 
@@ -24,6 +25,7 @@ const RUN_FORMATS = [
   'gen9championsvgc2026regmd',
   'gen9nationaldex',
   'gen9nationaldexdoubles',
+  ...PRACTICE_RANDOM_FORMATS,
 ] as const
 export type RunFormat = (typeof RUN_FORMATS)[number]
 /** The run in the battle room plays all of them but Gen 9 VGC, which Champions' VGC stands for. */
@@ -62,7 +64,8 @@ const champions: FormatNeeds = {
 }
 
 /** What the run needs of a format. A format of Gen 9 that brings part of the team leaves the first
- * member at home, so that the game's party differs from the team. */
+ * member at home, so that the game's party differs from the team. A random format has no Team
+ * Preview, so nobody picks a lead. */
 export function runFormat(format: RunFormat): FormatNeeds {
   if (format === CHAMPIONS_VGC) return champions
   const found = Dex.formats.get(format)
@@ -73,7 +76,7 @@ export function runFormat(format: RunFormat): FormatNeeds {
   const home = picked !== null ? places.map((at) => (at === 0 ? TEAM - 1 : at)) : places
   return {
     doubles,
-    leads: [...(LEADS[format] ?? home)],
+    leads: rules.has('teampreview') ? [...(LEADS[format] ?? home)] : [],
     tera: !rules.has('terastalclause'),
     gimmicks: found.id.includes('nationaldex') ? ['mega', 'zmove'] : [],
   }

@@ -68,6 +68,10 @@ export interface ClientFlow {
   readonly log: (s: Page, room: string) => Promise<string[]>
 }
 
+/** The value of the team button in a challenge of `team`'s format: `random` for a random one, which
+ * takes no team (client-mainmenu.js and panel-teamdropdown.tsx at the pin), else `own`. */
+const teamValue = (team: PackedTeam, own: string): string => (team.team === 'null' ? 'random' : own)
+
 /** The old client: Find a user, the user's Challenge, the format by its search, the team the
  * client picks for the format, and Challenge (src/oldclient/client-mainmenu.js). */
 async function oldChallenge(
@@ -84,7 +88,8 @@ async function oldChallenge(
   await pm.locator('button[name="format"]:not([disabled])').click({ timeout: STEP_MS })
   await s.locator('.ps-popup input[name="search"]').pressSequentially(team.format)
   await s.locator(`button[name="selectFormat"][value="${team.format}"]`).click()
-  await pm.locator('button[name="team"][value="0"]').waitFor({ timeout: STEP_MS })
+  const value = teamValue(team, '0')
+  await pm.locator(`button[name="team"][value="${value}"]`).waitFor({ timeout: STEP_MS })
   await frame('client-challenge')
   await pm.locator('button[name="makeChallenge"]').click()
 }
@@ -114,7 +119,8 @@ async function newChallenge(
     team.format,
   )
   await formats.locator(`button.option[value="${name}"]`).click({ timeout: STEP_MS })
-  await form.locator(`button[name="team"][value="${teamKey(team)}"]`).waitFor({ timeout: STEP_MS })
+  const value = teamValue(team, teamKey(team))
+  await form.locator(`button[name="team"][value="${value}"]`).waitFor({ timeout: STEP_MS })
   await frame('client-challenge')
   await form.locator('button[type="submit"]').click()
 }
@@ -257,19 +263,27 @@ export interface BattlePreview {
 /** From the open client to its battle's Team Preview; gives the battle's room. */
 async function atPreview(
   s: Page,
-  { flow, lead, team, frame }: { flow: ClientFlow; lead: string; team: PackedTeam; frame: Frame },
+  {
+    flow,
+    buttons,
+    team,
+    frame,
+  }: { flow: ClientFlow; buttons: readonly string[]; team: PackedTeam; frame: Frame },
 ): Promise<string> {
   await takeName(s)
   await frame('client-named')
   await flow.challenge(s, frame, team)
   await s.waitForURL(battleRoom(team.format), { timeout: BATTLE_MS })
+  // A format without Team Preview asks for no lead: the battle's controls come next.
+  const [lead] = buttons
+  if (lead === undefined) return new URL(s.url()).pathname.slice(1)
   await s.locator(lead).first().waitFor({ timeout: BATTLE_MS })
   await frame('client-lead')
   return new URL(s.url()).pathname.slice(1)
 }
 
 /** The driver of the client `kind` at `origin`, with `team` in its storage; at Team Preview it
- * picks the members at `places` of the team, the leads first. */
+ * picks the members at `places` of the team, the leads first, and none where no place is given. */
 export function clientTab(
   kind: RealClient,
   origin: string,
@@ -277,7 +291,7 @@ export function clientTab(
   places: number | readonly number[] = 0,
 ): ShowdownTab & { preview(tabs: Tabs, folder: string): Promise<BattlePreview> } {
   const flow = FLOWS[kind]
-  const [lead = '', ...rest] = [places].flat().map((place) => flow.lead(place))
+  const buttons = [places].flat().map((place) => flow.lead(place))
   const line = teamLine(team)
   const { into, frame } = numberedFrames()
   const inBattle = async (s: Page, name: string) => {
@@ -290,9 +304,9 @@ export function clientTab(
     await tabs.context.addCookies(flow.cookies.map((cookie) => ({ ...cookie, url: origin })))
     const s = await openTab(tabs, `${origin}/`, line)
     try {
-      const room = await atPreview(s, { flow, lead, team, frame: (name) => frame(s, name) })
+      const room = await atPreview(s, { flow, buttons, team, frame: (name) => frame(s, name) })
       const pickLead = async () => {
-        for (const button of [lead, ...rest]) await s.locator(button).first().click()
+        for (const button of buttons) await s.locator(button).first().click()
         await inBattle(s, 'client-joined')
       }
       return { s, room, pickLead }

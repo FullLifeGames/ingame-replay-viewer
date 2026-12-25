@@ -111,7 +111,7 @@ export async function judgeGimmick({ run, friend }: Battle, keys: MenuKeys): Pro
 async function keyTurn(battle: Battle, menu: PageMenu, want: 'move' | 'switch'): Promise<boolean> {
   const { run, friend } = battle
   const { request, turn } = await requestAt(battle, menu)
-  const act = run.picks.roomAct(request, want, run.random, run.options.format)
+  const act = run.picks.roomAct(request, want, run.random, battle.party(request))
   const from = (await friend.log()).length
   const before = await pressKeys(battle, act, 'menu')
   const choice = await handedOut(battle, before, act.choice)
