@@ -8,6 +8,7 @@
 import type { BrowserContext, Page } from '@playwright/test'
 
 import { log } from './gen5-page.ts'
+import { placed, placeOf } from './live-page-errors.ts'
 
 /** The browsers' words for a play of a sound that has no file: Chromium's while the load fails and
  * after it, and Firefox's for both. One sound may leave several, since the client keeps its element
@@ -49,8 +50,8 @@ export class SilentSounds<Tab> {
   }
 }
 
-/** Hands `fault` every page error in `context` but those of Showdown's silent sounds;
- * `isShowdown` tells a Showdown tab by its address. */
+/** Hands `fault` every page error in `context`, with the place it was thrown, but those of
+ * Showdown's silent sounds; `isShowdown` tells a Showdown tab by its address. */
 export function watchPageErrors(
   context: BrowserContext,
   isShowdown: (url: string) => boolean,
@@ -64,11 +65,11 @@ export function watchPageErrors(
       sounds.answered404(response.frame().page(), url)
   })
   context.on('weberror', (error) => {
-    const { message } = error.error()
+    const { message, stack } = error.error()
     const tab = error.page() ?? undefined
     const showdown = tab !== undefined && isShowdown(tab.url())
     if (sounds.excuses({ tab, showdown, message })) {
       log(`known: a sound of Showdown's client did not play: ${message}`)
-    } else fault(message)
+    } else fault(placed(message, placeOf(stack)))
   })
 }

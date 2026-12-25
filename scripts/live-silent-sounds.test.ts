@@ -72,7 +72,7 @@ describe('the page errors of a browser with Showdown’s client (#247)', () => {
       (message) => faults.push(message),
     )
     const threw = (page: unknown, message: string) =>
-      context.emit('weberror', { page: () => page, error: () => new Error(message) })
+      context.emit('weberror', { page: () => page, error: () => ({ message }) })
     const answered = (status: number, page: unknown) =>
       context.emit('response', {
         url: () => SOUND,
@@ -105,5 +105,35 @@ describe('the page errors of a browser with Showdown’s client (#247)', () => {
     answered(200, showdown)
     threw(showdown, FIREFOX)
     expect(faults).toEqual([FIREFOX])
+  })
+})
+
+// Scene: a run in the battle room missed `errors`, and the message alone did not say whose code threw.
+describe('the place of a page error (#252)', () => {
+  const TOOLTIPS = 'http://127.0.0.1:5192/js/battle-tooltips.js?a1'
+  it.each([
+    {
+      name: 'a named function',
+      frames: [`BattleTooltips.showPokemonTooltip (${TOOLTIPS}:923:20)`, `${TOOLTIPS}:1:1`],
+      said: 'boom (at BattleTooltips.showPokemonTooltip, battle-tooltips.js:923:20)',
+    },
+    {
+      name: 'an unnamed one',
+      frames: ['http://127.0.0.1:5186/live/room.js:7:9'],
+      said: 'boom (at room.js:7:9)',
+    },
+    { name: 'no frame', frames: [], said: 'boom' },
+  ])('stands behind the message: $name', ({ frames, said }) => {
+    const context = new EventEmitter()
+    const faults: string[] = []
+    watchPageErrors(
+      context as unknown as BrowserContext,
+      () => true,
+      (message) => faults.push(message),
+    )
+    const error = new Error('boom')
+    error.stack = ['Error: boom', ...frames.map((frame) => `    at ${frame}`)].join('\n')
+    context.emit('weberror', { page: () => ({ url: () => TOOLTIPS }), error: () => error })
+    expect(faults).toEqual([said])
   })
 })
