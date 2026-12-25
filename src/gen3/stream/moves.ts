@@ -14,7 +14,7 @@ export interface MovePlace {
 }
 
 /** The bytes of the four places. */
-export const MOVES_SIZE = CHOOSE.moveCount * CHOOSE.moveSize
+const MOVES_SIZE = CHOOSE.moveCount * CHOOSE.moveSize
 
 const FIELDS: readonly (readonly [name: keyof MovePlace, kind: Kind, at: number])[] = [
   ['move', below(counts.MOVES_COUNT_ALL), CHOOSE_MOVE_OFFSET.move],

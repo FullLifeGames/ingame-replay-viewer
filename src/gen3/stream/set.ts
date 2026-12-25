@@ -8,7 +8,7 @@ import { type MovePlace, movesBytes, readMoves } from './moves'
 /** The stats beside HP, in the order of their bytes. */
 const STATS = ['atk', 'def', 'spe', 'spa', 'spd'] as const
 
-export type SetStats = Readonly<Record<(typeof STATS)[number], number>>
+type SetStats = Readonly<Record<(typeof STATS)[number], number>>
 
 export interface SetOperands {
   readonly side: Side
