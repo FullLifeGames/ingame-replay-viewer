@@ -29,7 +29,7 @@ const lockedPlace = ({ active }: Protocol.MoveRequest): number =>
   (active[0]?.moves ?? []).findIndex((move) => 'disabled' in move && move.disabled)
 
 /** The pick a run wants, with the move place whose Z view it opens and leaves first (#252). */
-export interface Wished extends PlayerPick {
+interface Wished extends PlayerPick {
   readonly out?: number | undefined
 }
 

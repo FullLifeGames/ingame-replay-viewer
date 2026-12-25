@@ -5,9 +5,11 @@
 // into choices, and the foe answers at random. `look` is one look of the page at the live block
 // after a frame. One seed gives the simulator's rolls and both sides' picks.
 import type { Protocol } from '@pkmn/protocol'
-import type { PokemonSet } from '@pkmn/sim'
+import { Dex, type PokemonSet } from '@pkmn/sim'
 
 import { Gen9Game } from '../src/gen3/live-sim-testing.ts'
+import type { LivePart } from '../src/gen3/live.ts'
+import type { LiveBattle } from '../src/live/battle.ts'
 import { type MonFix, POSITION } from '../src/gen3/stream/format.ts'
 import type { Player, Side } from '../src/script/types.ts'
 import { emeraldPlayer } from '../src/web/live/emerald-play.ts'
@@ -16,6 +18,7 @@ import { pickChoice, seededRandom } from './live-opponent.ts'
 import { GEN9_TEAM_A, GEN9_TEAM_B } from './live-teams-gen9.ts'
 import type { NearAct } from './wasm-live-acts.ts'
 import { DoubleSide } from './wasm-live-doubles.ts'
+import { GimmickDoubles, type Gimmicks, GimmickSingles } from './wasm-live-gimmicks.ts'
 import { type PartyNow, hiddenIn, partyOf, slotOfMember } from './wasm-live-parties.ts'
 import { SinglesSide } from './wasm-live-singles.ts'
 import { type ChooseOp, GrowingStream } from './wasm-live-stream.ts'
@@ -29,16 +32,17 @@ const FIELD = {
 /** The foe's own row of random numbers, apart from the near side's. */
 const FOE_SEED = 1_000_003
 
-/** A format of the module's live battles; all but the first are doubles. */
-type Format = 'gen9ou' | 'gen9doublesou' | 'gen9vgc2025regi'
-
 /** The battle a run plays: its format and both teams, what the near side picks at Team Preview
- * where the seed does not decide it, and whether Revival Blessing is one of its scenes. */
+ * where the seed does not decide it, whether Revival Blessing is one of its scenes, the gimmicks it
+ * counts (#252), and the start of a battle that the page's own start refuses. */
 export interface Setup {
   readonly teams: Readonly<Record<Player, readonly PokemonSet[]>>
-  readonly format?: Format
+  /** A format's ID, with its custom rules where it has them. */
+  readonly format?: string
   readonly preview?: string
   readonly revival?: boolean
+  readonly gimmicks?: Gimmicks
+  readonly start?: (battle: LiveBattle) => LivePart | undefined
 }
 
 /** The practice battle's two sample teams. */
@@ -73,10 +77,18 @@ export interface NearSide {
   refused?(): void
 }
 
+const isDoubles = (format: string): boolean => Dex.formats.get(format).gameType === 'doubles'
+
 /** The near side of the battle of `setup`. */
-function nearSide({ teams, format, revival }: Setup, random: () => number): NearSide {
-  if (format !== undefined && format !== 'gen9ou') return new DoubleSide(random)
+function nearSide(
+  { teams, format = 'gen9ou', revival, gimmicks }: Setup,
+  random: () => number,
+): NearSide {
   const species = teams.p1.map((set) => set.species)
+  if (isDoubles(format)) {
+    return gimmicks ? new GimmickDoubles(gimmicks, random) : new DoubleSide(random)
+  }
+  if (gimmicks) return new GimmickSingles(gimmicks, species, random)
   return new SinglesSide(species, random, revival === true)
 }
 
@@ -131,19 +143,21 @@ export class LiveDuel {
   private mirror = IDLE
   private fed = 0
   private opened = 0
-  private readonly player = emeraldPlayer({
-    say: () => undefined,
-    chose: ({ choice }) => this.sent.push(choice),
-    notShown: () => undefined,
-  })
+  private readonly player: ReturnType<typeof emeraldPlayer>
 
   constructor(seed: number, setup: Setup = PRACTICE) {
     const { teams: sets, format = 'gen9ou', preview } = setup
     const near = seededRandom(seed)
     this.foe = seededRandom(seed + FOE_SEED)
     this.teams = sets
-    this.room = `battle-${format}-1`
-    this.places = format === 'gen9ou' ? 1 : 2
+    this.room = `battle-${format.split('@@@')[0] ?? ''}-1`
+    this.places = isDoubles(format) ? 2 : 1
+    this.player = emeraldPlayer({
+      say: () => undefined,
+      chose: ({ choice }) => this.sent.push(choice),
+      notShown: () => undefined,
+      ...(setup.start === undefined ? {} : { start: setup.start }),
+    })
     this.near = nearSide(setup, near)
     const teams = { p1: [...sets.p1], p2: [...sets.p2] }
     this.sim = new Gen9Game(teams, format, `${String(seed) as `${number}`},2,3,4`)

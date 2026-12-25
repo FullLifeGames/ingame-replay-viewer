@@ -33,6 +33,8 @@ export class DryGame implements GameReads {
   private readonly parties: Readonly<Record<PartySide, MonRead[]>>
   /** The species a part corrected in the far table, by slot: the game reads it at a switch-in. */
   private readonly fixed = new Map<number, number>()
+  /** The form a party slot keeps: a Mega Evolution, or a lasting change (#252). */
+  private readonly kept = new Map<string, number>()
   /** The party slot at each position. */
   private readonly field: Record<BattlerPosition, number> = {
     near: 0,
@@ -123,6 +125,7 @@ export class DryGame implements GameReads {
       this.live = { ...this.live, menu: this.menus, state: 'open' }
     }
     this.noteParty(instruction)
+    this.noteForm(instruction)
   }
 
   private noteParty(instruction: Instruction): void {
@@ -146,9 +149,24 @@ export class DryGame implements GameReads {
     }
   }
 
+  /** A mon enters in the form its slot keeps, else in the table's, as Replay_PutMonOnField does. */
   private comeIn(side: PartySide, slot: number): void {
-    const species = side === 'far' ? this.fixed.get(slot) : undefined
+    const listed = this.stream.parties[side][slot]?.species
+    const fixed = side === 'far' ? this.fixed.get(slot) : undefined
+    const species = this.kept.get(`${side} ${String(slot)}`) ?? fixed ?? listed
     if (species !== undefined) this.change(side, slot, { species })
+  }
+
+  /** FORM_CHANGE and MEGA_EVOLVE change the species of the mon at the position. */
+  private noteForm(instruction: Instruction): void {
+    const { op } = instruction
+    if (op !== 'formChange' && op !== 'megaEvolve') return
+    const side = sideOf(instruction.side)
+    const slot = this.field[instruction.side]
+    const { species } = instruction
+    this.change(side, slot, { species })
+    if (op === 'megaEvolve' || instruction.lasting)
+      this.kept.set(`${side} ${String(slot)}`, species)
   }
 
   /** Ally Switch: the game's move animation changes the two Pokémon of the user's side. */

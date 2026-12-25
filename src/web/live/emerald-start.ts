@@ -48,6 +48,11 @@ function refusalOf(
   return fox === undefined ? undefined : { kind: 'illusion', name: fox.name }
 }
 
+export interface Starter {
+  /** A start without the page's refusals, for the module's runs of other generations (#252). */
+  readonly start?: (battle: LiveBattle) => LivePart | undefined
+}
+
 /** The first part of the live stream, or nothing while the player has no request for a move yet.
  * Throws by name on a battle Emerald does not play live. */
 export function startLive({ log, player, request }: LiveBattle): LivePart | undefined {

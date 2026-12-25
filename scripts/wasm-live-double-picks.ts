@@ -119,7 +119,7 @@ function aimOf(request: Protocol.MoveRequest, at: Place, pick: MovePick) {
 }
 
 /** What a run wants of a menu; none for a pick by chance. */
-export interface DoubleWished {
+interface DoubleWished {
   readonly pick: PlacePick
   /** The move place whose Z view the keys open and leave first. */
   readonly out?: number | undefined
@@ -193,7 +193,7 @@ export class DoublePicker {
     const wished = this.wish?.(at)
     const pick = wished?.pick ?? this.drawn(at)
     if (at.place === 0) this.left = pick
-    return actOf(at, this.wish ? pick : withTera(at, pick), wished?.out)
+    return actOf(at, wished ? pick : withTera(at, pick), wished?.out)
   }
 
   /** A pick by chance among those the menu can make. */
@@ -208,7 +208,7 @@ export class DoublePicker {
 
 /** Whether the game's cursor can reach the pick's target: Showdown takes a fallen Pokémon's place
  * as well, which the game never offers. */
-function reachable(at: Place, pick: PlacePick): boolean {
+export function reachable(at: Place, pick: PlacePick): boolean {
   const { request } = at
   if (request.requestType !== 'move' || pick.kind !== 'move') return true
   if (pick.target === undefined) return true
