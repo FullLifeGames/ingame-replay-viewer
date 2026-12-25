@@ -15,7 +15,7 @@ import type { Fallback } from './fallbacks'
 import { chooseOf } from './live-choose'
 import { correctedFar } from './live-fixes'
 import { NO_PP_SEEN, ppAfter, type PpSeen } from './live-pp'
-import { inSlots, slotOf } from './live-slots'
+import { inSlots, placesOf, slotOf } from './live-slots'
 import { liveStart, type LiveStart } from './live-start'
 import { LiveChangedError } from './live-stop'
 import { encodeStream } from './stream/encode'
@@ -99,8 +99,9 @@ function asked(
   { line = '', picks }: Ask,
 ): { own: Instruction[]; pp: PpSeen } | undefined {
   if (request === undefined) return undefined
-  const order = followOrder(start.order, script.events, 'near').map((index) =>
-    slotOf(start.brought, index),
+  const { places } = placesOf(start, script)
+  const order = followOrder(places.order, script.events, 'near').map((index) =>
+    slotOf(places.brought, index),
   )
   const choose = chooseOf(request, order, { seen: pp, ...(picks === undefined ? {} : { picks }) })
   if (choose === undefined) return undefined
@@ -112,9 +113,10 @@ function asked(
  * The same script object gives the held one back, as it was translated already. */
 function translationOf({ start, held, far, translated }: LiveStream, script: BattleScript) {
   if (translated?.script === script) return { next: held, far, fallbacks: translated.fallbacks }
-  const translation = translate(script, { nearMaxHp: start.nearMaxHp, live: true })
+  const { script: whole, places } = placesOf(start, script)
+  const translation = translate(whole, { nearMaxHp: places.nearMaxHp, live: true })
   const instructions = translation.instructions.map(({ instruction }) => instruction)
-  const next = inSlots(instructions, start.brought)
+  const next = inSlots(instructions, places.brought)
   checkHeld(held, next)
   return { next, far: translation.parties.far, fallbacks: translation.fallbacks }
 }
