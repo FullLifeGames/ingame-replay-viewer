@@ -225,7 +225,7 @@ The WebAssembly build on the page's own thread, for a page without shared memory
 _Avoid_: single-threaded build (the build is the same), JSPI mode
 
 **Live channel**:
-The memory a live battle's page and its game share beside the frames and the sound: the bytes of each appended part, a foe's corrected species, the close word, and a copy of the live block after each frame (`src/web/wasm/live-channel.ts`, #192). The worker reads no message after the start, so everything a live battle sends the game goes through it.
+The memory a live battle's page and its game share beside the frames and the sound: the bytes of each appended part, the close word, and a copy of the live block after each frame (`src/web/wasm/live-channel.ts`, #192). The worker reads no message after the start, so everything a live battle sends the game goes through it.
 _Avoid_: relay (the add-on's storage), pipe
 
 ## The pages
