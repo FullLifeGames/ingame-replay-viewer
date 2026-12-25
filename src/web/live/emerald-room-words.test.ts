@@ -71,18 +71,25 @@ const SENTENCES = [
   ...Object.values(SPOKEN).flat(),
   ...visitors,
   BUILDING_LINE,
-  NO_PORT,
 ]
 
 describe('the words of Emerald in the battle room (#248)', () => {
   it('never names a tab, a button, a reload or a link that the frame lacks', () => {
     expect(SENTENCES.length).toBeGreaterThan(80)
     for (const sentence of SENTENCES) {
+      // The frame has the add-on from the room's page, so this one never shows there.
+      if (sentence === shared.SAID.noAddon) continue
       expect(sentence).not.toBe('')
       expect(emeraldRoomWords(sentence), sentence).not.toMatch(
-        /\btabs?\b|join my battle|(re)?load the page|link below/i,
+        /\btabs?\b|join my battle|reload|load the page|link below/i,
       )
     }
+  })
+
+  // Reloading Showdown's page runs the add-on anew, which is what helps a page that got no port.
+  it('says to reload in one sentence alone, the one of a page that got no port', () => {
+    expect(emeraldRoomWords(NO_PORT)).toBe(NO_PORT)
+    expect(NO_PORT).toMatch(/Reload this page/)
   })
 
   it('says where the player goes on, and how to try again', () => {

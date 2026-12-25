@@ -54,7 +54,7 @@ Emerald can also stand in Showdown's own page, over the scene of the player's ba
 - **Showdown over plain http.** Browsers give a page there no audio worklet, so Emerald plays without sound. It says so once at the picture's edge: "Emerald plays without sound, because this Showdown page came over http. Open it over https to hear the game." The sentence goes with a click, a key or after ten seconds. The sound button is off and keeps the sentence as its title.
 - **Out of sight.** After "Back to Showdown's view" the game goes on without sound. Where the browser draws the hidden frame no more, a timer takes over. In a browser tab in the background the game stands still.
 - **The end.** Once the game has played the battle to its end, "Close the game" takes the place of the way back. It does so too when Emerald stops, refuses the battle or cannot run in this browser, and the reason stands in the game's place.
-- **The words** (`emerald-room-words.ts`). No line in the frame names a tab, Join my battle or a reload of the page. A pick made on Showdown reads "You picked on Showdown. A pick here replaces it."
+- **The words** (`emerald-room-words.ts`). No line in the frame names a tab or Join my battle. One line asks for a reload: a page that got no port from the add-on says to reload, and reloading Showdown's page runs the add-on anew. A pick made on Showdown reads "You picked on Showdown. A pick here replaces it."
 
 ## What works
 
