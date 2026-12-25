@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { battle, COLUMN, EMERALD_ROOM, playing, SCENE, tab } from './room-view-testing'
+import type { RoomSight } from './room-view'
 import { OTHER, ROOM } from './testing'
 
 const UNDER = { buttons: 'under' } as const
@@ -158,5 +159,69 @@ describe('the frame with the top screen', () => {
     frame.heard.view('both')
     follow(battle(1))
     expect([page.focus, frame.line]).toEqual(['game', true])
+  })
+})
+
+const standsIn = (words: readonly string[]) =>
+  words.filter((word) => word === 'beside' || word === 'over')
+
+/** A tab in play whose page shows both screens and said `chosen` of where they stand. */
+function atBoth(chosen: 'auto' | 'side' | 'stacked', more: Partial<RoomSight> = UNDER) {
+  const showdown = playing(more)
+  showdown.follow(battle(1))
+  showdown.frame.heard.view('both')
+  showdown.frame.heard.stand(chosen)
+  showdown.look()
+  return showdown
+}
+
+describe('where both screens stand', () => {
+  it('is by the window’s shape until the player chooses, and the page hears it', () => {
+    const { frame, page, look } = atBoth('auto')
+    expect(frame.place?.frame).toEqual(SCENE)
+    expect(standsIn(frame.words)).toEqual(['beside'])
+    page.size = { width: 768, height: 900 }
+    look()
+    look()
+    expect(frame.place?.frame).toEqual(COLUMN)
+    expect(standsIn(frame.words)).toEqual(['beside', 'over'])
+  })
+
+  it('is as the player chose it', () => {
+    const { frame, look } = atBoth('stacked')
+    expect(frame.place?.frame).toEqual(COLUMN)
+    frame.heard.stand('side')
+    look()
+    expect(frame.place?.frame).toEqual(SCENE)
+    expect(standsIn(frame.words)).toEqual(['over', 'beside'])
+  })
+
+  it('is over the whole room where Showdown’s buttons lie in the scene', () => {
+    const { frame } = atBoth('side', INSIDE)
+    expect(frame.place?.frame).toEqual(COLUMN)
+    expect(standsIn(frame.words)).toEqual(['over'])
+  })
+
+  it('leaves the chat’s buttons under the scene free beside each other', () => {
+    const { frame, see } = atBoth('side')
+    see(ROOM, { ...UNDER, flush: true })
+    expect(frame.place?.frame).toEqual({ ...SCENE, height: 358 })
+  })
+
+  it('is said again to a page that answers again', () => {
+    const { frame } = atBoth('side')
+    frame.words.length = 0
+    frame.heard.answered()
+    expect(standsIn(frame.words)).toEqual(['beside'])
+  })
+
+  // Scene: an older page says nothing of where the screens stand, in a wide window.
+  it('is as before for a page that says nothing of it', () => {
+    const { frame, follow, look } = atTop()
+    follow(battle(1))
+    frame.heard.view('both')
+    look()
+    expect(frame.place?.frame).toEqual(COLUMN)
+    expect(standsIn(frame.words)).toEqual([])
   })
 })

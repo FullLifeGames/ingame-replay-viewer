@@ -101,6 +101,7 @@ function pageFrame(
       closed: heard.closed,
       waits: heard.waits,
       view: heard.view,
+      stand: heard.stand,
     },
   })
   const start = () => {

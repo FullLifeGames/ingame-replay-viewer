@@ -30,6 +30,7 @@ function link() {
     closed: vi.fn(),
     waits: vi.fn<(on: boolean) => void>(),
     view: vi.fn<(view: string) => void>(),
+    stand: vi.fn<(word: string) => void>(),
   }
   const made = frameLink({
     store,

@@ -27,15 +27,21 @@
 
 import type { Followed as Battle } from '../../live/follow'
 import { RELAY_KEYS } from '../../live/relay'
-import { type Buttons, ROOM_BAR, type ToPage, type ViewWord } from '../live/room-port'
+import {
+  type Buttons,
+  ROOM_BAR,
+  type StandWord,
+  type ToPage,
+  type ViewWord,
+} from '../live/room-port'
 import { addonOf } from './page'
 import type { RoomHalf } from './room-half'
 import { needsLine, roomGame } from './room-game'
 import type { RoomGame } from './room-game'
 import { buttonPlace, cutAbove, placeRoom } from './room-place'
-import type { Box, RoomView, Size } from './room-place'
+import type { Box, RoomView, Size, Stand } from './room-place'
 import type { ShowdownSound } from './room-sound'
-import { buttonsOf, reachOf, screensOf } from './room-stand'
+import { buttonsOf, reachOf, screensOf, standOf } from './room-stand'
 
 export type { Battle }
 
@@ -85,6 +91,8 @@ export interface FrameHeard {
   readonly waits: (on: boolean) => void
   /** The page says which of the game's screens it shows. */
   readonly view: (view: ViewWord) => void
+  /** The page says where the player wants both screens. */
+  readonly stand: (word: StandWord) => void
 }
 
 /** The frame with our live page (room-frame.ts). */
@@ -140,6 +148,10 @@ interface Held {
   begun: boolean
   /** The page's last word on the screens it shows; none from Emerald's page and an older one. */
   view: ViewWord | undefined
+  /** The page's last word on where both screens stand, and where they stand by it; none for a page
+   * that says nothing of it. */
+  asked: StandWord | undefined
+  stand: Stand | undefined
   /** Where Showdown's buttons stood at the last open request. */
   buttons: Buttons | undefined
   shown: boolean
@@ -172,9 +184,10 @@ function placeOf(
   { parts }: View,
   { scene, room }: RoomSight,
   shown: Pick<RoomView, 'screens' | 'begun' | 'under'>,
+  stand?: Stand,
 ): FramePlace | undefined {
   const window = parts.size()
-  const placed = placeRoom({ scene, room, window, bar: ROOM_BAR, ...shown })
+  const placed = placeRoom({ scene, room, window, bar: ROOM_BAR, ...shown }, stand)
   if (placed === undefined) return undefined
   const cut = cutAbove(placed.frame, room)
   return cut < placed.frame.height ? { frame: placed.frame, cut } : undefined
@@ -250,11 +263,19 @@ function tellButtons(held: Held, sight: RoomSight | undefined): void {
   held.frame.say(now)
 }
 
+/** Tells a page that asks where both screens stand, once per change. */
+function tellStand({ parts }: View, held: Held): void {
+  const now = standOf(held.asked, parts.size(), held.buttons)
+  if (now === held.stand) return
+  held.stand = now
+  if (now) held.frame.say(now)
+}
+
 /** What the frame shows now, as its place depends on it. */
-const shownOf = ({ game, view, begun }: Held, sight: RoomSight) => ({
+const shownOf = ({ game, view, begun, stand }: Held, sight: RoomSight) => ({
   screens: screensOf(game.screens, view),
   begun,
-  under: reachOf(view, sight),
+  under: reachOf(view, sight, stand),
 })
 
 /** The frame's part of a look; the scene that takes the button back to the game, if it shows. */
@@ -264,7 +285,8 @@ function followFrame(view: View, held: Held): Box | undefined {
   if (begins) held.begun = true
   const sight = parts.sight(held.room)
   tellButtons(held, sight)
-  const at = sight && placeOf(view, sight, shownOf(held, sight))
+  tellStand(view, held)
+  const at = sight && placeOf(view, sight, shownOf(held, sight), held.stand)
   if (sight === undefined || at === undefined) {
     hide(view, held)
     return undefined
@@ -326,6 +348,7 @@ function begin(view: View, room: string, game: RoomGame): void {
       if (!held.shown) frame.say('hidden')
       else if (held.keys) frame.focus()
       if (held.buttons !== undefined) frame.say(held.buttons)
+      if (held.stand !== undefined) frame.say(held.stand)
     },
     back: () => {
       held.off = true
@@ -341,6 +364,9 @@ function begin(view: View, room: string, game: RoomGame): void {
     view: (word) => {
       held.view = word
     },
+    stand: (word) => {
+      held.asked = word
+    },
   })
   const held: Held = {
     room,
@@ -352,6 +378,8 @@ function begin(view: View, room: string, game: RoomGame): void {
     cleared: false,
     begun: false,
     view: undefined,
+    asked: undefined,
+    stand: undefined,
     buttons: undefined,
     shown: false,
     keys: true,

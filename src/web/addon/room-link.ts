@@ -6,11 +6,13 @@
 
 import {
   hearWords,
+  isStandWord,
   isView,
   PORT_MS,
   sayWord,
   TO_SHOWDOWN,
   type ToPage,
+  type StandWord,
   type ViewWord,
 } from '../live/room-port'
 import type { PortStore } from './port-store'
@@ -32,6 +34,8 @@ export interface LinkParts {
     readonly waits: (on: boolean) => void
     /** The page says which of the game's screens it shows (#257). */
     readonly view: (view: ViewWord) => void
+    /** The page says where the player wants both screens. */
+    readonly stand: (word: StandWord) => void
   }
 }
 
@@ -73,6 +77,7 @@ export function frameLink({ store, hand, heard }: LinkParts): FrameLink {
       if (word === 'back') heard.back()
       else if (word === 'close') heard.closed()
       else if (isView(word)) heard.view(word)
+      else if (isStandWord(word)) heard.stand(word)
       else heard.waits(word === 'waiting')
     })
     store.connect(port1)

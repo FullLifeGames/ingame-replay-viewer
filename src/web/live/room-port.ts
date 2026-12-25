@@ -10,7 +10,10 @@
 // the game played the battle to its end or stopped. It says `waiting` while its game has the file
 // and only the battle's start is missing, and `show` once that ends (room-waits.ts). For a game of
 // two screens (#257) the add-on says where Showdown's own buttons stand, `under` the scene or
-// `inside` it, and the page says which screens it shows, `top` or `both` (room-views.ts). Each end
+// `inside` it, and the page says which screens it shows, `top` or `both` (room-views.ts). It says
+// too where the player wants both to stand, `side` by side or `stacked`, or `auto` for no choice,
+// and the add-on answers with where they stand: `beside` each other on the scene, or `over` the
+// buttons' place. An add-on that never says it knows nothing of the choice. Each end
 // calls `hearWords` before the store's `connect`, which starts the port, and leaves out a word that
 // its build does not know.
 import { isRecord } from '../../live/relay.ts'
@@ -39,6 +42,16 @@ const VIEW_WORDS = ['top', 'both'] as const
 
 export type ViewWord = (typeof VIEW_WORDS)[number]
 
+/** Where the player wants both screens: side by side, stacked, or as the window has it. */
+const STAND_WORDS = ['side', 'stacked', 'auto'] as const
+
+export type StandWord = (typeof STAND_WORDS)[number]
+
+export type StandChoice = Exclude<StandWord, 'auto'>
+
+/** Where both screens stand: beside each other on the scene, or over the buttons' place too. */
+const STANDS = ['beside', 'over'] as const
+
 /** Whether `word` is one of `words`, for the type. */
 const among =
   <Word extends string>(words: readonly Word[]) =>
@@ -47,14 +60,23 @@ const among =
 
 export const isButtons = among(BUTTONS)
 export const isView = among(VIEW_WORDS)
+export const isStandWord = among(STAND_WORDS)
+export const isStand = among(STANDS)
 
 /** What the add-on says to the page. */
-export const TO_PAGE = ['shown', 'hidden', 'focus', ...BUTTONS] as const
+export const TO_PAGE = ['shown', 'hidden', 'focus', ...BUTTONS, ...STANDS] as const
 
 export type ToPage = (typeof TO_PAGE)[number]
 
 /** What the page says to the add-on. */
-export const TO_SHOWDOWN = ['back', 'close', 'waiting', 'show', ...VIEW_WORDS] as const
+export const TO_SHOWDOWN = [
+  'back',
+  'close',
+  'waiting',
+  'show',
+  ...VIEW_WORDS,
+  ...STAND_WORDS,
+] as const
 
 type RoomWord = ToPage | (typeof TO_SHOWDOWN)[number]
 

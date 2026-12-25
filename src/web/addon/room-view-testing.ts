@@ -42,6 +42,8 @@ interface PageState {
   /** Showdown's own sound is off. */
   quiet: boolean
   now: number
+  /** Showdown's window. */
+  size: { width: number; height: number }
 }
 
 /** What the browser and the page server give: suspension, and the paths the server names. */
@@ -95,6 +97,7 @@ const freshPage = (): PageState => ({
   typing: false,
   quiet: false,
   now: 0,
+  size: { width: 1600, height: 900 },
 })
 
 /** Showdown's page with the view on it: the rooms in sight, the focus and the frames by hand. */
@@ -115,7 +118,7 @@ export function tab(first?: Battle, half?: RoomHalf, has: Has = ALL) {
       const sight = sights.get(room)
       return sight && { ...sight, focused: page.focus === room }
     },
-    size: () => ({ width: 1600, height: 900 }),
+    size: () => page.size,
     button: (button) => {
       page.button = button
     },

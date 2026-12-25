@@ -5,10 +5,11 @@
 //
 // Both clients take the buttons away between two requests, and the new one its controls in the
 // scene too. So a look tells where they are only while a request is open, and the last answer
-// stays.
+// stays. Where both screens show, the page says where the player wants them, and this module says
+// where they stand (room-place.ts).
 
-import type { Buttons, ViewWord } from '../live/room-port'
-import { type Box, SCENE_WIDTH, type Screens } from './room-place'
+import type { Buttons, StandWord, ViewWord } from '../live/room-port'
+import { type Box, SCENE_WIDTH, type Screens, type Size, type Stand, standFor } from './room-place'
 
 /** Where the buttons stand after a look that found them at `now`, or found none. */
 export const buttonsOf = (last: Buttons | undefined, now: Buttons | undefined) => now ?? last
@@ -18,17 +19,29 @@ export const buttonsOf = (last: Buttons | undefined, now: Buttons | undefined) =
 export const screensOf = (screens: Screens, view: ViewWord | undefined): Screens =>
   view === 'top' ? { ...screens, count: 1 } : screens
 
-/** How far under Showdown's scene the frame of the top screen reaches without covering a button:
+/** Where both screens stand by the page's last word on the player's choice; none for a page that
+ * says nothing of it, whose frame stands as it did before there was one. */
+export const standOf = (
+  word: StandWord | undefined,
+  window: Size,
+  buttons: Buttons | undefined,
+): Stand | undefined =>
+  word && standFor({ window, buttons, chosen: word === 'auto' ? undefined : word })
+
+/** How far under Showdown's scene a frame that leaves the buttons free reaches without covering one,
+ * as that of the top screen, or of both beside each other (`view`, `stand`):
  * - 7 px at a scene of full width, since the old client's timer button begins right there;
  * - to the scene's foot at a scaled one;
  * - 2 px less where the chat with the controls begins right under the scene, as in half a screen's
  *   window of the new client: the button of the chat's list stands that far into the scene.
- * None for a page that shows no such view: the frame then keeps its own rule (room-place.ts). */
+ * Two screens beside each other keep to the scene's foot, less those 2 px.
+ * None for any other frame, which keeps its own rule (room-place.ts). */
 export function reachOf(
   view: ViewWord | undefined,
   { scene, flush = false }: { readonly scene: Box; readonly flush?: boolean },
+  stand?: Stand,
 ): number | undefined {
-  if (view !== 'top') return undefined
+  if (view !== 'top') return stand === 'beside' ? (flush ? -2 : 0) : undefined
   if (flush) return -2
   return scene.width >= SCENE_WIDTH ? 7 : 0
 }

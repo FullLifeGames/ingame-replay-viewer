@@ -139,9 +139,19 @@ describe('the words both ends say', () => {
     page.set(RELAY_KEYS.wanted, wanted)
     await vi.waitFor(() => {
       expect(showdown.get(RELAY_KEYS.wanted)).toEqual(wanted)
-      expect(atPage).toEqual(['shown', 'hidden', 'focus', 'under', 'inside'])
+      expect(atPage).toEqual(['shown', 'hidden', 'focus', 'under', 'inside', 'beside', 'over'])
     })
-    expect(atShowdown).toEqual(['back', 'close', 'waiting', 'show', 'top', 'both'])
+    expect(atShowdown).toEqual([
+      'back',
+      'close',
+      'waiting',
+      'show',
+      'top',
+      'both',
+      'side',
+      'stacked',
+      'auto',
+    ])
   })
 
   it('leave out a word of the other direction and one of no meaning', async () => {
