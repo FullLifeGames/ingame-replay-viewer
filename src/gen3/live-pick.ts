@@ -73,6 +73,21 @@ const AIMED: ReadonlyMap<number, number> = new Map([
 /** A move of the request by its place, with the gimmick that its pick takes. */
 type Aiming = number | { readonly slot: number; readonly gimmick?: Gimmick | undefined }
 
+/** Whether a status Z-Move asks for a target that the game never asked for: its plain move takes
+ * none in the request, so the game returned the user. Curse of a Pokémon that is no Ghost is the one
+ * such move: the server aims it at the user again, whatever the target. */
+function unasked(
+  request: Protocol.MoveRequest,
+  place: number,
+  { slot, gimmick }: Exclude<Aiming, number>,
+  picked: number | undefined,
+): boolean {
+  if (gimmick !== 'zmove' || picked !== -(place + 1)) return false
+  if (aimsAt(request, place, slot).length > 0) return false
+  const id = request.active[place]?.moves[slot]?.id ?? ''
+  return Dex.moves.get(id).category === 'Status'
+}
+
 /**
  * The target Showdown's choice names for the `move` of the request's `place`, given the position
  * `picked` in the game (a `POSITION`). A Z-Move and a Max Move have targets of their own. Empty
@@ -90,6 +105,8 @@ export function targetOf(
   if (aims.length === 0) return {}
   const target = AIMED.get(picked)
   if (target !== undefined && aims.includes(target)) return { target }
-  if (aimsAtAllyOnly(request, place, slot, gimmick)) return { target: aims[0] as number }
+  const allyOnly = aimsAtAllyOnly(request, place, slot, gimmick)
+  if (allyOnly || unasked(request, place, { slot, gimmick }, target))
+    return { target: aims[0] as number }
   return { reason: 'target' }
 }
