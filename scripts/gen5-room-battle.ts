@@ -23,6 +23,7 @@ import { type Friend, friendIn } from './live-room-friend.ts'
 import {
   asksForClick,
   asksForFile,
+  checkBoxes,
   failedNote,
   refreshStore,
   type RoomGame,
@@ -209,10 +210,11 @@ export async function listen({ run, game, sound }: RoomBattle): Promise<void> {
 }
 
 /** Waits for the game's next menu, with both parties read there; throws at the battle's end. */
-async function menuWithin({ ctx }: RoomBattle, ms: number, after: string): Promise<OpenMenu> {
+async function menuWithin({ ctx, run }: RoomBattle, ms: number, after: string): Promise<OpenMenu> {
   const open = await within(waitMenu(ctx), ms, `the wait for the menu after ${after}`)
   if (open === 'end')
     throw new Error(`the battle ended after ${after}, before the run's scenes did`)
+  await checkBoxes(run.red, run.report.misses, open.name)
   await checkParties(ctx, open.name)
   return open
 }

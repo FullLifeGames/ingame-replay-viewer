@@ -20,6 +20,7 @@ import { keysPage, longestGap, readLines, startGap } from './live-emerald-room-g
 import { type Friend, friendIn } from './live-room-friend.ts'
 import {
   asksForFile,
+  checkBoxes,
   failedNote,
   refreshStore,
   type RoomGame,
@@ -135,7 +136,11 @@ export async function nextMenu(battle: Battle, asks = true): Promise<PageMenu | 
     if (failed !== undefined) throw new Error(`the page says: ${failed}`)
     if (!asks && (await asksForFile(game))) throw new Error('the page asks for the game file')
     const found = watch.look(await look(keys), Date.now())
-    if (found !== undefined) return found
+    if (found === 'ended') return found
+    if (found !== undefined) {
+      await checkBoxes(run.red, run.report.misses, `menu ${String(found.number)}`)
+      return found
+    }
     await friend.sendIn()
     await refreshStore(game, store)
     if (Date.now() > Math.min(until, run.deadline)) throw new Error('no menu came in time')
