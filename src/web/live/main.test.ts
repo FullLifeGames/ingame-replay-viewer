@@ -15,6 +15,8 @@ interface Parts {
   room: unknown
   dump: unknown
   session: unknown
+  /** What the run's channel got for its sound. */
+  sound: (() => unknown) | undefined
   /** What the page did, in order. */
   readonly asked: string[]
 }
@@ -24,6 +26,7 @@ const parts = vi.hoisted<Parts>(() => ({
   room: undefined,
   dump: undefined,
   session: undefined,
+  sound: undefined,
   asked: [],
 }))
 
@@ -55,6 +58,11 @@ vi.mock('./emerald-session', () => ({
       run: () => undefined,
       player: {},
     }
+  },
+}))
+vi.mock('./run-channel', () => ({
+  runChannel: ({ sound }: { sound: () => unknown }) => {
+    parts.sound = sound
   },
 }))
 vi.mock('./join', () => ({
@@ -154,6 +162,16 @@ describe('Emerald’s page in the battle room (#248)', () => {
     await settled()
     expect(room.built).toHaveBeenCalledOnce()
     expect(parts.asked).toContain('attach')
+  })
+
+  it('gives the run the sound that the room opened', async () => {
+    const { room, sounds } = fakeRoom()
+    await opens(room)
+    dump().built({} as Built)
+    sounds()
+    await settled()
+    ;(parts.session as SessionDeps).open({} as Built, () => undefined)
+    expect(parts.sound?.()).toBe(SOUND)
   })
 
   it('takes no file without a way to play, and hands the room the reason', async () => {

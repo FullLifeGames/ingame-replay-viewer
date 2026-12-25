@@ -46,9 +46,30 @@ test.afterAll(() => {
 })
 
 const WITHOUT = /^Emerald plays without sound/
+/** What the button of a secure page says where the browser gives it no sound. */
+const NO_SOUND_HERE = [
+  'the page could not open its audio in time',
+  'the page could not open its audio',
+  'the audio did not start',
+  'the audio worklet failed',
+].map((reason) => `Emerald plays without sound: ${reason}.`)
 
 const sound = ({ game }: RoomPage) => game.locator('#room-sound')
 const state = async (room: RoomPage) => (await status(room))?.audio.state ?? 'none'
+
+/** The game's sound goes into the ring and is no silence, at a point where the game plays music;
+ * a context that runs takes it out again. */
+async function heard(room: RoomPage): Promise<void> {
+  const audio = async () => (await status(room))?.audio
+  const before = await audio()
+  expect(before?.silence).toBeUndefined()
+  await expect.poll(async () => (await audio())?.written).toBeGreaterThan(before?.written ?? 0)
+  await expect.poll(async () => (await audio())?.rms, { timeout: 60_000 }).toBeGreaterThan(0)
+  if ((await audio())?.state !== 'running') return
+  const read = (await audio())?.read ?? 0
+  // The processor sends its counts back about once a second.
+  await expect.poll(async () => (await audio())?.read, { timeout: 20_000 }).toBeGreaterThan(read)
+}
 
 /** The sentence over the game now, empty while there is none. */
 async function sentence(room: RoomPage): Promise<string> {
@@ -76,14 +97,16 @@ test('starts the game whatever the browser does with its sound, and says what is
   const off = !(await sound(room).isEnabled())
   report(browserName, `start ${String(waited)} ms, sound ${before.state}, "${before.said}"`)
   if (off) {
-    await expect(sound(room)).toHaveAttribute('title', WITHOUT)
+    expect(NO_SOUND_HERE).toContain(await sound(room).getAttribute('title'))
   } else if (before.state === 'running') {
     expect(before.said).toBe('')
+    await heard(room)
   } else {
     expect(before.said).toBe(CLICK_FOR_SOUND)
     await note(room).click()
     await gone(room)
     report(browserName, `after the click on the game the sound is ${await state(room)}`)
+    await heard(room)
   }
   expect(room.faults).toEqual([])
 })

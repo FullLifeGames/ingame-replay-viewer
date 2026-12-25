@@ -54,7 +54,15 @@ export const hearEmerald = ({ page }: RoomPage) => hearIn(page, ROOM, messages()
 /** Picks the dump at the prompt, under a name of ours. */
 export const pickDump = (room: RoomPage) => chooseFile(room, 'dump.gba', readFileSync(DUMP))
 
-type Status = PageStatus & { audio: { state?: string } }
+interface Audio {
+  state?: string
+  /** Samples into the ring and out to the processor, left and right counted. */
+  written: number
+  read: number
+  rms: number
+  silence?: unknown
+}
+type Status = PageStatus & { audio: Audio }
 
 /** The run's status by the page's test hook; none before the game starts. */
 export const status = ({ game }: RoomPage) =>
