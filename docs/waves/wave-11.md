@@ -132,7 +132,7 @@ CI ran on each pushed step and was green on each pull request's head. It went re
 - With the final rule for the info box, a National Dex single in the room passed in both browsers with no box over a menu in six looked at, and 10 of 10 browser tests passed. A probe without the add-on showed the page error on "gender" to be Showdown's own.
 - `npm run check` on the build machine: 12,384 passed, 496 skipped, lines 97.9 %, branches 94.4 %.
 - The last three commits (c87126fe, 87b17d56, dc9f2494) come from the integrator, after the third review, and had no independent review.
-- A Black 2 battle in the room on the merged state with the new info box check: @BLACK2@.
+- A Black 2 battle in the room on the merged state, in Firefox with the old client: 20 of 20 checks, no info box over a menu, both parties equal to the request at 6 of 6 menus, menus 99 s and 89 s after the press.
 - Not run: nobody has played a Champions or National Dex battle against a person. Dynamax is offered in no live format.
 
 ## Decided without the user
