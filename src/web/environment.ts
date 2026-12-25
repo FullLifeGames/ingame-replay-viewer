@@ -6,6 +6,7 @@
 // game that runs on a framed page's own thread needs neither shared memory nor a secure context
 // (#248): over http it has no worklet, and sha1.ts hashes by itself.
 import type { wayHere } from './wasm/module-way'
+import { FIRST_SUSPENDING } from './wasm/suspending'
 
 /** The flags of the page's global scope that decide it. */
 export interface PageEnvironment {
@@ -36,8 +37,9 @@ export function environmentProblem(
 ): EnvironmentProblem | undefined {
   if (environment.way === 'page') return undefined
   if (environment.way === 'no-suspension') {
+    const { firefox, chrome } = FIRST_SUSPENDING
     const detail =
-      `This browser cannot run ${runner} in a frame of another page. Firefox 153, Chrome 137 ` +
+      `This browser cannot run ${runner} in a frame of another page. ${firefox}, ${chrome} ` +
       'and their later versions can.'
     return { kind: 'suspension', detail }
   }

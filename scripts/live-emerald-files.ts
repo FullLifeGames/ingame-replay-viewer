@@ -4,6 +4,7 @@
 import { extname, join } from 'node:path'
 import { statSync } from 'node:fs'
 
+import { EMERALD_LIVE_PATH } from '../src/web/practice/live-names.ts'
 import { ROM_FILES } from '../src/web/rom-files.ts'
 import { WASM_FILES } from '../src/web/wasm/files.ts'
 import { inFolder } from './gen5-files.ts'
@@ -14,7 +15,7 @@ import { LINK_OUTPUTS } from './wasm-link.ts'
 import { WASM_OUTPUT_NAMES } from './wasm-outputs.ts'
 
 /** Where Emerald's page answers on the live server. */
-export const EMERALD_PREFIX = '/live/emerald/'
+export const EMERALD_PREFIX = EMERALD_LIVE_PATH
 /** The page's own file in its build, which Vite writes under the page's path in src/web/. */
 export const EMERALD_PAGE_FILE = join('live', 'emerald', 'index.html')
 const ASSETS = 'assets/'

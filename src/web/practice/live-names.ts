@@ -4,6 +4,9 @@
 /** Our live page on the page server: the Gen 5 page, where the add-on runs (#178, D1). */
 export const LIVE_PAGE_PATH = '/live/'
 
+/** Emerald's live page on the page server (#194). */
+export const EMERALD_LIVE_PATH = '/live/emerald/'
+
 /** The add-on's file under LIVE_PAGE_PATH on the page server. */
 export const ADDON_SCRIPT = 'addon.user.js'
 

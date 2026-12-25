@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { ROOM_BAR } from '../live/room-port'
 import { buttonPlace, cutAbove, fitScreens, placeRoom } from './room-place'
 import type { Box, RoomView, Screens } from './room-place'
 
@@ -64,8 +65,21 @@ describe('where the frame stands', () => {
     expect(placeRoom(view(900, { scene, room }))?.frame).toEqual(box(12, 90, 480, 700))
   })
 
-  it('leaves the buttons under the scene free for a game of one screen', () => {
-    expect(placeRoom(view(900, { screens: ONE }))?.frame).toEqual(box(0, 56, 640, 360))
+  // Showdown's controls stand 10 px under the scene (old client's `client.css`, new client's
+  // `panel-battle.tsx`). The frame may take 8 of them: 368 px, less the border of 2 px on each side
+  // (room-css.ts) and the bar of 44 px, leave 320 px, twice the GBA's 160 lines.
+  it('reaches 8 px under a scene of full width for one screen, and no more once begun', () => {
+    for (const begun of [false, true]) {
+      const placed = placeRoom(view(900, { screens: ONE, bar: ROOM_BAR, begun }))
+      expect(placed?.frame).toEqual(box(0, 56, 640, 368))
+      expect((placed?.frame.height ?? 0) - 2 * 2 - ROOM_BAR).toBe(2 * ONE.height)
+    }
+  })
+
+  it('keeps the foot of a smaller scene for one screen, and the window’s foot', () => {
+    const scene = box(12, 90, 480, 270)
+    expect(placeRoom(view(900, { scene, screens: ONE }))?.frame).toEqual(scene)
+    expect(placeRoom(view(420, { screens: ONE }))?.frame).toEqual(box(0, 56, 640, 364))
   })
 
   it.each([
