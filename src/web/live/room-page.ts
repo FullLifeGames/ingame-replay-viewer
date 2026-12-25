@@ -3,7 +3,7 @@
 // `window.irvAddon` from it, so the rest of the page joins and plays as in a tab of its own. It shows
 // a bar and the game alone (room-html.ts, room.css): the live lines, the way back to Showdown's
 // view, the list of what the game does not show (room-list.ts), the sound and full screen
-// (room-bar.ts). The browser keeps the picked game file for the next battle (room-kept.ts). It may
+// (room-bar.ts). It tells the add-on when its game waits for the battle (room-waits.ts). The browser keeps the picked game file for the next battle (room-kept.ts). It may
 // keep no Web Locks, no `crypto.subtle` and no wake lock here: a frame in a page over plain http is
 // no secure context. Nothing in this module needs one.
 //
@@ -21,6 +21,7 @@ import { roomKept } from './room-kept.ts'
 import { roomList } from './room-list.ts'
 import type { Note } from './room-note.ts'
 import { roomPanels, type RoomPanels } from './room-panel.ts'
+import { waitWord } from './room-waits.ts'
 import {
   hearWords,
   isRoomFrame,
@@ -168,13 +169,13 @@ function activated(): boolean {
 }
 
 /** Keeps the note up to date, and takes a click or a key as the press the sound waits for. `keys`
- * gives the focus on, but not away from a button, whose own key it was. Each look tells `over`
- * whether the game is over. */
+ * gives the focus on, but not away from a button, whose own key it was. Each look hands what it
+ * found to `seen`. */
 function notes(
   game: GameInRoom,
   alone: () => boolean,
   keys: () => void,
-  over: (ended: boolean) => void,
+  seen: (found: Found) => void,
 ): { look: () => void } {
   const note = box('room-note')
   const wake = ({ target }: Event) => {
@@ -189,7 +190,7 @@ function notes(
     look: () => {
       const found = game.look(alone())
       showNote(found.note)
-      over(found.over)
+      seen(found)
     },
   }
 }
@@ -209,6 +210,7 @@ function showBar(game: GameInRoom): void {
 function connected(
   store: PortStore,
   back: ReturnType<typeof wayBack>,
+  waits: ReturnType<typeof waitWord>,
   heard: (word: ToPage) => void,
 ): Promise<void> {
   return new Promise((resolve) => {
@@ -216,6 +218,7 @@ function connected(
       hearWords(port, TO_PAGE, heard)
       store.connect(port)
       back.connect(port)
+      waits.connect(port)
       resolve()
     })
   })
@@ -244,11 +247,13 @@ export function roomPage(game: GameInRoom): Room | undefined {
   const { panels, sound, back } = bar(game, silence)
   const { keys } = panels
   const file = gameFile(game, panels)
-  const over = (ended: boolean) => {
-    back.over(ended)
-    file.look(ended)
+  const waits = waitWord(() => game.started())
+  const seen = (found: Found) => {
+    back.over(found.over)
+    file.look(found.over)
+    waits.look(found)
   }
-  const parts = [game.fit(), notes(game, watch.alone, keys, over), silence, sound] as const
+  const parts = [game.fit(), notes(game, watch.alone, keys, seen), silence, sound] as const
   setInterval(() => {
     for (const part of parts) part.look()
   }, LOOK_MS)
@@ -256,13 +261,17 @@ export function roomPage(game: GameInRoom): Room | undefined {
   window.addEventListener('focus', () => {
     if (document.activeElement === document.body) keys()
   })
-  const port = connected(store, back, (word) => {
+  const port = connected(store, back, waits, (word) => {
     if (word === 'focus') {
       window.focus()
       keys()
     } else silence.away(word === 'hidden')
   })
   void port.then(watch.came)
-  const { came, picked, takeKept } = file
+  const { came, takeKept } = file
+  const picked = (chosen: File) => {
+    waits.file()
+    file.picked(chosen)
+  }
   return { ready: Promise.all([port, came]), picked, takeKept, panelOpen: panels.open }
 }
