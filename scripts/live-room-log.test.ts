@@ -137,6 +137,53 @@ describe('what Showdown’s log shows of a double’s places', () => {
     expect(marksOf(log, 1, { side: 'p1a' })).toEqual({ target: undefined, tera: false })
   })
 
+  // A `[still]` move line names no target. The `-anim` line behind it does, where one is played.
+  it.each([
+    {
+      name: 'Solar Beam fired in the sun',
+      lines: [
+        '|move|p1a: Charizard|Solar Beam||[still]',
+        '|-anim|p1a: Charizard|Solar Beam|p2a: Venusaur',
+        '|-damage|p2a: Venusaur|40/100',
+      ],
+      target: 'p2a: Venusaur',
+    },
+    {
+      name: 'a charging turn',
+      lines: [
+        '|move|p1a: Charizard|Solar Beam||[still]',
+        '|-prepare|p1a: Charizard|Solar Beam',
+        '|-anim|p1b: Venusaur|Solar Beam|p2a: Kingambit',
+      ],
+      target: undefined,
+    },
+    {
+      name: 'a failed move',
+      lines: ['|move|p1a: Charizard|Sucker Punch||[still]', '|-fail|p1a: Charizard'],
+      target: undefined,
+    },
+    {
+      name: 'a missed move',
+      lines: [
+        '|move|p1a: Charizard|Heat Wave|p2a: Venusaur|[miss]',
+        '|-miss|p1a: Charizard|p2a: Venusaur',
+      ],
+      target: 'p2a: Venusaur',
+    },
+    {
+      name: 'a blocked move',
+      lines: ['|move|p1a: Charizard|Air Slash|p2a: A', '|-activate|p2a: A|move: Protect'],
+      target: 'p2a: A',
+    },
+    {
+      name: 'a move with no one left to aim at',
+      lines: ['|move|p1a: Charizard|Air Slash|null|[notarget]', '|-fail|p1a: Charizard'],
+      target: undefined,
+    },
+  ])('reads the aim of $name', ({ lines, target }) => {
+    expect(marksOf(['|turn|1', ...lines, '|turn|2'], 1, { side: 'p1a' }).target).toBe(target)
+  })
+
   it('follows a Pokémon by its name to the other place, past Ally Switch', () => {
     const swapped = ['|turn|2', '|swap|p1a: Cresselia|1', '|move|p1a: Clefable|Moonblast|p2a: A']
     const by = { side: 'p1', name: 'Clefable' }

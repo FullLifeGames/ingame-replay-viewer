@@ -76,13 +76,19 @@ export function shownIn(log: readonly string[], turn: number, by: string | By): 
   return over ? { kind: 'none', why: 'no line of its own' } : undefined
 }
 
-/** Whom the move of `by` aimed at in turn `turn`, and whether it terastallized. */
+/** Whom the move of `by` aimed at in turn `turn`, and whether it terastallized. A `[still]` move
+ * line names no target, so its `-anim` line does, as for Solar Beam in the sun. A charging turn or a
+ * failed move has neither, and the target is undefined. */
 export function marksOf(log: readonly string[], turn: number, by: By) {
   const own = linesOf(log, turn)
     .lines.map((line) => line.split('|'))
     .filter(([, , who = '']) => isBy(who, by))
-  const move = own.find(([, type]) => type === 'move')
-  return { target: move?.[4], tera: own.some(([, type]) => type === '-terastallize') }
+  const at = own.findIndex(([, type]) => type === 'move')
+  const [, , , move, aimed] = own[at] ?? []
+  const anim = own.slice(at + 1).find(([, type, , what]) => type === '-anim' && what === move)
+  // A move with no one left to aim at writes `null` in the target's place.
+  const target = [aimed, anim?.[4]].find((each) => each?.startsWith('p'))
+  return { target, tera: own.some(([, type]) => type === '-terastallize') }
 }
 
 /** The request names Hidden Power with its type and power, the log without. */
