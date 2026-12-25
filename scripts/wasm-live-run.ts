@@ -1,6 +1,6 @@
 // The module's live battle frame by frame (scripts/wasm-live.ts, #194): after each frame the page
 // looks at the live block, and the keys of the open menu go on. As a menu opens, both parties of the
-// game are compared with Showdown's requests; once the battle finished, the game's outcome with the
+// game and the Pokémon at each position are compared with Showdown's requests; once the battle finished, the game's outcome with the
 // simulator's winner. Any difference, a stall and a run past its frames end it by name.
 import type { Player } from '../src/script/types.ts'
 import type { readOutcome } from '../src/web/wasm/reads.ts'
@@ -23,9 +23,8 @@ export type Outcome = ReturnType<typeof readOutcome>
 /** The game's own state, which the live block does not hold. */
 export interface GameReads {
   mon(side: 'near' | 'far', slot: number): MonRead
-  /** The party slot at a position (`POSITION`). The module has no read of it, so only the dry game
-   * gives it. */
-  onField?(position: number): number
+  /** The party slot at a position (`POSITION`), undefined where no Pokémon stands. */
+  onField(position: number): number | undefined
   outcome(): Outcome
 }
 
@@ -52,7 +51,7 @@ interface Parties {
   menus: number
   compared: number
   faintedStatuses: number
-  /** The positions on the field, 0 for the module, which has no read of them. */
+  /** The positions where a Pokémon stands. */
   positions: number
 }
 
@@ -149,14 +148,14 @@ export class LiveRun {
 
   /** Each standing position whose party slot in the game is another than the request's. */
   private fieldDifferences(reads: GameReads): string[] {
-    if (reads.onField === undefined) return []
     const field = this.duel.field()
     this.parties.positions += field.length
     return field.flatMap(({ position, slot }) => {
-      const game = reads.onField?.(position)
+      const game = reads.onField(position)
       if (game === slot) return []
+      const found = game === undefined ? 'no Pokémon' : `slot ${String(game)}`
       return [
-        `position ${String(position)}: slot ${String(game)} in the game, ${String(slot)} in Showdown’s request`,
+        `position ${String(position)}: ${found} in the game, slot ${String(slot)} in Showdown’s request`,
       ]
     })
   }

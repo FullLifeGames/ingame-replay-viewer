@@ -99,6 +99,7 @@ function fakeGame(does: Does, hooks: Pick<ModuleHooks, 'irvAudio'>): FakeGame {
     },
     _IrvWasm_Live: () => LIVE,
     _IrvWasm_PartyValue: () => 0,
+    _IrvWasm_SlotAt: () => 0,
     _IrvWasm_Outcome: () => 0,
   }
   game.HEAPU16.fill(31, PIXELS >> 1, (PIXELS >> 1) + 240 * 160)

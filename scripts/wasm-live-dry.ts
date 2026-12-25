@@ -81,11 +81,14 @@ export class DryGame implements GameReads {
     return mon
   }
 
-  onField(position: number): number {
+  onField(position: number): number | undefined {
     const names = Object.keys(POSITION) as BattlerPosition[]
     const name = names.find((at) => POSITION[at] === position)
     if (name === undefined) throw new Error(`no position ${String(position)}`)
-    return this.field[name]
+    if (this.stream.battleType === 'single' && !(name === 'near' || name === 'far'))
+      return undefined
+    const slot = this.field[name]
+    return this.mon(sideOf(name), slot).hp === 0 ? undefined : slot
   }
 
   outcome(): Outcome {

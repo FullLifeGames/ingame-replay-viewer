@@ -22,7 +22,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { runnerImport } from 'vite'
 
-import { readMon, readOutcome } from '../src/web/wasm/reads.ts'
+import { readMon, readOutcome, readSlotAt } from '../src/web/wasm/reads.ts'
 import type { SlotDescription } from '../src/patch/slot.ts'
 import { runCliAsync } from './rom-cli.ts'
 import { OUTPUT_NAMES } from './rom-outputs.ts'
@@ -103,6 +103,7 @@ async function playHere({ name, seed, out, suspend }: Args): Promise<void> {
       step: (view, game) =>
         run.step(view, {
           mon: (side, slot) => readMon(game, layouts.reads, side, slot),
+          onField: (position) => readSlotAt(game, layouts.reads, position),
           outcome: () => readOutcome(game, layouts.reads),
         }),
     },

@@ -79,7 +79,7 @@ The sound is the one part that leaves the thread, since the audio worklet plays 
 
 `npm run wasm:live -- <seed> --out <dir> --suspend` plays a live battle this way in Node through the page's own code (`scripts/wasm-live-suspended.ts`). Node 24 has the API without a flag.
 
-`npm run wasm:live` also plays whole doubles, `doubles-near`, `doubles-far` and `vgc`, which `docs/gen3-live.md` describes. The module has no read of which party slot stands at which position, so only the dry run compares the positions.
+`npm run wasm:live` also plays whole doubles, `doubles-near`, `doubles-far` and `vgc`, which `docs/gen3-live.md` describes. At each menu the run also compares which party slot stands at each position (`IrvWasm_SlotAt`, #252) with Showdown's requests.
 
 ### The live page
 

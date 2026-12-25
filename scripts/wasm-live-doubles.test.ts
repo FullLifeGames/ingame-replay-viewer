@@ -80,6 +80,18 @@ describe('whole doubles played by keys (#251)', () => {
     ).toThrow(/menu 1: position 2: slot 5 in the game/)
   })
 
+  // Scene: the game has nobody at the far right, where Showdown's request has a Pokémon.
+  it('fails at the menu where nobody stands at a position of the request', LIMIT, () => {
+    class Empty extends DryGame {
+      override onField(position: number) {
+        return position === 3 ? undefined : super.onField(position)
+      }
+    }
+    expect(() => dryRun(LIVE_SEEDS['doubles-far'], (stream) => new Empty(stream), DOUBLES)).toThrow(
+      /menu 1: position 3: no Pokémon in the game/,
+    )
+  })
+
   // The party table of a live battle is fixed before the foe's Urshifu shows its forme; the part
   // that brings it in corrects it, and the run compares its species from then on.
   it('brings the foe’s Urshifu in after the leads, in the forme Team Preview hid', LIMIT, () => {
