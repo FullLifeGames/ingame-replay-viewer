@@ -41,9 +41,14 @@ describe('the practice battle’s sample teams', () => {
       'gen9ou',
       'gen5doublesou',
       'gen5doublesou',
+      'gen9doublesou',
+      'gen9doublesou',
+      'gen9vgc2025regi',
+      'gen9vgc2025regi',
     ])
     for (const { name, format, sets } of PRACTICE_TEAMS) {
-      expect(new TeamValidator(format).validateTeam([...sets]), name).toBeNull()
+      // The validator writes into the sets it gets: VGC sets every level to 50.
+      expect(new TeamValidator(format).validateTeam(structuredClone([...sets])), name).toBeNull()
       if (format === 'gen5doublesou') continue
       expect(sets.map((set) => set.level)).toEqual(Array<number>(6).fill(100))
       expect(sets.filter((set) => set.ability === ILLUSION)).toEqual([])
