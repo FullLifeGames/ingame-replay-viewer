@@ -36,6 +36,10 @@ interface StackOptions {
   readonly folder?: string
   /** The name of this machine in our page's address; the browser has to resolve it. */
   readonly host?: string
+  /** Further addresses of the page server and of Showdown's client, as `--also` and
+   * `--also-client` name them: the https addresses of a proxy (#248). */
+  readonly also?: readonly string[]
+  readonly alsoClient?: readonly string[]
 }
 
 /** The add-on under our page's address at `host`, asked for on loopback. */
@@ -62,6 +66,8 @@ function servedAddon(host: string): Promise<string> {
 export async function startRoomStack({
   folder = LIVE_FOLDERS.e2e,
   host = HOST,
+  also = [],
+  alsoClient = [],
 }: StackOptions = {}): Promise<RoomStack> {
   const built = `${folder}-gen5`
   await build({
@@ -73,7 +79,9 @@ export async function startRoomStack({
   })
   await writeUnpackerScript(built)
   await buildLivePages(folder)
-  const live = await startLive({ host: false, ports: PORTS, seed: 5, folder, gen5Folder: built })
+  const addresses = { also, alsoClient }
+  const served = { host: false, ports: PORTS, seed: 5, folder, gen5Folder: built, ...addresses }
+  const live = await startLive(served)
   const options = { host: false, port: PORTS.page }
   const pages = await startBuiltServer(options, { ...GEN5_PATHS, built }, live.routes)
   return { live, pages, page: pageAt(host), script: await servedAddon(host) }

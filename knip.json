@@ -11,5 +11,5 @@
     "scripts/live-lifeline.ts"
   ],
   "project": ["src/**/*.ts", "scripts/**/*.ts"],
-  "ignoreBinaries": ["arm-none-eabi-nm", "make"]
+  "ignoreBinaries": ["arm-none-eabi-nm", "make", "openssl"]
 }
