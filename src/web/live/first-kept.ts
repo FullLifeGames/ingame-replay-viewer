@@ -6,6 +6,9 @@
 // start from the log (../../live/first-request.ts).
 import type { Protocol } from '@pkmn/protocol'
 
+import type { LiveBattle } from '../../live/battle.ts'
+import { hasEnded } from '../../live/battle.ts'
+import { isLate } from '../../live/first-request.ts'
 import { isRecord, sameBattle } from '../../live/relay.ts'
 
 const FIRST_KEY = 'irv-room-first'
@@ -72,4 +75,14 @@ export function firstKept(store: () => FirstStore): FirstKept {
       }
     },
   }
+}
+
+/** Keeps of `battle` what a page after a reload needs, as each message comes, since the game file may
+ * come turns later. The first request is kept as it arrives: one of a late battle is the request of
+ * now, and `keep` holds on to the first. The battle's end lets it go. */
+export function keepFirst(kept: FirstKept, room: string, battle: LiveBattle): void {
+  const { request, log } = battle
+  const first = request?.requestType === 'move' && log.includes('|turn|1\n') && !isLate(battle)
+  if (request?.requestType === 'team' || first) kept.keep(room, request)
+  if (hasEnded(log)) kept.drop()
 }

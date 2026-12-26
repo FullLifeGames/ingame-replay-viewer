@@ -1,7 +1,8 @@
 import type { Protocol } from '@pkmn/protocol'
 import { describe, expect, it } from 'vitest'
 
-import { firstKept, type FirstStore } from './first-kept'
+import { type LiveBattle, NO_BATTLE } from '../../live/battle'
+import { firstKept, type FirstStore, keepFirst } from './first-kept'
 
 const ROOM = 'battle-gen5ou-1'
 const OTHER = 'battle-gen5ou-2'
@@ -95,4 +96,40 @@ describe('the first request that the frame keeps', () => {
       }).not.toThrow()
     },
   )
+})
+
+describe('what a page keeps of a battle as each message comes', () => {
+  const battle = (log: string, asked: Protocol.Request): LiveBattle => ({
+    ...NO_BATTLE,
+    log,
+    request: asked,
+  })
+  const LATER = request('move', 5)
+
+  it('is Team Preview’s request and the first one for a move, until the end', () => {
+    const kept = firstKept(
+      (
+        (store) => () =>
+          store
+      )(tab()),
+    )
+    keepFirst(kept, ROOM, battle('|teampreview\n', PREVIEW))
+    keepFirst(kept, ROOM, battle('|turn|1\n', FIRST))
+    keepFirst(kept, ROOM, battle('|turn|1\n|move|x\n|turn|2\n', LATER))
+    expect(kept.read(ROOM)).toEqual({ preview: PREVIEW, first: FIRST })
+    keepFirst(kept, ROOM, battle('|turn|1\n|turn|2\n|win|Alice\n', LATER))
+    expect(kept.read(ROOM)).toEqual({})
+  })
+
+  // Scene: the page comes to the battle in turn 2, whose request is not the first.
+  it('is nothing of a late battle', () => {
+    const kept = firstKept(
+      (
+        (store) => () =>
+          store
+      )(tab()),
+    )
+    keepFirst(kept, ROOM, battle('|turn|1\n|turn|2\n', LATER))
+    expect(kept.read(ROOM)).toEqual({})
+  })
 })

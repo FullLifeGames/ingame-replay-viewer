@@ -6,6 +6,7 @@
 // game goes to the turn of a battle past turn 1 (#260), both views say to pick on Showdown.
 import type { LiveProgress } from '../../gen5/hook.ts'
 import type { ViewWord } from '../live/room-port.ts'
+import { OWN_WAITS } from '../practice/live-said.ts'
 import { roomWords } from '../live/room-words.ts'
 import { CATCHING_UP, OWN_LINE } from './live-words.ts'
 
@@ -13,7 +14,7 @@ export const WAITS_BELOW = 'Pick your lead below. Black 2 starts at turn 1.'
 export const TURN_BELOW = "Pick below, on Showdown's buttons."
 export const NEXT_BELOW = "Pick your next Pokémon below, on Showdown's buttons."
 /** The words of OWN_LINE in that view: no pick in the game replaces this one there. */
-export const OWN_BELOW = 'You picked on Showdown. Waiting for the other player.'
+export const OWN_BELOW = OWN_WAITS
 
 export const MENU_BACK = "Black 2's menu opens again soon."
 

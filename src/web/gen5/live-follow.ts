@@ -26,7 +26,7 @@ import { type CopiedMoves, type Front, frontsOf, menuMoves } from '../../gen5/li
 import { forcedPlaces, liveReady, nearParty, type NearSide } from '../../gen5/live-round.ts'
 import { fillPositions } from '../../gen5/menu.ts'
 import { firstBattle, isLate } from '../../live/first-request.ts'
-import type { FirstKept } from '../live/first-kept.ts'
+import { type FirstKept, keepFirst } from '../live/first-kept.ts'
 import { hasEnded, type LiveBattle, NO_BATTLE, receive } from '../../live/battle.ts'
 import type { NotShownRow } from '../not-shown-list.ts'
 import type { ServerCommand } from '../../gen5/server-cmd.ts'
@@ -88,16 +88,8 @@ export class LiveFollow {
 
   private keep(battle: LiveBattle): void {
     this.battle = battle
-    if (battle.request?.requestType === 'team') {
-      this.preview = battle.request
-      this.kept?.keep(this.room, battle.request)
-    }
-    // Kept as it arrives, since the game file may come turns later. One of a late battle is the
-    // request of now, and `firstKept` holds on to the first for a move.
-    if (battle.request && liveReady(battle) && !isLate(battle)) {
-      this.kept?.keep(this.room, battle.request)
-    }
-    if (hasEnded(battle.log)) this.kept?.drop()
+    if (battle.request?.requestType === 'team') this.preview = battle.request
+    if (this.kept) keepFirst(this.kept, this.room, battle)
   }
 
   /** Fixes the start once the battle is ready, then builds again whenever the log changed and it
