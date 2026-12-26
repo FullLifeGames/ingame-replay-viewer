@@ -15,7 +15,6 @@ import { pickFile } from './live-room-page.ts'
 import { goBack, goHome, seen } from './live-room-seen.ts'
 import {
   atPreview,
-  bothScreens,
   button,
   closePopup,
   closeRoom,
@@ -26,6 +25,7 @@ import {
   popupAbove,
   type RoomPlayer,
   setLayout,
+  stackedScreens,
   topOnScene,
   toPanel,
   watchKeys,
@@ -161,7 +161,7 @@ async function theKeys(player: RoomPlayer): Promise<void> {
   })
 
   await test.step('the keys go where the focus is, with both screens', async () => {
-    await bothScreens(player)
+    await stackedScreens(player)
     await onScene(player, true, 'both screens')
     await expect.poll(() => focus(player)).toBe('game')
     await game.locator('#game canvas').click()
@@ -327,7 +327,7 @@ for (const client of ['old', 'new'] as const) {
       await s.waitForTimeout(800)
       await shoot(`3-in-play-${String(height)}`)
     }
-    await bothScreens(player)
+    await stackedScreens(player)
     for (const height of [900, 700]) {
       await s.setViewportSize({ width: 1600, height })
       await onScene(player, true, `both at ${String(height)}`)

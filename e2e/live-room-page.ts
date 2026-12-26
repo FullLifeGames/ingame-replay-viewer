@@ -1,7 +1,7 @@
 // What the specs of Black 2 in Showdown's battle room share (#247): the page around the frame
 // (live-room-parent.ts) with Black 2's live page in it, and a game in EmulatorJS's place that draws
 // two plain screens in the layout the page asks for, or the top one alone, and keeps what reaches
-// it.
+// it, from the keys, the mouse and the pads.
 import { type BrowserContext, expect, type Page } from '@playwright/test'
 
 import { BLACK2 } from '../src/web/addon/room-game.ts'
@@ -72,11 +72,20 @@ const config = { noAutoFocus: window.EJS_noAutoFocus }
 box.addEventListener('mousedown', () => { box.focus() })
 box.addEventListener('keydown', ({ key }) => { fake.inputs.push(key) })
 canvas.addEventListener('mousedown', () => { fake.inputs.push('tap') })
+// The pads, read on a timer as EmulatorJS's handler does.
+const gamepad = { getGamepads: () => [...(navigator.getGamepads?.() ?? [])] }
+let down = false
+setInterval(() => {
+  const held = window.EJS_emulator.gamepad.getGamepads().some((pad) => pad?.buttons[0]?.pressed)
+  if (held && !down) fake.inputs.push('pad')
+  down = held
+}, 10)
 window.EJS_emulator = {
-  pause() {}, on() {}, config, elements: { parent: box }, canvas,
+  pause() {}, on() {}, config, elements: { parent: box }, canvas, gamepad,
   failedToStart: options.fails === true,
   gameManager: {
     getFrameNum: () => fake.frame,
+    simulateInput() {},
     setVariable(option, value) { fake.sets.push([option, value]); draw(value) },
     Module: {
       HEAPU8: new Uint8Array(0),

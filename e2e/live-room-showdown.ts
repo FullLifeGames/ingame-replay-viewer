@@ -69,6 +69,12 @@ interface AtOptions extends FakeGame {
   readonly before?: (context: BrowserContext) => Promise<void>
 }
 
+function teamOf(format: string) {
+  const team = packedTeams().find((each) => each.format === format)
+  if (team === undefined) throw new Error(`no sample team of ${format}`)
+  return team
+}
+
 export async function atPreview(
   browser: Browser,
   { page, script }: RoomStack,
@@ -82,14 +88,30 @@ export async function atPreview(
   await before?.(tabs.context)
   await drawGame(tabs.context, drawn)
   const loads = countLoads(tabs.context, framePage(page, roomGame(`battle-${format}-1`)?.page))
-  const team = packedTeams().find((each) => each.format === format)
-  if (team === undefined) throw new Error(`no sample team of ${format}`)
-  const found = await clientTab(client, origin, team).preview(tabs, '')
+  const found = await clientTab(client, origin, teamOf(format)).preview(tabs, '')
   const { s } = found
   await s.setViewportSize({ width: 1600, height: 900 })
   const game = s.frameLocator('#irv-room iframe')
   const inFrame = { page: s, game, faults: [] }
   return { ...found, client, tabs, game, inFrame, loads }
+}
+
+/** Ends the player's battle and brings the same browser to Team Preview of another, in a new tab. */
+export async function nextPreview(
+  { page }: RoomStack,
+  player: RoomPlayer,
+  format = 'gen5ou',
+): Promise<RoomPlayer> {
+  await forfeit(player)
+  await player.s.close()
+  // The login's cookie would give the name back, and the new tab takes it anew.
+  await player.tabs.context.clearCookies()
+  const { origin } = showdownSetup(player.client, page)
+  const found = await clientTab(player.client, origin, teamOf(format)).preview(player.tabs, '')
+  const { s } = found
+  await s.setViewportSize({ width: 1600, height: 900 })
+  const game = s.frameLocator('#irv-room iframe')
+  return { ...player, ...found, game, inFrame: { page: s, game, faults: [] } }
 }
 
 export const button = ({ s }: RoomPlayer) => s.locator('#irv-play')
@@ -114,6 +136,13 @@ export const topOnScene = (player: RoomPlayer, message: string) =>
 /** Goes from the top screen to both, as the player does. */
 export const bothScreens = ({ game }: Pick<RoomPlayer, 'game'>) =>
   game.getByRole('button', { name: 'Both screens' }).click()
+
+/** Goes to both screens one above the other, down to the room's foot: in a window wider than 4:3
+ * they come beside each other on the scene (#257). */
+export async function stackedScreens(player: Pick<RoomPlayer, 'game'>): Promise<void> {
+  await bothScreens(player)
+  await player.game.getByRole('button', { name: 'Stacked' }).click()
+}
 
 /** Counts the keys in Showdown's page and in the frame from now on. */
 export async function watchKeys({ s, game }: RoomPlayer) {

@@ -1,7 +1,8 @@
 // Black 2's top screen alone in the battle room of Showdown's own client (#257), old and new, in
 // Chromium and Firefox: the picture stands over the real scene and every button of Showdown's stays
-// free, so the player picks there. "Both screens" and "Top screen" change between the views. The
-// setup is that of live-room-client.spec.ts, with a drawn picture for the game.
+// free, so the player picks there. "Both screens" and "Top screen" change between the views, "Side
+// by side" and "Stacked" where both stand, and the browser keeps both choices. The setup is that of
+// live-room-client.spec.ts, with a drawn picture for the game.
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -20,6 +21,7 @@ import {
   drawInScene,
   forfeit,
   IN_SCENE,
+  nextPreview,
   onScene,
   type RoomPlayer,
   setLayout,
@@ -177,10 +179,9 @@ for (const client of ['old', 'new'] as const) {
     await test.step('both screens take keys and taps, and the top screen comes back', async () => {
       const before = (await fake(player.inFrame)).frame
       await bothScreens(player)
-      await onScene(player, true, 'both screens')
-      await expect
-        .poll(async () => (await fake(player.inFrame)).sets.at(-1)?.[1])
-        .toBe('Top/Bottom')
+      // Beside each other in this wide window.
+      await onScene(player, false, 'both screens')
+      await expect.poll(() => laidOut(player)).toBe('Left/Right')
       await s.keyboard.press('x')
       await game.locator('#game canvas').click()
       expect((await fake(player.inFrame)).inputs).toEqual(['x', 'tap'])
@@ -196,6 +197,130 @@ for (const client of ['old', 'new'] as const) {
     await leave(player)
   })
 }
+
+/** With LIVE_ROOM_FRAMES set to a folder, writes what the player sees there. */
+const FRAMES = process.env.LIVE_ROOM_FRAMES
+
+async function shoot({ s, client }: RoomPlayer, name: string): Promise<void> {
+  if (FRAMES === undefined) return
+  const browser = s.context().browser()?.browserType().name() ?? 'browser'
+  await s.screenshot({ path: join(FRAMES, `${browser}-${client}-${name}.png`) })
+}
+
+/** The layout the page asked the core for last. */
+const laidOut = async ({ inFrame }: RoomPlayer) => (await fake(inFrame)).sets.at(-1)?.[1]
+
+/** Both screens beside each other on the scene, with no button of Showdown under them. */
+async function sideBySide(player: RoomPlayer, when: string): Promise<void> {
+  await expect.poll(() => laidOut(player), { message: when }).toBe('Left/Right')
+  await expect.poll(() => covered(player), { message: when }).toEqual([])
+}
+
+/** The game started in the room, which shows both screens. */
+async function inBoth(player: RoomPlayer): Promise<void> {
+  const { game } = player
+  await button(player).click()
+  await expect(game.getByRole('button', { name: 'Both screens' })).toBeVisible({ timeout: 60_000 })
+  await pickFile(player.inFrame)
+  await player.pickLead()
+  await expect(game.locator('#game canvas')).toBeVisible({ timeout: 60_000 })
+  await bothScreens(player)
+}
+
+for (const client of ['old', 'new'] as const) {
+  test(`stands both screens as chosen, in the ${client} client's next battle too`, async ({
+    browser,
+  }) => {
+    const first = await atPreview(browser, stack, client)
+    await inBoth(first)
+    await test.step('a wide window has them side by side, and "Stacked" goes down', async () => {
+      await onScene(first, false, 'by the window')
+      await sideBySide(first, 'by the window')
+      await shoot(first, 'side')
+      await first.game.getByRole('button', { name: 'Stacked' }).click()
+      await onScene(first, true, 'stacked')
+      await expect.poll(() => laidOut(first)).toBe('Top/Bottom')
+      await shoot(first, 'stacked')
+    })
+    await test.step('"Side by side" holds in half a screen too', async () => {
+      await first.game.getByRole('button', { name: 'Side by side' }).click()
+      await onScene(first, false, 'side by side')
+      await sideBySide(first, 'side by side')
+      await first.s.setViewportSize({ width: 768, height: 729 })
+      await sideBySide(first, 'side by side in half a screen')
+    })
+
+    const next = await nextPreview(stack, first)
+    await button(next).click()
+    await expect(next.game.getByRole('button', { name: 'Top screen' })).toBeVisible({
+      timeout: 60_000,
+    })
+    await next.pickLead()
+    await expect(next.game.locator('#game canvas')).toBeVisible({ timeout: 60_000 })
+    await next.s.setViewportSize({ width: 768, height: 729 })
+    await sideBySide(next, 'the next battle')
+    await expect(next.game.getByRole('button', { name: 'Stacked' })).toBeVisible()
+    await leave(next)
+  })
+}
+
+/** Runs in our page's frame before its own scripts: the browser refuses its store there. */
+function refuseStore(): void {
+  const scope = globalThis as unknown as { top: unknown; self: unknown }
+  if (scope.self === scope.top) return
+  Object.defineProperty(scope, 'localStorage', {
+    configurable: true,
+    get: () => {
+      throw new Error('refused')
+    },
+  })
+}
+
+test('opens with the top screen where the browser refuses its store', async ({ browser }) => {
+  const player = await atPreview(browser, stack, 'new', {
+    before: async (context) => {
+      await context.addInitScript(refuseStore)
+    },
+  })
+  await inBoth(player)
+  await expect(player.game.getByRole('button', { name: 'Top screen' })).toBeVisible()
+  await leave(player)
+})
+
+/** Runs in our page's frame: a pad whose first button the spec holds. */
+function plugPad(): void {
+  const scope = globalThis as unknown as {
+    padHeld: boolean
+    navigator: { getGamepads: () => unknown[] }
+  }
+  scope.navigator.getGamepads = () => [{ index: 0, buttons: [{ pressed: scope.padHeld }] }]
+}
+
+/** Presses the pad's button once, over a few of the game's reads of it. */
+async function pressPad({ game, s }: RoomPlayer): Promise<void> {
+  const hold = (held: boolean) =>
+    game.locator('html').evaluate((_, down) => {
+      ;(globalThis as unknown as { padHeld: boolean }).padHeld = down
+    }, held)
+  await hold(true)
+  await s.waitForTimeout(100)
+  await hold(false)
+  await s.waitForTimeout(100)
+}
+
+test('lets no pad reach the game while the top screen shows', async ({ browser }) => {
+  const player = await atPreview(browser, stack, 'new')
+  const { game } = player
+  await inBoth(player)
+  await game.locator('html').evaluate(plugPad)
+  await pressPad(player)
+  expect((await fake(player.inFrame)).inputs).toEqual(['pad'])
+  await game.getByRole('button', { name: 'Top screen' }).click()
+  await topOnScene(player, 'the top screen')
+  await pressPad(player)
+  expect((await fake(player.inFrame)).inputs).toEqual(['pad'])
+  await leave(player)
+})
 
 for (const way of IN_SCENE) {
   test(`opens with both screens where Showdown draws its buttons into the scene ${way.how}`, async ({

@@ -71,7 +71,18 @@ test("holds each of the live lines whole in the bar, the Showdown tab's first", 
   await page.locator('iframe').evaluate((frame) => {
     ;(frame as unknown as { style: { width: string } }).style.width = '636px'
   })
-  for (const id of ['room-back', 'room-not-shown', 'room-sound', 'room-full']) {
+  // Both screens, with their button and that of where they stand, as the add-on would have it.
+  await say(page, 'under')
+  await game.getByRole('button', { name: 'Both screens' }).click()
+  await say(page, 'over')
+  for (const id of [
+    'room-view',
+    'room-stand',
+    'room-back',
+    'room-not-shown',
+    'room-sound',
+    'room-full',
+  ]) {
     await expectInBar(room, id)
   }
   await write('#above-game p', SENT_LINE)
