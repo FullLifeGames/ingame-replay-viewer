@@ -141,3 +141,67 @@ describe('the judge of a benched foe (#261)', () => {
     expect(compareParty('far', game, party).differences).toEqual([])
   })
 })
+
+// A foe's Zoroark that comes in as another and faints in the same turn: no step of a judge sees the
+// disguise, and the slot of the one it copied holds 0 HP, though that one is well on the bench.
+const HIT = lines(
+  IN,
+  '|switch|p2a: Raikou|Raikou, L80|100/100',
+  '|-damage|p2a: Raikou|0 fnt',
+  '|replace|p2a: Zoroark|Zoroark, L83',
+  '|faint|p2a: Zoroark',
+  '|switch|p2a: Slowy|Slowbro, L84, M|100/100',
+)
+
+/** Its own move takes it: no line ends the disguise. */
+const ITSELF = lines(
+  IN,
+  '|switch|p2a: Raikou|Raikou, L80|100/100',
+  '|move|p2a: Raikou|Memento|p1a: Gogoat',
+  '|faint|p2a: Raikou',
+  '|switch|p2a: Slowy|Slowbro, L84, M|100/100',
+)
+
+describe('a foe that the log showed fainted and that is not (#261)', () => {
+  const rows = [foe('Slowbro', { active: true }), foe('Raikou')]
+  const fallen = (values: Partial<MonRead> = {}) => [
+    held('Raikou', { hp: 0, ...values }),
+    held('Slowbro'),
+  ]
+
+  it.each([
+    ['fell to a hit that ended its disguise', HIT],
+    ['fainted by its own move under the disguise', ITSELF],
+  ])('passes the game’s fainted slot where the disguised foe %s', (_, log) => {
+    // The game keeps a fainted one's status, so none and a burn both stand.
+    for (const status of [0, statuses.STATUS1_BURN]) {
+      expect(farOff(fallen({ status }), log, rows)).toEqual({
+        differences: [],
+        compared: 2,
+        faintedStatuses: 1,
+      })
+    }
+  })
+
+  it('still fails a slot that the log shows fainted and the game does not', () => {
+    expect(farOff(fallen({ hp: 40 }), HIT, rows).differences).toEqual([
+      'far slot 1 (Raikou): HP 40 in the game, 0 in the log',
+    ])
+  })
+
+  it('takes the status again once the foe is in as itself', () => {
+    const back = lines(HIT, '|switch|p2a: Raikou|Raikou, L80|100/100')
+    const own = [foe('Raikou', { active: true }), foe('Slowbro')]
+    const game = [held('Raikou', { status: statuses.STATUS1_BURN }), held('Slowbro')]
+    expect(farOff(game, back, own).differences).toEqual([
+      'far slot 1 (Raikou): status brn in the game, none in Showdown’s request',
+    ])
+  })
+
+  it('goes by the same rule in a random battle', () => {
+    const judge = new RandomJudge(request([]))
+    const party = judge.party('far', request(rows), HIT, [])
+    const game = [held('Slowbro'), held('Raikou', { hp: 0 })]
+    expect(compareParty('far', game, party).differences).toEqual([])
+  })
+})

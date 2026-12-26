@@ -6,7 +6,9 @@
 // gives a fainted one its base form back, and the game keeps the form the Pokémon took (#252). The
 // near side's maximum HP follows the log, also the doubled one of a Dynamax (#258). A foe on the
 // bench is compared with what the log last showed of it in place of its request
-// (wasm-live-shown.ts, #261). A random battle's party (wasm-live-random.ts) also says what the game
+// (wasm-live-shown.ts, #261). One that the log showed fainted and the request does not has the
+// numbers of a disguised foe that fell under its name: the game holds it fainted, and it is judged
+// as a fainted one. A random battle's party (wasm-live-random.ts) also says what the game
 // may hold that the request does not.
 import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
@@ -155,13 +157,16 @@ const inWords = (game: string, showdown: string, told = REQUEST): string =>
   `${game} in the game, ${showdown} ${told}`
 
 /** What a member's values are compared with: its request, and for a foe on the bench the HP and
- * status that the log last showed. */
+ * status that the log last showed. A foe it showed fainted is judged as a fainted one, though its
+ * request does not say so: a disguise fell under its name, with a line that ends the disguise or
+ * none, and the game keeps its status. */
 function measureOf(side: Side, member: Member, { shown }: PartyNow): [Member, string] {
   const benched = side === 'far' && member.active !== true
   const seen = benched ? shown?.get(baseOf(member.speciesForme)) : undefined
   if (seen === undefined) return [member, REQUEST]
   const status = seen.status as NonNullable<Member['status']>
-  return [{ ...member, hp: seen.hp, maxhp: HP_SCALE, status }, 'in the log']
+  const fainted = seen.status === 'fnt'
+  return [{ ...member, hp: seen.hp, maxhp: HP_SCALE, status, fainted }, 'in the log']
 }
 
 /** The HP and maximum HP that the game holds for `member`: its own on the near side, and on the far
@@ -172,7 +177,7 @@ const heldHp = (side: Side, member: Member): [hp: number, max: number] =>
 /** Each value of `mon` that differs from its member's. A fainted one has 0 HP in both, and the game
  * keeps its status, where Showdown writes none: that one is not compared. */
 function valuesOff(side: Side, mon: MonRead, [member, told]: [Member, string]): string[] {
-  if (member.fainted) return mon.hp === 0 ? [] : [`HP ${inWords(String(mon.hp), '0')}`]
+  if (member.fainted) return mon.hp === 0 ? [] : [`HP ${inWords(String(mon.hp), '0', told)}`]
   const [hp, max] = heldHp(side, member)
   const off: string[] = []
   if (mon.hp !== hp) off.push(`HP ${inWords(String(mon.hp), String(hp), told)}`)
@@ -267,8 +272,9 @@ function slotOff(side: Side, mon: MonRead, name: string, party: PartyNow): SlotF
   if (member.active !== true && party.stale?.has(baseOf(member.speciesForme)) === true) {
     return { off: level, member, compared: false, stale: true }
   }
-  const off = valuesOff(side, mon, measureOf(side, member, party))
-  return { off: [...off, ...level], member, compared: true }
+  const measure = measureOf(side, member, party)
+  const off = valuesOff(side, mon, measure)
+  return { off: [...off, ...level], member: measure[0], compared: true }
 }
 
 /** A slot past the team's Pokémon: empty, or, where the far side fills up with its first one, that
