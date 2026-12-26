@@ -133,7 +133,7 @@ export class LiveFollow {
     const { log: named, poses } = trueLog(truth, log)
     const script = buildBattleScript(named, player)
     if (request?.requestType === 'move') {
-      this.start ??= liveStart(script, withOwnMoves(request, this.preview), numbers, this.room)
+      this.start ??= liveStart(script, withOwnMoves(request, this.preview, log), numbers, this.room)
     }
     if (this.start === undefined) return
     this.builds += 1
