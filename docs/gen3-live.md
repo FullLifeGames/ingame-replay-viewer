@@ -177,6 +177,7 @@ Emerald refuses these before the game starts, with a sentence that says to play 
 These stop or limit the battle later:
 
 - **A fainted Mega.** A Pokémon that fainted as a Mega or after its Ultra Burst keeps that form in the party list, while Showdown names its base form.
+- **A fainted forme.** A Pokémon that fainted in a forme of the battle, such as Aegislash's Blade Forme, keeps it in the party list.
 - **More than four moves** (custom games). Emerald shows the first four and says so; you pick the others in your Showdown tab.
 - **Under a disguise** the level in your Pokémon's box is Zoroark's, while Showdown prints the copied one's. The cry at a faint is Zoroark's too, and the page does not handle a change of form while the disguise stands.
 - **A foe's Zoroark in a custom game with mixed levels** that leads under a disguise leaves the Pokémon it copied at Zoroark's level in its box for the rest of a live battle.
@@ -274,7 +275,7 @@ Five runs pick every kind of #252 by keys (`scripts/wasm-live-gimmick-setups.ts`
 
 Six runs play Random Battles and Random Doubles with teams of Showdown's generator (`scripts/live-random-teams.ts`): `random-near`, `random-far`, `random-doubles-near` and `random-doubles-far` by the winner, `random-fox` with your own Zoroark, which hides, is hit out of its disguise and faints, and `random-foe-fox` with the foe's. A slot that held a disguise's numbers is not compared for HP and status until its Pokémon is on the field as itself.
 
-Four runs play Gen 8's Random Battle (#259): `random8-near`, `random8-far`, `random8-types` and `random8-fox`. Each holds a Dynamax of both sides and a menu in the second and in the third turn of yours. No seed of a search held every scene, so the runs share out the rest: a Gigantamax with its G-Max Move by the menu, a health box of four digits, your Dynamax's end by the turns, by a switch and by a faint, and your own Zoroark. `scripts/wasm-live-random8.test.ts` pins them. The judge takes the Gigantamax form while the log says the Gigantamax is on, and then alone.
+Four runs play Gen 8's Random Battle (#259): `random8-near`, `random8-far`, `random8-types` and `random8-fox`. Each holds a Dynamax of both sides and a menu in the second and in the third turn of yours. No seed of a search held every scene, so the runs share out the rest: a Gigantamax with its G-Max Move by the menu, a health box of four digits, your Dynamax's end by the turns, by a switch and by a faint, and your own Zoroark. `scripts/wasm-live-random8.test.ts` pins them. The judge takes the Gigantamax form while the log says the Gigantamax is on, and then alone. It takes a forme that `-formechange` gave in the same way, while the Pokémon is on the field or has fainted.
 
 Seed 86 played 32 moves, 2 switches and 4 forced switches, one Tera, Bag, a locked move and Showdown's refusal. Both runs chose what their dry runs chose, and both parties matched at every menu. The module's run used about 630 MB.
 
