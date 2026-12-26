@@ -5,6 +5,9 @@ export default defineConfig({
   test: {
     environment: 'node',
     maxWorkers: 4,
+    // Some specs play a whole battle, which takes the build machine 3 to 5 s beside other work, so
+    // Vitest's own 5 s end a sound one now and then.
+    testTimeout: 30_000,
     include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
     coverage: {
       provider: 'v8',
