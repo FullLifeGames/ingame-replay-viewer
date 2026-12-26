@@ -99,12 +99,19 @@ const TAB_LINES = [
   ...Object.values(STATE_SAID),
 ]
 
-// Scene: the frame reaches 7 px under Showdown's scene, so below its bar of 44 px the picture would
-// be 319 px high, a little short of twice the game's size.
+// Scene: the add-on's frame reaches 7 px under Showdown's scene and has a border of 2 px, so below
+// the page's bar of 44 px the picture would be 319 px high, a little short of twice the game's size.
+// The stand-in's frame has no border, so the spec gives it the size of the page in the add-on's.
 test('puts the bar beside the picture where only that gives whole pixels', async ({ page }) => {
   const room = await openEmerald(page, showdown.origin)
   const { game } = room
   await asks(room)
+  await page.locator('iframe').evaluate((frame) => {
+    Object.assign((frame as unknown as { style: object }).style, {
+      width: '636px',
+      height: '363px',
+    })
+  })
   await expect(game.locator('html')).toHaveClass(/bar-beside/)
   await expect
     .poll(async () => {

@@ -81,11 +81,11 @@ test('shows the picture at twice its size in the frame, and larger in full scree
   const room = await openEmerald(page, showdown.origin)
   await startEmerald(room)
   const frame = await placeEmerald(page)
-  // 7 px under the scene leave a little under twice below the bar, so the bar stands beside (#260).
+  // The stand-in's frame has no border, so below the bar twice still fits.
   expect([frame.width, frame.height]).toEqual([640, 367])
   await expect.poll(async () => (await picture(room)).canvas.width).toBe(480)
   const { canvas } = await picture(room)
-  expect(canvas).toEqual({ x: frame.left + 2, y: frame.top + 23, width: 480, height: 320 })
+  expect(canvas).toEqual({ x: frame.left + 80, y: frame.top + 45, width: 480, height: 320 })
 
   await room.game.getByRole('button', { name: 'Full screen', exact: true }).click()
   await expect.poll(async () => (await picture(room)).canvas.width).toBeGreaterThan(480)

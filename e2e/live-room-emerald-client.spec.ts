@@ -105,7 +105,9 @@ const sentenceFaults = ({ s, room }: RoomPlayer) =>
   s.evaluate((id) => {
     const { document } = globalThis as unknown as FoundScope
     // Three digits are the widest turn number (#260).
-    document.querySelector(`#room-${id} .turn`).textContent = 'Turn 100'
+    for (const turn of document.querySelectorAll(`#room-${id} .turn`)) {
+      turn.textContent = 'Turn 100'
+    }
     const sentence = document.querySelector('#irv-play')
     const box = sentence.getBoundingClientRect()
     const scene = document.querySelector(`#room-${id} .battle`).getBoundingClientRect()

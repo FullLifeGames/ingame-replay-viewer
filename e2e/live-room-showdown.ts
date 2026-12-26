@@ -318,7 +318,8 @@ export const TURN_WINDOWS = [
 /** The add-on's button begins right of "Turn 100" in each of the windows, and the run prints by how
  * much. Leaves the window at 1600 x 900. */
 export async function expectClearOfTurn(player: RoomPlayer): Promise<void> {
-  const { s, client } = player
+  const { s, client, room } = player
+  await expect(s.locator(`#room-${room} .turn`)).toBeVisible({ timeout: 60_000 })
   for (const [width, height] of TURN_WINDOWS) {
     await s.setViewportSize({ width, height })
     const message = `${client} client, ${String(width)} wide`
