@@ -20,7 +20,7 @@ interface ClientRooms {
 
 /** Runs in Showdown's page: the client's open request in the room. The new client sets it to null
  * once the battle is over. */
-function requestIn(room: string): OpenRequest | undefined {
+export function requestIn(room: string): OpenRequest | undefined {
   const { app, PS } = globalThis as unknown as { app?: ClientRooms; PS?: ClientRooms }
   const request = (app ?? PS)?.rooms[room]?.request
   if (!request) return undefined

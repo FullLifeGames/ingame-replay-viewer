@@ -86,7 +86,7 @@ test('ends a file that is no Emerald in a sentence on the page', async ({ page }
   )
 })
 
-test('refuses a Gen 8 battle at turn 1 by its number', async ({ browser }) => {
+test('refuses a Gen 8 format but the Random Battle at turn 1', async ({ browser }) => {
   const page = await joined(browser, battle('gen8ou'))
   await expect(page.locator('#status')).toHaveText(
     `Emerald plays Gen 9 battles and Gen 8's Random Battle live, and this one is another Gen 8 format. ${REFUSAL_PLAY_THERE}`,
