@@ -1,12 +1,13 @@
-// What the frame waits for. Whether the frame must leave Showdown's buttons free for its page (room-view.ts, #260). From the
-// press on it does, since the page has not said yet what it has for the player. The page says
-// `waiting` or `show` over its port as soon as it has it (../live/room-waits.ts). A page of an older
-// build says only `waiting`, once its game has the file, so a page that answered and then said
-// nothing gets the frame after a moment.
+// What the frame waits for. Whether the frame must leave Showdown's buttons free for its page
+// (room-view.ts, #260). From the press on it does, since the page has not said yet what it has for
+// the player. The page says `waiting` or `show` over its port as soon as it has it
+// (../live/room-waits.ts). A page of an older build says only `waiting`, once its game has the
+// file, so a page that answered and then said nothing gets the frame after a moment.
 //
-// A frame that was there before turn 1 is the game's from that turn on. One that opened later stands
-// before a game that still has to start or to catch up, so for it the battle begins with the page's
-// `show`, and waits again if the page then says so, as it does between its prompt and the game.
+// A frame that was there before turn 1 is the game's from that turn on. One that opened later
+// stands before a game that still has to start or to catch up, so for it the battle begins with the
+// page's `show`, and waits again if the page then says so, as it does between its prompt and the
+// game.
 
 import type { Followed } from '../../live/follow'
 

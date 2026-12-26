@@ -7,10 +7,11 @@
 // that room another ID. "Play in Black 2" shows up to turn 1. In a tab that came later, such as
 // after a reload, or that does not know the turn, it stays until the battle ends (#260). "Play in
 // Emerald" also asks for a page of Emerald that the server names, and in a browser that cannot run
-// it a sentence stands in its place, which cannot be pressed. The frame outlasts its battle's end and goes with its room, with
-// the press in a second battle, or at "Close the game" in the page, which knows when the game is
-// over. A frame whose page has not joined also goes once the tab follows another battle, since its
-// join would take that one. Out of sight it only hides, and the game runs on.
+// it a sentence stands in its place, which cannot be pressed. The frame outlasts its battle's end
+// and goes with its room, with the press in a second battle, or at "Close the game" in the page,
+// which knows when the game is over. A frame whose page has not joined also goes once the tab
+// follows another battle, since its join would take that one. Out of sight it only hides, and the
+// game runs on.
 //
 // Before turn 1 the lead's buttons must stay free, and at a later turn the move buttons until our
 // page has a game to show. Where Showdown draws them into the scene, the frame clears the view by

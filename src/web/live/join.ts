@@ -2,10 +2,10 @@
 // presses Join my battle, each value of `irv-battle` goes through the link (link.ts) to the game:
 // the new messages, or the battle to rejoin after a reload of the Showdown tab. Each pick of the
 // game goes to the Showdown tab, and each answer back to the game, as does the request that a pick
-// among Showdown's own buttons answers, and the one whose pick a Cancel there took back. The line for the Showdown tab
-// (D3) says the tab's state, a refused or lost pick, a pick with no answer after 10 s, and a press
-// that took no battle in two hours. At the battle's end it names the result, and the page lets the
-// battle go. No DOM: each page draws the line itself.
+// among Showdown's own buttons answers, and the one whose pick a Cancel there took back. The line
+// for the Showdown tab (D3) says the tab's state, a refused or lost pick, a pick with no answer
+// after 10 s, and a press that took no battle in two hours. At the battle's end it names the
+// result, and the page lets the battle go. No DOM: each page draws the line itself.
 import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveChoice, LiveReceiver } from '../../live/choice.ts'
 import { type BattleValue, storedBattle, WANTED_FOR } from '../../live/relay.ts'
