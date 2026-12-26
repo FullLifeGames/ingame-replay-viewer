@@ -50,7 +50,12 @@ html.in-room #room-bar button {
   line-height: 18px;
   cursor: pointer;
 }
+/* The browser's own grey is unreadable on the bar: dim text on a dim ground, with a thin rim. */
 html.in-room #room-bar button:disabled {
+  border: 1px solid #4a535c;
+  border-radius: 4px;
+  background: #232a31;
+  color: #aab2ba;
   cursor: default;
 }
 html.in-room #room-bar button[hidden] {
