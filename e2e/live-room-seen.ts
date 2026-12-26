@@ -16,6 +16,8 @@ export interface RoomWindow {
 export interface Seen {
   readonly scene: Box | undefined
   readonly room: Box | undefined
+  /** The chat with Showdown's controls begins right under the scene. */
+  readonly flush?: boolean
   readonly frame: Box | undefined
   readonly focus: 'game' | 'room' | 'elsewhere'
   /** The line around the frame shows. */
@@ -61,9 +63,10 @@ function seenIn(room: string): Seen {
   return {
     scene: boxOf(element?.querySelector('.battle')),
     room: boxOf(element),
+    flush: Boolean(element?.querySelector('.battle-log .battle-controls')),
     frame: shows ? boxOf(frame) : undefined,
     focus: game ? 'game' : element?.contains(active) === true ? 'room' : 'elsewhere',
-    line: frame?.className === 'irv-keys',
+    line: frame?.className.split(' ').includes('irv-keys') === true,
     muted: scope.BattleSound.muted,
     window: { width: scope.innerWidth, height: scope.innerHeight },
   }
@@ -71,12 +74,24 @@ function seenIn(room: string): Seen {
 
 export const seen = ({ s, room }: RoomWindow): Promise<Seen> => s.evaluate(seenIn, room)
 
+/** The screens in the frame: both, a game's only one, or Black 2's top one alone; `side` is both
+ * beside each other on the scene (#257). */
+export type Screens = 1 | 2 | 'top' | 'side'
+
+/** How far a frame reaches under the scene, of `full` width or not. */
+function underScene(screens: Screens, full: boolean, flush = false): number {
+  if ((screens === 'top' || screens === 'side') && flush) return -2
+  if (!full || screens === 2 || screens === 'side') return 0
+  return screens === 1 ? 8 : 7
+}
+
 /** Where the frame stands wrong, or none: it stands on the scene, else, for a game of two screens
  * after the lead, down to the room's foot. A game of one screen reaches 8 px under a scene of full
- * width, above Showdown's buttons. */
-export function frameFault({ scene, room, frame, window }: Seen, begun: boolean, screens = 2) {
+ * width, above Showdown's buttons, and Black 2's top screen alone as far as they leave it (#257). */
+export function frameFault(now: Seen, begun: boolean, screens: Screens = 2) {
+  const { scene, room, frame, window } = now
   if (scene === undefined || room === undefined || frame === undefined) return 'out of sight'
-  const under = screens === 1 && scene.width >= 640 ? 8 : 0
+  const under = underScene(screens, scene.width >= 640, now.flush)
   const sceneFoot = scene.top + scene.height + under
   const reaches = begun && screens === 2
   const foot = reaches ? Math.max(sceneFoot, room.top + room.height) : sceneFoot
@@ -96,3 +111,37 @@ const HOME = 'a.roomtab[href="/"], .maintabbar a[href="/"]'
 export const goHome = ({ s }: Pick<RoomWindow, 's'>) => s.locator(HOME).first().click()
 export const goBack = ({ s, room }: RoomWindow) =>
   s.locator(`a.roomtab[href="/${room}"]`).first().click()
+
+/** Runs in Showdown's page: the words of the room's buttons whose box crosses the frame's. */
+function crossingFrame(id: string): string[] {
+  interface Shown {
+    readonly textContent: string
+    getBoundingClientRect(): Box
+    getClientRects(): { readonly length: number }
+  }
+  const { document, innerWidth, innerHeight } = globalThis as unknown as {
+    document: { querySelectorAll(selector: string): Iterable<Shown> }
+    innerWidth: number
+    innerHeight: number
+  }
+  const [frame] = [...document.querySelectorAll('#irv-room')].map((each) =>
+    each.getBoundingClientRect(),
+  )
+  const crosses = (a: Box, b: Box) =>
+    a.left < b.left + b.width &&
+    b.left < a.left + a.width &&
+    a.top < b.top + b.height &&
+    b.top < a.top + a.height
+  const view = { left: 0, top: 0, width: innerWidth, height: innerHeight }
+  const shown = [...document.querySelectorAll(`#room-${id} button`)]
+    .filter((each) => each.getClientRects().length > 0)
+    .map((each) => ({ text: each.textContent.trim(), box: each.getBoundingClientRect() }))
+    .filter(({ box }) => crosses(box, view))
+  if (frame === undefined || shown.length === 0) return ['no frame, or no button of Showdown']
+  return shown.filter(({ box }) => crosses(box, frame)).map(({ text }) => text)
+}
+
+/** Showdown's buttons in the room, by their words, whose box crosses the frame's (#257). One that
+ * is scrolled out of the window is in nobody's way. */
+export const covered = ({ s, room }: RoomWindow): Promise<string[]> =>
+  s.evaluate(crossingFrame, room)

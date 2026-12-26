@@ -19,7 +19,8 @@ import { withOwnMoves } from '../../gen5/backend/own-moves.ts'
 import { setupOf } from '../../gen5/backend/slots.ts'
 import { choiceLocks, lastSelected } from '../../gen5/live-locks.ts'
 import { type Front, frontsOf } from '../../gen5/live-moves.ts'
-import { liveReady, nearParty, type NearSide } from '../../gen5/live-round.ts'
+import { forcedPlaces, liveReady, nearParty, type NearSide } from '../../gen5/live-round.ts'
+import { fillPositions } from '../../gen5/menu.ts'
 import { hasEnded, type LiveBattle, NO_BATTLE, receive } from '../../live/battle.ts'
 import type { NotShownRow } from '../not-shown-list.ts'
 import type { ServerCommand } from '../../gen5/server-cmd.ts'
@@ -117,6 +118,11 @@ export class LiveFollow {
   side({ battle }: Pick<ReplayNumbers, 'battle'>): NearSide {
     const { species: held, lockBars } = this.near()
     return { held, lockBars, setup: setupOf(battle, this.style() === 'double') }
+  }
+
+  /** The battle positions that a party list for `request` fills. */
+  fill(numbers: Pick<ReplayNumbers, 'battle'>, request: Protocol.Request | undefined): number[] {
+    return request ? fillPositions(this.side(numbers).setup, forcedPlaces(request)) : []
   }
 
   /** The player's Pokémon in place now with the moves its party holds, the left one first. */

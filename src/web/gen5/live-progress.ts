@@ -67,6 +67,12 @@ function playing(player: Standing, builds: number): LiveProgress {
 
 /** Where `player` stands. */
 export function progressOf(player: Standing): LiveProgress {
+  const { running } = player
+  const pressing = running?.plan.steps.some((step) => step.kind === 'press')
+  return { ...phaseOf(player), ...(pressing && { pressing }) }
+}
+
+function phaseOf(player: Standing): LiveProgress {
   const { stopped, running } = player
   const { builds } = player.battle
   if (stopped !== undefined) return { phase: 'stopped', stopped, builds }

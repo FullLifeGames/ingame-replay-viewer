@@ -13,6 +13,10 @@ html.in-room #room-lines #above-game p {
 html.in-room #room-lines #above-game:has(p:not(:empty)) ~ * {
   display: none;
 }
+/* Where to pick, while the top screen shows alone (room-lines.ts, #257). */
+html.in-room #room-where:not(:empty) ~ #status {
+  display: none;
+}
 html.in-room #screen {
   position: absolute;
 }

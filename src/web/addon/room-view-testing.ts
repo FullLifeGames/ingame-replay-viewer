@@ -42,6 +42,8 @@ interface PageState {
   /** Showdown's own sound is off. */
   quiet: boolean
   now: number
+  /** Showdown's window. */
+  size: { width: number; height: number }
 }
 
 /** What the browser and the page server give: suspension, and the paths the server names. */
@@ -95,6 +97,7 @@ const freshPage = (): PageState => ({
   typing: false,
   quiet: false,
   now: 0,
+  size: { width: 1600, height: 900 },
 })
 
 /** Showdown's page with the view on it: the rooms in sight, the focus and the frames by hand. */
@@ -115,7 +118,7 @@ export function tab(first?: Battle, half?: RoomHalf, has: Has = ALL) {
       const sight = sights.get(room)
       return sight && { ...sight, focused: page.focus === room }
     },
-    size: () => ({ width: 1600, height: 900 }),
+    size: () => page.size,
     button: (button) => {
       page.button = button
     },
@@ -163,10 +166,10 @@ export function tab(first?: Battle, half?: RoomHalf, has: Has = ALL) {
 export type Tab = ReturnType<typeof tab>
 
 /** A tab in its battle at Team Preview, the button pressed and the page there. */
-export function playing(): Tab & { frame: Shown } {
+export function playing(more: Partial<RoomSight> = {}): Tab & { frame: Shown } {
   const showdown = tab()
   showdown.follow(battle())
-  showdown.see(ROOM)
+  showdown.see(ROOM, more)
   showdown.press()
   const [frame] = showdown.frames
   if (frame === undefined) throw new Error('no frame came')

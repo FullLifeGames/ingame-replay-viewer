@@ -10,6 +10,7 @@ class FakeElement extends EventTarget {
   readonly id: string
   hidden = false
   disabled = false
+  inert = false
   title = ''
   textContent = ''
   tabIndex = 0
@@ -39,6 +40,9 @@ class FakeElement extends EventTarget {
   }
   append(...children: FakeElement[]) {
     this.children.push(...children)
+  }
+  closest(selector: string) {
+    return selector.split(', ').includes(`#${this.id}`) ? this : null
   }
   querySelector(selector: string) {
     return selector === 'p' ? this.line : null
@@ -81,11 +85,41 @@ const page = {
   focused: '',
 }
 
+/** The page's full screen, and who listens to its change. */
+const screen = { full: false, turned: new Set<() => void>() }
+
+function setFull(full: boolean): void {
+  screen.full = full
+  for (const listener of screen.turned) listener()
+}
+
 function add(id: string, type: typeof FakeElement = FakeElement): FakeElement {
   if (page.elements.has(id)) throw new Error(`the page holds #${id} twice`)
   const made = new type(id)
   page.elements.set(id, made)
   return made
+}
+
+/** The document's own words on its full screen, over the root element. */
+const fakeScreen = (root: FakeElement) => ({
+  get fullscreenElement() {
+    return screen.full ? root : null
+  },
+  exitFullscreen: () => {
+    setFull(false)
+    return Promise.resolve()
+  },
+  addEventListener: (type: string, listener: () => void) => {
+    if (type === 'fullscreenchange') screen.turned.add(listener)
+  },
+})
+
+/** Presses the mouse at `id` in the stage. */
+function keepsFocus(id: string): boolean {
+  const press = new Event('mousedown', { cancelable: true })
+  Object.defineProperty(press, 'target', { value: page.elements.get(id) })
+  page.elements.get('stage')?.dispatchEvent(press)
+  return press.defaultPrevented
 }
 
 /** The add-on's port, as the page holds it: `say` is the add-on's word, `heard` the page's. */
@@ -111,6 +145,8 @@ export function fakePage(framed: boolean, own: readonly string[]) {
   page.elements.clear()
   page.inserted.length = 0
   page.focused = ''
+  screen.full = false
+  screen.turned.clear()
   const [body, root] = [new FakeElement('body'), new FakeElement('html')]
   const properties = new Map<string, string>()
   for (const id of ['stage', 'beside', 'status', ...own]) add(id)
@@ -126,7 +162,7 @@ export function fakePage(framed: boolean, own: readonly string[]) {
       observe = () => undefined
     },
   )
-  vi.stubGlobal('document', {
+  const fields = {
     body,
     activeElement: body,
     hasFocus: () => true,
@@ -134,10 +170,9 @@ export function fakePage(framed: boolean, own: readonly string[]) {
       style: { setProperty: (name: string, value: string) => properties.set(name, value) },
     }),
     fullscreenEnabled: true,
-    fullscreenElement: null,
-    addEventListener: () => undefined,
     getElementById: (id: string) => page.elements.get(id) ?? null,
-  })
+  }
+  vi.stubGlobal('document', Object.assign(fakeScreen(root), fields))
   return {
     body,
     root,
@@ -155,6 +190,10 @@ export function fakePage(framed: boolean, own: readonly string[]) {
       const target = on === undefined ? body : page.elements.get(on)
       win.dispatchEvent(Object.defineProperty(new Event('keydown'), 'target', { value: target }))
     },
+    /** The page goes to full screen or leaves it. */
+    fullScreen: setFull,
+    /** Whether a press of the mouse at `id` in the stage keeps the browser from moving the focus. */
+    keepsFocus,
     /** The add-on hands the page its port. */
     connect: () => {
       const { port, heard, say } = addonPort()

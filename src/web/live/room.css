@@ -56,6 +56,10 @@ html.in-room #room-bar button:disabled {
 html.in-room #room-bar button[hidden] {
   display: none;
 }
+/* No view to offer yet, and an add-on that never says where Showdown's buttons stand: no gap either. */
+.room-column:has(> #room-view[hidden]) {
+  display: none;
+}
 /* The game's name: plain until the browser has something to say of its game file, then a button. */
 html.in-room #room-bar #room-name {
   padding: 0 0.25rem;
@@ -195,4 +199,46 @@ html.in-room #room-note p {
 /* The note says it whole, so the bar does not say it cut. */
 html.in-room body:has(#room-note:not([hidden], [data-kind='sound'])) #room-lines #status {
   display: none;
+}
+/* One screen on a scene of full width leaves a strip beside it (#257): the bar stands there from the
+ * top to the foot, right of the picture. The game's own page sets the class and the stage's width.
+ * The narrowest such strip is 120 px wide and 266 high, so the pairs of the bar above stand beside
+ * each other here and the gaps are small: the lines then keep the height for their longest. These
+ * rules come last, over those above. */
+html.bar-beside body {
+  flex-direction: row-reverse;
+}
+html.bar-beside #room-bar {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+}
+html.bar-beside #stage {
+  flex: none;
+}
+html.bar-beside #room-lines {
+  padding: 0;
+}
+html.bar-beside .room-column {
+  gap: 4px;
+}
+html.bar-beside .room-column:has(> #room-name, > #room-sound) {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+html.bar-beside .room-column:has(> #room-sound) button {
+  flex: 1;
+}
+html.bar-beside .room-column a {
+  align-self: center;
+}
+html.bar-beside #room-bar button {
+  height: auto;
+  min-height: 22px;
+  white-space: normal;
 }

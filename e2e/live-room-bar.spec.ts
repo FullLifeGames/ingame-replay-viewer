@@ -1,11 +1,18 @@
 // The bar in Showdown's battle room (#247): its lines beside its buttons, the sound and the list, in
 // Chromium and in Firefox, with the frame's page and the drawn game of live-room.spec.ts
 // (live-room-page.ts).
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 import type { ViteDevServer } from 'vite'
 
 import { startGen5Server } from '../scripts/gen5-serve.ts'
 import { SENT_LINE } from '../src/web/gen5/live-words.ts'
+import {
+  MENU_BACK,
+  NEXT_BELOW,
+  OWN_BELOW,
+  TURN_BELOW,
+  WAITS_BELOW,
+} from '../src/web/gen5/room-lines.ts'
 import { ROOM_BAR } from '../src/web/live/room-port.ts'
 import { roomWords } from '../src/web/live/room-words.ts'
 import { SAID, STATE_SAID } from '../src/web/practice/live-said.ts'
@@ -43,6 +50,14 @@ const focused = ({ game }: RoomPage) =>
     return document.activeElement?.id
   })
 
+const { closed, gone, apart, noAnswer, lost, lapsed, noBattle, refusals } = SAID
+/** The lines on the Showdown tab, the longest that the bar holds. */
+const TAB_LINES = [
+  ...[closed, gone, apart, noAnswer, lost, lapsed, noBattle],
+  ...Object.values(refusals),
+  ...Object.values(STATE_SAID),
+]
+
 /** The button `id` stands whole in the bar of a frame 636 px wide. */
 async function expectInBar({ game }: RoomPage, id: string): Promise<void> {
   const box = await game.locator(`#${id}`).boundingBox()
@@ -71,15 +86,24 @@ test("holds each of the live lines whole in the bar, the Showdown tab's first", 
   await page.locator('iframe').evaluate((frame) => {
     ;(frame as unknown as { style: { width: string } }).style.width = '636px'
   })
-  for (const id of ['room-back', 'room-not-shown', 'room-sound', 'room-full']) {
+  // Both screens, with their button and that of where they stand, as the add-on would have it.
+  await say(page, 'under')
+  await game.getByRole('button', { name: 'Both screens' }).click()
+  await say(page, 'over')
+  for (const id of [
+    'room-view',
+    'room-stand',
+    'room-back',
+    'room-not-shown',
+    'room-sound',
+    'room-full',
+  ]) {
     await expectInBar(room, id)
   }
   await write('#above-game p', SENT_LINE)
   await expect(game.locator('#above-game p')).toBeVisible()
   await expect(game.locator('#status')).toBeHidden()
-  const { closed, gone, apart, noAnswer, lost, lapsed, noBattle, refusals } = SAID
-  const lines = [closed, gone, apart, noAnswer, lost, lapsed, noBattle]
-  for (const line of [...lines, ...Object.values(refusals), ...Object.values(STATE_SAID)]) {
+  for (const line of TAB_LINES) {
     await write('#link', roomWords(line))
     await expect(link).toBeVisible()
     await expect(game.locator('#above-game p')).toBeHidden()
@@ -90,6 +114,108 @@ test("holds each of the live lines whole in the bar, the Showdown tab's first", 
     expect(seen.below, line).toBeLessThanOrEqual(0)
     expect(seen.inBar, line).toBe(true)
   }
+})
+
+/** The lines of the bar while the top screen shows alone, each with the element that holds it. */
+const TOP_LINES: readonly (readonly [string, string])[] = [
+  ...[WAITS_BELOW, TURN_BELOW, NEXT_BELOW].map((line) => ['#room-where', line] as const),
+  ...[OWN_BELOW, SENT_LINE].map((line) => ['#above-game p', line] as const),
+  ...TAB_LINES.map((line) => ['#link', roomWords(line)] as const),
+]
+
+/** How many pixels of the bar's lines are cut with `line` alone in `selector`. One call, so no look
+ * of the page comes between. */
+const cutWith = ({ game }: RoomPage, selector: string, line: string) =>
+  game.locator('#room-lines').evaluate(
+    (element, [at, text]) => {
+      interface Lines {
+        readonly scrollHeight: number
+        readonly clientHeight: number
+        querySelector(selector: string): { textContent: string }
+      }
+      const lines = element as unknown as Lines
+      for (const each of ['#link', '#above-game p', '#room-where']) {
+        lines.querySelector(each).textContent = ''
+      }
+      lines.querySelector(at).textContent = text
+      return lines.scrollHeight - lines.clientHeight
+    },
+    [selector, line] as const,
+  )
+
+/** Where `selector` ends in the frame; far below where it does not show. */
+const footOf = async ({ game }: RoomPage, selector: string) => {
+  const box = await game.locator(selector).boundingBox()
+  return box === null ? Number.POSITIVE_INFINITY : box.y + box.height
+}
+
+/** Gives our page the room of a frame over a scene of `width` by `height`, less its border. */
+const overScene = (page: Page, width: number, height: number) =>
+  page.locator('iframe').evaluate(
+    (frame, size) => {
+      const { style } = frame as unknown as { style: { width: string; height: string } }
+      style.width = `${String(size[0])}px`
+      style.height = `${String(size[1])}px`
+    },
+    [width - 4, height - 4] as const,
+  )
+
+/** The old client's scene with the strip under it, and scenes that the new client scales, down to
+ * the narrowest one that still has the bar beside the picture: at 472 px of width the strip beside
+ * it is under 120. */
+const BESIDE = [
+  [640, 367],
+  [600, 338],
+  [560, 315],
+  [520, 293],
+  [480, 270],
+] as const
+
+/** With LIVE_ROOM_FRAMES set to a folder, writes what the bar beside the picture looks like. */
+const FRAMES = process.env.LIVE_ROOM_FRAMES
+
+const barBeside = ({ game }: RoomPage) =>
+  game.locator('html').evaluate((root) => {
+    const { classList } = root as unknown as { classList: { contains(name: string): boolean } }
+    return classList.contains('bar-beside')
+  })
+
+test('cuts none of the lines of the top screen, nor the one of a menu on its way back', async ({
+  page,
+}) => {
+  const room = await openRoom(page, showdown.origin)
+  await startGame(room)
+  const { game } = room
+  await writeList(
+    room,
+    Array.from({ length: 123 }, (_, line) => `|c|a|${String(line)}`),
+  )
+  await say(page, 'under')
+  for (const [width, height] of BESIDE) {
+    await overScene(page, width, height)
+    await expect.poll(() => barBeside(room), { message: String(width) }).toBe(true)
+    for (const [at, line] of TOP_LINES) {
+      expect(await cutWith(room, at, line), `${String(width)}: ${line}`).toBeLessThanOrEqual(0)
+    }
+    if (FRAMES !== undefined && (width === 480 || width === 560)) {
+      await cutWith(room, '#room-where', WAITS_BELOW)
+      const browser = page.context().browser()?.browserType().name() ?? 'browser'
+      await page.screenshot({ path: `${FRAMES}/${browser}-bar-beside-${String(width)}.png` })
+    }
+    expect(await footOf(room, '#room-full'), String(width)).toBeLessThanOrEqual(
+      await footOf(room, '#stage'),
+    )
+  }
+  await overScene(page, 472, 266)
+  await expect.poll(() => barBeside(room)).toBe(false)
+  await game.getByRole('button', { name: 'Both screens' }).click()
+  await say(page, 'over')
+  await expect(game.locator('#room-stand')).toBeVisible()
+  for (const [width, height] of BESIDE) {
+    await overScene(page, width, height)
+    expect(await cutWith(room, '#room-where', MENU_BACK), String(width)).toBeLessThanOrEqual(0)
+  }
+  expect(room.faults).toEqual([])
 })
 
 test("turns the game's sound off and on, and keeps the choice over a visit elsewhere", async ({

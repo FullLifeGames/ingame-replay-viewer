@@ -2,15 +2,20 @@
 // place of the game's screens inside it. Pure: the caller measures.
 //
 // The frame stands on Showdown's scene. Once the battle began, a game of two screens reaches from
-// the scene's top to the room's foot, over Showdown's buttons; before that the buttons stay free for
-// the lead, and a game of one screen never covers them: on a scene of full width it takes no more
-// than the strip between the scene and those buttons. `Stand` is the user's choice between this
-// (`over`) and the scene alone (`beside`, the two screens beside each other on it). The frame ends
-// at the window's foot at the latest.
+// the scene's top to the room's foot, over Showdown's buttons; before that the buttons stay free
+// for the lead, and a game of one screen never covers them: on a scene of full width it takes no
+// more than the strip between the scene and those buttons. A game of two screens whose page shows
+// the top one alone counts as a game of one (room-stand.ts, #257). `Stand` says whether two
+// screens reach over the buttons (`over`) or stay on the scene alone, beside each other (`beside`):
+// the player's choice, else the window's shape (`standFor`). The frame ends at the window's foot at
+// the latest.
 //
 // The screens always show whole, in their own aspect and as large as the area below the frame's bar
 // takes them. Two screens stand in the layout that gives the larger ones, stacked on a tie, so they
-// stand beside each other once that area is lower than three quarters of its width.
+// stand beside each other once that area is lower than three quarters of its width. The player's
+// chosen layout stands whatever its size.
+
+import type { Buttons, StandChoice } from '../live/room-port'
 
 export interface Size {
   readonly width: number
@@ -43,6 +48,9 @@ export interface RoomView {
   /** The battle's log holds a turn. */
   readonly begun: boolean
   readonly screens: Screens
+  /** How far a frame of one screen, or of two beside each other, reaches under the scene, where the
+   * caller knows better than the rule for a scene of full width. */
+  readonly under?: number | undefined
 }
 
 export interface Fit {
@@ -51,13 +59,31 @@ export interface Fit {
   readonly picture: Box
 }
 
-/** The place of `screens` in `area`, the frame below its bar: the largest, centred. */
-export function fitScreens(area: Size, { count, width, height }: Screens): Fit {
+/** Where two screens stand: as the player chose, else beside each other on the scene in a window
+ * wider than 4:3, and over the buttons' place in any other. Where Showdown draws its buttons into
+ * the scene they stay over, as the frame stood before there was a choice. */
+export function standFor({
+  window,
+  buttons,
+  chosen,
+}: {
+  readonly window: Size
+  readonly buttons: Buttons | undefined
+  readonly chosen: StandChoice | undefined
+}): Stand {
+  if (buttons === 'inside') return 'over'
+  if (chosen !== undefined) return chosen === 'side' ? 'beside' : 'over'
+  return window.width * 3 > window.height * 4 ? 'beside' : 'over'
+}
+
+/** The place of `screens` in `area`, the frame below its bar, centred: in `asked`, else in the
+ * layout that gives the larger ones. */
+export function fitScreens(area: Size, { count, width, height }: Screens, asked?: Layout): Fit {
   const scale = (columns: number, rows: number) =>
     Math.min(area.width / (columns * width), area.height / (rows * height))
   const stacked = scale(1, count)
   const side = scale(count, 1)
-  const layout = side > stacked ? 'side' : 'stacked'
+  const layout = asked ?? (side > stacked ? 'side' : 'stacked')
   const size =
     layout === 'side'
       ? { width: count * width * side, height: height * side }
@@ -67,12 +93,31 @@ export function fitScreens(area: Size, { count, width, height }: Screens): Fit {
   return { layout, picture: { left, top, ...size } }
 }
 
+/** The narrowest strip beside the picture that holds the bar's buttons and its lines. */
+const BAR_STRIP = 120
+
+/** The place of the one screen `screens` in the frame's whole `area`, and that of the bar: beside
+ * the picture, on its right, where that leaves the bar enough, else above it with a height of
+ * `bar` (#257). The screen is wider than high, so the area's height is what it lacks. */
+export function fitTop(
+  area: Size,
+  screens: Screens,
+  bar: number,
+): { readonly bar: 'beside' | 'above'; readonly picture: Box } {
+  const width = (area.height * screens.width) / screens.height
+  if (area.width - width >= BAR_STRIP) {
+    return { bar: 'beside', picture: { left: 0, top: 0, width, height: area.height } }
+  }
+  const { picture } = fitScreens({ width: area.width, height: area.height - bar }, screens)
+  return { bar: 'above', picture }
+}
+
 /** A box without a size, or left of or above the window: the room is out of sight. */
 const unseen = ({ left, top, width, height }: Box): boolean =>
   width <= 0 || height <= 0 || left + width <= 0 || top + height <= 0
 
 /** The width of Showdown's scene at its own size, which the client scales as a whole. */
-const SCENE_WIDTH = 640
+export const SCENE_WIDTH = 640
 /** How far a frame of one screen reaches under a scene of that width or more. Showdown puts its
  * controls 10 px under the scene. */
 const UNDER_SCENE = 8
@@ -100,8 +145,10 @@ export const cutAbove = (frame: Box, room: Box): number => Math.max(0, room.top 
 
 /** The frame's foot: the scene's, a little lower for one screen, or the room's once a game of two
  * screens reaches over the buttons. */
-function footOf({ room, begun, screens }: RoomView, scene: Box, stand: Stand): number {
-  const under = screens.count === 1 && scene.width >= SCENE_WIDTH ? UNDER_SCENE : 0
+function footOf({ room, begun, screens, ...view }: RoomView, scene: Box, stand: Stand): number {
+  const strip = scene.width >= SCENE_WIDTH ? UNDER_SCENE : 0
+  const one = screens.count === 1
+  const under = one ? (view.under ?? strip) : stand === 'beside' ? (view.under ?? 0) : 0
   const sceneFoot = scene.top + scene.height + under
   const reaches = stand === 'over' && begun && screens.count === 2
   return reaches ? Math.max(sceneFoot, room.top + room.height) : sceneFoot
