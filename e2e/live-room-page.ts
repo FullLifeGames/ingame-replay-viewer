@@ -153,6 +153,15 @@ function installFake(options: FakeGame): void {
   }
 }
 
+/** A cover that never comes, on the dev server. The page's own goes at the game's `park` mark,
+ * which the core's frames bring, and no core runs under a stand-in. */
+export async function noCover(target: Page | BrowserContext): Promise<void> {
+  await target.route(
+    ({ pathname }) => pathname === '/cover.ts',
+    (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: NO_COVER }),
+  )
+}
+
 /** Puts the drawn game in EmulatorJS's place for every document that `target` opens. */
 export async function drawGame(target: Page | BrowserContext, options: FakeGame = {}) {
   await target.route('**/emulatorjs/data/loader.js', (route) =>
@@ -162,12 +171,7 @@ export async function drawGame(target: Page | BrowserContext, options: FakeGame 
       body: LOADER,
     }),
   )
-  if (options.covered !== true) {
-    await target.route(
-      ({ pathname }) => pathname === '/cover.ts',
-      (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: NO_COVER }),
-    )
-  }
+  if (options.covered !== true) await noCover(target)
   await target.addInitScript(installFake, options)
 }
 
