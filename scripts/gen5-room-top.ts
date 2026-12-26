@@ -13,7 +13,7 @@ import { waitFrames } from './gen5-live-controls.ts'
 import { pause } from './gen5-live-waits.ts'
 import { nextMenu, type RoomBattle, seconds } from './gen5-room-battle.ts'
 import { TOP_SCENES, type TopScene, topPlan } from './gen5-room-plan.ts'
-import { blueMoves, checkPick, inGame, pickOf, shownOf, sideOf } from './gen5-room-scenes.ts'
+import { checkPick, inGame, pickOf, shownOf, sideOf } from './gen5-room-scenes.ts'
 import { doubleTurn, sendBoth } from './gen5-room-top-double.ts'
 import {
   buttonOf,
@@ -25,11 +25,10 @@ import {
   picksOf,
 } from './gen5-room-top-picks.ts'
 import { fullScreen, setView, tour, type View, viewFault } from './gen5-room-views.ts'
+import { blueMoves, THINK_MS } from './gen5-room-turn.ts'
 import { waitFor } from './live-room-game.ts'
 import { madeOf, saidOf, shownIn, standing } from './live-room-log.ts'
 
-/** How long after the first menu turn 1's pick waits (D13). */
-const THINK_MS = 15_000
 /** The turns the run plays at most while it waits for a Pokémon to send in. */
 const MOST_TURNS = 8
 /** Frames of the turn before the run changes the view. */

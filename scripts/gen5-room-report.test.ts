@@ -56,10 +56,13 @@ describe("the report of the run in Showdown's battle room (#247)", () => {
     expect(both(5)).toEqual(
       expect.arrayContaining(['tapMove', 'ownStands', 'stressTurn', 'stands', 'secondView']),
     )
-    expect(both(3)).not.toContain('ownStands')
-    expect(both(3)).toContain('keyMove')
+    // Turn 1 is a pick on Showdown, whose turn the run times in both views (#262).
+    expect(both(1)).toEqual(expect.arrayContaining(['ownStands', 'ownLine', 'turnStart']))
+    expect(both(1)).not.toContain('tapMove')
+    expect(both(2)).toContain('tapMove')
+    expect(both(3)).not.toContain('keyMove')
+    expect(both(4)).toContain('keyMove')
     expect(both(1)).toContain('second')
-    expect(both(1)).not.toContain('ownLine')
     expect(both(5).filter((name) => name.startsWith('top'))).toEqual([])
   })
 
@@ -72,7 +75,7 @@ describe("the report of the run in Showdown's battle room (#247)", () => {
       'topCancel',
       'topForced',
       'topSwitch',
-      'topStart',
+      'turnStart',
       'bothAndBack',
       'fullScreen',
     ]
@@ -89,7 +92,7 @@ describe("the report of the run in Showdown's battle room (#247)", () => {
   it('wants of a double both places’ picks and one battle', () => {
     const wanted = wantedChecks({ turns: 2, view: 'top', format: 'gen5doublesou' })
     expect(wanted).toEqual(
-      expect.arrayContaining(['topDouble', 'topStart', 'topPlace', 'parties', 'close']),
+      expect.arrayContaining(['topDouble', 'turnStart', 'topPlace', 'parties', 'close']),
     )
     for (const name of ['topMove', 'topForced', 'second', 'secondView']) {
       expect(wanted).not.toContain(name)

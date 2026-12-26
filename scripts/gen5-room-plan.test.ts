@@ -17,8 +17,8 @@ function scenes(turns: number, canSwitch: readonly boolean[] = []): (RoomScene |
 
 describe("the scenes of the run in Showdown's battle room (#247)", () => {
   it('plays each scene once, then plain turns', () => {
-    expect(scenes(5)).toEqual(['tap', 'replaced', 'keys', 'own', 'cancel', undefined])
-    expect(scenes(3)).toEqual(['tap', 'replaced', 'keys', undefined])
+    expect(scenes(5)).toEqual(['own', 'tap', 'replaced', 'keys', 'cancel', undefined])
+    expect(scenes(3)).toEqual(['own', 'tap', 'replaced', undefined])
     expect(scenes(7).slice(5)).toEqual(['more', 'more', undefined])
   })
 
@@ -26,17 +26,19 @@ describe("the scenes of the run in Showdown's battle room (#247)", () => {
   it('plays a scene again whose pick the log cannot show, twice at most', () => {
     const plan = bothPlan(1)
     for (let at = 0; at < 3; at += 1) {
-      expect(plan.next(true)).toBe('tap')
-      plan.played('tap', false)
+      expect(plan.next(true)).toBe('own')
+      plan.played('own', false)
     }
     expect(plan.next(true)).toBeUndefined()
   })
 
   // Scene: the foe traps the player's Pokémon at the second menu.
   it('puts the switch off while the player may not switch', () => {
-    expect(scenes(3, [true, false])).toEqual(['tap', 'keys', 'replaced', undefined])
-    expect(scenes(2, [true, false, true])).toEqual(['tap', 'more', 'replaced', undefined])
-    expect(scenes(2, [true, false, false, false])).toEqual(['tap', 'more', 'more', undefined])
+    expect(scenes(4, [true, true, false])).toEqual(['own', 'tap', 'keys', 'replaced', undefined])
+    const three = ['own', 'tap', 'more', 'replaced', undefined]
+    expect(scenes(3, [true, true, false, true])).toEqual(three)
+    const waited = ['own', 'tap', 'more', 'more', undefined]
+    expect(scenes(3, [true, true, false, false, false])).toEqual(waited)
   })
 
   // Scene: the run in the top screen, whose switch waits where the foe traps the front.

@@ -29,7 +29,8 @@ import {
   verdictOf,
 } from './gen5-room-reload-verdict.ts'
 import type { RoomCheck } from './gen5-room-report.ts'
-import { blueMoves, inGame, pickOf } from './gen5-room-scenes.ts'
+import { inGame, pickOf } from './gen5-room-scenes.ts'
+import { blueMoves } from './gen5-room-turn.ts'
 import { readSamples, type Samples } from './gen5-room-sound.ts'
 import { clickPlaces, sendBoth, shownFor } from './gen5-room-top-double.ts'
 import { buttonOf, clickShowdown, picksOf } from './gen5-room-top-picks.ts'
