@@ -10,7 +10,7 @@ import type { Option } from './gen5-room-picks.ts'
 import type { RoomCheck } from './gen5-room-report.ts'
 import { blueMoves, checkPick, lineOf, shownOf } from './gen5-room-scenes.ts'
 import { hook } from './gen5-moment-follow.ts'
-import { lineAbove, waitFor } from './live-room-game.ts'
+import { lineAbove, shownText, waitFor } from './live-room-game.ts'
 import { madeOf } from './live-room-log.ts'
 
 const CLICK_MS = 90_000
@@ -45,7 +45,7 @@ export async function checkLine(battle: RoomBattle, name: RoomCheck, line: strin
  * live play stands above the game, which would hide it. */
 export async function checkWhere(battle: RoomBattle, name: RoomCheck, line: string): Promise<void> {
   const { game } = battle
-  const read = async () => (await game.locator('#room-where').textContent()) ?? ''
+  const read = () => shownText(game, '#room-where')
   const asks = async () => (await read()) === line && (await lineAbove(game)) === ''
   await waitFor('the line that asks', asks, LINE_MS).catch(async () => {
     const saw = `the bar says "${await read()}", above it "${await lineAbove(game)}"`

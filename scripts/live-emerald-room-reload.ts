@@ -25,7 +25,7 @@ import { endBattle, LISTEN_MS, SETTLE_MS } from './live-emerald-room-end.ts'
 import { listenFor } from './live-emerald-room-game.ts'
 import { shownAfter, showdownTurn, type TurnsWay } from './live-emerald-room-turns.ts'
 import { askedAt } from './live-emerald-room-whole-turns.ts'
-import { asksForClick, asksForFile, failedNote, waitFor } from './live-room-game.ts'
+import { asksForClick, asksForFile, failedNote, shownText, waitFor } from './live-room-game.ts'
 import { shownIn } from './live-room-log.ts'
 import { noSampleIn } from './live-room-reload.ts'
 
@@ -114,13 +114,13 @@ async function onTheWay({ game, keys }: Battle) {
 async function turnShown(battle: Battle): Promise<number | undefined> {
   const { game } = battle
   if (await asksForClick(game)) return (await onTheWay(battle))?.going
-  return coverTurn(((await game.locator('#room-note').textContent()) ?? '').trim())
+  return coverTurn(await shownText(game, '#room-note'))
 }
 
 /** Checks the status line, and the turn in the game's place, once the game is on its way. */
 async function checkWords(battle: Battle, turn: number): Promise<void> {
   const { run, game } = battle
-  const line = async () => (await game.locator('#status').textContent()) ?? ''
+  const line = () => shownText(game, '#status')
   const says = async () =>
     (await line()) === run.picks.catchingWords && ((await turnShown(battle)) ?? 0) >= turn
   const ok = await waitFor('the words on the way', says, WAIT_MS).then(
