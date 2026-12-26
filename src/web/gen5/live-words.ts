@@ -91,6 +91,7 @@ const FIRST_WHY: Readonly<Record<FirstUnknown, (who: string) => string>> = {
   disguise: (who) => `your ${who}'s disguise hides who came in`,
   alike: (who) => `you have two Pokémon named ${who}`,
   forme: (who) => `your ${who} changed its forme`,
+  item: (who) => `the battle's log does not show what item your ${who} held at the start`,
   order: (who) => `the battle's log does not show when your ${who} came in`,
 }
 

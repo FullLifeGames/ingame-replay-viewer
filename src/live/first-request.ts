@@ -95,7 +95,7 @@ function firstDetails(walk: Walk, player: Player, party: readonly RequestMon[], 
 
 /** The party of now as the first request listed it, in the order of now. */
 function firstParty(walk: Walk, player: Player, party: readonly RequestMon[], dex: typeof Dex) {
-  const items = firstItems(walk, player)
+  const items = firstItems(walk, player, party)
   const details = firstDetails(walk, player, party, dex)
   return party.map((mon, who): RequestMon => {
     const most = Number(mostOf(walk.entries.get(who)?.[4]?.split(' ', 1)[0] ?? '') ?? mon.maxhp)

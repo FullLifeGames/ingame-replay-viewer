@@ -83,6 +83,7 @@ describe('the status line', () => {
     ['disguise', "because your Zoroark's disguise hides who came in."],
     ['alike', 'because you have two Pokémon named Zoroark.'],
     ['forme', 'because your Zoroark changed its forme.'],
+    ['item', "because the battle's log does not show what item your Zoroark held at the start."],
     ['order', "because the battle's log does not show when your Zoroark came in."],
   ] as const)('says why it cannot catch up: %s', (why, words) => {
     expect(errorLine(new FirstUnknownError(why, 'Zoroark'))).toBe(

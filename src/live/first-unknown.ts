@@ -2,8 +2,8 @@
 // never guesses: what the log and the requests leave open ends here, by name.
 
 /** What stays open: who came in because of an own disguise or of two alike, a forme with other stats,
- * or an order that the log and the request disagree on. */
-export type FirstUnknown = 'disguise' | 'alike' | 'forme' | 'order'
+ * an item that came or went with no line, or an order that the log and the request disagree on. */
+export type FirstUnknown = 'disguise' | 'alike' | 'forme' | 'item' | 'order'
 
 /** The battle's start stays unknown because of the member `who`, by its species. */
 export class FirstUnknownError extends Error {
