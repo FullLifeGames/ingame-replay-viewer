@@ -61,6 +61,28 @@ function along(p1: PokemonSet[], turns: readonly string[]) {
 
 const THERE_AND_BACK = ['switch 2', 'switch 2', 'move 1']
 
+describe('what the page keeps for a reload', () => {
+  const team = [splash('Mew'), splash('Starmie')]
+
+  it('is the first request that the server sent', () => {
+    const { game, kept } = along(team, ['switch 2'])
+    pageOf(game, kept).news()
+    expect(kept.read(ROOM).first).toEqual(
+      game.seen.p1.find(({ request }) => request?.requestType === 'move')?.request,
+    )
+  })
+
+  // Scene: the page came late, and the player reloads the tab again some turns later.
+  it('is never one that it read from the log', () => {
+    const { game } = along(team, ['switch 2'])
+    const kept = tabStore()
+    const { follow, news } = pageOf(game, kept)
+    news()
+    expect(follow.first?.request.requestType).toBe('move')
+    expect(kept.read(ROOM)).toEqual({})
+  })
+})
+
 describe('a reload with the first request kept', () => {
   // Scene: Zoroark was out as Starmie and is back on the bench, and both have as many HP.
   it('gives up where an own disguise can have been the other', () => {

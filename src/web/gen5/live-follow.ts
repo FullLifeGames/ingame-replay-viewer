@@ -120,7 +120,8 @@ export class LiveFollow {
     return firstBattle(battle, first)
   }
 
-  /** Fixes the start from the battle's first request, and keeps that one for a reload. */
+  /** Fixes the start from the battle's first request, and keeps the one that the server sent for
+   * a reload. */
   private begin(numbers: ReplayNumbers): void {
     const first = this.firstOf()
     if (first?.request?.requestType !== 'move') return
@@ -129,7 +130,8 @@ export class LiveFollow {
     this.build(truth, first, numbers)
     this.truth = truth
     this.late = isLate(this.battle)
-    this.kept?.keep(this.room, request)
+    // One read from the log is read again after a reload, with its checks.
+    if (!this.late) this.kept?.keep(this.room, request)
     this.first = { request, log, copies: menuMoves(request, this.fronts(numbers)).copies }
   }
 
