@@ -3,7 +3,8 @@
 // looks at the page once per animation frame while there is a button or a frame to show, since both
 // of Showdown's clients move, scale and rebuild the scene without a word to us.
 //
-// The button and the frame belong to the followed battle's room alone. "Play in Black 2" shows up to turn 1. In a tab that came later, such as
+// The button and the frame belong to the followed battle's room alone, also when the server gives
+// that room another ID. "Play in Black 2" shows up to turn 1. In a tab that came later, such as
 // after a reload, or that does not know the turn, it stays until the battle ends (#260). "Play in
 // Emerald" also asks for a page of Emerald that the server names, and in a browser that cannot run
 // it a sentence stands in its place, which cannot be pressed. The frame outlasts its battle's end and goes with its room, with
@@ -28,7 +29,7 @@
 // This module decides; what it sees and does goes through `ViewParts` (room-screen.ts).
 
 import type { Followed as Battle } from '../../live/follow'
-import { RELAY_KEYS } from '../../live/relay'
+import { RELAY_KEYS, sameBattle } from '../../live/relay'
 import { type Buttons, ROOM_BAR, type StandWord, type ViewWord } from '../live/room-port'
 import { addonOf } from './page'
 import type { FrameHeard, FramePlace, ViewFrame } from './room-frame'
@@ -92,7 +93,8 @@ export interface ViewParts {
 
 /** The frame that is there, for its one room. */
 interface Held extends Begin {
-  readonly room: string
+  /** The server may give the room another ID. */
+  room: string
   readonly game: RoomGame
   readonly frame: ViewFrame
   /** The player went back to Showdown's view. */
@@ -380,6 +382,7 @@ export function startRoomView(parts: ViewParts): void {
   parts.half.onFollowed((battle) => {
     view.battle = battle
     const { held } = view
+    if (held && battle && sameBattle(battle.room, held.room)) held.room = battle.room
     // At once, not at the next look: the page's join may be on its way.
     if (held?.joined === false && battle !== undefined && battle.room !== held.room) {
       drop(view, held)

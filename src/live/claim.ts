@@ -7,7 +7,7 @@
 // battle". A press of "Join my battle" counts for one battle and lapses with it. Pure: the
 // add-on bundles this module.
 
-import { isPress, isWanted, storedBattle } from './relay'
+import { isPress, isWanted, sameBattle, storedBattle } from './relay'
 import type { BattleValue, Relay, RelayState } from './relay'
 
 /** What a tab's writes claim: its own ID, the time of its battle's last join, and the press. */
@@ -68,7 +68,8 @@ export function pressFor(
   if (isWanted(wanted, now)) return wanted.at
   if (!isPress(wanted, now) || room === undefined) return undefined
   const value = storedBattle(stored)
-  const took = value?.room === room && isClaim(value.claim) && value.claim.press === wanted.at
+  const claim = sameBattle(value?.room, room) ? value?.claim : undefined
+  const took = isClaim(claim) && claim.press === wanted.at
   return took ? wanted.at : undefined
 }
 
@@ -86,7 +87,7 @@ export function mayWrite(stored: unknown, relay: Relay, claim: Claim): boolean {
   const value = storedUnder(stored, claim.press)
   if (value === 'newer') return false
   if (value === undefined) return !isOver(relay)
-  if (value.room !== relay.room) return !isOver(relay) && !tookPress(value)
+  if (!sameBattle(value.room, relay.room)) return !isOver(relay) && !tookPress(value)
   if (LET_GO.has(value.state) && !isOver(relay)) return true
   return !isClaim(value.claim) || outranks(claim, value.claim)
 }
@@ -97,7 +98,8 @@ export function mayWrite(stored: unknown, relay: Relay, claim: Claim): boolean {
  */
 export function holderOf(stored: unknown, relay: Relay): string | undefined {
   const value = storedBattle(stored)
-  if (value === undefined || value.room !== relay.room || LET_GO.has(value.state)) return undefined
+  if (value === undefined || !sameBattle(value.room, relay.room)) return undefined
+  if (LET_GO.has(value.state)) return undefined
   return isClaim(value.claim) && value.claim.locked === true ? value.claim.tab : undefined
 }
 
@@ -112,9 +114,14 @@ export function closedBy(stored: unknown, tab: string): BattleValue | undefined 
  * Whether a tab that left the battle of `room` may answer a choice under `press`: it wrote the
  * stored battle itself, or the tab that did plays it no more.
  */
-export function mayAnswerLeft(stored: unknown, room: unknown, tab: string, press: number): boolean {
+export function mayAnswerLeft(
+  stored: unknown,
+  room: string | undefined,
+  tab: string,
+  press: number,
+): boolean {
   const value = storedUnder(stored, press)
-  if (value === undefined || value === 'newer' || value.room !== room) return false
+  if (value === undefined || value === 'newer' || !sameBattle(value.room, room)) return false
   return value.claim?.tab === tab || LET_GO.has(value.state)
 }
 
@@ -126,5 +133,5 @@ export function mayAnswerLeft(stored: unknown, room: unknown, tab: string, press
 export function mayRejoin(stored: unknown, relay: Relay, press: number): boolean {
   const value = storedUnder(stored, press)
   if (value === 'newer') return false
-  return value === undefined || value.room === relay.room || !tookPress(value)
+  return value === undefined || sameBattle(value.room, relay.room) || !tookPress(value)
 }

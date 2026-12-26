@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { inRoom, JOIN, liveTabs, MOVE, ROOM } from '../addon/testing'
+import { inRoom, JOIN, liveTabs, MOVE, ROOM, TURN } from '../addon/testing'
 import { joinGame } from './join'
 
-// Scene: the player takes a pick back with Showdown's Cancel (#260).
+// Scene: the player takes a pick back with Showdown's Cancel, or makes the battle private (#260).
 // The Showdown half and the page half of the add-on run over one fake store.
 
+const HIDDEN = `${ROOM}-abc123pw`
 const CANT_UNDO = inRoom("|error|[Invalid choice] Can't undo: it would leak information")
 
 function joined() {
@@ -78,5 +79,25 @@ describe('a Cancel on Showdown', () => {
     expect(messages).toEqual([JOIN, MOVE])
     expect(JSON.stringify(rest)).toContain('"undone":7')
     expect(JSON.stringify(rest)).not.toMatch(/undo[^n]|move/)
+  })
+})
+
+describe('a battle made private in the middle', () => {
+  const rename = (from: string, to: string) => inRoom(`|noinit|rename|${to}|Alice vs. Bob`, from)
+
+  it('goes on under its new ID, and a pick handed out before goes to the new room', () => {
+    const { page, receive, sent, calls, line, clock } = joined()
+    receive(rename(ROOM, HIDDEN))
+    clock.advance(3 * 60 * 60 * 1000)
+    receive(inRoom(TURN, HIDDEN), inRoom(MOVE.replace('"rqid":7', '"rqid":8'), HIDDEN))
+    expect(calls).not.toContain('rejoin')
+    expect(calls.at(-1)).toMatch(new RegExp(`^${HIDDEN} \\|request`))
+    expect(line()).toBe('')
+    page.chose({ press: 1, choice: 'move 1|8' })
+    expect(sent.at(-1)?.args).toEqual(['/choose move 1|8', HIDDEN])
+    expect(calls.at(-1)).toBe('answered 1 ')
+    receive(rename(HIDDEN, ROOM), inRoom('|\n|win|Alice'))
+    expect(line()).toBe('Alice won.')
+    expect(calls).not.toContain('rejoin')
   })
 })

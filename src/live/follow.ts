@@ -11,7 +11,7 @@
 import { messageOf } from './message'
 import type { Message } from './message'
 import { picksAfter } from './own-pick'
-import { BATTLE_ROOM, isRecord, NO_RELAY } from './relay'
+import { BATTLE_ROOM, isRecord, NO_RELAY, sameBattle } from './relay'
 import type { Command, Relay, TabUser } from './relay'
 import type { LogLine } from '../script/lines'
 
@@ -38,6 +38,17 @@ function noticeOf(body: string): 'left' | 'gone' | 'refused' | undefined {
   if (kind === 'deinit') return 'left'
   if (kind === 'noinit') return reason === 'nonexistent' ? 'gone' : 'refused'
   return undefined
+}
+
+/**
+ * The other ID that a message gives the battle's `room`: the server renames it with a `|noinit|`
+ * when the battle becomes private or public, both clients keep the room under the new ID, and all
+ * that follows comes under it (#260).
+ */
+function newRoom(room: string, body: string): string | undefined {
+  const [, kind, reason, to = ''] = (body.split('\n', 1)[0] ?? '').split('|')
+  const renamed = kind === 'noinit' && reason === 'rename'
+  return renamed && BATTLE_ROOM.test(to) && sameBattle(room, to) ? to : undefined
 }
 
 /** The `rqid` of a request's JSON; none for `null`, an empty request or one it cannot read. */
@@ -210,12 +221,27 @@ function ownRoom(relay: Relay, room: string, body: string): Relay {
   return messaged(relay, room, body)
 }
 
+/** The relay in the battle's room `to`. A join that is on its way goes to the ID that is gone, so
+ * the tab asks again. */
+const movedTo = (relay: Relay, to: string): Relay => ({
+  ...relay,
+  room: to,
+  rejoin: relay.rejoin && 'due',
+})
+
+/** Whether a text of `room` is one of the tab's own battle: the room it holds, or a join of the
+ * same battle under its other ID, whose change came while the connection was down. */
+const isOwn = (relay: Relay, room: string, body: string): boolean =>
+  room === relay.room || (sameBattle(room, relay.room) && messageOf(body).joins)
+
 /** The relay after one text the Showdown client receives, with its room line. */
 export function relayed(relay: Relay, text: string): Relay {
   const battle = battleOf(text)
   if (!battle) return withUser(relay, text)
   const { room, body } = battle
-  if (room === relay.room) return ownRoom(relay, room, body)
+  const to = room === relay.room ? newRoom(room, body) : undefined
+  if (to !== undefined) return movedTo(relay, to)
+  if (isOwn(relay, room, body)) return ownRoom(relay, room, body)
   return holds(relay) || noticeOf(body) !== undefined ? relay : elsewhere(relay, room, body)
 }
 
