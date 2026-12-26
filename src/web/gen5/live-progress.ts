@@ -51,6 +51,8 @@ interface Standing {
   readonly stopped: string | undefined
   readonly running: Running | undefined
   readonly going: number | undefined
+  /** Whether the battle that the page read stands before turn 1. */
+  readonly preview: boolean
   /** Whether a run waits for the player's pick at its menu. */
   readonly atPick: (running: Running) => boolean
 }
@@ -83,7 +85,7 @@ function phaseOf(player: Standing): LiveProgress {
   if (stopped !== undefined) return { phase: 'stopped', stopped, builds }
   if (player.ended) return { phase: 'ended', builds }
   if (player.files === undefined) return { phase: 'loading', builds }
-  if (!player.begun) return { phase: 'waiting', builds }
+  if (!player.begun) return { phase: 'waiting', builds, ...(player.preview && { preview: true }) }
   if (running?.kind === 'entry') return { phase: 'entry', builds }
   return playing(player, builds)
 }

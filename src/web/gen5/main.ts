@@ -211,6 +211,7 @@ const live =
     notShown: growNotShown,
     chose: panel.chose,
     disc: disc.read,
+    asksFile: room !== undefined,
     words,
     picksElsewhere: () => room?.picksElsewhere() === true,
   })

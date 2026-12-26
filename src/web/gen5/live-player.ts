@@ -86,6 +86,10 @@ class LivePlayer {
     return this.late.going
   }
 
+  get preview(): boolean {
+    return this.loading.preview
+  }
+
   async load(): Promise<boolean> {
     const problem = await this.loading.loadFiles()
     if (problem !== undefined) return this.stop(problem)

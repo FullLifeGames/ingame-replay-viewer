@@ -66,15 +66,14 @@ test('asks for the game file, joins without a press and starts the game', async 
   await expect(game.locator('#room-pick p').first()).toHaveText(
     'To play this battle here, pick your Black 2 (USA) game file, which stays in this browser.',
   )
-  await expect(game.locator('#room-pick #status')).toHaveText(
-    'Waiting for your battle to reach turn 1.',
-  )
+  // The prompt alone asks: the page has read no battle yet.
+  await expect(game.locator('#room-pick #status')).toHaveText('')
   // Nothing leaves the Showdown tab before the file is there (ADR 0011).
   expect(await values(page)).toEqual({})
 
   await pickFile(room, Buffer.alloc(HEADER_SIZE))
   const refusal = game.locator('#room-pick #status')
-  await expect(refusal).not.toHaveText('Waiting for your battle to reach turn 1.')
+  await expect(refusal).not.toHaveText('')
   const sentence = (await refusal.textContent()) ?? ''
   expect(sentence).not.toBe('')
   // It stays over the page's looks at the game.
@@ -309,7 +308,7 @@ test('writes the pictures', async ({ page, browserName }) => {
   const shoot = (name: string) =>
     page.screenshot({ path: join(folder, `${browserName}-${name}.png`) })
   room = await openRoom(page, showdown.origin)
-  await expect(room.game.locator('#status')).toHaveText('Waiting for your battle to reach turn 1.')
+  await expect(room.game.locator('#room-pick')).toBeVisible()
   await shoot('pick')
   await startGame(room)
   for (const { height, begun, layout } of PLACES) {

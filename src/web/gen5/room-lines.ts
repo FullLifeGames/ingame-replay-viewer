@@ -18,19 +18,22 @@ export const OWN_BELOW = OWN_WAITS
 
 export const MENU_BACK = "Black 2's menu opens again soon."
 
+/** Names the lead while the page has read a battle before turn 1 and the game has its file. */
+const leadLine = ({ phase, preview }: Pick<LiveProgress, 'phase' | 'preview'>, hasFile: boolean) =>
+  phase === 'waiting' && hasFile && preview ? WAITS_BELOW : ''
+
 /** Where the player picks now, or when the game's menu takes a press again, or nothing while the
  * status line says what goes on. `hasFile` tells whether the game has its file: before that the
  * game does not know how far the battle is. */
 export function pickLine(
   view: ViewWord,
-  progress: Pick<LiveProgress, 'phase' | 'menu' | 'pressing' | 'going'> | undefined,
+  progress: Pick<LiveProgress, 'phase' | 'menu' | 'pressing' | 'going' | 'preview'> | undefined,
   hasFile: boolean,
 ): string {
   if (progress === undefined) return ''
   if (progress.going !== undefined) return roomWords(CATCHING_UP)
   if (view === 'both') return progress.phase === 'playing' && progress.pressing ? MENU_BACK : ''
-  if (progress.phase === 'waiting') return hasFile ? WAITS_BELOW : ''
-  if (progress.phase !== 'menu') return ''
+  if (progress.phase !== 'menu') return leadLine(progress, hasFile)
   return progress.menu === 'turn' ? TURN_BELOW : NEXT_BELOW
 }
 

@@ -6,7 +6,7 @@ import type { LiveGame } from '../../gen5/backend/live-testing'
 import { PARK } from '../../gen5/direct-takeover'
 import { AT_TURN } from '../../gen5/jump-run'
 import { liveNumbers, livePage, planNames as names } from './live-testing'
-import { CATCHING_UP, LIVE_ENDED, LIVE_PLAYING, STARTS } from './live-words'
+import { CATCHING_UP, LIVE_ENDED, LIVE_PLAYING, LIVE_WAITING, STARTS } from './live-words'
 
 // Invented numbers: sAdapters and the adapter's address in it, and the client's actions. None
 // comes from the game.
@@ -202,6 +202,47 @@ describe('live play that comes late without the game file', () => {
     live.picked(() => undefined)
     expect(live.progress().phase).toBe('entry')
     expect(said.at(-1)).toBe(CATCHING_UP)
+  })
+})
+
+const ASKS = 'Your battle is ready. Pick your Black 2 dump to play it here.'
+
+describe('the status line until the game starts (#260)', () => {
+  /** A page in a tab of its own, or one that asks for the file itself, as in the battle room. */
+  async function loaded(asksFile: boolean) {
+    const page = livePage(NUMBERS, ROOM_ID, ADDRESSES, { asksFile })
+    await page.live.load()
+    return page
+  }
+  const atTurn1 = (page: Awaited<ReturnType<typeof loaded>>) => {
+    page.feed()
+    page.preview()
+  }
+
+  it('asks for the file once a battle at turn 1 waits for it alone', async () => {
+    const page = await loaded(false)
+    page.feed()
+    expect(page.said.at(-1)).toBe(LIVE_WAITING)
+    page.preview()
+    expect(page.said.at(-1)).toBe(ASKS)
+  })
+
+  // Scene: the room's prompt asks for the file, and the page joins once it has one.
+  it('says nothing beside a prompt that asks for the file', async () => {
+    const page = await loaded(true)
+    expect(page.said.at(-1)).toBe('')
+    atTurn1(page)
+    expect(page.said.at(-1)).toBe('')
+  })
+
+  it('names turn 1 in the room only once it has read a battle before it', async () => {
+    const page = await loaded(true)
+    page.live.picked(() => undefined)
+    expect(page.said.at(-1)).toBe('')
+    expect(page.live.progress()).toEqual({ phase: 'waiting', builds: 0 })
+    page.feed()
+    expect(page.said.at(-1)).toBe(LIVE_WAITING)
+    expect(page.live.progress()).toMatchObject({ phase: 'waiting', preview: true })
   })
 })
 

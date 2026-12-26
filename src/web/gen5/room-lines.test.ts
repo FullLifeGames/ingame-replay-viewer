@@ -22,8 +22,11 @@ const at = (phase: LiveProgress['phase'], menu?: LiveProgress['menu']): LiveProg
 
 describe('the line that says where to pick', () => {
   it('names the lead before turn 1, once the game has its file', () => {
-    expect(pickLine('top', at('waiting'), true)).toBe(WAITS_BELOW)
-    expect(pickLine('top', at('waiting'), false)).toBe('')
+    const before = { ...at('waiting'), preview: true }
+    expect(pickLine('top', before, true)).toBe(WAITS_BELOW)
+    expect(pickLine('top', before, false)).toBe('')
+    // The page has not read how far the battle is, or it stands past turn 1.
+    expect(pickLine('top', at('waiting'), true)).toBe('')
     expect(pickLine('top', undefined, true)).toBe('')
   })
 

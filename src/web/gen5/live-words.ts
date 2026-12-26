@@ -29,8 +29,8 @@ export {
 export const LIVE_LOADING = 'Loading the numbers for live play.'
 export const LIVE_STARTING = 'Your battle is ready. Starting Black 2.'
 export const LIVE_PLAYING = 'Black 2 plays your battle.'
-/** A battle past turn 1 before the game file came (#260). */
-export const LATE_NO_DUMP = 'Your battle is ready. Pick your Black 2 dump to play it here.'
+/** The battle is ready, and the game file alone is missing (#260). */
+export const NO_DUMP = 'Your battle is ready. Pick your Black 2 dump to play it here.'
 
 /** Over the game while it boots. */
 export const STARTS = 'Starting Black 2'

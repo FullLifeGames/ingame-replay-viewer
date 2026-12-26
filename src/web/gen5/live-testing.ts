@@ -122,7 +122,7 @@ function pageLines() {
 /** What a spec sets beside the numbers: the page's option for the disc, and the battle's teams and
  * format. */
 interface PageOptions extends Partial<
-  Pick<LiveDeps, 'disc' | 'words' | 'picksElsewhere' | 'kept'>
+  Pick<LiveDeps, 'disc' | 'words' | 'picksElsewhere' | 'kept' | 'asksFile'>
 > {
   readonly teams?: Readonly<Record<'p1' | 'p2', ReturnType<typeof setOf>[]>>
   readonly format?: string
@@ -134,14 +134,7 @@ export function livePage(
   numbers: Bw2Numbers,
   room: string,
   addresses: LiveAddresses,
-  {
-    disc = () => 'shown',
-    words,
-    picksElsewhere,
-    kept,
-    teams = LIVE_TEAMS,
-    format,
-  }: PageOptions = {},
+  { disc = () => 'shown', kept, teams = LIVE_TEAMS, format, ...own }: PageOptions = {},
 ) {
   const { adapters, adapter, actions } = addresses
   const { hook, plans, end, atPick, reach } = fakeHook()
@@ -157,8 +150,7 @@ export function livePage(
       chosen.push(choice)
     },
     disc,
-    ...(words && { words }),
-    ...(picksElsewhere && { picksElsewhere }),
+    ...own,
     kept,
   })
   const game = new LiveGame(teams, format)
