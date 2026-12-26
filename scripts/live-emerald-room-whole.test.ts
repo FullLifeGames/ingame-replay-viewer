@@ -10,7 +10,7 @@ import {
   runRandom,
   wholeAct,
 } from './live-emerald-practice-picks.ts'
-import { WHOLE_CHECKS, wantedChecks } from './live-emerald-room-checks.ts'
+import { EMERALD_CHECKS, WHOLE_CHECKS, wantedChecks } from './live-emerald-room-checks.ts'
 import { type Booked, bookedOf, judgeBattle, requestFaults } from './live-emerald-room-whole.ts'
 import { randomBattle, type RandomPair } from './live-random-teams.ts'
 
@@ -83,6 +83,21 @@ describe('the judge of a whole battle', () => {
     expect(judgeBattle(LOG, picks)).toMatchObject({ faults: [], unseen: 1 })
     const plain = { ...fox, shows: ['Zoroark'] }
     expect(judgeBattle(LOG, [PICKS[0], plain, PICKS[2]] as Booked[]).faults).toHaveLength(1)
+  })
+
+  it('misses where no line can show more than half of the picks', () => {
+    const unshown = (turn: number) =>
+      pick(turn, '', { forced: true, rqid: 10 + turn, made: undefined })
+    const half = judgeBattle(LOG, [...PICKS, unshown(1), unshown(2), unshown(3)])
+    expect(half).toMatchObject({ faults: [], picks: 6, unseen: 3 })
+    const most = judgeBattle(LOG, [PICKS[0] as Booked, unshown(1), unshown(2)])
+    expect(most.faults).toEqual(['no line can show 2 of the 3 picks, more than half'])
+  })
+
+  it('says of the request what it holds it to: Showdown’s first one', () => {
+    expect(EMERALD_CHECKS.request).toBe(
+      'at each menu of a whole battle Showdown’s request holds the party of its first one',
+    )
   })
 
   it('takes no move that an ability calls for the pick', () => {

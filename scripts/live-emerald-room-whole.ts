@@ -1,6 +1,6 @@
 // What a whole battle of the run in Showdown's battle room is judged by (#258), both sides picking at
-// random until the server's log has a winner: at each menu the page's request against the party the
-// game holds, and at the end each pick of the game against the log, turn by turn. The browser page
+// random until the server's log has a winner: at each menu Showdown's request against its first one,
+// and at the end each pick of the game against the log, turn by turn. The browser page
 // gives no read of the game's party, so the party is the one the game got: a slot is a member's row
 // in the first request (#258, D4). The module's runs compare the game's own parties
 // (wasm-live-parties.ts); here a switch by the keys names its slot, and the page stops where the
@@ -153,6 +153,10 @@ export function judgeBattle(lines: readonly string[], booked: readonly Booked[])
     const verdict = verdictOn(own, pick)
     if (verdict === undefined || verdict.verdict === 'unseen') unseen += 1
     else if (verdict.verdict === 'fault') faults.push(`turn ${String(pick.turn)}: ${verdict.saw}`)
+  }
+  if (unseen * 2 > picks.length) {
+    const many = `${String(unseen)} of the ${String(picks.length)} picks`
+    faults.push(`no line can show ${many}, more than half`)
   }
   return { missing, faults, picks: picks.length, turns, unseen }
 }
