@@ -11,9 +11,8 @@ import { expect, test } from '@playwright/test'
 import { CLIENT_PATHS } from '../scripts/live-client.ts'
 import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
-import type { Box } from '../src/web/addon/room-place.ts'
 import { fake, pickFile } from './live-room-page.ts'
-import { seen } from './live-room-seen.ts'
+import { covered, seen } from './live-room-seen.ts'
 import {
   atPreview,
   bothScreens,
@@ -29,6 +28,7 @@ import {
   watchKeys,
 } from './live-room-showdown.ts'
 import { type RoomStack, startRoomStack, stopRoomStack } from './live-room-stack.ts'
+import { SHOWDOWN_BUTTONS } from './live-room-windows.ts'
 
 /** Full HD, a scaled laptop's window and half of one. */
 const WINDOWS = [
@@ -63,37 +63,6 @@ async function leave(player: RoomPlayer): Promise<void> {
   await player.tabs.context.close()
 }
 
-/** Showdown's buttons in the room, by their words, whose box crosses the frame's. One that is
- * scrolled out of the window is in nobody's way. */
-const covered = ({ s, room }: RoomPlayer) =>
-  s.evaluate((id) => {
-    interface Shown {
-      readonly textContent: string
-      getBoundingClientRect(): Box
-      getClientRects(): { readonly length: number }
-    }
-    const { document, innerWidth, innerHeight } = globalThis as unknown as {
-      document: { querySelectorAll(selector: string): Iterable<Shown> }
-      innerWidth: number
-      innerHeight: number
-    }
-    const [frame] = [...document.querySelectorAll('#irv-room')].map((each) =>
-      each.getBoundingClientRect(),
-    )
-    const crosses = (a: Box, b: Box) =>
-      a.left < b.left + b.width &&
-      b.left < a.left + a.width &&
-      a.top < b.top + b.height &&
-      b.top < a.top + a.height
-    const view = { left: 0, top: 0, width: innerWidth, height: innerHeight }
-    const shown = [...document.querySelectorAll(`#room-${id} button`)]
-      .filter((each) => each.getClientRects().length > 0)
-      .map((each) => ({ text: each.textContent.trim(), box: each.getBoundingClientRect() }))
-      .filter(({ box }) => crosses(box, view))
-    if (frame === undefined || shown.length === 0) return ['no frame, or no button of Showdown']
-    return shown.filter(({ box }) => crosses(box, frame)).map(({ text }) => text)
-  }, room)
-
 /** No button of Showdown lies under the frame, in each of the windows. */
 async function allFree(player: RoomPlayer, when: string): Promise<void> {
   for (const size of WINDOWS) {
@@ -120,6 +89,20 @@ async function topPicture(player: RoomPlayer): Promise<void> {
   expect(bar?.x ?? 0).toBeGreaterThanOrEqual(box.x + box.width)
 }
 
+/** Asks the game's place for the focus, from the frame's page. A place that is shut takes none, and
+ * the frame's keys then go to its body. */
+async function focusTheGame({ game }: RoomPlayer): Promise<void> {
+  await game.locator('#game').evaluate((place) => {
+    interface Focused {
+      focus(): void
+      blur(): void
+    }
+    const { document } = globalThis as unknown as { document: { activeElement: Focused } }
+    document.activeElement.blur()
+    ;(place as unknown as Focused).focus()
+  })
+}
+
 /** The chat keeps the player's text and the focus, and no key and no tap reaches the game. */
 async function theChatKeepsTheKeys(player: RoomPlayer): Promise<void> {
   const { s, game } = player
@@ -138,14 +121,12 @@ async function theChatKeepsTheKeys(player: RoomPlayer): Promise<void> {
   const keys = await watchKeys(player)
   for (const key of ['ArrowRight', 'x']) await s.keyboard.press(key)
   expect((await keys()).game).toEqual([])
-  // With the focus in the frame, as after a press of a button in the bar, they reach no game either.
+  // With the focus in the frame, as after a press of a button in the bar, they reach no game
+  // either, nor after the game's place asks for that focus itself.
   await game.locator('#room-lines').click()
   await game.locator('#room-sound').click()
   await game.locator('#room-sound').click()
-  await game.locator('html').evaluate(() => {
-    const { document } = globalThis as unknown as { document: { activeElement: { blur(): void } } }
-    document.activeElement.blur()
-  })
+  await focusTheGame(player)
   for (const key of ['ArrowRight', 'x', 'Enter']) await s.keyboard.press(key)
   expect((await keys()).game).toEqual(['ArrowRight', 'x', 'Enter'])
   expect((await fake(player.inFrame)).inputs).toEqual([])
@@ -167,6 +148,10 @@ for (const client of ['old', 'new'] as const) {
       await pickFile(player.inFrame)
       await player.pickLead()
       await expect(game.locator('#game canvas')).toBeVisible({ timeout: 60_000 })
+      // Turn 1's buttons stand before the look that asks whether the frame covers one.
+      await expect(s.locator(SHOWDOWN_BUTTONS[client].moves).first()).toBeVisible({
+        timeout: 60_000,
+      })
       await topPicture(player)
       await allFree(player, 'after the lead')
       expect(await seen(player)).toMatchObject({ line: false, muted: true })
@@ -188,6 +173,7 @@ for (const client of ['old', 'new'] as const) {
       await game.getByRole('button', { name: 'Top screen' }).click()
       await topOnScene(player, 'the top screen again')
       await topPicture(player)
+      await focusTheGame(player)
       await s.keyboard.press('x')
       const after = await fake(player.inFrame)
       expect(after.inputs).toEqual(['x', 'tap'])
@@ -333,7 +319,7 @@ for (const way of IN_SCENE) {
     await expect(game.locator('#room-pick')).toBeVisible({ timeout: 60_000 })
     const view = game.getByRole('button', { name: 'Top screen' })
     await expect(view).toBeDisabled()
-    await expect(view).toHaveAttribute('title', /lie in the picture/)
+    await expect(view).toHaveAttribute('title', /lie in the picture.*Battle options/)
     await onScene(player, false, 'at the prompt')
     await setLayout(player, null)
     await leave(player)
