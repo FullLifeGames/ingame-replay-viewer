@@ -7,7 +7,7 @@ import type { Protocol } from '@pkmn/protocol'
 
 import type { Player } from '../script/types.ts'
 import { FirstUnknownError } from './first-unknown.ts'
-import { type Stood, type Walk, whoAt } from './first-walk.ts'
+import { type Walk, whoAt } from './first-walk.ts'
 
 /** A party, its battle's walk and its dex. */
 interface Side {
@@ -38,27 +38,38 @@ function markOf({ walk, player, party, dex }: Side, who: number): boolean | unde
   return new Set(marks).size === 1 ? marks[0] : undefined
 }
 
-/** Whether the lines leave open that `who`, which held `item` at the start by the lines about items,
- * got or lost another with no line. */
-function leavesOpen({ walk, player, dex }: Side, who: number, item: string): boolean {
-  const moves = (line: Stood, does: (byWho: boolean, id: string) => boolean) =>
-    line.fields[1] === 'move' &&
-    does(whoAt(line, line.fields[2], player) === who, dex.moves.get(line.fields[3] ?? '').id)
-  if (item === PASSES) return walk.entries.has(who)
-  return walk.after.some((line) =>
-    moves(line, (byWho, id) => {
-      if (byWho) return id === USES_UP
-      const isHit = line.stands.includes(who) && dex.moves.get(id).flags.contact === 1
-      return isHit && item === ''
-    }),
+/** Whether `who` used Natural Gift since the first request. */
+const usedUp = ({ walk, player, dex }: Side, who: number): boolean =>
+  walk.after.some(
+    (line) =>
+      line.fields[1] === 'move' &&
+      dex.moves.get(line.fields[3] ?? '').id === USES_UP &&
+      whoAt(line, line.fields[2], player) === who,
   )
+
+/** Whether another's move that makes contact came while `who` stood in place. */
+const wasTouched = ({ walk, player, dex }: Side, who: number): boolean =>
+  walk.after.some(
+    (line) =>
+      line.fields[1] === 'move' &&
+      dex.moves.get(line.fields[3] ?? '').flags.contact === 1 &&
+      line.stands.includes(who) &&
+      whoAt(line, line.fields[2], player) !== who,
+  )
+
+/** Whether `who`, which held `item` at the start by the lines about items, can have held another. */
+function staysOpen(side: Side, who: number, item: string): boolean {
+  const mark = markOf(side, who)
+  if (mark === false) return item !== ''
+  if (usedUp(side, who)) return true
+  if (mark === true) return item === ''
+  return item === PASSES ? side.walk.entries.has(who) : item === '' && wasTouched(side, who)
 }
 
 /** Throws where a member can have held another item at the start than `items` say. */
 export function noSilentItems(side: Side, items: readonly string[]): void {
   items.forEach((item, who) => {
-    const mark = markOf(side, who)
-    const open = mark === undefined ? leavesOpen(side, who, item) : mark !== (item !== '')
-    if (open) throw new FirstUnknownError('item', side.party[who]?.speciesForme ?? '')
+    if (!staysOpen(side, who, item)) return
+    throw new FirstUnknownError('item', side.party[who]?.speciesForme ?? '')
   })
 }

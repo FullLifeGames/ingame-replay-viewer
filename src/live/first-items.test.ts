@@ -196,6 +196,18 @@ describe('an item that leaves with no line of its own', () => {
     expect(items(back, unmarked).back).toBe('item: Mew')
   })
 
+  // Scene: the berry is gone, and the hit after it brings the foe's Sticky Barb: it holds an item at
+  // the start and now, and no line tells one from the other.
+  it('gives up where a Sticky Barb came after Natural Gift', () => {
+    const { log, back } = items({
+      own: holds('Mew', 'Sitrus Berry', ['Natural Gift', 'Tackle']),
+      foe: holds('Skarmory', 'Sticky Barb', ['Splash']),
+      turns: [...ONE, ['move 2', 'move 1']],
+    })
+    expect(log).toMatch(/-damage\|p1a: Mew\|.*item: Sticky Barb/)
+    expect(back).toBe('item: Mew')
+  })
+
   it('gives up on a Sticky Barb that a contact took to the foe', () => {
     const scene = {
       own: holds('Mew', 'Sticky Barb', ['Splash']),
