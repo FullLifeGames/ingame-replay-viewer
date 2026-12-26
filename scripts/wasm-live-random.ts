@@ -1,6 +1,6 @@
-// The random battles of the module's live run (scripts/wasm-live.ts, #258): Gen 9 Random Battles
-// and Random Doubles between teams of the pinned server's generator (live-random-teams.ts), with no
-// Team Preview. The page's player reads them as any battle, so their scripts go through
+// The random battles of the module's live run (scripts/wasm-live.ts, #258): Gen 9 Random Battles,
+// Random Doubles and Gen 8 Random Battles (#259) between teams of the pinned server's generator
+// (live-random-teams.ts), with no Team Preview. The page's player reads them as any battle, so their scripts go through
 // src/gen3/live-script.ts, fed at every request. What the run judges them by stands here, read from
 // the simulator and apart from what the page does: the near party's slot is the member's row in the
 // first request, the far one's the order in which the log showed the foes. A foe's Zoroark plays in
@@ -14,6 +14,7 @@ import { sideOf } from '../src/gen3/stream/format.ts'
 import type { Instruction } from '../src/gen3/stream/instructions.ts'
 import type { Side } from '../src/script/types.ts'
 import { randomBattle, type RandomPair } from './live-random-teams.ts'
+import { dynamaxScenes } from './wasm-live-dynamax-scenes.ts'
 import type { Setup } from './wasm-live-battle.ts'
 import { gigantamaxIn, type Member, type PartyNow } from './wasm-live-parties.ts'
 
@@ -42,6 +43,25 @@ const foeFox = (): Setup => ({
   random: [...SINGLE, ...FOE_FOX],
 })
 
+/** A run of Gen 8's Random Battle (#259): each side's Dynamax and the menus of its second and third
+ * turn, the scenes of #258 but the Tera, which Gen 8 has not, and what the run's seed holds of its
+ * own, since no seed of a search held every scene. */
+const gen8 = (pair: RandomPair, own: readonly string[]): Setup =>
+  setup(pair, [
+    ...SINGLE,
+    ...EVERY.filter((scene) => scene !== 'tera'),
+    ...['dynamax', 'foeDynamax', 'secondTurn', 'thirdTurn'],
+    ...own,
+  ])
+
+/** The player's plain team of Gen 8 holds a Gigantamax (Appletun) and a Chansey. */
+const GEN8: readonly (readonly [string, Setup])[] = [
+  ['random8-near', gen8('plain8', ['gigantamax', 'gmaxMove', 'endByTurn'])],
+  ['random8-far', gen8('plain8', ['bigHp', 'endByFaint'])],
+  ['random8-types', gen8('types8', ['endBySwitch'])],
+  ['random8-fox', gen8('ownZoroark8', ['disguise', 'disguiseEnded', 'foxFaint', 'endByTurn'])],
+]
+
 export const RANDOM_SETUPS: readonly (readonly [string, Setup])[] = [
   ['random-near', single],
   ['random-far', single],
@@ -49,6 +69,7 @@ export const RANDOM_SETUPS: readonly (readonly [string, Setup])[] = [
   ['random-doubles-far', double],
   ['random-fox', setup('ownZoroark', [...SINGLE, ...OWN_FOX])],
   ['random-foe-fox', foeFox()],
+  ...GEN8,
 ]
 
 const baseOf = (species: string): string => Dex.species.get(species).baseSpecies
@@ -175,6 +196,6 @@ export function scenesOfRun(
   near: Readonly<Counts>,
   instructions: readonly Instruction[],
 ): Counts {
-  const all = { ...near, ...streamScenes(instructions) }
+  const all = { ...near, ...streamScenes(instructions), ...dynamaxScenes(instructions) }
   return Object.fromEntries(wanted.map((scene) => [scene, all[scene] ?? 0]))
 }
