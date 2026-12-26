@@ -57,6 +57,11 @@ async function leave(player: RoomPlayer): Promise<void> {
   await player.tabs.context.close()
 }
 
+interface Clients {
+  app?: { curRoom?: { id: string } }
+  PS?: { room: { id: string } }
+}
+
 interface Page {
   irvAddon: { battle(): { room?: string; messages: readonly string[] } | undefined }
 }
@@ -69,13 +74,20 @@ const pageHolds = ({ game }: RoomPlayer) =>
     return { room: battle?.room, turn: Number(turns.at(-1)?.[1] ?? 0) }
   })
 
-/** The player in the same battle once `command` gave its room another ID. */
+/** Runs in Showdown's page: the ID of the room the client shows. */
+function shownRoom(): string | undefined {
+  const { app, PS } = globalThis as unknown as Clients
+  return app ? app.curRoom?.id : PS?.room.id
+}
+
+/** The player in the same battle once `command` gave its room another ID. The old client keeps the
+ * old address when it renames a room, so the client says which room it shows. */
 async function renamed(player: RoomPlayer, command: string): Promise<RoomPlayer> {
   const { s, room, client } = player
   await clientFlow(client).send(s, command, room)
-  const now = () => new URL(s.url()).pathname.slice(1)
+  const now = () => s.evaluate(shownRoom)
   await expect.poll(now, STEP).not.toBe(room)
-  return { ...player, room: now() }
+  return { ...player, room: (await now()) ?? '' }
 }
 
 for (const client of ['old', 'new'] as const) {
