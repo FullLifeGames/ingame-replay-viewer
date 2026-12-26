@@ -61,6 +61,7 @@ const FAR: readonly Row[] = [
 /** The far side showed Magnezone first, so it holds slot 1 and fills the slots past the team. */
 const LOG = [
   '|switch|p2a: Magnezone|Magnezone, L79|100/100',
+  '|-damage|p2a: Magnezone|50/100',
   '|switch|p1a: Gogoat|Gogoat, L82|300/300',
   '|switch|p2a: Snorlax|Snorlax, L81|100/100',
 ]
@@ -127,7 +128,7 @@ describe('the judge of both parties of a whole battle (#261)', () => {
       `${AT}far slot 2 (Snorlax): HP ${said('51', '50')}`,
     ])
     expect(faultsOf({ far: but(far(), 0, { hp: 49 }) })).toEqual([
-      `${AT}far slot 1 (Magnezone): HP ${said('49', '50')}`,
+      `${AT}far slot 1 (Magnezone): HP 49 in the game, 50 in the log`,
     ])
   })
 
@@ -140,13 +141,14 @@ describe('the judge of both parties of a whole battle (#261)', () => {
     ])
   })
 
-  // The page writes its own bench from the request, so no heal excuses it there.
-  it('excuses a benched Regenerator for the far side alone', () => {
-    const healer = (rows: readonly Row[]) =>
-      rows.map((row, at) => (at === 1 ? { ...row, ability: 'regenerator' } : row))
-    const rows = { near: healer(NEAR), far: healer(FAR) }
-    expect(faultsOf({ rows, far: but(far(), 0, { hp: 20 }) })).toEqual([])
-    expect(faultsOf({ rows, near: but(near(), 1, { hp: 200 }) })).toEqual([
+  // Scene: the foe's Magnezone healed on the bench with no line, so only its request knows.
+  it('judges a benched foe by the log, and the near side’s bench by the request', () => {
+    const healed = FAR.map((row, at) => (at === 1 ? { ...row, condition: '250/300' } : row))
+    expect(faultsOf({ rows: { far: healed } })).toEqual([])
+    expect(faultsOf({ rows: { far: healed }, far: but(far(), 0, { hp: 84 }) })).toEqual([
+      `${AT}far slot 1 (Magnezone): HP 84 in the game, 50 in the log`,
+    ])
+    expect(faultsOf({ near: but(near(), 1, { hp: 200 }) })).toEqual([
       `${AT}near slot 2 (Raikou): HP ${said('200', '300')}`,
     ])
   })

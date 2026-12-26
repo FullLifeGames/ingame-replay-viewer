@@ -21,12 +21,11 @@ function leftOut({ faintedStatuses }: LiveResult['parties']): string {
 }
 
 /** What a random battle's check left out besides, where it did (#258). */
-function alsoLeftOut({ benchHeals = 0, stale = 0 }: LiveResult['parties']): string[] {
-  if (benchHeals + stale === 0) return []
+function alsoLeftOut({ stale = 0 }: LiveResult['parties']): string[] {
+  if (stale === 0) return []
   return [
-    `NOT COMPARED either: ${String(benchHeals)} times the HP or status of a Pokémon that ` +
-      `Regenerator or Natural Cure healed on the bench (#261), and ${String(stale)} times that of ` +
-      'a slot that holds a disguise’s numbers',
+    `NOT COMPARED either: ${String(stale)} times the HP or status of a slot that holds a ` +
+      'disguise’s numbers',
   ]
 }
 
@@ -41,6 +40,7 @@ export function report({ scenes, parties, ...result }: LiveResult): string[] {
     `the parties equal Showdown’s requests at all ${String(parties.menus)} menus: ` +
       `${String(parties.compared)} Pokémon by species, HP, maximum HP and status`,
     `the ${String(parties.positions)} positions on the field equal the requests’ too`,
+    'a foe on the bench is compared with what the log last showed of it, not with its request (#261)',
     leftOut(parties),
     ...alsoLeftOut(parties),
     `the game’s outcome is ${outcome}, the simulator’s winner ${winner}; END at frame ${String(finishedAt)}`,

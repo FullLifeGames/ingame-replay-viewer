@@ -1,9 +1,9 @@
 // Both parties as the game holds them at each menu of a whole battle of the run in Showdown's battle
 // room (#261), by the rule of the module's runs (wasm-live-parties.ts, wasm-live-random.ts): the near
-// side against the menu's request, with no excuse for a healed bench, since the page writes it from
-// the request (src/gen3/live-bench.ts); the far side against the other player's latest request, with
-// the heals that no line of the log tells. The run has no simulator, so a foe's disguise comes from
-// that request and the log. The run loads this module with its picks, through Vite's module runner.
+// side against the menu's request, the bench too, since the page writes it from the request
+// (src/gen3/live-bench.ts); the far side against the other player's latest request, its bench against
+// what the log last showed of it (wasm-live-shown.ts). The run has no simulator, so a foe's disguise
+// comes from that request and the log. The run loads this module with its picks, through Vite's module runner.
 import { Dex } from '@pkmn/dex'
 import { Protocol } from '@pkmn/protocol'
 
@@ -107,11 +107,7 @@ export class PartiesJudge {
 
   private partiesNow(seen: PartiesSeen, far: Protocol.Request): Record<Side, PartyNow> {
     const [near, foe] = this.sets ? this.shown(this.sets, seen, far) : this.drawn(seen, far)
-    return {
-      near: { ...near, benchHeals: false },
-      // A foe's heal on the bench stands in no line, so the game cannot know it.
-      far: { ...foe, benchHeals: true },
-    }
+    return { near, far: foe }
   }
 
   private shown(

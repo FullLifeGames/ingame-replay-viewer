@@ -11,7 +11,6 @@ import { choiceOf, movePicks, placePicks } from '../live/draw'
 import { asksRevival } from '../live/revival'
 import { HP_SCALE } from '../script/hp-scale'
 import type { Player } from '../script/types'
-import type { Health } from './bench-heals-testing'
 import { type BattleState, freshState, type SlotState } from './jump/battle-state'
 import { apply } from './jump/state'
 import { beginLive, type LivePart, type LiveStream, nextPart } from './live'
@@ -22,6 +21,14 @@ import { sideOf } from './stream/format'
 import type { Instruction } from './stream/instructions'
 
 type RequestMon = Protocol.Request.Pokemon
+
+/** A Pokémon's values, as the game holds them or as Showdown's request gives them. */
+export interface Health {
+  readonly hp: number
+  readonly maxHp: number
+  /** The status's ID, `none` for none. */
+  readonly status: string
+}
 
 /** What a battle gave. */
 export interface RandomRun {
