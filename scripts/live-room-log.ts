@@ -8,6 +8,8 @@ import type { Protocol } from '@pkmn/protocol'
 export interface Made {
   readonly kind: 'move' | 'switch'
   readonly name: string
+  /** The species that the log may name a switch to a Pokémon with Illusion by instead. */
+  readonly disguise?: readonly string[]
 }
 
 /** What the log shows of a player's turn: the pick, or why no line shows it. */
@@ -22,15 +24,50 @@ function moveAt(request: Protocol.Request, side: number, place: number, z: boole
   return (z ? active?.zMoves?.[place] : active?.moves[place]) ?? undefined
 }
 
-/** What `choice` (`move 2`, `switch 3`, a double's `move 1 2` for its `place`) picks in
- * `request`, whose number may stand behind it (`move 2|4`). */
+type Member = Protocol.Request.Pokemon
+
+const hasIllusion = (mon: Member | undefined): boolean => toID(mon?.baseAbility) === 'illusion'
+
+/** A switch of a choice: the place, and the party slot that comes into it, both from 0. */
+type Swap = readonly [place: number, slot: number]
+
+const swapped = (party: readonly Member[], [place, slot]: Swap): Member[] =>
+  party.map((mon, i) => party[i === place ? slot : i === slot ? place : i] ?? mon)
+
+/** The species that Illusion may take as its Pokémon comes in by `own`: the last one behind it that
+ * has not fainted, before or after the other place's switch of the same choice. */
+function disguises(party: readonly Member[], own: Swap, others: readonly Swap[]): string[] {
+  return [party, ...others.map((other) => swapped(party, other))].flatMap((before) => {
+    const behind = swapped(before, own).slice(own[0] + 1)
+    const last = behind.findLast(({ condition }) => !condition.endsWith(' fnt'))
+    return last === undefined ? [] : [last.speciesForme]
+  })
+}
+
+/** A switch to the party slot `slot` at `place`, whose choice also holds `parts`. */
+function switchTo(party: readonly Member[], own: Swap, parts: readonly string[]) {
+  const mon = party[own[1]]
+  if (mon === undefined) return undefined
+  const made = { kind: 'switch', name: mon.speciesForme } as const
+  if (!hasIllusion(mon)) return made
+  const others = parts.flatMap((part, place): Swap[] => {
+    const [kind, at] = part.split(' ')
+    return kind === 'switch' && place !== own[0] ? [[place, Number(at) - 1]] : []
+  })
+  return { ...made, disguise: disguises(party, own, others) }
+}
+
+/** What `choice` (`move 2`, `switch 3`, a double's `move 1 2` for its place `side`, or the whole
+ * choice of both) picks in `request`, whose number may stand behind it (`move 2|4`). */
 export function madeOf(request: Protocol.Request, choice: string, side = 0): Made {
-  const [kind, at, ...rest] = choice.replace(/\|\d+$/, '').split(' ')
+  const parts = choice.replace(/\|\d+$/, '').split(', ')
+  const [kind, at, ...rest] = (parts[parts.length > 1 ? side : 0] ?? '').split(' ')
   const place = Number(at) - 1
   const move = kind === 'move' ? moveAt(request, side, place, rest.includes('zmove')) : undefined
   if (move !== undefined) return { kind: 'move', name: move.name }
-  const mon = request.side?.pokemon[place]
-  if (kind === 'switch' && mon !== undefined) return { kind, name: mon.speciesForme }
+  const party = request.side?.pokemon ?? []
+  const made = kind === 'switch' ? switchTo(party, [side, place], parts) : undefined
+  if (made !== undefined) return made
   throw new Error(`the request holds no ${choice}`)
 }
 
@@ -51,6 +88,19 @@ function linesOf(
 export interface By {
   readonly side: string
   readonly name?: string | undefined
+}
+
+/** A double's place as the log names it, `p1a` for the left one. */
+export const placeBy = (side: string, place: number): By => ({
+  side: `${side}${'ab'[place] ?? ''}`,
+})
+
+/** Whose lines show the move of the Pokémon at `place` of a double: those of its nickname, or those
+ * of its place where a Pokémon in place has Illusion, whose lines go by another's name. */
+export function moverOf({ side }: Protocol.Request, id: string, place: number): By {
+  const inPlace = side?.pokemon.slice(0, 2) ?? []
+  if (inPlace.some(hasIllusion)) return placeBy(id, place)
+  return { side: id, name: inPlace[place]?.name }
 }
 
 const isBy = (who: string, { side, name }: By): boolean =>
@@ -98,7 +148,8 @@ const HIDDEN_POWER = 'hiddenpower'
 export function standing(made: Made, shown: Shown): 'as made' | 'other' | 'unseen' {
   if (shown.kind === 'none') return 'unseen'
   const [want, got] = [toID(made.name), toID(shown.name)]
-  const same = want === got || (got === HIDDEN_POWER && want.startsWith(HIDDEN_POWER))
+  const posed = made.disguise?.some((name) => toID(name) === got) === true
+  const same = posed || want === got || (got === HIDDEN_POWER && want.startsWith(HIDDEN_POWER))
   return made.kind === shown.kind && same ? 'as made' : 'other'
 }
 

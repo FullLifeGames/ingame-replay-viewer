@@ -5,7 +5,7 @@ import type { Protocol } from '@pkmn/protocol'
 
 import { goingText } from '../src/web/turn-lines.ts'
 import { heardIn, type Samples } from './gen5-room-sound.ts'
-import { type By, type Made, madeOf } from './live-room-log.ts'
+import { type By, type Made, madeOf, moverOf, placeBy } from './live-room-log.ts'
 
 /** The turn that the cover's words name; none for other words. */
 export function coverTurn(words: string): number | undefined {
@@ -18,16 +18,16 @@ export interface Picked {
   readonly by: By
 }
 
-/** What each Pokémon of `choice` picks in `request`. A single's choice is the side's; a double's
- * names a move by its Pokémon's nickname, since two stand on the side. A `pass` picks nothing. */
+/** What each Pokémon of `choice` picks in `request`. A single's choice is the side's; a double's is
+ * read per Pokémon, since two stand on the side (live-room-log.ts). A `pass` picks nothing. */
 export function picksOfChoice(request: Protocol.Request, choice: string): Picked[] {
   const side = request.side?.id ?? ''
   const parts = choice.replace(/\|\d+$/, '').split(', ')
   return parts.flatMap((part, place) => {
     if (part === 'pass') return []
-    const made = madeOf(request, part, place)
-    const name = parts.length > 1 ? request.side?.pokemon[place]?.name : undefined
-    const by = made.kind === 'move' && name !== undefined ? { side, name } : { side }
+    const made = madeOf(request, choice, place)
+    if (parts.length === 1) return [{ made, by: { side } }]
+    const by = made.kind === 'move' ? moverOf(request, side, place) : placeBy(side, place)
     return [{ made, by }]
   })
 }
