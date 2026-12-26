@@ -8,6 +8,7 @@ import { encodeStream } from '../stream/encode'
 import type { Instruction, Stream } from '../stream/instructions'
 import { catchUp } from './catch-up'
 import { readState } from './state'
+import { aheadIn } from './visits'
 
 const lastTurnOf = (instructions: readonly Instruction[]): number =>
   instructions.findLast((instruction) => instruction.op === 'turn')?.number ?? 0
@@ -31,7 +32,7 @@ export function openAt(stream: Stream, turn: number): Opened {
     throw new Gen3Error(`the stream has no turn ${String(turn)}; its last turn is ${last}`)
   }
   const rest = instructions.slice(at)
-  const opening = catchUp(readState(stream, at), rest)
+  const opening = catchUp(readState(stream, at), aheadIn(rest))
   return {
     stream: { ...stream, instructions: [...opening, ...rest] },
     opening: opening.length,

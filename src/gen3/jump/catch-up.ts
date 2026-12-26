@@ -20,15 +20,24 @@
 //   is, and a cry of the opening would sound into the turn.
 //
 // What it leaves out, since nothing shows it: the HP of a benched Pokémon, whose next entry brings
-// its own, and the marks of one that never enters again. A copy whose target has left takes its own
-// colours and gender in place of the target's.
+// its own (../live-late.ts writes it for a live battle), and the marks of one that never enters
+// again. A copy whose target has left takes its own colours and gender in place of the target's.
 import { sideOf } from '../stream/format'
 import type { Instruction } from '../stream/instructions'
 import { CHARGE_TURN } from '../translate/anim-turn'
 import type { BattleState, PlaceState } from './battle-state'
 import { MOVES } from './effects'
 import { sharedSlots } from './shared-slots'
-import { isOut, type Placed, placedIn, SIDES, standsOut, visitsOf } from './visits'
+import {
+  type Ahead,
+  isOut,
+  type Placed,
+  placedIn,
+  SIDES,
+  standsOut,
+  type Visit,
+  visitsOf,
+} from './visits'
 
 const still = (user: Placed['side'], target: Placed['side'], move: number): Instruction => ({
   op: 'move',
@@ -54,19 +63,27 @@ const maxima = ({ parties }: BattleState): Instruction[] =>
     ),
   )
 
+/** The entry of a visit, right behind the DISGUISE of a Pokémon that shows as another. */
+const enters = (
+  op: 'sendOut' | 'switchIn',
+  side: Placed['side'],
+  { entry, disguise }: Visit,
+): readonly Instruction[] => [
+  ...(disguise === undefined ? [] : [{ op: 'disguise', side, slot: disguise } as const]),
+  { op, side, ...entry },
+]
+
 /** The entries: every position's first one, then the marks and the later visits of each. */
-function entries(
-  state: BattleState,
-  placed: readonly Placed[],
-  rest: readonly Instruction[],
-): Instruction[] {
-  const visits = [...visitsOf(state, placed, rest)]
+function entries(state: BattleState, placed: readonly Placed[], ahead: Ahead): Instruction[] {
+  const visits = [...visitsOf(state, placed, ahead)]
   const first = visits.flatMap(([side, all]) =>
-    all.slice(0, 1).map(({ entry }) => ({ op: 'sendOut', side, ...entry }) as const),
+    all.slice(0, 1).flatMap((visit) => enters('sendOut', side, visit)),
   )
   const later = visits.flatMap(([side, all]) =>
-    all.flatMap(({ entry, marks }, at): readonly Instruction[] =>
-      at === 0 ? marks : [{ op: 'withdraw', side }, { op: 'switchIn', side, ...entry }, ...marks],
+    all.flatMap((visit, at): readonly Instruction[] =>
+      at === 0
+        ? visit.marks
+        : [{ op: 'withdraw', side }, ...enters('switchIn', side, visit), ...visit.marks],
     ),
   )
   return [...first, ...later]
@@ -156,8 +173,8 @@ const lastLine = ({ text }: BattleState): Instruction[] =>
         { op: 'print', text },
       ]
 
-/** The instructions that set `state` before `rest`, the replay from a TURN on. */
-export function catchUp(state: BattleState, rest: readonly Instruction[]): Instruction[] {
+/** The instructions that set `state`, with what may come `ahead` of it. */
+export function catchUp(state: BattleState, ahead: Ahead): Instruction[] {
   const placed = placedIn(state)
   const out = placed.filter(isOut)
   return [
@@ -165,7 +182,7 @@ export function catchUp(state: BattleState, rest: readonly Instruction[]): Instr
     ...items(state),
     ...maxima(state),
     ...(state.weather === 'none' ? [] : [{ op: 'weather', weather: state.weather } as const]),
-    ...entries(state, placed, rest),
+    ...entries(state, placed, ahead),
     ...leaving(placed),
     ...sharedSlots(state, placed),
     ...benchStatuses(state, placed),

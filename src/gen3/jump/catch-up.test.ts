@@ -89,6 +89,14 @@ describe('the entries of a catch-up', () => {
     ])
   })
 
+  // Scene: the player's own Zoroark came in as the member of slot 2, in a live battle (#260).
+  it('dress a Zoroark that stands in its disguise, and no Pokémon after it', () => {
+    const disguise: Instruction = { op: 'disguise', side: 'near', slot: 2 }
+    const before = [withdraw, disguise, enters(1)]
+    expect(catchUpOf(before)).toEqual([intro, sendOut('far'), disguise, sendOut('near', 1)])
+    expect(catchUpOf([...before, withdraw, enters(0)])).toEqual(leads)
+  })
+
   it("spread a side's benched marks over both its positions", () => {
     const right = { ...tera, side: 'nearRight' } as const
     const back = (side: 'near' | 'nearRight', slot: number): Ops => [

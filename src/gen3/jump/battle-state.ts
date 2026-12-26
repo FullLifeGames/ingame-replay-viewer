@@ -82,6 +82,8 @@ export interface PlaceState {
   doll: boolean
   copy?: Copy
   hidden?: Hiding
+  /** The party slot that the player's own Zoroark shows as since it entered (DISGUISE). */
+  disguise?: number
 }
 
 export interface BattleState {
@@ -93,6 +95,8 @@ export interface BattleState {
   text: string
   /** The MOVE a Baton Pass's switch asks for; TURN and SWITCH_IN clear it. */
   lastMove?: { readonly user: BattlerPosition; readonly move: number }
+  /** A DISGUISE until the entry right behind it. */
+  worn?: OpOf<'disguise'>
 }
 
 /** What the state reads of a party table. */

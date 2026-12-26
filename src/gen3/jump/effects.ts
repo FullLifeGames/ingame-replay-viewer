@@ -51,6 +51,8 @@ function enter(
     substitute: false,
     doll: false,
   }
+  if (state.worn?.side === entry.side) place.disguise = state.worn.slot
+  delete state.worn
   state.places[entry.side] = place
   return place
 }
@@ -318,8 +320,7 @@ export const EFFECTS: { readonly [K in Op]: Effect<K> } = {
   choose: leavesNothing,
   maxHp: setMaxHp,
   mon: arrive,
-  /** It changes what the next entry's picture shows, in a live stream alone, which no jump opens. */
-  disguise: leavesNothing,
+  disguise: (state, op) => (state.worn = op),
   /** Stats and moves, which the model does not keep: the ops of a battle move none of them. */
   set: leavesNothing,
 }
