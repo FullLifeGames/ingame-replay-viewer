@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
 import { mechanicGap } from '../fallbacks'
+import { speciesOf } from '../tables/lookup'
 import { gen8SceneOf, printWait } from '../testing'
 
 type Scene = ReturnType<typeof gen8SceneOf>
@@ -22,6 +23,8 @@ const placed = (scene: Scene) => scene.steps.map((step, index) => [scene.lines[i
 const CRADILY = '|switch|p1a: Cradily|Cradily, L87, M|291/291'
 const APPLETUN = '|switch|p2a: Appletun|Appletun, L86, F|300/300'
 const TOXAPEX = '|switch|p2a: Toxapex|Toxapex, L78, F|206/206'
+const GENGAR = '|switch|p2a: Gengar|Gengar, L78, F|100/100'
+const OWN_GENGAR = '|switch|p1a: Gengar|Gengar, L78, F|261/261'
 
 /** The ops of `BattleScript_DynamaxEnds_Ret` on `side`: the empty text box, the end, the pause. */
 const endsOn = (side: 'near' | 'far') => [
@@ -65,16 +68,132 @@ describe('a Dynamax that starts (#135, #136)', () => {
     expect(scene.fallbacks).toEqual([])
   })
 
-  // `jumpifcangigantamax` takes STRINGID_TIMETOGIGANTAMAX (#135, D5); the growth plays on the
-  // usual sprite and the Gigantamax form stays a gap (#136, D8).
-  it('says "Time to Gigantamax!" for a Gigantamax and grows it, with its form as a gap', () => {
-    const scene = gen8SceneOf(APPLETUN, '|turn|3', '|-start|p2a: Appletun|Dynamax|Gmax')
+  // A plain Dynamax grows the Pokémon as it is.
+  it('changes no form for a Dynamax that is no Gigantamax', () => {
+    const scene = gen8SceneOf(
+      GENGAR,
+      '|turn|3',
+      '|-start|p2a: Gengar|Dynamax|',
+      '|faint|p2a: Gengar',
+    )
+    expect(scene.steps).not.toContainEqual(expect.objectContaining({ op: 'formChange' }))
+  })
+})
+
+/** FORM_CHANGE that draws nothing, as a Gigantamax's form takes and leaves (#259). */
+const formOn = (side: 'near' | 'far', name: string) => ({
+  op: 'formChange',
+  side,
+  species: speciesOf(name).number,
+  look: 'none',
+  lasting: false,
+})
+
+describe('a Gigantamax (#259)', () => {
+  // `jumpifcangigantamax` takes STRINGID_TIMETOGIGANTAMAX (#135, D5); DYNAMAX then loads the sprite
+  // of the form that the battler has.
+  it.each([
+    ['near', 'p1a', OWN_GENGAR],
+    ['far', 'p2a', GENGAR],
+  ] as const)('takes its form before the maximum and the growth, %s', (side, at, entry) => {
+    const scene = gen8SceneOf(entry, '|turn|3', `|-start|${at}: Gengar|Dynamax|Gmax`)
     expect(stepsAt(scene, NEXT + 2)).toEqual([
       { op: 'flushTextBox' },
       printWait('med'),
       'Time to Gigantamax!',
-      { op: 'dynamax', side: 'far' },
+      formOn(side, 'Gengar-Gmax'),
+      { op: 'dynamax', side },
     ])
+    expect(scene.fallbacks).toEqual([])
+  })
+
+  it('takes its form ahead of the new maximum of a near Pokémon', () => {
+    const scene = gen8SceneOf(
+      OWN_GENGAR,
+      '|turn|3',
+      '|-start|p1a: Gengar|Dynamax|Gmax',
+      '|-heal|p1a: Gengar|522/522|[silent]',
+    )
+    expect(
+      stepsAt(scene, NEXT + 2).map((step) => (typeof step === 'string' ? step : step.op)),
+    ).toEqual(['flushTextBox', 'printWait', 'Time to Gigantamax!', 'formChange', 'dynamax'])
+    expect(stepsAt(scene, NEXT + 3)).toContainEqual(
+      expect.objectContaining({ op: 'maxHp', maxHp: 522 }),
+    )
+  })
+
+  it.each([
+    ['near', 'p1a', OWN_GENGAR],
+    ['far', 'p2a', GENGAR],
+  ] as const)(
+    'goes back to its own form at the end after the third turn, %s',
+    (side, at, entry) => {
+      const scene = gen8SceneOf(
+        entry,
+        '|turn|3',
+        `|-start|${at}: Gengar|Dynamax|Gmax`,
+        '|turn|6',
+        `|-end|${at}: Gengar|Dynamax`,
+      )
+      expect(stepsAt(scene, NEXT + 4)).toEqual([
+        { op: 'flushTextBox' },
+        formOn(side, 'Gengar'),
+        { op: 'dynamaxEnd', side },
+      ])
+    },
+  )
+
+  it('goes back to its own form after "come back!" and before the return', () => {
+    const scene = gen8SceneOf(
+      GENGAR,
+      '|turn|3',
+      '|-start|p2a: Gengar|Dynamax|Gmax',
+      '|turn|4',
+      '|-end|p2a: Gengar|Dynamax',
+      TOXAPEX,
+    )
+    const ops = scene.steps.filter((step) => typeof step !== 'string')
+    const end = ops.findIndex(({ op }) => op === 'dynamaxEnd')
+    expect(ops.slice(end - 1, end + 3)).toEqual([
+      formOn('far', 'Gengar'),
+      { op: 'dynamaxEnd', side: 'far' },
+      { op: 'pause', wait: 'short', lead: 0 },
+      expect.objectContaining({ op: 'withdraw' }),
+    ])
+  })
+
+  it('goes back to its own form before its faint', () => {
+    const scene = gen8SceneOf(
+      GENGAR,
+      '|turn|3',
+      '|-start|p2a: Gengar|Dynamax|Gmax',
+      '|faint|p2a: Gengar',
+    )
+    expect(stepsAt(scene, NEXT + 3).slice(0, 4)).toEqual([
+      { op: 'flushTextBox' },
+      formOn('far', 'Gengar'),
+      { op: 'dynamaxEnd', side: 'far' },
+      { op: 'pause', wait: 'short', lead: 0 },
+    ])
+  })
+
+  it('takes the form of its species for a cosmetic forme', () => {
+    const scene = gen8SceneOf(
+      '|switch|p2a: Alcremie|Alcremie-Ruby-Cream, L84, F|100/100',
+      '|turn|3',
+      '|-start|p2a: Alcremie|Dynamax|Gmax',
+    )
+    expect(scene.steps).toContainEqual(formOn('far', 'Alcremie-Gmax'))
+  })
+
+  // The expansion has Toxtricity's two Gigantamax forms, and @pkmn has one name for them.
+  it('keeps its picture, and is listed, where the game has no form of that name', () => {
+    const scene = gen8SceneOf(
+      '|switch|p2a: Toxtricity|Toxtricity, L76, M|100/100',
+      '|turn|3',
+      '|-start|p2a: Toxtricity|Dynamax|Gmax',
+    )
+    expect(scene.steps).not.toContainEqual(expect.objectContaining({ op: 'formChange' }))
     expect(scene.fallbacks).toEqual([{ line: NEXT + 2, ...mechanicGap('Gigantamax', 'start') }])
   })
 })

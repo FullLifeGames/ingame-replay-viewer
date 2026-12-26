@@ -5,7 +5,7 @@
 // it (PRINT_WAIT med, #146), before the return to the ball,
 // the switch-in and `B_ANIM_DYNAMAX_GROWTH`; DYNAMAX plays those three. Its line that names the
 // Pokémon waits on B_SHOW_DYNAMAX_MESSAGE, which `include/config/battle.h` sets FALSE, so the start
-// names no Pokémon. A Gigantamax grows the usual sprite, and its form stays a mechanic gap. The
+// names no Pokémon. A Gigantamax takes its form around the two ops (`gigantamax.ts`, #259). The
 // end: `HandleEndTurnDynamax` (src/battle_end_turn.c) runs `BattleScript_DynamaxEnds` after the
 // third turn, which empties the text box and plays `B_ANIM_FORM_CHANGE` with no line; DYNAMAX_END
 // plays the form change. `undodynamax` (`BS_UndoDynamax`) runs `BattleScript_DynamaxEnds_Ret`,
@@ -16,10 +16,10 @@
 import { Dex, toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
-import type { Effect, PokemonRef } from '../../script/types'
-import { mechanicGap } from '../fallbacks'
+import type { Effect, PlacedRef, PokemonRef } from '../../script/types'
 import { timeToDynamax } from '../text/phrases-dynamax'
 import { type Context, type EventOf, sameMon } from './context'
+import { gigantamaxEnd, gigantamaxStart } from './gigantamax'
 import { LINE_WAITS } from './line-wait'
 import { changesMax, isSilentHeal, newMax, newMaxAhead } from './max-hp'
 
@@ -60,8 +60,9 @@ export const waitsForSwitch = ({ who, hp }: EventOf<'heal'>, ctx: Context): bool
  * `BattleScript_DynamaxEnds_Ret` on the side of `who`: the end with its pause, at `line`, on the
  * maximum HP that `usual` writes. The pause holds back no pop-up, so it leads by none.
  */
-function endWithPause(who: PokemonRef, line: number, ctx: Context, usual: () => void): void {
+function endWithPause(who: PlacedRef, line: number, ctx: Context, usual: () => void): void {
   ctx.emit(line, { op: 'flushTextBox' })
+  gigantamaxEnd(who, line, ctx)
   usual()
   ctx.emit(line, { op: 'dynamaxEnd', side: ctx.positionOf(who) })
   ctx.emit(line, { op: 'pause', wait: 'short', lead: 0 })
@@ -76,9 +77,9 @@ export function dynamaxStart(event: EventOf<'effectStart'>, ctx: Context): boole
   ctx.print(event.line, timeToDynamax(gigantamax), after)
   const side = ctx.positionOf(event.who)
   ctx.held.keepUsual(side)
+  if (gigantamax) gigantamaxStart(event.who, event.line, ctx)
   newMaxAhead(event.who, ctx)
   ctx.emit(event.line, { op: 'dynamax', side })
-  if (gigantamax) ctx.note(event.line, mechanicGap('Gigantamax', 'start'))
   return true
 }
 
@@ -91,6 +92,7 @@ export function dynamaxEnd(event: EndEvent, ctx: Context): boolean {
   const next = pastHeal(1, event.who, ctx)
   if (next?.kind === 'switchIn' && sameMon(next.replaces, event.who)) return true
   ctx.emit(event.line, { op: 'flushTextBox' })
+  gigantamaxEnd(event.who, event.line, ctx)
   newMaxAhead(event.who, ctx)
   ctx.emit(event.line, { op: 'dynamaxEnd', side: ctx.positionOf(event.who) })
   return true
