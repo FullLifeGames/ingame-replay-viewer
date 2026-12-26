@@ -190,6 +190,7 @@ export const REPLAY_TEXT: TextNumbers = {
     Bank0018_Text_CantUseBecauseHeal: 0x4db1,
     Bank0018_Text_CantUseSealed: 0x4db3,
     Bank0018_Text_CantUseBecauseGravity: 0x4db5,
+    Bank0018_Text_TransformedInto: 0x4db7,
   },
   moveMessage: { stride: 6, own: 2, foe: 5 },
 }

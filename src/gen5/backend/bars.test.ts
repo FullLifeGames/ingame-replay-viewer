@@ -176,10 +176,10 @@ describe('Imprison', () => {
     expect(single(lines.length - 1, ...lines)).toContainEqual(out(TYRANITAR))
   })
 
-  // Scene: the client holds the moves a user had before its Transform, so its seal goes.
+  // Scene: the client's copy of a target may hold other moves than Showdown's, so the seal goes.
   it('ends as its user transforms, and holds for no user that did', () => {
     const copy = `|-transform|${TTAR}|${DUG}`
-    expect(single(2, ...sealBy(TTAR), copy)).toEqual([out(TYRANITAR)])
+    expect(single(2, ...sealBy(TTAR), copy).at(-1)).toEqual(out(TYRANITAR))
     expect(single(2, copy, ...sealBy(TTAR))).toEqual([
       add(TYRANITAR),
       line('sealed', TYRANITAR),

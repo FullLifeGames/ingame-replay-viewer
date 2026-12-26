@@ -48,8 +48,12 @@ export class ClientModel {
         ({ hp, maxHp, item, ability, moves }, slot): ModelMon => ({
           ...{ id: monIdOf(numbers.battle.monIds, client, slot), hp, maxHp, item, consumed: 0 },
           ...{ ownAbility: ability, ability, substitute: 0, stages: {}, conditions: {} },
-          moves: moves.map(({ move }) => ({ own: move, now: move })),
-          ...{ flags: [], used: [], appeared: undefined, disguise: undefined },
+          // A Pokémon has four slots, the ones past its moves empty.
+          moves: [0, 1, 2, 3].map((at) => {
+            const { move } = moves[at] ?? { move: 0 }
+            return { own: move, now: move }
+          }),
+          ...{ flags: [], used: [], appeared: undefined, disguise: undefined, transformed: false },
         }),
       )
       this.parties.set(client, party)
@@ -249,6 +253,12 @@ export class ClientModel {
       mon.disguise = undefined
       const pos = this.posOf(mon.id)
       if (pos !== undefined) this.view.change(pos, mon)
+    },
+    // The picture comes from the target's party data, whether TransformSet took the rest or not.
+    SC_TRANSFORM: ([id, into]) => {
+      const [mon, target] = [this.mon(id), this.mon(into)]
+      this.rules.turnInto(mon, target)
+      this.view.set(this.posOf(mon.id), { look: target.id }, 'SC_TRANSFORM')
     },
   }
 

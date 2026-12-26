@@ -31,6 +31,8 @@ export interface ModelMon {
   appeared: number | undefined
   /** The mon ID whose looks Illusion gives it. */
   disguise: number | undefined
+  /** Whether it turned into another one since it came in (`core.transformed`). */
+  transformed: boolean
 }
 
 const MAJOR = ['SLEEP', 'PARALYSIS', 'FREEZE', 'BURN', 'POISON'].map((one) => `CONDITION_${one}`)
@@ -69,6 +71,20 @@ export class MonRules {
     mon.used = []
     mon.disguise = undefined
     mon.ability = mon.ownAbility
+    mon.transformed = false
+  }
+
+  /** TransformSet: everything but the core, the doll and the moves' true ones comes from
+   * `target`. It resets the turn the Pokémon came in too, which the next send-in sets again; that
+   * stays out here. */
+  turnInto(mon: ModelMon, target: ModelMon): void {
+    if (mon.transformed || target.transformed || target.substitute > 0) return
+    mon.transformed = true
+    mon.ability = target.ability
+    mon.stages = { ...target.stages }
+    mon.flags = []
+    mon.used = []
+    mon.moves = mon.moves.map(({ own }, slot) => ({ own, now: target.moves[slot]?.now ?? 0 }))
   }
 
   /** ResetSpActPriority, ClearMoveStatusWork over the volatile conditions and InitStatStages. */

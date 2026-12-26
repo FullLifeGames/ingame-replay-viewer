@@ -135,9 +135,19 @@ describe('a catch-up over Ally Switch and the end of a disguise', () => {
     ])
   })
 
+  /** The Transform of `monId` into a drawn Pokémon in place, where neither has transformed. */
+  function copies(monId: number, { sprites, mons }: ReturnType<typeof model>, prng: PRNG) {
+    const turned = mons.filter(({ transformed }) => transformed).map(({ id }) => id)
+    const free = sprites.flatMap((one) => (one && !turned.includes(one.mon) ? [one.mon] : []))
+    const others = free.filter((one) => one !== monId)
+    if (!free.includes(monId) || others.length === 0) return []
+    return [[cmd('SC_TRANSFORM', monId, prng.sample(others))]]
+  }
+
   /** One drawn step that the whole replay's client can take, by where its sprites stand. */
   function step(prng: PRNG, before: readonly ServerCommand[], turn: number): ServerCommand[] {
-    const { orders, sprites, mons } = model(before)
+    const now = model(before)
+    const { orders, sprites, mons } = now
     const { client, ids: order } = prng.sample(orders)
     const index = prng.random(0, 2)
     const both = client === NEAR ? [LEFT, RIGHT] : [0, 3]
@@ -156,6 +166,7 @@ describe('a catch-up over Ally Switch and the end of a disguise', () => {
       ...[[cmd('SC_SUBSTITUTE_CREATE', pos)], [cmd('SC_SUBSTITUTE_DELETE', pos)]],
       ...[[cmd('SC_SET_MON_VISIBLE', monId, turn % 2)], [cmd('SC_SET_GAUGE_STATUS', monId, turn)]],
       [cmd('SC_OP_SUBTRACT_HP', monId, 1), cmd('SC_UPDATE_HP_GAUGE', monId)],
+      ...copies(monId, now, prng),
     ]
     return prng.sample(steps)
   }
@@ -168,7 +179,57 @@ describe('a catch-up over Ally Switch and the end of a disguise', () => {
       for (let turn = 1; turn <= 25; turn += 1) commands.push(...step(prng, commands, turn))
       for (const { command } of caught(...commands)) seen.add(command)
     }
-    expect([...seen]).toEqual(expect.arrayContaining(['SC_SWAP_POS', 'SC_ILLUSION_BREAK']))
+    const drawn = ['SC_SWAP_POS', 'SC_ILLUSION_BREAK', 'SC_TRANSFORM']
+    expect([...seen]).toEqual(expect.arrayContaining(drawn))
+  })
+})
+
+// Scene: a Pokémon turned into another one before the turn, by Transform or Imposter (#262). It
+// keeps the copy while it stands, and a stay that is over took the copy with it.
+describe('a catch-up over a Transform', () => {
+  const FOE = 10
+  const copy = cmd('SC_TRANSFORM', THIRD, FOE)
+  const raise = cmd('SC_OP_RAISE_STAT_STAGE', FOE, 0x51, 2)
+
+  it('sends the copy that still stands', () => {
+    expect(displays(caught(raise, ...recall(LEAD), ...sendIn(2), copy))).toEqual([
+      ...['SC_RECALL 1 0', sent(2), 'SC_TRANSFORM 42 10'],
+    ])
+    expect(model([cmd('SC_TRANSFORM', LEAD, FOE)]).sprites[LEFT]).toMatchObject({
+      ...{ mon: LEAD, look: FOE },
+    })
+  })
+
+  it.each([
+    ['a recall', recall(THIRD), ['SC_RECALL 1 0', sent(3)]],
+    ['a faint', faint(THIRD), ['SC_FAINT 42', sent(3)]],
+  ])('leaves nothing of a copy that ended by %s', (_, leaves, left) => {
+    const commands = [raise, ...recall(LEAD), ...sendIn(2), copy, ...leaves, ...sendIn(3)]
+    expect(displays(caught(...commands))).toEqual(left)
+  })
+
+  // Scene: it comes back to its place with its own picture and its own moves.
+  it('has the Pokémon come back as itself', () => {
+    const back = [...recall(LEAD), ...sendIn(2), copy, ...recall(THIRD), ...sendIn(2)]
+    const again = [...back, ...recall(LEAD), ...sendIn(2)]
+    const fresh = [...recall(LEAD), ...sendIn(2), ...recall(THIRD), ...sendIn(2)]
+    expect(model(again)).toEqual(model([...fresh, ...recall(LEAD), ...sendIn(2)]))
+    expect(displays(caught(...again))).toEqual(['SC_RECALL 1 0', sent(2)])
+  })
+
+  // Scene: it copied a foe's Swords Dance with the rest, and its Baton Pass takes that along.
+  it('keeps a copy that a Baton Pass handed on', () => {
+    const { batonPassFlag } = NUMBERS.flow
+    const pass = [
+      cmd('SC_OP_SET_CONDITION_FLAG', THIRD, batonPassFlag),
+      ...[...recall(THIRD), ...sendIn(3), cmd('SC_OP_BATON_PASS', THIRD, FOURTH)],
+    ]
+    const kept = caught(raise, ...recall(LEAD), ...sendIn(2), copy, ...pass)
+    expect(displays(kept)).toContain('SC_TRANSFORM 42 10')
+    const fell = caught(raise, ...faint(LEAD), ...sendIn(2), copy, ...pass)
+    expect(displays(fell)).toEqual([
+      ...['SC_FAINT 40', sent(2), 'SC_TRANSFORM 42 10', 'SC_RECALL 1 0', sent(3)],
+    ])
   })
 })
 

@@ -254,6 +254,7 @@ describe('checkLineSources on the lines of #142', () => {
     ['absorbHeal', 'Bank0018_Text_SHpRestored', 'CommonTypeRecoverHP'],
     ['noEffect', 'Bank0018_Text_DoesntAffect', 'CommonTypeRecoverHP'],
     ['flashFire', 'Bank0018_Text_PowerSFireType', 'HandlerFlashFireCheckNoEffect'],
+    ['transformed', 'Bank0018_Text_TransformedInto', 'HandlerTransform'],
     ['itemCannotBeStolen', 'Bank0018_Text_SItemCannotStolen', 'HandlerStickyHoldReaction'],
   ] as const)('names %s (%s) when %s puts another line', (name, label, fn) => {
     expect(GEN5_EFFECT_LINES).toHaveProperty(`${name}.label`, label)

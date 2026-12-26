@@ -13,9 +13,9 @@
 //   names it like an own one;
 // - every move from before its last send-in, where the foe's team holds a Pokémon with Illusion:
 //   the log may have shown a Zoroark's moves under this one's name.
-// A foe that transformed seals nothing in the client (seals.ts). A replay's parties hold the log's
-// sets from the start, and nobody opens its menu. Pure: every number of the game comes in from
-// build/gen5/bw2.json.
+// A foe that transformed seals nothing in the client, whose copy may hold other moves (seals.ts). A
+// replay's parties hold the log's sets from the start, and nobody opens its menu. Pure: every
+// number of the game comes in from build/gen5/bw2.json.
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef } from '../../script/types.ts'
 import type { ServerCommand } from '../server-cmd.ts'

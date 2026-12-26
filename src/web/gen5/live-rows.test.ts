@@ -140,10 +140,10 @@ const choose = (game: LiveGame, ...turns: (readonly [string, string])[]) => {
   }
 }
 
-// Scene: of two Pokémon alike the second one transforms, and a disguised Zoroark pumps itself up;
-// the game plays neither yet.
+// Scene: the second of two Pokémon alike pumps itself up, and so does a disguised Zoroark; the game
+// does not play that yet.
 it('names a Pokémon as Showdown does: the second of two alike, and a disguise', () => {
-  const mew = setOf('Mew', ['Splash', 'Transform'], { ability: 'Synchronize' })
+  const mew = setOf('Mew', ['Splash', 'Focus Energy'], { ability: 'Synchronize' })
   const foes = [setOf('Blissey', ['Splash'], { ability: 'Natural Cure' })]
   const alike = new LiveGame({ p1: [mew, mew], p2: foes })
   choose(alike, ['team 1', 'team 1'], ['switch 2', 'move 1'], ['move 2', 'move 1'])
@@ -152,7 +152,7 @@ it('names a Pokémon as Showdown does: the second of two alike, and a disguise',
   const disguised = new LiveGame({ p1: [fox, last], p2: foes })
   choose(disguised, ['team 1', 'team 1'], ['move 1', 'move 1'])
   for (const [game, kind, name] of [
-    [alike, '|-transform|', 'Mew'],
+    [alike, '|-start|', 'Mew'],
     [disguised, '|-start|', 'Dragonite'],
   ] as const) {
     const follow = followed(game)
