@@ -1,6 +1,7 @@
 // The gimmick that the runs through the add-on and in the battle room pick in the game (#252, #259):
 // Mega Evolution, a Z-Move or Dynamax at the first menu that offers one, with a target of the foe's
-// side where a double asks for one. Tera and Ultra Burst are not picked here; the runs' own wishes take Tera.
+// side where a double asks for one. Tera and Ultra Burst are not picked here; the runs' own wishes
+// take Tera.
 import type { Protocol } from '@pkmn/protocol'
 
 import { offerOf, placeReason, type PlacePick } from '../src/live/answer.ts'

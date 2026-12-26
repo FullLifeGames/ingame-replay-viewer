@@ -1,7 +1,8 @@
 // The random formats that live play holds (#258, D9, and Gen 8's Random Battle of #259): Emerald's
-// page plays these without Team Preview, and the add-on offers it in them. This list is the one place that knows them, and the
-// spec holds each entry against the simulator's rules: six members, Species Clause, Illusion Level
-// Mod, singles or doubles. A format that the server adds stays out until it stands here.
+// page plays these without Team Preview, and the add-on offers it in them. This list is the one
+// place that knows them, and the spec holds each entry against the simulator's rules: six members,
+// Species Clause, Illusion Level Mod, singles or doubles. A format that the server adds stays out
+// until it stands here.
 //
 // What stays out of the server's random formats, by reason:
 // - Four players (Free-For-All, Multi): the game plays two.

@@ -62,7 +62,7 @@ describe('the keys of the Emerald page (#193)', () => {
     )
   })
 
-  // Scene: the page plays no format with Dynamax.
+  // Scene: Gen 8's Random Battle brings Dynamax to the page (#259).
   it('says what Enter switches in the move menu, and in a double’s action menu', () => {
     expect(KEY_TABLE.find((row) => row.code === 'Enter')?.does).toBe(
       'In the move menu, switches Mega Evolution, a Z-Move, Dynamax or Terastallization on or off. In a double’s action menu, switches between HP bars and numbers.',

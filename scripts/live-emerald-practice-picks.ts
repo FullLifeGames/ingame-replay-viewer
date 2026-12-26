@@ -93,8 +93,8 @@ const staysIn = ({ id }: Shown): boolean => !Dex.moves.get(id).selfSwitch
 const stayingPlaces = (moves: readonly Shown[]): number[] =>
   moves.flatMap((move, at) => (isUsable(move) && staysIn(move) ? [at] : []))
 
-/** A turn's wish: a Mega Evolution, a Z-Move, a Dynamax or a Tera as soon as one is on offer, then the holder
- * of a Choice item. */
+/** A turn's wish: a Mega Evolution, a Z-Move, a Dynamax or a Tera as soon as one is on offer, then
+ * the holder of a Choice item. */
 function turnWish(
   request: Protocol.MoveRequest,
   locked: boolean,

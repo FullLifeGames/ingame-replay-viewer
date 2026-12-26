@@ -4,11 +4,11 @@
 // A button shows only where the game's page can play: a battle with Team Preview, singles or
 // doubles (`src/web/gen5/live-words.ts`, `src/web/live/emerald-start.ts`), and for Emerald the
 // random formats of `src/live/random-formats.ts` too, whatever their generation. So other random
-// battles get none, and neither do triples, rotation battles, free-for-alls and multi battles. The spec holds this rule against
-// the simulator's formats. The format's ID alone decides: a new format that the patterns here do not
-// know can get a button, and the page then refuses it by name. A page refuses from the battle
-// itself too: a turn past the first, and for Black 2 a move Gen 5 lacks or a team that no IVs, EVs
-// and nature give.
+// battles get none, and neither do triples, rotation battles, free-for-alls and multi battles. The
+// spec holds this rule against the simulator's formats. The format's ID alone decides: a new format
+// that the patterns here do not know can get a button, and the page then refuses it by name. A page
+// refuses from the battle itself too: a turn past the first, and for Black 2 a move Gen 5 lacks or
+// a team that no IVs, EVs and nature give.
 
 import { playsRandom } from '../../live/random-formats'
 import { BATTLE_ROOM, formatOfRoom } from '../../live/relay'

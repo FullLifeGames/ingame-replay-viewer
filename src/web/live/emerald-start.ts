@@ -2,10 +2,9 @@
 // the player's first request for a move. Before it, the page refuses by name what live play in
 // Emerald does not hold. A format on the list of random formats plays (src/live/random-formats.ts,
 // #258, #259). Of the others it refuses a battle of another generation than Gen 9, and one without
-// Team Preview. The battle
-// script refuses a game type but singles and doubles. `beginLive` refuses a log past turn 1 and a
-// double in which a side leads one Pokémon. A player may bring part of the team: the party holds the
-// brought Pokémon alone.
+// Team Preview. The battle script refuses a game type but singles and doubles. `beginLive` refuses a
+// log past turn 1 and a double in which a side leads one Pokémon. A player may bring part of the
+// team: the party holds the brought Pokémon alone.
 import { beginLive, type LivePart } from '../../gen3/live'
 import { LiveScripts } from '../../gen3/live-script'
 import type { LiveBattle } from '../../live/battle'

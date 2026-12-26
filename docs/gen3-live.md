@@ -179,7 +179,6 @@ These stop or limit the battle later:
 - **A fainted Mega.** A Pokémon that fainted as a Mega or after its Ultra Burst keeps that form in the party list, while Showdown names its base form.
 - **More than four moves** (custom games). Emerald shows the first four and says so; you pick the others in your Showdown tab.
 - **Under a disguise** the level in your Pokémon's box is Zoroark's, while Showdown prints the copied one's. The cry at a faint is Zoroark's too, and the page does not handle a change of form while the disguise stands.
-- **A foe's Zoroark** that the hit ending its disguise also knocks out can leave the foe's row of balls one faint too high until the copied Pokémon comes in, as in replays.
 - **A Morpeko** that Terastallized in its Hangry forme, fainted and came back by Revival Blessing shows the wrong picture.
 - **The summary's nature and ability** lines are the game's own, not Showdown's.
 - **Any other failed run** (the module's memory, a build that does not match, a game file that does not load, the worker) shows a sentence, such as "The game stopped during this battle. Report it with the link below.", and opens Join my battle again.
