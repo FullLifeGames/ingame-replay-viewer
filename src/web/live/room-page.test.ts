@@ -30,7 +30,7 @@ const LOOK_MS = 500
 const file = (name = 'tin.bin') => new File(['tin'], name)
 
 /** The page of a game called Tin, set up in the room, or in a tab of its own. */
-function tin({ framed = true } = {}) {
+function tin({ framed = true, away }: { framed?: boolean; away?: GameInRoom['away'] } = {}) {
   const page = fakePage(framed, ['talk', 'news'])
   const now = {
     started: false,
@@ -41,6 +41,7 @@ function tin({ framed = true } = {}) {
   const seen: string[] = []
   const alone: boolean[] = []
   const game: GameInRoom = {
+    ...(away && { away }),
     name: 'Tin',
     keptAs: 'tin',
     pickLine: 'Pick your Tin file.',
@@ -285,6 +286,17 @@ describe('the words over the port', () => {
     expect(back.textContent).toBe('Close the game')
     back.click()
     expect(heard).toEqual([{ content: [] }, { room: 'back' }, { room: 'close' }])
+  })
+
+  // Scene: a pad still speaks to a game in a frame that is out of sight.
+  it('tell a game that shuts its pads when the frame goes out of sight and comes back', () => {
+    const away: boolean[] = []
+    const { page } = tin({ away: (on) => away.push(on) })
+    const { say } = page.connect()
+    say('hidden')
+    say('focus')
+    say('shown')
+    expect(away).toEqual([true, false])
   })
 
   it('silence the game out of sight, and give it the keys', () => {

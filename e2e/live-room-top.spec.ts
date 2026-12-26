@@ -12,7 +12,7 @@ import { CLIENT_PATHS } from '../scripts/live-client.ts'
 import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
 import { fake, pickFile } from './live-room-page.ts'
-import { covered, seen } from './live-room-seen.ts'
+import { covered, goBack, goHome, seen } from './live-room-seen.ts'
 import {
   atPreview,
   bothScreens,
@@ -279,7 +279,8 @@ function plugPad(): void {
     padHeld: boolean
     navigator: { getGamepads: () => unknown[] }
   }
-  scope.navigator.getGamepads = () => [{ index: 0, buttons: [{ pressed: scope.padHeld }] }]
+  const pad = { id: 'pad', index: 0, connected: true, mapping: 'standard', axes: [0, 0] }
+  scope.navigator.getGamepads = () => [{ ...pad, buttons: [{ pressed: scope.padHeld }] }]
 }
 
 /** Presses the pad's button once, over a few of the game's reads of it. */
@@ -294,17 +295,26 @@ async function pressPad({ game, s }: RoomPlayer): Promise<void> {
   await s.waitForTimeout(100)
 }
 
-test('lets no pad reach the game while the top screen shows', async ({ browser }) => {
+test('lets no pad reach the game while its menu is out of sight', async ({ browser }) => {
   const player = await atPreview(browser, stack, 'new')
   const { game } = player
   await inBoth(player)
   await game.locator('html').evaluate(plugPad)
   await pressPad(player)
   expect((await fake(player.inFrame)).inputs).toEqual(['pad'])
+  // Another room shows, and the frame with both screens goes out of sight.
+  await goHome(player)
+  await expect.poll(async () => (await seen(player)).frame).toBeUndefined()
+  await pressPad(player)
+  expect((await fake(player.inFrame)).inputs).toEqual(['pad'])
+  await goBack(player)
+  await onScene(player, false, 'back from Home')
+  await pressPad(player)
+  expect((await fake(player.inFrame)).inputs).toEqual(['pad', 'pad'])
   await game.getByRole('button', { name: 'Top screen' }).click()
   await topOnScene(player, 'the top screen')
   await pressPad(player)
-  expect((await fake(player.inFrame)).inputs).toEqual(['pad'])
+  expect((await fake(player.inFrame)).inputs).toEqual(['pad', 'pad'])
   await leave(player)
 })
 

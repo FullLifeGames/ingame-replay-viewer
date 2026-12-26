@@ -4,28 +4,32 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { type InputGame, roomInput } from './room-input'
 
-const PADS = [{ index: 0 }]
+const button = (pressed: boolean) => ({ pressed, touched: pressed, value: pressed ? 1 : 0 })
+/** A pad with its first button held and a stick pushed, and an empty place beside it. */
+const PADS = [
+  {
+    id: 'pad',
+    index: 0,
+    connected: true,
+    mapping: 'standard',
+    buttons: [button(true), button(false)],
+    axes: [0.8, -1],
+  },
+  null,
+]
+/** The same pad with nothing pressed and its sticks at rest. */
+const AT_REST = [{ ...PADS[0], buttons: [button(false), button(false)], axes: [0, 0] }, null]
 
 function setup({ gamepad = true } = {}) {
-  const now: { hidden: boolean; phase: 'menu' | 'playing'; pressing: boolean } = {
-    hidden: false,
-    phase: 'menu',
-    pressing: false,
-  }
-  const sent: [number, number, number][] = []
-  const game: InputGame = {
-    ...(gamepad && { gamepad: { getGamepads: () => PADS } }),
-    gameManager: {
-      simulateInput: (...input) => void sent.push(input),
-    },
-  }
+  const now: { hidden: boolean; pressing: boolean } = { hidden: false, pressing: false }
+  const game: InputGame = { ...(gamepad && { gamepad: { getGamepads: () => PADS } }) }
   const window = new EventTarget()
   const inside = {}
   const place = { contains: (node: unknown) => node === inside }
   const input = roomInput({
     emulator: () => game,
     hidden: () => now.hidden,
-    progress: () => ({ phase: now.phase, ...(now.pressing && { pressing: true }) }),
+    progress: () => (now.pressing ? { pressing: true } : {}),
     place,
     window,
   })
@@ -38,25 +42,24 @@ function setup({ gamepad = true } = {}) {
     window.dispatchEvent(event)
     return stop.mock.calls.length > 0 && event.defaultPrevented
   }
-  return { now, sent, game, input, stopped }
+  return { now, game, input, stopped }
 }
 
-const released = Array.from({ length: 16 }, (_, button) => [0, button, 0])
-
 describe('the game’s gamepads', () => {
-  it('are none for the emulator while the menu is hidden, and come back after', () => {
+  // EmulatorJS sends a button's release as it sees the button up. A pad that is gone sends none.
+  it('keep their place with nothing pressed while the menu is hidden, and come back after', () => {
     const { now, game } = setup()
     expect(game.gamepad?.getGamepads()).toBe(PADS)
     now.hidden = true
-    expect(game.gamepad?.getGamepads()).toEqual([])
+    expect(game.gamepad?.getGamepads()).toEqual(AT_REST)
     now.hidden = false
     expect(game.gamepad?.getGamepads()).toBe(PADS)
   })
 
-  it('are none while the page presses keys', () => {
+  it('are at rest while the page presses keys', () => {
     const { now, game } = setup()
     now.pressing = true
-    expect(game.gamepad?.getGamepads()).toEqual([])
+    expect(game.gamepad?.getGamepads()).toEqual(AT_REST)
   })
 
   it('are wrapped once over many looks', () => {
@@ -65,27 +68,6 @@ describe('the game’s gamepads', () => {
     const wrapped = read()
     input.look()
     expect(read()).toBe(wrapped)
-  })
-
-  it('let go of a held button at the game’s menu, once', () => {
-    const { now, sent, input } = setup()
-    now.hidden = true
-    input.look()
-    input.look()
-    expect(sent).toEqual(released)
-    now.hidden = false
-    input.look()
-    now.hidden = true
-    input.look()
-    expect(sent).toHaveLength(32)
-  })
-
-  // Scene: the page's own keys are down during a turn; a release would end one too soon.
-  it('send nothing away from the menu', () => {
-    const { now, sent, input } = setup()
-    Object.assign(now, { hidden: true, phase: 'playing' })
-    input.look()
-    expect(sent).toEqual([])
   })
 
   it('pass an emulator without a gamepad', () => {

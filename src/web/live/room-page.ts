@@ -75,6 +75,8 @@ export interface GameInRoom {
   wake(): void
   /** Fits the picture into #stage, once the bar stands; what it returns looks again. */
   fit(): { look(): void }
+  /** The frame went out of sight, or came back. A game that hears its pads by itself shuts them. */
+  away?(on: boolean): void
   /** The two views of a game with two screens; none for a game with one. */
   readonly views?: GameViews | undefined
 }
@@ -272,7 +274,10 @@ export function roomPage(game: GameInRoom): Room | undefined {
       window.focus()
       keys()
     } else if (isButtons(word) || isStand(word)) views.heard(word)
-    else silence.away(word === 'hidden')
+    else {
+      game.away?.(word === 'hidden')
+      silence.away(word === 'hidden')
+    }
   })
   void port.then(watch.came)
   const { came, takeKept } = file
