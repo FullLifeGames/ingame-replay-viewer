@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { randomBattle, type RandomPair } from '../../scripts/live-random-teams'
-import { playRandom } from './live-random-testing'
+import { isBenchHeal, playRandom } from './live-random-testing'
 
 const BATTLES: readonly (readonly [scene: string, RandomPair, seed: number, line: RegExp])[] = [
   [
@@ -134,5 +134,49 @@ describe('a battle that brings four of six', () => {
     expect(run.compared).toBe(run.requests * 4)
     expect(run.disguised).toBeGreaterThan(0)
     expect(run.stream?.ended).toBe(true)
+  })
+})
+
+/** Battles with the pair's sides swapped, so that the player's team has a member that heals on the
+ * bench. */
+const HEALING: readonly (readonly [scene: string, RandomPair, seed: number])[] = [
+  ['a single whose team holds Slowbro-Galar and Blissey', 'plain', 7],
+  ['a double whose team holds Ho-Oh', 'revival', 3],
+]
+
+describe('a random battle with a heal on the bench (#261)', () => {
+  it.each(HEALING)('keeps the whole near side equal in %s', (_, pair, seed) => {
+    const { format, teams } = randomBattle(pair)
+    const run = playRandom(format, { p1: teams.p2, p2: teams.p1 }, seed)
+
+    expect(run.differences).toEqual([])
+    expect(run.corrections).toBeGreaterThan(0)
+    expect(run.compared).toBe(run.requests * 6)
+    expect(run.stream?.ended).toBe(true)
+  })
+})
+
+// What the page writes of the bench would also hide a fault of the translation, so the judge of
+// these battles takes a silent heal alone (#261).
+describe('the guard on a correction of the bench', () => {
+  const held = { hp: 100, maxHp: 300, status: 'par' }
+  const hpTo = (hp: number, maxHp = 300) =>
+    ({ op: 'maxHp', side: 'near', slot: 1, hp, maxHp }) as const
+  const cure = { op: 'status', side: 'near', slot: 1, status: 'none' } as const
+
+  it('takes Regenerator’s third and what Natural Cure ends', () => {
+    expect(isBenchHeal(held, hpTo(200), 'regenerator')).toBe(true)
+    expect(isBenchHeal({ ...held, hp: 250 }, hpTo(300), 'regenerator')).toBe(true)
+    expect(isBenchHeal(held, cure, 'naturalcure')).toBe(true)
+  })
+
+  it('fails a correction by another amount, maximum or ability', () => {
+    expect(isBenchHeal(held, hpTo(199), 'regenerator')).toBe(false)
+    expect(isBenchHeal(held, hpTo(201), 'regenerator')).toBe(false)
+    expect(isBenchHeal(held, hpTo(200, 301), 'regenerator')).toBe(false)
+    expect(isBenchHeal(held, hpTo(200), 'naturalcure')).toBe(false)
+    expect(isBenchHeal(held, cure, 'regenerator')).toBe(false)
+    expect(isBenchHeal(held, { ...cure, status: 'brn' }, 'naturalcure')).toBe(false)
+    expect(isBenchHeal({ ...held, status: 'none' }, cure, 'naturalcure')).toBe(false)
   })
 })

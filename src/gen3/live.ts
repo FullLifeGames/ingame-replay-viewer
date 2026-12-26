@@ -15,6 +15,7 @@ import type { BattleScript } from '../script/events'
 import type { Fallback } from './fallbacks'
 import { chooseOf } from './live-choose'
 import { arrivals } from './live-arrivals'
+import { benchRecords } from './live-bench'
 import { NO_PP_SEEN, ppAfter, type PpSeen } from './live-pp'
 import { partyRecords, withListed } from './live-sets'
 import type { PosedScript } from './live-script'
@@ -91,8 +92,9 @@ export interface Ask {
   readonly picks?: readonly PlacePick[]
 }
 
-/** The page's own instructions at the end of a part, the records of the player's party that changed,
- * the line and the menu `request` opens, with the PP seen from that request on. */
+/** The page's own instructions at the end of a part, what the request shows of the bench that no
+ * log line told, the records of the player's party that changed, the line and the menu `request`
+ * opens, with the PP seen from that request on. `whole` holds the part's instructions before them. */
 function asked(
   { start, whole, pp, listed }: LiveStream,
   script: BattleScript,
@@ -109,6 +111,7 @@ function asked(
   const seen = ppAfter(pp, request, order)
   const records = partyRecords(whole, { request, order, seen, gen: script.gen }, listed)
   const own: Instruction[] = [
+    ...benchRecords(start.tables, whole, request, order),
     ...records.instructions,
     ...printsOf(line),
     { op: 'choose', ...choose },
@@ -149,12 +152,13 @@ function grow(
   const { start } = stream
   const { next, mons, fallbacks } = translationOf(stream, script)
   const ended = next.at(-1)?.op === 'end'
+  const played = [...stream.whole, ...mons, ...next.slice(stream.held.length)]
   const menu = ended
     ? { own: [], pp: stream.pp, listed: stream.listed }
-    : asked(stream, script, request, ask)
+    : asked({ ...stream, whole: played }, script, request, ask)
   if (menu === undefined) return undefined
   const { own, pp, listed } = menu
-  const whole = [...stream.whole, ...mons, ...next.slice(stream.held.length), ...own]
+  const whole = [...played, ...own]
   const bytes = encodeStream({ ...start.tables, instructions: whole })
   const before = stream.bytes.length === 0 ? STREAM.tablesEnd : stream.bytes.length
   const translated = { script, fallbacks }

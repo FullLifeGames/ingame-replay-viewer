@@ -11,10 +11,11 @@ import { choiceOf, movePicks, placePicks } from '../live/draw'
 import { asksRevival } from '../live/revival'
 import { HP_SCALE } from '../script/hp-scale'
 import type { Player } from '../script/types'
-import { benchHealed, type Health } from './bench-heals-testing'
+import type { Health } from './bench-heals-testing'
 import { type BattleState, freshState, type SlotState } from './jump/battle-state'
 import { apply } from './jump/state'
 import { beginLive, type LivePart, type LiveStream, nextPart } from './live'
+import { healthOf } from './live-bench'
 import { type PosedScript, LiveScripts } from './live-script'
 import { Gen9Game } from './live-sim-testing'
 import { sideOf } from './stream/format'
@@ -34,9 +35,9 @@ export interface RandomRun {
   readonly disguised: number
   /** What differed, by the turn and the member. */
   readonly differences: readonly string[]
-  /** The members that Regenerator or Natural Cure healed on the bench: Showdown writes no line for
-   * it, so the game shows their old HP until they come in (#261). */
-  readonly benchHeals: number
+  /** The HP and statuses that the page wrote for benched members, whose heal no log line tells
+   * (#261). */
+  readonly corrections: number
   /** How many times the Showdown tab reloaded, in the second turn of a Dynamax of the player's
    * (#259). */
   readonly rejoins: number
@@ -97,17 +98,29 @@ function drawn(request: Protocol.Request, random: Random): string {
   return 'default'
 }
 
-/** The request's HP, maximum HP and status. Showdown writes `fnt` in place of a fainted one's
- * status. */
-function healthOf({ hp, maxhp, condition }: RequestMon): Health {
-  const [, status = 'none'] = condition.split(' ')
-  return { hp, maxHp: maxhp, status }
-}
-
 /** Whether the game holds these values. Showdown writes no maximum for a fainted one. */
 function holdsAs(held: SlotState, wanted: Health): boolean {
   if (wanted.status === 'fnt') return held.hp === 0
   return held.hp === wanted.hp && held.maxHp === wanted.maxHp && held.status === wanted.status
+}
+
+type Correction = Extract<Instruction, { op: 'maxHp' | 'status' }>
+
+/** A MAX_HP or a STATUS that the page wrote beside the translation's `held` ones. */
+const isCorrection = (one: Instruction, held: readonly Instruction[]): one is Correction =>
+  (one.op === 'maxHp' || one.op === 'status') && !held.includes(one)
+
+/**
+ * Whether `correction` is what a member of `ability` heals on the bench, from what the game `held`:
+ * Regenerator's third, to the HP, with the same maximum, or a status that Natural Cure ends. Anything
+ * else the page corrects is a fault of the translation that the correction would hide.
+ */
+export function isBenchHeal(held: Health, correction: Correction, ability: string): boolean {
+  if (correction.op === 'status') {
+    return ability === 'naturalcure' && held.status !== 'none' && correction.status === 'none'
+  }
+  const third = Math.min(held.maxHp, held.hp + Math.floor(held.maxHp / 3))
+  return ability === 'regenerator' && correction.maxHp === held.maxHp && correction.hp === third
 }
 
 /** Whether the player's Pokémon stands in the second turn of its Dynamax. */
@@ -134,7 +147,7 @@ class Near {
   stream: LiveStream | undefined
   requests = 0
   compared = 0
-  benchHeals = 0
+  corrections = 0
   rejoins = 0
   disguised = 0
   readonly differences: string[] = []
@@ -194,10 +207,23 @@ class Near {
     const { near } = stream.start.tables.parties
     this.state ??= freshState({ near, far: Array.from({ length: near.length }, () => foe) })
     for (const instruction of stream.whole.slice(this.stream?.whole.length ?? 0)) {
+      if (isCorrection(instruction, stream.held)) this.judge(instruction)
       apply<Instruction['op']>(this.state, instruction)
       this.dress(instruction)
     }
     this.stream = stream
+  }
+
+  private judge(correction: Correction): void {
+    const held = this.state?.parties.near[correction.slot]
+    if (!held) throw new Error(`the game holds no Pokémon in slot ${String(correction.slot)}`)
+    this.corrections += 1
+    const name = this.names?.[correction.slot]
+    const asked = this.game.live.p1.request?.side?.pokemon ?? []
+    const ability = asked.find((one) => one.name === name)?.baseAbility ?? ''
+    if (isBenchHeal(held, correction, ability)) return
+    const was = `${String(held.hp)}/${String(held.maxHp)} ${held.status}`
+    this.differ(`${String(name)} held ${was}, corrected by ${JSON.stringify(correction)}`)
   }
 
   /** A DISGUISE holds for the entry right behind it, until ILLUSION_OFF or the next entry. */
@@ -232,14 +258,9 @@ class Near {
   private compareMon(mon: RequestMon, slot: number): void {
     const held = this.state?.parties.near[slot]
     if (!held) throw new Error(`the game holds no Pokémon in slot ${String(slot)}`)
-    const { active, baseAbility, speciesForme, condition } = mon
+    const { speciesForme, condition } = mon
     this.compared += 1
-    const wanted = healthOf(mon)
-    if (holdsAs(held, wanted)) return
-    if (!active && benchHealed(baseAbility, held, wanted, false)) {
-      this.benchHeals += 1
-      return
-    }
+    if (holdsAs(held, healthOf(mon))) return
     const game = `${String(held.hp)}/${String(held.maxHp)} ${held.status}`
     this.differ(`${speciesForme} ${game} in the game, ${condition} in the request`)
   }
@@ -271,6 +292,6 @@ export function playRandom(
     }
   }
   near.look()
-  const { stream, requests, compared, disguised, differences, benchHeals, rejoins } = near
-  return { game, stream, requests, compared, disguised, differences, benchHeals, rejoins }
+  const { stream, requests, compared, disguised, differences, corrections, rejoins } = near
+  return { game, stream, requests, compared, disguised, differences, corrections, rejoins }
 }
