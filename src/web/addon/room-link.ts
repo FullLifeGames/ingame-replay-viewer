@@ -93,6 +93,7 @@ export function frameLink({ store, hand, heard }: LinkParts): FrameLink {
     end: () => {
       clearTimeout(timer)
       port = undefined
+      store.disconnect()
     },
   }
 }

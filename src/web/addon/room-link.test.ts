@@ -175,3 +175,16 @@ describe('a frame that stays silent', () => {
     expect(heard.back).not.toHaveBeenCalled()
   })
 })
+
+describe('a join that lies in the port as the frame ends', () => {
+  it('does not reach the tab’s store', async () => {
+    const { store, handed, made } = link()
+    made.loaded()
+    const page = pageOn(handed)
+    await portsQuiet()
+    page.store.set(RELAY_KEYS.wanted, WANTED)
+    made.end()
+    await portsQuiet()
+    expect(store.get(RELAY_KEYS.wanted)).toBeUndefined()
+  })
+})

@@ -90,6 +90,15 @@ describe('the tab’s store', () => {
     expect(here.mock.calls).toEqual([[WANTED, false]])
   })
 
+  // Scene: the frame ends while a join of its page lies in the port.
+  it('takes nothing more from the port once it is disconnected', async () => {
+    const { showdown, page } = connected()
+    page.set(RELAY_KEYS.wanted, WANTED)
+    showdown.disconnect()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(showdown.get(RELAY_KEYS.wanted)).toBeUndefined()
+  })
+
   it('brings a value set before the connect', async () => {
     const { showdown, page, wire } = ends()
     showdown.set(RELAY_KEYS.sent, { version: RELAY_VERSION, press: 3 })
