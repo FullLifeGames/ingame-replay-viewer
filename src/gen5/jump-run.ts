@@ -3,7 +3,9 @@
 // game's own skip, which the first block's write switches on. The handoff block, the hiding of the
 // message window, goes out with the normal procedure, the skip's target and the muted sounds
 // written back in the same write: the client runs it as a normal block and falls into its normal
-// wait. Then the replay's own blocks from the turn on, and its end. Pure: no Node, no DOM.
+// wait. Then the replay's own blocks from the turn on, and its end. Live play catches up the same way
+// (#260), without a kept state: the client stands where the close of the first menu left it, and the
+// page plays the rest of the turn itself. Pure: no Node, no DOM.
 import type { Player } from '../script/types.ts'
 import { adapterWrites } from './adapter.ts'
 import { type Jump, type JumpTo, jumpTo } from './backend/jump.ts'
@@ -126,9 +128,17 @@ function catchUpSteps(setup: JumpSetup, { blocks }: Jump): MacroStep[] {
   ]
 }
 
-/** The steps from the state at turn 1's start: the guard, the catch-up to the turn (none for turn
- * 1), PICTURE_SETTLE frames, the mark `at-turn`, then the replay's blocks from there and its end.
- * At the mark the picture shows the turn. */
+/** The steps to the start of the jump's turn: the guard, the catch-up (none for turn 1),
+ * PICTURE_SETTLE frames and the mark `at-turn`, at which the picture shows the turn. */
+const arriveSteps = (jump: Jump, setup: JumpSetup): MacroStep[] => [
+  guard(setup),
+  ...(jump.from === 0 ? [] : catchUpSteps(setup, jump)),
+  wait(setup.settle ?? PICTURE_SETTLE),
+  mark(AT_TURN),
+]
+
+/** The steps from the state at turn 1's start: those to the turn, then the replay's blocks from
+ * there and its end. */
 export function jumpSteps(
   replay: Pick<Gen5Replay, 'blocks' | 'textBox'>,
   jump: Jump,
@@ -137,10 +147,7 @@ export function jumpSteps(
   const every = { ...setup, markEvery: setup.markEvery ?? BLOCK_LIMIT }
   const rest = replay.blocks.slice(jump.from)
   return [
-    guard(setup),
-    ...(jump.from === 0 ? [] : catchUpSteps(setup, jump)),
-    wait(setup.settle ?? PICTURE_SETTLE),
-    mark(AT_TURN),
+    ...arriveSteps(jump, setup),
     ...rest.flatMap((block) => blockSteps(every, block, replay.textBox)),
     ...endSteps(),
   ]
@@ -157,6 +164,27 @@ export interface JumpStart {
   side?: Player | undefined
 }
 
+/** Where a jump that starts at `start` writes. */
+const setupOf = (numbers: Bw2Numbers, { adapter, client, every, settle }: JumpStart) => ({
+  adapterNumbers: numbers,
+  table: numbers,
+  adapter,
+  client,
+  skip: numbers.skip,
+  hideWindow: numbers.effects.hideWindow,
+  markEvery: every ?? BLOCK_LIMIT,
+  settle,
+})
+
+/** The run of a live battle to the turn of `jump` (#260), from the next frame on: the player's
+ * client has answered the first menu, and no block has played. */
+export const arriveRun = (numbers: Bw2Numbers, jump: Jump, start: JumpStart): RunPlan => ({
+  steps: arriveSteps(jump, setupOf(numbers, start)),
+  startFrame: 0,
+  watch: [],
+  stateMarks: [],
+})
+
 /** The run to the start of a turn of `replay` from the state kept at hp-before. Throws by name on
  * a turn past the last one and on a replay of another pin. */
 export function jumpRun(
@@ -167,16 +195,7 @@ export function jumpRun(
 ): { plan: RunPlan; jump: Jump } {
   checkReplay(replay, numbers.pokebw2.commit)
   const jump = jumpTo(replay, to, numbers)
-  const steps = jumpSteps(replay, jump, {
-    adapterNumbers: numbers,
-    table: numbers,
-    adapter: start.adapter,
-    client: start.client,
-    skip: numbers.skip,
-    hideWindow: numbers.effects.hideWindow,
-    markEvery: start.every ?? BLOCK_LIMIT,
-    settle: start.settle,
-  })
+  const steps = jumpSteps(replay, jump, setupOf(numbers, start))
   const watch = battleRefs(numbers).watch
   return {
     plan: { steps, from: keptName(HP_BEFORE, start.side), startFrame: 0, watch, stateMarks: [] },

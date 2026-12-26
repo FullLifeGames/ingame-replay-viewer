@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Refusal, SpreadRefusal } from '../../gen5/backend/live-refusal'
 import { LiveRefusalError, LiveStopError } from '../../gen5/backend/live-refusal'
+import { FirstUnknownError } from '../../live/first-walk'
 import { GameTypeRefusal } from '../../script/errors'
 import { NO_PAGE, silentLine } from '../addon/room-frame'
 import * as said from '../gen5/live-words'
@@ -20,7 +21,6 @@ const SPREAD: SpreadRefusal = {
 const REFUSED: readonly Refusal[] = [
   { kind: 'preview' },
   { kind: 'gen', gen: 9 },
-  { kind: 'turn', turn: 3 },
   { kind: 'move', id: 'tackle' },
   SPREAD,
   { kind: 'spread', who: 'Mew', hiddenPower: 'Fire' },
@@ -48,6 +48,7 @@ const SENTENCES = [
   said.errorLine(new LiveStopError('x', { kind: 'slot', slot: 2, game: 'Mew', showdown: 'Muk' })),
   said.errorLine(new GameTypeRefusal(3, 'triples')),
   said.errorLine(new Error('a block changed')),
+  said.errorLine(new FirstUnknownError('disguise', 'Zoroark')),
   said.stopLine('the run failed'),
   said.loadFailedLine('The server has no build/gen5/bw2.json'),
   said.refusalLine('wait'),

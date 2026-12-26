@@ -9,6 +9,7 @@ const SOURCES = import.meta.glob<string>(
   [
     './**/*.ts',
     '../live/room-*.ts',
+    '../live/first-kept.ts',
     '../kept-file.ts',
     '../../gen5/**/*.ts',
     '!**/*.test.ts',
@@ -35,8 +36,8 @@ const ALLOWED: Readonly<Record<string, { uses: readonly string[]; why: string }>
     why: 'the game file the player picked in the battle room, the one file the browser keeps',
   },
   './main.ts': {
-    uses: ['localStorage', 'fetch('],
-    why: 'the disc option, and the build files and the save that the address names',
+    uses: ['localStorage', 'sessionStorage', 'fetch('],
+    why: 'the disc option, the first requests of the battle in the battle room (../live/first-kept.ts), and the build files and the save that the address names',
   },
   './replay-controls.ts': { uses: ['sessionStorage'], why: 'the side the visitor chose' },
   '../live/room-views.ts': {
@@ -55,6 +56,7 @@ describe('what the Gen 5 modules store and send', () => {
     const read = ['kept-state', 'state-load', 'frame-hook', 'mark-captures', 'turn-jumps']
     for (const name of read) expect(names).toContain(`./${name}.ts`)
     expect(names).toContain('../../gen5/jump-run.ts')
+    expect(names).toContain('../live/first-kept.ts')
     expect(names).toContain('../../gen5/backend/jump.ts')
     expect(names.filter((name) => /(\.test|-testing)\.ts$/.test(name))).toEqual([])
   })

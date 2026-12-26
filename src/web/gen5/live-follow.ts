@@ -4,7 +4,9 @@
 // own side (../../live/truth.ts, #199): where it leaves more than one answer to who came in, the
 // build waits for the request that follows it, or for the battle's end. The blocks a build adds
 // wait until a round takes them; a played or waiting block that a later build changes throws by
-// name (newBlocks).
+// name (newBlocks). A battle that is past its first request for a move when it comes, as after a
+// reload of the Showdown tab, starts from that request all the same (#260): the one the page kept,
+// else the one the log gives back (../../live/first-request.ts).
 import type { Protocol } from '@pkmn/protocol'
 
 import {
@@ -13,14 +15,18 @@ import {
   liveStart,
   newBlocks,
 } from '../../gen5/backend/live-replay.ts'
+import { blockTurns, lastTurnOf } from '../../gen5/backend/block-turns.ts'
+import { type Jump, jumpTo } from '../../gen5/backend/jump.ts'
 import { unshownFoes } from '../../gen5/backend/live-party.ts'
 import type { Gen5Block, Gen5Replay, ReplayNumbers } from '../../gen5/backend/replay.ts'
 import { withOwnMoves } from '../../gen5/backend/own-moves.ts'
 import { setupOf } from '../../gen5/backend/slots.ts'
 import { choiceLocks, lastSelected } from '../../gen5/live-locks.ts'
-import { type Front, frontsOf } from '../../gen5/live-moves.ts'
+import { type CopiedMoves, type Front, frontsOf, menuMoves } from '../../gen5/live-moves.ts'
 import { forcedPlaces, liveReady, nearParty, type NearSide } from '../../gen5/live-round.ts'
 import { fillPositions } from '../../gen5/menu.ts'
+import { firstBattle, isLate } from '../../live/first-request.ts'
+import type { FirstKept } from '../live/first-kept.ts'
 import { hasEnded, type LiveBattle, NO_BATTLE, receive } from '../../live/battle.ts'
 import type { NotShownRow } from '../not-shown-list.ts'
 import type { ServerCommand } from '../../gen5/server-cmd.ts'
@@ -29,6 +35,14 @@ import { trueLog } from '../../live/true-log.ts'
 import { type Truth, truthAfter, truthOf } from '../../live/truth.ts'
 import { buildBattleScript } from '../../script/build.ts'
 import type { BattleScript } from '../../script/events.ts'
+
+/** The battle at its first menu, which the direct entry leads to: the request, the log so far and
+ * the moves that the Pokémon in place had copied by then (#241). */
+export interface FirstMenu {
+  readonly request: Protocol.MoveRequest
+  readonly log: string
+  readonly copies: readonly CopiedMoves[]
+}
 
 export class LiveFollow {
   battle: LiveBattle = NO_BATTLE
@@ -41,6 +55,8 @@ export class LiveFollow {
   private preview: Protocol.Request | undefined
   /** Both parties and their order, fixed once the battle is ready. */
   start: LiveStart | undefined
+  /** The battle at its first menu, once the start is fixed. */
+  first: FirstMenu | undefined
   private script: BattleScript | undefined
   private truth: Truth | undefined
   /** The log of the latest build. */
@@ -48,6 +64,12 @@ export class LiveFollow {
   private played: Gen5Block[] = []
   private pending: Gen5Block[] = []
   private readonly locks = choiceLocks()
+  private readonly kept: FirstKept | undefined
+
+  /** `kept` holds the first requests over a reload of the tab. */
+  constructor(kept?: FirstKept) {
+    this.kept = kept
+  }
 
   /** Keeps one message of the server. */
   receive(room: string, text: string): void {
@@ -64,22 +86,50 @@ export class LiveFollow {
 
   private keep(battle: LiveBattle): void {
     this.battle = battle
-    if (battle.request?.requestType === 'team') this.preview = battle.request
+    if (battle.request?.requestType === 'team') {
+      this.preview = battle.request
+      this.kept?.keep(this.room, battle.request)
+    }
+    if (hasEnded(battle.log)) this.kept?.drop()
   }
 
   /** Fixes the start once the battle is ready, then builds again whenever the log changed and it
-   * or the request says who came in. Throws by name as the truth and the backend do. */
+   * or the request says who came in. Throws by name as the truth, the first request and the backend
+   * do. */
   follow(numbers: ReplayNumbers): void {
+    if (this.first === undefined) this.begin(numbers)
+    if (this.truth === undefined) return
     const { battle } = this
-    if (this.truth === undefined && !liveReady(battle)) return
-    const truth = this.truth === undefined ? truthOf(battle) : truthAfter(this.truth, battle)
+    const truth = truthAfter(this.truth, battle)
     if (truth === undefined) return
     this.truth = truth
-    if (battle.log !== this.built) this.build(truth, numbers)
+    if (battle.log !== this.built) this.build(truth, battle, numbers)
   }
 
-  private build(truth: Truth, numbers: ReplayNumbers): void {
-    const { log, player, request } = this.battle
+  /** The battle at its first request for a move, once it had one. A late battle waits for a request
+   * of any kind, which lists the party. */
+  private firstOf(): LiveBattle | undefined {
+    const { battle, room } = this
+    if (!isLate(battle)) return liveReady(battle) ? battle : undefined
+    if (battle.player === undefined || battle.request?.side === undefined) return undefined
+    const { preview, first } = this.kept?.read(room) ?? {}
+    this.preview ??= preview
+    return firstBattle(battle, first)
+  }
+
+  /** Fixes the start from the battle's first request, and keeps that one for a reload. */
+  private begin(numbers: ReplayNumbers): void {
+    const first = this.firstOf()
+    if (first?.request?.requestType !== 'move') return
+    const { log, request } = first
+    const truth = truthOf(first)
+    this.build(truth, first, numbers)
+    this.truth = truth
+    this.kept?.keep(this.room, request)
+    this.first = { request, log, copies: menuMoves(request, this.fronts(numbers)).copies }
+  }
+
+  private build(truth: Truth, { log, player, request }: LiveBattle, numbers: ReplayNumbers): void {
     const { log: named, poses } = trueLog(truth, log)
     const script = buildBattleScript(named, player)
     if (request?.requestType === 'move') {
@@ -93,11 +143,32 @@ export class LiveFollow {
     this.pending.push(...newBlocks([...this.played, ...this.pending], this.replay.blocks))
   }
 
+  /** The turn the latest build stands at. */
+  turn(): number {
+    return this.script === undefined ? 0 : lastTurnOf(this.script)
+  }
+
+  /** The jump to the start of the newest turn, from the state at turn 1's start (#260). The blocks
+   * before that turn count as played from here on. */
+  skip(numbers: ReplayNumbers): Jump {
+    const { replay, script } = this
+    if (replay === undefined || script === undefined) throw new Error('the battle has no start yet')
+    const turn = this.turn()
+    const turns = blockTurns(script, replay.blocks)
+    const jump = jumpTo(replay, { turns, turn, last: turn }, numbers)
+    this.count(this.pending.splice(0, jump.from - this.played.length))
+    return jump
+  }
+
+  private count(blocks: readonly Gen5Block[]): void {
+    this.played.push(...blocks)
+    this.locks.sent(blocks.flatMap(({ commands }) => commands))
+  }
+
   /** The blocks no round took yet; they count as played from here on. */
   take(): Gen5Block[] {
     const blocks = this.pending
-    this.played.push(...blocks)
-    this.locks.sent(blocks.flatMap(({ commands }) => commands))
+    this.count(blocks)
     this.pending = []
     return blocks
   }

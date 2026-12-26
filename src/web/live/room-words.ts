@@ -33,6 +33,9 @@ const IN_ROOM: readonly (readonly [string, string])[] = [
   [SAID.refusals['no-battle'], 'Showdown has no battle open.'],
   // Black 2 prints this one in its text box too: no apostrophe, and no longer than outside.
   [LATE_LINE, 'You picked on Showdown first.'],
+  // While Black 2 goes to the turn of a battle past turn 1 (../gen5/live-words.ts).
+  ['Pick in your Showdown tab meanwhile.', "Pick on Showdown's buttons meanwhile."],
+  ['Go on in your Showdown tab.', "Go on in Showdown's view."],
   // The ends of Black 2's stop and of its refusals (../gen5/live-words.ts).
   ['Finish it in your Showdown tab.', "Finish it in Showdown's view."],
   ['Play it in your Showdown tab.', "Play it in Showdown's view."],

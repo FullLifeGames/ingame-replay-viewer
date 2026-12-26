@@ -24,6 +24,7 @@ import {
   hooked,
   joinedNow,
   type LiveStack,
+  otherGen,
   receive,
   showdownTab,
   startLiveStack,
@@ -135,15 +136,15 @@ test('says Showdown changed its page', async () => {
   await expect(tab.locator('#link')).toHaveText(SAID.unknownClient)
 })
 
-test('refuses a battle past turn 1', async () => {
+test('refuses a battle of another generation', async () => {
   const showdown = await showdownTab(tabs, stack)
-  await receive(showdown, joinedNow(battleTo(3).game))
+  await receive(showdown, otherGen())
   const tab = await gen5Tab(tabs)
   await tab.locator('#join').click()
-  const line = refusedLine({ kind: 'turn', turn: 3 })
+  const line = refusedLine({ kind: 'gen', gen: 4 })
   await expect(tab.locator('#status')).toHaveText(line)
   expect(await progress(tab)).toMatchObject({ phase: 'stopped', stopped: line })
-  await frame(tab, 'turn')
+  await frame(tab, 'gen')
 })
 
 /** The two sizes the line above the game is made for: a low window and a large one. */
@@ -185,7 +186,7 @@ async function sentenceFrames(tab: Page): Promise<void> {
 
 test('shows a stop directly above the game, which does not move', async () => {
   const showdown = await showdownTab(tabs, stack)
-  await receive(showdown, joinedNow(battleTo(3).game))
+  await receive(showdown, otherGen())
   const tab = await gen5Tab(tabs)
   const line = tab.locator('#above-game p')
   for (const size of DESKTOPS) {
@@ -194,7 +195,7 @@ test('shows a stop directly above the game, which does not move', async () => {
   }
   const before = await room(tab)
   await tab.locator('#join').click()
-  await expect(line).toHaveText(refusedLine({ kind: 'turn', turn: 3 }))
+  await expect(line).toHaveText(refusedLine({ kind: 'gen', gen: 4 }))
   expect(await room(tab)).toEqual(before)
   for (const size of DESKTOPS) {
     await tab.setViewportSize(size)

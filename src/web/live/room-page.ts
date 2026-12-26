@@ -68,6 +68,8 @@ export interface GameInRoom {
   /** The check of a picked file, for the kept one. */
   passes(file: File): Promise<boolean>
   started(): boolean
+  /** The game shows the battle as it is now, for one that catches up first; else its start does. */
+  stands?(): boolean
   /** Gives the keys to the game. */
   focus(): void
   readonly sound: Sound
@@ -273,7 +275,7 @@ export function roomPage(game: GameInRoom): Room | undefined {
   const { panels, sound, back } = bar(game, silence)
   const { keys } = panels
   const views = roomViews(game.views, keys)
-  const waits = waitWord(() => game.started())
+  const waits = waitWord(() => game.stands?.() ?? game.started())
   const file = gameFile(game, panels, waits.asks)
   const seen = (found: Found) => {
     // A game that never started ends with its battle; one that plays ends it in its own time.

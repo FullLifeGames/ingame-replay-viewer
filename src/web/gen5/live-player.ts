@@ -8,22 +8,19 @@
 // tab answers first, the page closes the open menu once the turn plays and hands out nothing; a
 // pick in the game before then replaces the tab's choice. The page builds only when the log
 // changed (W8-38), and a block it played that a later build changes stops the play by name. A stop
-// pauses the game and stands above it too (#185). The hook, main RAM, the page's lines and the
-// build files come in as parameters.
+// pauses the game and stands above it too (#185). A battle past turn 1 when the page comes to it
+// plays from its newest turn on (live-catch-up.ts, #260). The hook, main RAM, the page's lines and
+// the build files come in as parameters.
 import type { Protocol } from '@pkmn/protocol'
 
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import type { LiveHook, RunReport } from '../../gen5/hook.ts'
-import { firstPresses } from '../../gen5/live-first.ts'
-import { menuMoves } from '../../gen5/live-moves.ts'
-import { closeRun, firstCloseRun, holdRun, roundRun } from '../../gen5/live-plan.ts'
 import { liveAnswer, menuOf } from '../../gen5/live-round.ts'
-import { answerAt, readPicks } from '../../gen5/menu.ts'
-import { playerAdapter } from '../../gen5/replay-run.ts'
 import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveChoice } from '../../live/choice.ts'
 import { AboveGame } from './live-above.ts'
-import { boxed, type LiveDeps } from './live-deps.ts'
+import { LiveCatchUp } from './live-catch-up.ts'
+import type { LiveDeps } from './live-deps.ts'
 import { LiveFollow } from './live-follow.ts'
 import { type Files, LiveLoad } from './live-load.ts'
 import { isAtPick, isOutrun, progressOf, renewed, type Running } from './live-progress.ts'
@@ -37,13 +34,13 @@ import {
   showdownLine,
   stopLine,
 } from './live-words.ts'
-import { LiveMons } from './live-mons.ts'
 import { LiveList } from './live-rows.ts'
+import { LiveRuns } from './live-runs.ts'
 
 export type { LiveDeps }
 
 class LivePlayer {
-  readonly battle = new LiveFollow()
+  readonly battle: LiveFollow
   readonly choices: LiveChoice[] = []
   stopped: string | undefined
   ended = false
@@ -51,23 +48,24 @@ class LivePlayer {
   running: Running | undefined
   private print: string | undefined
   private answeredRqid: number | undefined
-  private adapter = 0
-  private actions: number | undefined
   private readonly loading: LiveLoad
   private readonly above: AboveGame
   private readonly list: LiveList
-  private readonly mons: LiveMons
+  private readonly runs: LiveRuns
+  private readonly late: LiveCatchUp
   private readonly deps: LiveDeps
 
   constructor(deps: LiveDeps) {
     this.deps = deps
+    this.battle = new LiveFollow(deps.kept)
     this.loading = new LiveLoad(deps)
     this.above = new AboveGame(deps.above, () => ({
       open: this.battle.battle.request?.rqid,
       handed: this.answeredRqid,
     }))
     this.list = new LiveList(deps.notShown)
-    this.mons = new LiveMons(deps.read, deps.mainRam)
+    this.runs = new LiveRuns(this.battle, deps)
+    this.late = new LiveCatchUp(this.battle, deps)
     deps.hook.onRunEnd((report) => {
       this.onRunEnd(report)
     })
@@ -81,6 +79,11 @@ class LivePlayer {
 
   get files(): Files | undefined {
     return this.loading.files
+  }
+
+  /** The turn the game catches up to, until it stands there. */
+  get going(): number | undefined {
+    return this.late.going
   }
 
   async load(): Promise<boolean> {
@@ -146,6 +149,7 @@ class LivePlayer {
     if (files === undefined) return
     this.guarded(() => {
       this.battle.follow(files.numbers)
+      this.late.moved()
     })
   }
 
@@ -161,6 +165,7 @@ class LivePlayer {
   private stop(sentence: string): false {
     this.stopped = sentence
     this.list.keep()
+    this.late.stop()
     this.deps.halt()
     this.above.stopped(sentence)
     this.deps.say(sentence)
@@ -186,9 +191,9 @@ class LivePlayer {
     const { battle } = this.battle
     if (this.stopped !== undefined || files === undefined) return
     if (!this.begun) this.begin()
-    else if (running === undefined) this.round(files)
+    else if (running === undefined) this.next(files)
     else if (this.atPick(renewed(running, battle)) && isOutrun(running, battle)) {
-      this.close(files, running)
+      this.queue(this.runs.close(files.numbers, running.request))
     }
   }
 
@@ -198,6 +203,7 @@ class LivePlayer {
     this.queue(entry)
     this.begun = true
     this.loading.start()
+    this.late.entered()
   }
 
   /** Whether the run waits for the player's pick at its menu. */
@@ -205,32 +211,17 @@ class LivePlayer {
     return isAtPick(running, this.deps.hook.runReport())
   }
 
-  private close({ numbers }: Files, { request }: Running): void {
-    const { adapter, actions } = this
-    const plan =
-      actions === undefined
-        ? firstCloseRun(numbers, adapter, this.battle.style(), firstPresses(request))
-        : closeRun(numbers, adapter, actions)
-    this.queue({ kind: 'close', plan, log: this.battle.battle.log })
-  }
-
-  /** The new blocks, then the menu the open request asks for, unless it was answered. */
-  private round({ numbers }: Files): void {
-    const { request, log } = this.battle.battle
-    const menu = request?.rqid === this.answeredRqid ? undefined : request && menuOf(request)
-    const blocks = this.battle.take()
-    if (blocks.length === 0 && menu === undefined && this.print === undefined) {
+  /** The run to the newest turn of a battle the page came late to, else a round. */
+  private next({ numbers }: Files): void {
+    const run =
+      this.late.run(numbers, this.runs.adapter) ??
+      this.runs.round(numbers, this.print, this.answeredRqid)
+    if (run === undefined) {
       this.checkEnd()
       return
     }
-    const { pp, copies } = menuMoves(menu && request, this.battle.fronts(numbers))
-    const moves = this.mons.writes(numbers, copies)
-    const locks = this.battle.lockCommands(numbers, menu && request)
-    const fill = this.battle.fill(numbers, request)
-    const print = boxed(this.print, this.deps.words)
-    const round = { print, blocks, locks, pp, moves, menu, fill }
-    const plan = roundRun(numbers, this.adapter, round)
-    this.queue({ kind: 'round', plan, blocks, request: menu && request, log })
+    this.queue(run)
+    if (run.kind !== 'round') return
     this.deps.say(playingLine(this.print))
     this.print = undefined
   }
@@ -265,37 +256,28 @@ class LivePlayer {
     }
     // The client's actions come from the answers to the page's menus alone: a block's answer
     // points at another of the client's words.
-    if (running.kind === 'close' || running.request !== undefined) {
-      this.actions = answerAt(numbers, this.adapter, this.deps.read) ?? this.actions
-    }
+    if (running.kind === 'close' || running.request !== undefined) this.runs.answered(numbers)
+    if (running.kind === 'catch-up') this.late.arrived()
     if (running.kind === 'round' && running.request !== undefined) {
       this.answer(numbers, running.request)
     }
   }
 
-  /** The hold once the entry ended, at the first menu of the request and log the entry began
-   * with. When the battle moved on meanwhile, or the player picks outside the game, the hold closes
-   * that menu by keys at once: a close at turn 1 would hold the turn back by many seconds. */
+  /** The entry stands at the battle's first menu. When the battle moved on meanwhile, or the player
+   * picks outside the game, the hold closes that menu by keys at once: a close at turn 1 would hold
+   * the turn back by many seconds. */
   private held(entry: Running, numbers: Bw2Numbers): void {
-    this.adapter = playerAdapter(numbers, (address) => this.deps.read(address, 4))
+    this.late.held(numbers)
     // The line of the start would stay over the first menu (#185).
-    this.deps.say(LIVE_PLAYING)
-    const { request, log, copies = [] } = entry
-    const moves = this.mons.writes(numbers, copies)
-    if (isOutrun(entry, this.battle.battle) || this.deps.picksElsewhere?.()) {
-      const closed = { moves, movedOn: this.battle.style(), first: firstPresses(request) }
-      const plan = holdRun(numbers, this.adapter, closed)
-      this.queue({ kind: 'close', plan, log: this.battle.battle.log })
-      return
-    }
-    this.queue({ kind: 'round', plan: holdRun(numbers, this.adapter, { moves }), request, log })
+    if (this.going === undefined) this.deps.say(LIVE_PLAYING)
+    const closes = isOutrun(entry, this.battle.battle) || this.deps.picksElsewhere?.() === true
+    this.queue(this.runs.hold(numbers, entry, closes))
   }
 
   /** Reads the player's picks and hands out their answer, or prints why they have none and opens the
    * same menu again. */
   private answer(numbers: Bw2Numbers, request: Protocol.Request): void {
-    const picks = readPicks(numbers, this.adapter, this.deps.read)
-    const answer = liveAnswer(request, picks, this.battle.side(numbers))
+    const answer = liveAnswer(request, this.runs.picks(numbers), this.battle.side(numbers))
     if ('choice' in answer) {
       const choice = { press: this.choices.length + 1, choice: answer.choice }
       this.choices.push(choice)
@@ -305,10 +287,8 @@ class LivePlayer {
       return
     }
     const place = this.battle.style() === 'double' ? answer.place : undefined
-    const round = { blocks: [], menu: menuOf(request), fill: this.battle.fill(numbers, request) }
-    const print = refusalLine(answer.reason, place, round.menu === 'turn')
-    const plan = roundRun(numbers, this.adapter, { ...round, print })
-    this.queue({ kind: 'round', plan, request, log: this.battle.battle.log })
+    const print = refusalLine(answer.reason, place, menuOf(request) === 'turn')
+    this.queue(this.runs.again(numbers, request, print))
   }
 
   answered(press: number, refusal?: string): void {

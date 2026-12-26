@@ -3,7 +3,6 @@
 // is picked and the battle is ready. The refusal stays when the files arrive, and a right file
 // takes it off.
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
-import { menuMoves } from '../../gen5/live-moves.ts'
 import { entryRun } from '../../gen5/replay-run.ts'
 import type { RoutineBuild } from '../../gen5/routine-order.ts'
 import type { DiscChoice } from './disc-option.ts'
@@ -59,12 +58,11 @@ export class LiveLoad {
   /** The entry's run, once the dump is picked and `follow` holds a battle that is ready. */
   entry(follow: LiveFollow): Running | undefined {
     const { files, launch } = this
-    const { replay } = follow
+    const { replay, first } = follow
     if (files === undefined || replay === undefined || launch === undefined) return undefined
     const { plan } = entryRun(replay, files.numbers, files.routine, { disc: this.deps.disc() })
-    const { request, log } = follow.battle
-    const { copies } = menuMoves(request, follow.fronts(files.numbers))
-    return { kind: 'entry', plan, request, copies, log }
+    // Its first menu asks the battle's first request, however far the battle is by now.
+    return { kind: 'entry', plan, log: '', ...first }
   }
 
   /** Says that Black 2 starts, and starts the emulator. */

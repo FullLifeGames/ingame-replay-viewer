@@ -1,6 +1,7 @@
 // What the room's page tells the add-on about turn 1 (room-port.ts): `waiting` while the player has
 // nothing to do or read in it, from the port's arrival on, and `show` once it has: the prompt for
-// the game file, a sentence, or the started game. The add-on may then clear Showdown's lead buttons
+// the game file, a sentence, or the started game, which in a battle past turn 1 has to reach its turn
+// first (#260). The add-on may then clear Showdown's lead buttons
 // (../addon/room-view.ts), and covers them for nothing else. The live pages write their line for
 // the Showdown tab into #link, where a sentence is one to read.
 import { sayWord } from './room-port.ts'
@@ -15,14 +16,14 @@ interface Looked {
   readonly over: boolean
 }
 
-export function waitWord(started: () => boolean) {
+export function waitWord(stands: () => boolean) {
   let port: Pick<Port, 'postMessage'> | undefined
   /** The page asks the player for the game file. */
   let asking = false
   let found: Looked = { note: undefined, over: false }
   let said: boolean | undefined
   const tell = () => {
-    const waits = !asking && !started() && found.note === undefined && !found.over && !spoken()
+    const waits = !asking && !stands() && found.note === undefined && !found.over && !spoken()
     if (port === undefined || waits === said) return
     said = waits
     sayWord(port, waits ? 'waiting' : 'show')

@@ -8,6 +8,7 @@ import type { Bw2Numbers, Bw2Symbol } from '../../gen5/bw2-numbers'
 import { ENTRY, ROUTINE } from '../../gen5/direct-entry.fixtures'
 import type { RunPlan, RunReport } from '../../gen5/hook'
 import type { LiveChoice } from '../../live/choice'
+import { SKIP } from '../../gen5/jump.fixtures'
 import { MENU_NUMBERS } from '../../gen5/menu.fixtures'
 import { pkmFormat } from '../../gen5/pkm-members'
 import { battleWords, memoryOf, SERVER_STEP } from './live-battle-testing'
@@ -38,6 +39,7 @@ export function liveNumbers(symbols: Record<string, Bw2Symbol>): Bw2Numbers {
         PokeParty: PARTY && { ...PARTY, fields: { ...PARTY.fields, pkms } },
       },
     },
+    skip: SKIP,
     symbols: { ...symbols, BattleServer_ProcSelectAction: SERVER_STEP },
   } as unknown as Bw2Numbers
 }
@@ -55,6 +57,7 @@ function fakeHook() {
   const report: RunReport = { status: 'idle', frame: 0, step: 0, marks: [], watch: [], jumps: 0 }
   const listeners: ((report: RunReport) => void)[] = []
   const waiting: ((report: RunReport) => void)[] = []
+  const marking: ((name: string) => void)[] = []
   const hook: LiveDeps['hook'] = {
     queueRun: (plan) => {
       plans.push(plan)
@@ -67,6 +70,9 @@ function fakeHook() {
     onUntil: (listener) => {
       waiting.push(listener)
     },
+    onMark: (listener) => {
+      marking.push(listener)
+    },
   }
   const end = (status: 'done' | 'failed' = 'done') => {
     report.status = status
@@ -78,33 +84,46 @@ function fakeHook() {
     report.step = plans.at(-1)?.steps.findIndex((s) => s.kind === 'until' && s.name === 'pick') ?? 0
     for (const listener of waiting) listener(report)
   }
-  return { hook, plans, end, atPick }
+  const reach = (name: string) => {
+    for (const listener of marking) listener(name)
+  }
+  return { hook, plans, end, atPick, reach }
 }
 
 /** The kinds and names of `plan`'s steps, such as `write hold`. */
 export const planNames = (plan: RunPlan | undefined) =>
   plan?.steps.flatMap((step) => ('name' in step ? [`${step.kind} ${step.name}`] : [])) ?? []
 
-/** The line above the game and the game's pause, as the page's deps. */
+/** What the page shows and does as its deps, and what of it a spec reads: the lines said, the line
+ * above the game, the lists, the pauses, and the cover's words with a `lift` for each time it goes. */
 function pageLines() {
   let shown = ''
   let halted = 0
-  return {
+  const said: string[] = []
+  const listed: NotShownList[] = []
+  const covered: string[] = []
+  const deps = {
+    say: (text: string) => void said.push(text),
     above: (next: string) => {
       shown = next
     },
     halt: () => {
       halted += 1
     },
-    /** The line above the game now. */
-    line: () => shown,
-    halts: () => halted,
+    notShown: (list: NotShownList) => void listed.push(list),
+    cover: {
+      blank: (over: string) => void covered.push(over),
+      lift: () => void covered.push('lift'),
+    },
   }
+  return { deps, said, listed, covered, line: () => shown, halts: () => halted }
 }
 
 /** What a spec sets beside the numbers: the page's option for the disc, and the battle's teams and
  * format. */
-interface PageOptions extends Partial<Pick<LiveDeps, 'disc' | 'words' | 'picksElsewhere'>> {
+interface PageOptions extends Partial<
+  Pick<LiveDeps, 'disc' | 'words' | 'picksElsewhere' | 'kept'>
+> {
   readonly teams?: Readonly<Record<'p1' | 'p2', ReturnType<typeof setOf>[]>>
   readonly format?: string
 }
@@ -115,31 +134,32 @@ export function livePage(
   numbers: Bw2Numbers,
   room: string,
   addresses: LiveAddresses,
-  { disc = () => 'shown', words, picksElsewhere, teams = LIVE_TEAMS, format }: PageOptions = {},
+  {
+    disc = () => 'shown',
+    words,
+    picksElsewhere,
+    kept,
+    teams = LIVE_TEAMS,
+    format,
+  }: PageOptions = {},
 ) {
   const { adapters, adapter, actions } = addresses
-  const { hook, plans, end, atPick } = fakeHook()
-  const said: string[] = []
+  const { hook, plans, end, atPick, reach } = fakeHook()
   const chosen: LiveChoice[] = []
-  const listed: NotShownList[] = []
-  const lines = pageLines()
+  const { deps, ...lines } = pageLines()
   const ram = new Map<number, number>([[adapters, adapter], ...battleWords(numbers)])
   const live = livePlayer({
     hook,
     ...memoryOf(ram),
-    say: (text) => {
-      said.push(text)
-    },
+    ...deps,
     buildFiles: () => Promise.resolve({ numbers, routine: ROUTINE }),
     chose: (choice) => {
       chosen.push(choice)
     },
-    halt: lines.halt,
-    above: lines.above,
     disc,
     ...(words && { words }),
     ...(picksElsewhere && { picksElsewhere }),
-    notShown: (list) => void listed.push(list),
+    kept,
   })
   const game = new LiveGame(teams, format)
   let fed = 0
@@ -169,9 +189,8 @@ export function livePage(
     game.battle.sendUpdates()
     feed()
   }
-  const { line, halts } = lines
-  const page = { live, plans, said, chosen, game, feed, end, atPick, answer, pick, turn, preview }
-  return { ...page, ram, line, halts, listed }
+  const page = { live, plans, chosen, game, feed, end, atPick, answer, pick, turn, preview }
+  return { ...page, ...lines, ram, reach }
 }
 
 /** A page during the entry: the build files loaded, the dump picked and the battle ready. */

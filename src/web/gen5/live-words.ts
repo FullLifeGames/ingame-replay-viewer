@@ -10,6 +10,7 @@ import {
 } from '../../gen5/backend/live-refusal.ts'
 import { MAX_EVS } from '../../gen5/backend/live-spread.ts'
 import type { PlaceReason } from '../../live/answer.ts'
+import { type FirstUnknown, FirstUnknownError } from '../../live/first-walk.ts'
 import { GameTypeRefusal } from '../../script/errors.ts'
 import { LATE_LINE } from '../practice/live-said.ts'
 
@@ -27,6 +28,11 @@ export {
 export const LIVE_LOADING = 'Loading the numbers for live play.'
 export const LIVE_STARTING = 'Your battle is ready. Starting Black 2.'
 export const LIVE_PLAYING = 'Black 2 plays your battle.'
+
+/** Over the game while it boots. */
+export const STARTS = 'Starting Black 2'
+/** The status line while the game goes to the turn of a battle past turn 1 (#260). */
+export const CATCHING_UP = 'Black 2 is catching up. Pick in your Showdown tab meanwhile.'
 
 /** The status line while a round plays: the late line while the round prints it (D7). */
 export const playingLine = (print: string | undefined): string =>
@@ -59,8 +65,6 @@ export function refusedLine(refusal: Refusal): string {
       return `Black 2 plays battles with Team Preview only. ${play}`
     case 'gen':
       return `Black 2 plays Gen 5 battles only, and this one is Gen ${String(refusal.gen)}. ${play}`
-    case 'turn':
-      return `Black 2 joins a battle at its first turn only, and this one is at turn ${String(refusal.turn)}. ${play}`
     case 'move':
       return `Black 2 does not know the move ${refusal.id} of your team. ${play}`
     case 'spread':
@@ -82,10 +86,23 @@ function stopWhy(stop: PlayStop): string {
 const gameTypeLine = (gameType: string) =>
   `Black 2 plays singles and doubles only, and Showdown calls this battle "${gameType}". ${PLAY}`
 
+/** What hides the battle's first request, by the Pokémon `who` of the player's. */
+const FIRST_WHY: Readonly<Record<FirstUnknown, (who: string) => string>> = {
+  disguise: (who) => `your ${who}'s disguise hides who came in first`,
+  alike: (who) => `you have two Pokémon named ${who}`,
+  forme: (who) => `your ${who} changed its forme`,
+  order: (who) => `the battle's log does not show when your ${who} came in`,
+}
+
+/** Why Black 2 does not come to the turn of a battle past turn 1. */
+const lateLine = ({ why, who }: FirstUnknownError) =>
+  `Black 2 cannot catch up with this battle, because ${FIRST_WHY[why](who)}. Go on in your Showdown tab.`
+
 /** The status line for an error of the build or the play: a refusal or a stop by its words, else
  * the stop with the error's message. */
 export function errorLine(error: unknown): string {
   if (error instanceof GameTypeRefusal) return gameTypeLine(error.gameType)
+  if (error instanceof FirstUnknownError) return lateLine(error)
   if (error instanceof LiveRefusalError) return refusedLine(error.refusal)
   if (error instanceof LiveStopError) return stopLine(stopWhy(error.stop))
   return stopLine((error as Error).message)

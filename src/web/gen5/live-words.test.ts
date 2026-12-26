@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { REPLAY_NUMBERS } from '../../gen5/backend/replay.fixtures'
 import type { PlaceReason } from '../../live/answer'
+import { FirstUnknownError } from '../../live/first-walk'
 import { GameTypeRefusal } from '../../script/errors'
 import { LiveRefusalError, LiveStopError } from '../../gen5/backend/live-refusal'
 import {
@@ -75,8 +76,17 @@ describe('the status line', () => {
   it('names the generation it refuses', () => {
     expect(refusedLine({ kind: 'gen', gen: 4 })).toMatch(/Gen 4/)
     expect(refusedLine({ kind: 'preview' })).toMatch(/Team Preview/)
-    expect(refusedLine({ kind: 'turn', turn: 3 })).toBe(
-      'Black 2 joins a battle at its first turn only, and this one is at turn 3. Play it in your Showdown tab.',
+  })
+
+  // Scene: the Showdown tab reloaded, and the log leaves open who came in first (#260).
+  it.each([
+    ['disguise', "because your Zoroark's disguise hides who came in first."],
+    ['alike', 'because you have two Pokémon named Zoroark.'],
+    ['forme', 'because your Zoroark changed its forme.'],
+    ['order', "because the battle's log does not show when your Zoroark came in."],
+  ] as const)('says why it cannot catch up: %s', (why, words) => {
+    expect(errorLine(new FirstUnknownError(why, 'Zoroark'))).toBe(
+      `Black 2 cannot catch up with this battle, ${words} Go on in your Showdown tab.`,
     )
   })
 

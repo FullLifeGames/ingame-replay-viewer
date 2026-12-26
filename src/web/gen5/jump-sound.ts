@@ -30,10 +30,30 @@ function gainsOf(game: SoundGame | undefined): Gain[] {
   )
 }
 
-export function gameSound(game: () => SoundGame | undefined): {
+export interface GameSound {
   hush: () => void
   restore: () => void
-} {
+}
+
+/** `sound` for each of several that silence the game on their own, as the cover and the room's
+ * button do (#260): it comes back once none of them holds it silent any more. */
+export function sharedSound(sound: GameSound): () => GameSound {
+  const holders = new Set<object>()
+  return () => {
+    const holder = {}
+    return {
+      hush: () => {
+        holders.add(holder)
+        sound.hush()
+      },
+      restore: () => {
+        if (holders.delete(holder) && holders.size === 0) sound.restore()
+      },
+    }
+  }
+}
+
+export function gameSound(game: () => SoundGame | undefined): GameSound {
   const hushed = new Map<Gain, number>()
   /** The gain of a source that was there before a cover, or that was written since. */
   let known: number | undefined

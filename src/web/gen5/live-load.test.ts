@@ -23,7 +23,9 @@ function setup() {
       runReport: () => ({ status: 'idle', frame: 0, step: 0, marks: [], watch: [], jumps: 0 }),
       onRunEnd: () => undefined,
       onUntil: () => undefined,
+      onMark: () => undefined,
     },
+    cover: { blank: () => undefined, lift: () => undefined },
     read: () => 0,
     mainRam: () => new Uint8Array(),
     say: (text) => {

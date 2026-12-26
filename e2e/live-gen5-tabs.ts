@@ -70,6 +70,10 @@ export function joinedNow(game: LiveGame): string[] {
   return [`${HEAD}${log}`, request]
 }
 
+/** What a Showdown tab gets of a battle of Gen 4, which Black 2 does not play. */
+export const otherGen = (): string[] =>
+  battleTo(1).messages.map((text) => text.replace('|gen|5', '|gen|4'))
+
 /** The Showdown tab with the old client, once the add-on has hooked it. */
 export async function showdownTab(tabs: Tabs, { servers }: LiveStack): Promise<Page> {
   const tab = await tabs.open(`${servers.showdown}/${ROOM}?client=old`)

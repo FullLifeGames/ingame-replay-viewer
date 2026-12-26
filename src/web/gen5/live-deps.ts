@@ -3,8 +3,10 @@
 import type { Gen5Hook, RunReport } from '../../gen5/hook.ts'
 import type { ReadRam } from '../../gen5/ram-check.ts'
 import type { LiveChoice } from '../../live/choice.ts'
+import type { FirstKept } from '../live/first-kept.ts'
 import type { NotShownList } from '../not-shown-parts.ts'
 import type { Words } from '../live/room-words.ts'
+import type { Cover } from './cover.ts'
 import type { LoadDeps } from './live-load.ts'
 
 export interface LiveDeps extends LoadDeps {
@@ -12,6 +14,7 @@ export interface LiveDeps extends LoadDeps {
     onRunEnd: (listener: (report: RunReport) => void) => void
     /** Hears each `until` step of the run in hand as it begins: the pick's wait among them. */
     onUntil: (listener: (report: RunReport) => void) => void
+    onMark: (listener: (name: string) => void) => void
   }
   read: ReadRam
   /** A copy of all of main RAM, in which the page finds the battle (#241). */
@@ -20,6 +23,10 @@ export interface LiveDeps extends LoadDeps {
   above: (line: string) => void
   /** Writes the list of what Black 2 leaves out beside the game, which grows (#241). */
   notShown: (list: NotShownList) => void
+  /** The cover over the game: over the boot, and until a battle past turn 1 stands at its turn. */
+  cover: Pick<Cover, 'blank' | 'lift'>
+  /** The battle's first requests, kept over a reload of the tab (#260). */
+  kept?: FirstKept | undefined
   /** Pauses the game, or keeps one that has not started paused. */
   halt: () => void
   /** Each choice as the page hands it out, for the add-on. */

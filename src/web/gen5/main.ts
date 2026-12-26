@@ -39,6 +39,8 @@ import { fixClock, wrapRuntime } from './core-runtime.ts'
 import { frameHook, readWidth } from './frame-hook.ts'
 import { heldStart } from './held-start.ts'
 import { inRoom } from './in-room.ts'
+import { gameSound, sharedSound } from './jump-sound.ts'
+import { firstKept } from '../live/first-kept.ts'
 import { wordsHere } from '../live/room-words.ts'
 import { livePanel } from './live-panel.ts'
 import { livePlayer } from './live-player.ts'
@@ -104,11 +106,14 @@ const writePanel = () => {
 }
 const turns = turnsView(() => player, say)
 
+// The cover and the battle room each silence the game on their own.
+const soundFor = sharedSound(gameSound(() => window.EJS_emulator))
 const overGame = cover(
   coverView({
     // Before the game runs EmulatorJS has no calls to take.
     emulator: () => (started ? window.EJS_emulator : undefined),
     picture: frames.picture,
+    sound: soundFor(),
     capped: () => pacing.capped,
   }),
 )
@@ -169,8 +174,8 @@ function gameStarted(): void {
     // end are said and stay (#223). The turn in the field and a cover asked for come only now.
     player.started()
     turns.started()
-    overGame.started()
   }
+  overGame.started()
   const box = document.querySelector<HTMLInputElement>('#uncapped')
   if (box) box.disabled = false
   watchSpeed(window.gen5.frames, (latest, line) => {
@@ -182,11 +187,18 @@ const emulator = emulatorStart(settings, gameStarted, isLive)
 const aboveGame = document.querySelector<HTMLElement>('#above-game')
 if (aboveGame) aboveGame.hidden = !isLive
 const panel = isLive ? livePanel(words) : undefined
-const room = isLive ? inRoom() : undefined
+const room = isLive ? inRoom(soundFor()) : undefined
 const live =
   panel &&
   livePlayer({
-    hook: { ...frames.calls, onRunEnd: frames.onRunEnd, onUntil: frames.onUntil },
+    hook: {
+      ...frames.calls,
+      onRunEnd: frames.onRunEnd,
+      onUntil: frames.onUntil,
+      onMark: frames.onMark,
+    },
+    cover: overGame,
+    kept: room && firstKept(() => sessionStorage),
     read: (address, width) => readWidth(ram.ram(), address, width),
     mainRam: () => ram.ram().read(MAIN_RAM_START, MAIN_RAM_SIZE),
     say,

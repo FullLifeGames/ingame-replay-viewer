@@ -1,6 +1,7 @@
 // The battle in an invented main RAM for the specs of live play on the Gen 5 page (#241): the server
 // that waits for the actions, its main module, and the clients' container with each Pokémon by its
 // mon ID. Every address and number is invented.
+import { clientOf } from '../../gen5/backend/slots'
 import { offsetOf } from '../../gen5/battle-mons'
 import type { BattleNumbers, Bw2Numbers, Bw2Symbol, StructLayout } from '../../gen5/bw2-numbers'
 import { MAIN_RAM_START } from '../../gen5/main-ram'
@@ -14,6 +15,7 @@ export const SERVER_STEP: Bw2Symbol = {
 const SERVER = MAIN_RAM_START + 0x100
 const MODULE = MAIN_RAM_START + 0x140
 const CONTAINER = MAIN_RAM_START + 0x200
+const CLIENT = MAIN_RAM_START + 0x800
 const MONS = MAIN_RAM_START + 0x10000
 /** The bytes from one Pokémon to the next, and the low part of main RAM that the server lies in. */
 const MON_ROOM = 0x200
@@ -27,11 +29,12 @@ export const monPointerOf = ({ pokeCon }: BattleNumbers, monId: number): number 
   CONTAINER + offsetOf(pokeCon, 'mons', 'BtlPokeCon') + 4 * monId
 
 /** The words of the battle by their address. */
-export function battleWords({ battle }: Bw2Numbers): [number, number][] {
+export function battleWords({ battle, skip }: Bw2Numbers): [number, number][] {
   const at = (base: number, layout: StructLayout, field: string) =>
     base + offsetOf(layout, field, 'the battle')
   const { server, mainModule, pokeCon, monCore, monIds } = battle
   const ids = monIds.firstByClient.flatMap((first) => [0, 1, 2, 3, 4, 5].map((i) => first + i))
+  const near = clientOf(battle.single, 'near')
   const held = ids.filter((id) => 4 * (id + 1) <= (pokeCon.fields.mons?.size ?? 0))
   return [
     [at(SERVER, server, 'proc'), SERVER_STEP.address],
@@ -40,6 +43,8 @@ export function battleWords({ battle }: Bw2Numbers): [number, number][] {
     [at(SERVER, server, 'pokeCon'), CONTAINER + pokeCon.size],
     [at(MODULE, mainModule, 'server'), SERVER],
     [at(CONTAINER, pokeCon, 'mainModule'), MODULE],
+    [at(MODULE, skip.layouts.BtlMainModule, 'clients') + 4 * near, CLIENT],
+    [at(CLIENT, skip.layouts.BtlClient, 'mainModule'), MODULE],
     ...held.flatMap((id): [number, number][] => [
       [monPointerOf(battle, id), monAddressOf(id)],
       [at(monAddressOf(id), monCore, 'monId'), id],

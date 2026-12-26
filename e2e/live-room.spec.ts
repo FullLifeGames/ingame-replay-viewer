@@ -16,7 +16,7 @@ import { refusedLine } from '../src/web/gen5/live-words.ts'
 import { NO_WEBGL, START_SOUND } from '../src/web/gen5/room-note.ts'
 import { roomWords } from '../src/web/live/room-words.ts'
 import { SAID } from '../src/web/practice/live-said.ts'
-import { battleTo, GEN5, joinedNow } from './live-gen5-tabs.ts'
+import { battleTo, GEN5, otherGen } from './live-gen5-tabs.ts'
 import {
   cutOff,
   fake,
@@ -242,8 +242,8 @@ test('names WebGL when the browser has none', async ({ page }) => {
 
 test("shows a stop's whole sentence in the game's place", async ({ page }) => {
   room = await openRoom(page, showdown.origin)
-  const sentence = await sentenceOf(room, joinedNow(battleTo(3).game))
-  await expect(sentence).toHaveText(roomWords(refusedLine({ kind: 'turn', turn: 3 })))
+  const sentence = await sentenceOf(room, otherGen())
+  await expect(sentence).toHaveText(roomWords(refusedLine({ kind: 'gen', gen: 4 })))
   await expect(room.game.locator('#above-game')).toBeHidden()
   // The game is over for good, so the way back reads as the close.
   await room.game.getByRole('button', { name: 'Close the game' }).click()

@@ -14,7 +14,7 @@ import { ROOM_BAR, type ViewWord } from '../live/room-port.ts'
 import { roomWords } from '../live/room-words.ts'
 import { element } from '../practice/elements.ts'
 import { isBlack2 } from './dump-header.ts'
-import { gameSound } from './jump-sound.ts'
+import type { GameSound } from './jump-sound.ts'
 import { roomInput } from './room-input.ts'
 import { aboveLine, pickLine } from './room-lines.ts'
 import { isOver, type Look, roomNote } from './room-note.ts'
@@ -131,8 +131,10 @@ function roomLines(viewNow: () => ViewWord) {
   }
   const look = () => {
     const hasFile = ['room-pick', 'room-reading'].every((id) => box(id).hidden !== false)
-    write(where, pickLine(viewNow(), window.gen5.live?.progress(), hasFile))
-    write(box('above-game').querySelector('p'), aboveLine(above, viewNow()))
+    const progress = window.gen5.live?.progress()
+    const catchesUp = progress?.going !== undefined
+    write(where, pickLine(viewNow(), progress, hasFile))
+    write(box('above-game').querySelector('p'), aboveLine(above, viewNow(), catchesUp))
   }
   return {
     look,
@@ -164,8 +166,9 @@ const inputTo = (hidden: () => boolean) =>
     window,
   })
 
-/** Sets the page up for Showdown's battle room; undefined in a tab of its own. */
-export function inRoom(): Black2Room | undefined {
+/** Sets the page up for Showdown's battle room; undefined in a tab of its own. `sound` is the game's
+ * for the room's own silence, beside the cover's. */
+export function inRoom(sound: GameSound): Black2Room | undefined {
   let shown: Shown = { view: 'both', asked: undefined }
   let away = false
   const viewNow = () => shown.view
@@ -181,11 +184,12 @@ export function inRoom(): Black2Room | undefined {
     lines: ['link', 'above-game'],
     passes: isBlack2,
     started: () => window.gen5.started(),
+    stands: () => window.gen5.started() && window.gen5.live?.progress().going === undefined,
     focus: () => window.EJS_emulator?.elements?.parent.focus(),
     away: (on) => {
       away = on
     },
-    sound: gameSound(() => window.EJS_emulator),
+    sound,
     fit: () => fitGame(() => shown),
     views: {
       place: box('game'),

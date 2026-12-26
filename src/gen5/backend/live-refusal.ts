@@ -5,11 +5,7 @@
 
 /** A battle Black 2 does not follow live, with what the page needs to say why. */
 export type Refusal =
-  | { kind: 'preview' }
-  | { kind: 'gen'; gen: number }
-  | { kind: 'turn'; turn: number }
-  | { kind: 'move'; id: string }
-  | SpreadRefusal
+  { kind: 'preview' } | { kind: 'gen'; gen: number } | { kind: 'move'; id: string } | SpreadRefusal
 
 /** A member whose stats no IVs, EVs and nature give: one `stat` that none reaches alone, else the
  * stats together within the EVs a Pokémon holds, with the Hidden Power the request shows. */

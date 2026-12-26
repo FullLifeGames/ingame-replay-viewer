@@ -22,7 +22,7 @@ const LOOK_MS = 500
 const looks = (count = 1) => vi.advanceTimersByTimeAsync(count * LOOK_MS)
 
 /** The page of a game called Tin in the room, with the line for the Showdown tab. */
-function tin() {
+function tin(more: Partial<GameInRoom> = {}) {
   const page = fakePage(true, ['link'])
   const now = { started: false, note: undefined as Note | undefined, over: false }
   const game: GameInRoom = {
@@ -38,6 +38,7 @@ function tin() {
     look: () => now,
     wake: () => undefined,
     fit: () => ({ look: () => undefined }),
+    ...more,
   }
   const room = roomPage(game)
   if (room === undefined) throw new Error('the page is not in the room')
@@ -45,8 +46,8 @@ function tin() {
 }
 
 /** The page with the add-on's port and its file, and the words it said so far. */
-async function withFile() {
-  const made = tin()
+async function withFile(more?: Partial<GameInRoom>) {
+  const made = tin(more)
   const { heard } = made.page.connect()
   made.room.picked(new File(['tin'], 'tin.bin'))
   const words = () => heard.flatMap((each) => (isRecord(each) && each.room ? [each.room] : []))
@@ -116,6 +117,18 @@ describe('the word that the game waits', () => {
     const { now, words } = await withFile()
     Object.assign(now, change)
     await looks(2)
+    expect(words()).toEqual(['waiting', 'show'])
+  })
+
+  // Scene: the player reloaded Showdown at turn 8, and the game starts and goes to that turn (#260).
+  it('stays until a game that catches up stands at the turn', async () => {
+    const at = { turn: false }
+    const { now, words } = await withFile({ stands: () => at.turn })
+    now.started = true
+    await looks(2)
+    expect(words()).toEqual(['waiting'])
+    at.turn = true
+    await looks()
     expect(words()).toEqual(['waiting', 'show'])
   })
 

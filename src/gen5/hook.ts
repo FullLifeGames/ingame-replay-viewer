@@ -126,6 +126,8 @@ export interface LiveProgress {
   builds: number
   /** The run in hand presses keys of the page's own. */
   pressing?: boolean
+  /** The turn the game catches up to, until it stands there (#260). */
+  going?: number
 }
 
 /** Live play's side of the hook, on a page opened with `?live=1` (#177). */

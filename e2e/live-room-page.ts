@@ -34,7 +34,16 @@ export interface FakeGame {
   fails?: boolean
   /** EmulatorJS still loads: it reports no start until the frame's `fake.start()`. */
   loads?: boolean
+  /** The page's own cover lies over the game and silences it: this game never reaches the mark at
+   * which the cover goes, so it stays (#260). */
+  covered?: boolean
 }
+
+/** A cover that never comes, in place of the page's own. */
+const NO_COVER = `
+const none = () => {}
+export const cover = () => ({ draw: async () => {}, blank: none, lift: none, resume: none, started: none })
+`
 
 /** The game in EmulatorJS's place, as its loader starts it. The canvas fills its box and shows the
  * picture whole in it, as the core does. */
@@ -92,6 +101,8 @@ window.EJS_emulator = {
   gameManager: {
     getFrameNum: () => fake.frame,
     simulateInput() {},
+    setFastForwardRatio() {},
+    toggleFastForward() {},
     setVariable(option, value) {
       fake.sets.push([option, value])
       draw(value)
@@ -140,6 +151,12 @@ export async function drawGame(target: Page | BrowserContext, options: FakeGame 
       body: LOADER,
     }),
   )
+  if (options.covered !== true) {
+    await target.route(
+      ({ pathname }) => pathname === '/cover.ts',
+      (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: NO_COVER }),
+    )
+  }
   await target.addInitScript(installFake, options)
 }
 
