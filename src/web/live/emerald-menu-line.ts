@@ -13,7 +13,14 @@ import { GIMMICK_WORDS } from '../../gen3/live-gimmick'
 import { gimmickTaken, type PlacePick, placesOf } from '../../live/answer'
 import { offers } from '../../live/answer-gimmick'
 import { asksRevival } from '../../live/revival'
-import { askLine, EMERALD, moreMovesLine, OWN_BUTTONS, rechargeLine } from './emerald-words'
+import {
+  askLine,
+  EMERALD,
+  LEFT_OR_EMPTY,
+  moreMovesLine,
+  OWN_BUTTONS,
+  rechargeLine,
+} from './emerald-words'
 
 interface MenuLines {
   /** Emerald prints it before the menu opens. */
@@ -25,10 +32,11 @@ interface MenuLines {
 const nameAt = (request: Protocol.Request, place: number): string =>
   request.side?.pokemon[place]?.name ?? ''
 
-/** Who a double's menu asks, and that B goes back; nothing in a single, which has one menu. */
+/** Who a double's menu asks, and where B leads; nothing in a single, which has one menu. */
 function askedLine(request: Protocol.Request, place: number, back: boolean): MenuLines {
   if (placesOf(request) < 2) return {}
   const forced = request.requestType === 'switch'
+  if (back && place === 0) return { open: LEFT_OR_EMPTY }
   const first = back ? { first: nameAt(request, 0) } : {}
   return { open: askLine(nameAt(request, place), { forced, ...first }) }
 }
@@ -61,7 +69,8 @@ function withOffer(lines: MenuLines, offer: string | undefined): MenuLines {
 }
 
 /** The lines of the menu that asks `place` of `request` beside the `picks` of the places before
- * it. With `back`, B in it goes back to the first Pokémon. */
+ * it. With `back`, B in it goes back to the first Pokémon, and in the first one's list it leaves the
+ * left place empty. */
 export function menuLines(
   request: Protocol.Request,
   place: number,

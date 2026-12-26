@@ -46,8 +46,9 @@ export interface ChooseOperands {
   readonly position: keyof typeof NEAR
   /** The party slot the other place picked for a switch, which the list refuses, or NO_SLOT. */
   readonly taken: number
-  /** B leaves the right place's first menu for the left place: the menu ends as `back`. The list of
-   * a revival refuses B either way. */
+  /** B leaves the right place's first menu for the left place: the menu ends as `back`. In the left
+   * place's list for a switch it leaves that place empty for the right one (#261). The list of a
+   * revival refuses B either way. */
   readonly back: boolean
 }
 
@@ -109,8 +110,10 @@ function checkGimmick({ menu, gimmick, gimmickValue, gigantamax }: ChooseOperand
 function checkChoose(choose: ChooseOperands): void {
   const { menu, moves, order, position, back } = choose
   checkGimmick(choose)
-  if (back && position === 'near') {
-    throw new Gen3Error('choose back stands at the near left, which has none before it')
+  if (back && position === 'near' && menu !== 'switch') {
+    throw new Gen3Error(
+      "choose back stands at the near left, where only a switch's list may have it",
+    )
   }
   const isSlot = (slot: number) => Number.isInteger(slot) && slot >= 0 && slot < STREAM.partySize
   if (

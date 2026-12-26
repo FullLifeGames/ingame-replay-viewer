@@ -85,6 +85,9 @@ export function askLine(name: string, { first, forced }: { first?: string; force
   return first === undefined ? asks : `${asks} ${BACK_KEY} goes back to ${first}.`
 }
 
+/** The status line of the left place's list when one Pokémon is left for both places (#261). */
+export const LEFT_OR_EMPTY = `Pick who comes in on the left. ${BACK_KEY} leaves the left place empty.`
+
 /** The status line while a menu is open that shows `shown` of the `count` moves of `name`. */
 export const moreMovesLine = (name: string, shown: number, count: number) =>
   `Emerald shows ${String(shown)} of ${name}'s ${String(count)} moves. Pick another one in your Showdown tab.`

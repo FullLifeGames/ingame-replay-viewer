@@ -4,7 +4,7 @@
 // double's request opens one menu for each place that is asked, the left one first (#251).
 import type { Protocol } from '@pkmn/protocol'
 
-import { asksPlace, offerOf, type PlacePick, placesOf } from '../live/answer'
+import { asksPlace, mayStayEmpty, offerOf, type PlacePick, placesOf } from '../live/answer'
 import { asksRevival } from '../live/revival'
 import { Gen3Error } from './errors'
 import { crystalOf, gimmickKind } from './live-gimmick'
@@ -64,20 +64,26 @@ interface Asked {
   readonly seen: PpSeen
 }
 
-/** The first place from `from` on that `request` asks the player about, or undefined. */
-export function askedPlace(request: Protocol.Request, from = 0): number | undefined {
+/** The first place from `from` on that `request` asks the player about, or undefined. After a left
+ * place that the player's `picks` leave empty, that is the right one (`asksPlace`). */
+export function askedPlace(
+  request: Protocol.Request,
+  from = 0,
+  picks: readonly PlacePick[] = [],
+): number | undefined {
   for (let place = from; place < placesOf(request); place += 1) {
-    if (asksPlace(request, place)) return place
+    if (asksPlace(request, place, picks)) return place
   }
   return undefined
 }
 
 /** What CHOOSE says of its place beside the others: the position, the party slot that an earlier
- * switch took, and whether an earlier place has a menu that B could go back to. */
+ * switch took, and whether B leads to another place: back to an earlier one's menu, or on to a later
+ * one with this place left empty. */
 function beside(request: Protocol.Request, { place, order, picks }: Asked) {
   const [row] = picks.flatMap((pick) => (pick.kind === 'switch' ? [pick.slot] : []))
   const taken = row === undefined ? NO_SLOT : (order[row] ?? NO_SLOT)
-  const back = (askedPlace(request) ?? place) < place
+  const back = (askedPlace(request) ?? place) < place || mayStayEmpty(request, place)
   return { position: place === 0 ? 'near' : 'nearRight', taken, back } as const
 }
 
@@ -154,7 +160,7 @@ export function chooseOf(
   { seen = NO_PP_SEEN, picks = [] }: ChooseFrom = {},
 ): ChooseOperands | undefined {
   if (request.requestType !== 'move' && request.requestType !== 'switch') return undefined
-  const place = askedPlace(request, picks.length)
+  const place = askedPlace(request, picks.length, picks)
   if (place === undefined) return undefined
   const asked = { place, order, picks, seen }
   return request.requestType === 'move' ? turnOf(request, asked) : listOf(request, asked)
