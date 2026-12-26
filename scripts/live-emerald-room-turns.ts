@@ -60,7 +60,8 @@ export async function requestAt({ run, game, store }: Battle, { rqid }: PageMenu
   return found
 }
 
-/** What the log shows of Red's pick: in turn `turn`, or among the lines after the first `from`. */
+/** What the log shows of Red's pick: in turn `turn`, or among the lines after the first `from`.
+ * Blue answers a forced switch of its own meanwhile, which can stop the turn before that line. */
 export async function shownAfter(
   { friend }: Battle,
   read: (lines: readonly string[]) => Shown | undefined,
@@ -69,6 +70,7 @@ export async function shownAfter(
   for (;;) {
     const shown = read(await friend.log())
     if (shown !== undefined || Date.now() > until) return shown
+    await friend.sendIn()
     await pause(500)
   }
 }
