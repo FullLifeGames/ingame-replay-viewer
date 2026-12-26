@@ -72,6 +72,29 @@ describe('what the page keeps for a reload', () => {
     )
   })
 
+  // Scene: the page heard turn 1 and the player picked the game file at turn 3. The log alone does
+  // not say which berry Natural Gift took.
+  it('is the one it heard at turn 1, before the game file came', () => {
+    const gift = { ...splash('Mew'), moves: ['Natural Gift', 'Splash'], item: 'Oran Berry' }
+    const game = new LiveGame({ p1: [gift, splash('Starmie')], p2: FOES })
+    for (const [mine, theirs] of [
+      ['team 1', 'team 1'],
+      ['move 1', 'move 1'],
+      ['move 2', 'move 1'],
+    ]) {
+      game.battle.choose('p1', mine ?? '')
+      game.battle.choose('p2', theirs ?? '')
+      game.battle.sendUpdates()
+    }
+    const follow = new LiveFollow(tabStore())
+    for (const message of game.messages.p1) follow.receive(ROOM, message)
+    follow.follow(NUMBERS)
+    expect(follow.turn()).toBe(3)
+    expect(follow.first?.request).toEqual(
+      game.seen.p1.find(({ request }) => request?.requestType === 'move')?.request,
+    )
+  })
+
   // Scene: the page came late, and the player reloads the tab again some turns later.
   it('is never one that it read from the log', () => {
     const { game } = along(team, ['switch 2'])
