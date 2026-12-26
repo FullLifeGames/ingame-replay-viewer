@@ -23,11 +23,11 @@ export const TURN_TEMPLATES = {
     start('is hoping to take its attacker down with it!'),
   ),
   grudge: tagged('STRINGID_PKMNWANTSGRUDGE', start('wants its target to bear a grudge!')),
-  // `BattleScript_SafeguardProtected`, with the Pokémon Safeguard guards as B_SCR.
   dynamaxBlocked: tagged(
     'STRINGID_MOVEBLOCKEDBYDYNAMAX',
     () => 'The move was blocked by the power of Dynamax!',
   ),
+  // `BattleScript_SafeguardProtected`, with the Pokémon Safeguard guards as B_SCR.
   safeguarded: tagged('STRINGID_PKMNUSEDSAFEGUARD', start('is protected by Safeguard!')),
   // `BattleScript_EffectSnatch`, with the user as B_ATK.
   waitsForTarget: tagged(
