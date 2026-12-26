@@ -176,10 +176,11 @@ static void FillUnrevealedTeamMembers(struct Pokemon *party, const volatile u8 *
     }
 }
 
-// A live stream's far table holds every mon of Team Preview, and the battle may bring fewer of them:
-// four of six, or one. The party keeps them all, as any of them may come, so the row of balls would
-// show too many. The intro alone shows the row (SWITCH_IN plays no battle script), with every mon at
-// full HP, so the balls past the team size go from the last slot on. A replay's row stays as it is.
+// With Team Preview, a live stream's far table holds every mon of it, and the battle may bring fewer
+// of them: four of six, or one. The party keeps them all, as any of them may come, so the row of balls
+// would show too many. The intro alone shows the row (SWITCH_IN plays no battle script), with every
+// mon at full HP, so the balls past the team size go from the last slot on. A replay's row stays as
+// it is.
 void Replay_LimitPartySummaries(const volatile u8 *stream)
 {
     u32 side, slot, balls, teamSize;

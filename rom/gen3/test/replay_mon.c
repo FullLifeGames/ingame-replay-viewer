@@ -181,3 +181,32 @@ REPLAY_TEST("MON's personality comes from its slot's generator after another sta
     }
     THEN { ExpectSlotPersonality(); }
 }
+
+// A foe's Zoroark is unseen until its disguise ends: MON gives a free slot its record, and
+// ILLUSION_OFF names that slot (#258).
+REPLAY_TEST("MON's Zoroark takes the foe's position when ILLUSION_OFF names its slot")
+{
+    u32 battler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+
+    STREAM
+    {
+        FORCE_MOVE_ANIM(TRUE);
+        StartBattle();
+        // The balls' colour fade runs on for a few frames after the last send-out.
+        ReplayStream_Pause(REPLAY_WAIT_LONG, 0);
+        ReplayStream_MonOp(REPLAY_SIDE_FAR, 3, SPECIES_ZOROARK, 140);
+        ReplayStream_IllusionOff(REPLAY_SIDE_FAR, 3);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        FORCE_MOVE_ANIM(FALSE);
+        EXPECT_EQ(gBattlerPartyIndexes[battler], 3);
+        EXPECT_EQ(farMon->species, SPECIES_ZOROARK);
+        EXPECT_EQ(farMon->maxHP, 140);
+        EXPECT_EQ(farMon->hp, 100);
+        EXPECT_EQ(gBattleSpritesDataPtr->battlerData[battler].transformSpecies, SPECIES_ZOROARK);
+        EXPECT(ReplayTest_IsPaletteOfMon(battler, FAR_SLOT(3), 0, 0));
+        EXPECT(ReplayTest_IsHealthboxCurrent(REPLAY_POSITION_FAR));
+    }
+}

@@ -26,6 +26,8 @@
 
 #define ZOROARK_HP 219
 #define LATIOS_HP  301
+// The copied mon's level differs from Zoroark's, so that a box drawn from its slot shows.
+#define LATIOS_LEVEL 80
 
 // Zoroark, Latios and Starmie.
 static void WriteParty(void)
@@ -33,6 +35,7 @@ static void WriteParty(void)
     ReplayStream_HpNumbers();
     ReplayStream_Mon(REPLAY_SIDE_NEAR, 0, SPECIES_ZOROARK, ZOROARK_HP);
     ReplayStream_Mon(REPLAY_SIDE_NEAR, 1, SPECIES_LATIOS, LATIOS_HP);
+    ReplayStream_SetU8(ReplayStream_MonOffset(REPLAY_SIDE_NEAR, 1) + REPLAY_MON_OFFSET_LEVEL, LATIOS_LEVEL);
     ReplayStream_Mon(REPLAY_SIDE_NEAR, 2, SPECIES_STARMIE, 261);
 }
 
@@ -89,6 +92,7 @@ static void ExpectZoroarksSlot(u32 hp, u32 maxHp)
     EXPECT_NE(GetMonData(SLOT(0), MON_DATA_PERSONALITY), GetMonData(SLOT(1), MON_DATA_PERSONALITY));
     EXPECT_EQ(GetMonData(SLOT(0), MON_DATA_HP), hp);
     EXPECT_EQ(GetMonData(SLOT(0), MON_DATA_MAX_HP), maxHp);
+    EXPECT_EQ(GetMonData(SLOT(0), MON_DATA_LEVEL), MAX_LEVEL);
     EXPECT_EQ(GetMonData(SLOT(1), MON_DATA_SPECIES), SPECIES_LATIOS);
     EXPECT_EQ(GetMonData(SLOT(1), MON_DATA_HP), LATIOS_HP);
 }
@@ -356,6 +360,7 @@ REPLAY_TEST("TERA under a DISGUISE tints the copied mon and stays with Zoroark's
         FORCE_MOVE_ANIM(FALSE);
         EXPECT(GetIllusionMonPtr(NEAR) == SLOT(1));
         EXPECT(ReplayTest_IsPaletteOfMon(NEAR, SLOT(1), 8, GetTeraTypeRGB(TYPE_FAIRY)));
+        EXPECT(ReplayTest_IsHealthboxCurrent(NEAR)); // Zoroark's level, not the copied mon's
         ExpectZoroarksSlot(100, ZOROARK_HP);
         EXPECT_EQ(GetMonData(SLOT(0), MON_DATA_TERA_TYPE), TYPE_FAIRY);
         EXPECT_EQ(GetActiveGimmick(NEAR), GIMMICK_TERA);

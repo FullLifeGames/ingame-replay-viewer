@@ -142,6 +142,25 @@ REPLAY_TEST("Double: SET's moves stand again after the pick of a CHOOSE with oth
     }
 }
 
+// B leaves the move list for the action menu, and Fight opens it again: the second lend must not take
+// the lent moves for the slot's own.
+REPLAY_TEST("Double: SET's moves stand again after a move menu that B left and Fight opened again")
+{
+    static const u16 keys[] = { A_BUTTON, B_BUTTON, A_BUTTON, A_BUTTON, A_BUTTON };
+
+    STREAM
+    {
+        StartDouble();
+        ChooseScratch();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        EXPECT_EQ(gReplayLive.end, REPLAY_LIVE_END_MOVE);
+        ExpectSet(0, &sTwoMoves);
+    }
+}
+
 REPLAY_TEST("Double: SET's moves stand again after the page closes the target pick of a CHOOSE")
 {
     static const u16 keys[] = { A_BUTTON, A_BUTTON, REPLAY_TEST_KEY_CLOSE(1) };
