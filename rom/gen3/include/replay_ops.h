@@ -37,7 +37,11 @@ void Replay_Wait(u32 frames);
 void Replay_PutMonOnField(u32 battler, u32 slot, u32 hp, u32 status);
 
 // The party slot's mon is that of record from now on, in place of the team table's (MON).
+// It forgets the max PP that a SET gave the slot's old mon.
 void Replay_KeepRecord(u32 side, u32 slot, const volatile u8 *record);
+
+// The max PP of the move at place (0 to 3) of the party slot, for the summary (SET).
+void Replay_KeepMaxPp(u32 side, u32 slot, u32 place, u32 maxPp);
 
 // replay_setup.c: builds the mon of a MON's record.
 struct Pokemon;

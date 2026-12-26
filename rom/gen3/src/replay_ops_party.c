@@ -31,8 +31,9 @@ bool32 Replay_OpMon(const volatile u8 *operands, u32 step)
     return TRUE;
 }
 
-// The PP Ups of a move whose max PP the stream gives: the fewest that reach it. The game works a
-// party mon's max PP out of them (CalculatePPWithBonus).
+// The PP Ups of a move whose max PP the stream gives: the fewest that reach it, or three when the
+// game's own table falls short of it, as for a Gen 8 battle's Roost (#259). The summary shows the
+// stream's own number (Replay_KeepMaxPp).
 static u32 GetPpUps(u32 move, u32 maxPp)
 {
     u32 ups;
@@ -71,6 +72,7 @@ bool32 Replay_OpSet(const volatile u8 *operands, u32 step)
         pp = place[REPLAY_CHOOSE_MOVE_OFFSET_PP];
         SetMonData(mon, MON_DATA_MOVE1 + i, &value);
         SetMonData(mon, MON_DATA_PP1 + i, &pp);
+        Replay_KeepMaxPp(operands[REPLAY_SET_OFFSET_SIDE], operands[REPLAY_SET_OFFSET_SLOT], i, place[REPLAY_CHOOSE_MOVE_OFFSET_MAX_PP]);
         if (value != MOVE_NONE)
             ppBonuses |= GetPpUps(value, place[REPLAY_CHOOSE_MOVE_OFFSET_MAX_PP]) << (2 * i);
     }

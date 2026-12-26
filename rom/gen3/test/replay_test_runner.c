@@ -19,9 +19,11 @@
 #include "replay_ops.h"
 #include "sound.h"
 #include "sprite.h"
+#include "string_util.h"
 #include "text.h"
 #include "window.h"
 #include "test/replay_test.h"
+#include "constants/characters.h"
 #include "constants/rgb.h"
 #include "constants/songs.h"
 
@@ -594,6 +596,27 @@ static void LookAtCursor(struct ReplayTestLook *look)
     }
 }
 
+// The number of a right-aligned text of ConvertIntToDecimalStringN, which starts with spacers.
+static u32 ReadNumber(const u8 *text)
+{
+    u32 i, number = 0;
+
+    for (i = 0; i < 3 && text[i] != EOS; i++)
+    {
+        if (text[i] >= CHAR_0 && text[i] <= CHAR_9)
+            number = number * 10 + text[i] - CHAR_0;
+    }
+    return number;
+}
+
+// PrintMoveNameAndPP (pokemon_summary_screen.c) writes a move's PP and max PP into these two
+// before it prints them, and nothing on the move page writes there after its last move.
+static void LookAtSummary(struct ReplayTestLook *look)
+{
+    look->summaryPp = ReadNumber(gStringVar1);
+    look->summaryMaxPp = ReadNumber(gStringVar2);
+}
+
 static void LookAtGimmick(struct ReplayTestLook *look, u32 battler)
 {
     u32 i;
@@ -638,6 +661,7 @@ static void TakeLook(u32 n)
     look->descriptionOpen = gBattleStruct->descriptionSubmenu;
     look->categoryIconSpriteId = gCategoryIconSpriteId;
     LookAtGimmick(look, battler);
+    LookAtSummary(look);
 }
 
 static void PressKey(u16 key)

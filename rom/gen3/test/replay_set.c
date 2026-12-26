@@ -177,3 +177,115 @@ REPLAY_TEST("Double: SET's moves stand again after the page closes the target pi
         ExpectSet(0, &sTwoMoves);
     }
 }
+
+// The summary itself (#259). Showdown's Gen 8 gives Roost 16 PP, and the expansion's Roost has a base
+// of 5, so no count of PP Ups reaches it. The move page prints its last move last.
+static const struct ReplayStreamSet sGen8Roost =
+{
+    .stats = { 1, 2, 3, 4, 5 },
+    .moves = { { MOVE_TACKLE, 56, 56 }, { MOVE_EMBER, 40, 40 }, { MOVE_ROOST, 13, 16 } },
+};
+
+static const struct ReplayStreamSet sGen9Roost =
+{
+    .stats = { 1, 2, 3, 4, 5 },
+    .moves = { { MOVE_TACKLE, 56, 56 }, { MOVE_EMBER, 40, 40 }, { MOVE_ROOST, 6, 8 } },
+};
+
+// POKéMON, the second row, SUMMARY, and two pages on to the moves. DOWN there shows the third row.
+#define SETTLE REPLAY_TEST_KEY_WAIT, REPLAY_TEST_KEY_WAIT, REPLAY_TEST_KEY_WAIT
+static const u16 sSummaryKeys[] = {
+    DPAD_DOWN, A_BUTTON, DPAD_DOWN, A_BUTTON, DPAD_DOWN, A_BUTTON, SETTLE,
+    DPAD_RIGHT, SETTLE, DPAD_RIGHT, SETTLE, REPLAY_TEST_KEY_LOOK(0),
+    DPAD_DOWN, SETTLE, REPLAY_TEST_KEY_LOOK(1),
+    B_BUTTON, SETTLE, REPLAY_TEST_KEY_CLOSE(1),
+};
+
+// Three near mons. The list's second row is party slot 2 and its third row slot 1.
+static void StartThree(void)
+{
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 2, SPECIES_STARMIE, 100);
+    StartBattle();
+}
+
+static void OpenSummary(void)
+{
+    struct ReplayStreamChoose choose = { .menu = REPLAY_CHOOSE_MENU_TURN, .moves = { { MOVE_SCRATCH, 5, 5 } }, .order = { 0, 2, 1, 3, 4, 5 }, .taken = REPLAY_CHOOSE_TAKEN_NONE };
+
+    ReplayStream_Choose(NEAR, &choose);
+    ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    ReplayTest_PressKeys(sSummaryKeys, ARRAY_COUNT(sSummaryKeys));
+}
+
+static void ExpectSummary(u32 n, u32 pp, u32 maxPp)
+{
+    EXPECT(ReplayTest_Look(n)->taken);
+    EXPECT_EQ(ReplayTest_Look(n)->summaryPp, pp);
+    EXPECT_EQ(ReplayTest_Look(n)->summaryMaxPp, maxPp);
+}
+
+REPLAY_TEST("The summary shows SET's max PP for each row of the party list")
+{
+    STREAM
+    {
+        StartThree();
+        ReplayStream_Set(REPLAY_SIDE_NEAR, 2, &sGen8Roost);
+        ReplayStream_Set(REPLAY_SIDE_NEAR, 1, &sGen9Roost);
+        OpenSummary();
+    }
+    THEN
+    {
+        EXPECT_EQ(gReplayLive.end, REPLAY_LIVE_END_CLOSED);
+        ExpectSummary(0, 13, 16);
+        ExpectSummary(1, 6, 8);
+    }
+}
+
+REPLAY_TEST("The summary shows the max PP of the last SET")
+{
+    STREAM
+    {
+        StartThree();
+        ReplayStream_Set(REPLAY_SIDE_NEAR, 2, &sGen8Roost);
+        ReplayStream_Set(REPLAY_SIDE_NEAR, 1, &sGen9Roost);
+        ReplayStream_Set(REPLAY_SIDE_NEAR, 2, &sGen9Roost);
+        ReplayStream_Set(REPLAY_SIDE_NEAR, 1, &sGen8Roost);
+        OpenSummary();
+    }
+    THEN
+    {
+        ExpectSummary(0, 6, 8);
+        ExpectSummary(1, 13, 16);
+    }
+}
+
+// A slot without a SET, as one that a MON gave a new mon after it, shows the game's own number.
+REPLAY_TEST("The summary shows the game's own max PP for a mon that no SET names")
+{
+    u32 slot, place, maxPp[PARTY_SIZE] = {0};
+
+    STREAM
+    {
+        ReplayStream_Live();
+        StartThree();
+        ReplayStream_Set(REPLAY_SIDE_NEAR, 2, &sGen8Roost);
+        ReplayStream_MonOp(REPLAY_SIDE_NEAR, 2, SPECIES_STARMIE, 100);
+        OpenSummary();
+    }
+    THEN
+    {
+        for (slot = 1; slot <= 2; slot++)
+        {
+            for (place = 0; place < MAX_MON_MOVES; place++)
+            {
+                u32 move = GetMonData(SLOT(slot), MON_DATA_MOVE1 + place);
+
+                if (move != MOVE_NONE)
+                    maxPp[slot] = CalculatePPWithBonus(move, 0, place);
+            }
+            EXPECT_NE(maxPp[slot], 0);
+        }
+        ExpectSummary(0, maxPp[2], maxPp[2]);
+        ExpectSummary(1, maxPp[1], maxPp[1]);
+    }
+}

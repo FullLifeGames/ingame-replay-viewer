@@ -1,0 +1,26 @@
+The summary's move page works a move's max PP out of its PP Ups and the game's own table. A Gen 8
+battle gives some moves more PP than that table does with three PP Ups: Roost has 16 there and at
+most 8 here. The page asks Replay_GetSummaryMaxPp, which gives the number of the stream's SET and
+the game's own in every other battle (#259).
+
+diff --git a/src/pokemon_summary_screen.c b/src/pokemon_summary_screen.c
+index 801dfe0..ceb5260 100644
+--- a/src/pokemon_summary_screen.c
++++ b/src/pokemon_summary_screen.c
+@@ -35,6 +35,7 @@
+ #include "pokemon_summary_screen.h"
+ #include "pokerus.h"
+ #include "region_map.h"
++#include "replay_interpreter.h"
+ #include "scanline_effect.h"
+ #include "sound.h"
+ #include "sprite.h"
+@@ -4049,7 +4050,7 @@ static void PrintMoveNameAndPP(u8 moveIndex)
+ 
+     if (move != 0)
+     {
+-        pp = CalculatePPWithBonus(move, summary->ppBonuses, moveIndex);
++        pp = Replay_GetSummaryMaxPp(sMonSummaryScreen->curMonIndex, moveIndex, CalculatePPWithBonus(move, summary->ppBonuses, moveIndex));
+         PrintTextOnWindowToFit(moveNameWindowId, GetMoveName(move), 0, moveIndex * 16 + 1, 0, 1);
+         ConvertIntToDecimalStringN(gStringVar1, summary->pp[moveIndex], STR_CONV_MODE_RIGHT_ALIGN, 2);
+         ConvertIntToDecimalStringN(gStringVar2, pp, STR_CONV_MODE_RIGHT_ALIGN, 2);

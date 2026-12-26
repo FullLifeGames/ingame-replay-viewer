@@ -9,6 +9,7 @@
 #include "m4a.h"
 #include "main.h"
 #include "palette.h"
+#include "party_menu.h"
 #include "pokemon.h"
 #include "recorded_battle.h"
 #include "replay_interpreter.h"
@@ -51,6 +52,7 @@ struct ReplayState
     u16 printWait; // the frames the next PRINT waits after its text: B_WAIT_TIME_LONG or a PRINT_WAIT's
     const volatile u8 *records[NUM_BATTLE_SIDES][PARTY_SIZE]; // the record of each party slot that a MON gave, or NULL for the table's
     u16 lastingForms[NUM_BATTLE_SIDES][PARTY_SIZE]; // the lasting form of each party slot, or SPECIES_NONE
+    u8 maxPp[NUM_BATTLE_SIDES][PARTY_SIZE][MAX_MON_MOVES]; // the max PP a SET gave each move, or 0
     u8 takenGimmicks[MAX_BATTLERS_COUNT]; // the Dynamax or the Tera each battler took since it entered, or GIMMICK_NONE
     u8 step;
     u8 lastOp; // the op that ended last, REPLAY_OP_END (0) before the first
@@ -411,6 +413,29 @@ u32 Replay_GetStatus1(u32 status)
 void Replay_KeepRecord(u32 side, u32 slot, const volatile u8 *record)
 {
     sReplay.records[side][slot] = record;
+    memset(sReplay.maxPp[side][slot], 0, sizeof(sReplay.maxPp[side][slot]));
+}
+
+void Replay_KeepMaxPp(u32 side, u32 slot, u32 place, u32 maxPp)
+{
+    sReplay.maxPp[side][slot][place] = maxPp;
+}
+
+// While the party list is open, the game holds the player's party in the list's order
+// (UpdatePartyToBattleOrder), and the summary counts its mons in that order too. An even row's party
+// slot is the high four bits of its byte.
+u32 Replay_GetSummaryMaxPp(u32 row, u32 place, u32 fallback)
+{
+    u32 slot, maxPp;
+
+    if (!sReplay.loaded || row >= PARTY_SIZE)
+        return fallback;
+    slot = gBattlePartyCurrentOrder[row / 2];
+    slot = (row & 1) ? slot & 0xF : slot >> 4;
+    if (slot >= PARTY_SIZE)
+        return fallback;
+    maxPp = sReplay.maxPp[REPLAY_SIDE_NEAR][slot][place];
+    return maxPp != 0 ? maxPp : fallback;
 }
 
 static const volatile u8 *GetRecord(u32 side, u32 slot)
