@@ -110,7 +110,6 @@ describe('the word that the game waits', () => {
 
   it.each([
     ['a sentence in the game’s place', { note: { kind: 'failed', text: 'Tin broke.' } }],
-    ['work that the game names', { note: { kind: 'busy', text: 'Building Tin.' } }],
     ['a game that is over', { over: true }],
     ['a started game', { started: true }],
   ] as const)('is taken back at %s', async (_name, change) => {
@@ -118,6 +117,17 @@ describe('the word that the game waits', () => {
     Object.assign(now, change)
     await looks(2)
     expect(words()).toEqual(['waiting', 'show'])
+  })
+
+  // Scene: a low window, and the page builds its game from the kept file: the player has nothing to
+  // do there, and Showdown's lead buttons stay free (#260).
+  it('stays while the game names its work', async () => {
+    const { now, words } = await withFile()
+    now.note = { kind: 'busy', text: 'Building Tin.' }
+    await looks(2)
+    now.note = undefined
+    await looks()
+    expect(words()).toEqual(['waiting'])
   })
 
   // Scene: the player reloaded Showdown at turn 8, and the game starts and goes to that turn (#260).

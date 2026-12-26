@@ -23,7 +23,9 @@ export function waitWord(stands: () => boolean) {
   let found: Looked = { note: undefined, over: false }
   let said: boolean | undefined
   const tell = () => {
-    const waits = !asking && !stands() && found.note === undefined && !found.over && !spoken()
+    // The game names its own work, such as a build, while the player has nothing to do.
+    const reads = found.note !== undefined && found.note.kind !== 'busy'
+    const waits = !asking && !stands() && !reads && !found.over && !spoken()
     if (port === undefined || waits === said) return
     said = waits
     sayWord(port, waits ? 'waiting' : 'show')
