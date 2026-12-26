@@ -18,7 +18,7 @@ const look = () => vi.advanceTimersByTimeAsync(LOOK_MS)
 /** The page of a game called Tin in the room, with the add-on's port and the way back. */
 function tin() {
   const page = fakePage(true, ['talk'])
-  const now = { started: false, takes: false, note: undefined, over: false }
+  const now = { started: false, takes: false, catchesUp: false, note: undefined, over: false }
   const game: GameInRoom = {
     name: 'Tin',
     keptAs: 'tin',
@@ -28,6 +28,7 @@ function tin() {
     passes: () => Promise.resolve(true),
     started: () => now.started,
     takes: () => now.takes,
+    catchesUp: () => now.catchesUp,
     focus: () => undefined,
     sound: { hush: () => undefined, restore: () => undefined, silent: () => undefined },
     look: () => now,
@@ -85,7 +86,7 @@ describe('the way back once the battle has ended', () => {
     expect(back.textContent).toBe('Close the game')
   })
 
-  // Scene: the battle ends while the game loads, or on its way to a later turn. It plays the end.
+  // Scene: the battle ends while the game loads. It plays the end.
   it('waits for a game that has taken the battle and still loads', async () => {
     const { back, now, battle, join, say } = tin()
     join()
@@ -94,6 +95,25 @@ describe('the way back once the battle has ended', () => {
     say('ended')
     await look()
     expect(back.textContent).toBe(SHOWDOWNS_VIEW)
+  })
+
+  // Scene: you reload in turn 9, and your foe forfeits while the game is on its way.
+  it.each([false, true])('offers the close while it catches up, started: %s', async (started) => {
+    const { back, now, heard, battle, join } = tin()
+    join()
+    Object.assign(now, { started, takes: true, catchesUp: true })
+    battle('|init|battle\n|turn|9')
+    await look()
+    expect(back.textContent).toBe(SHOWDOWNS_VIEW)
+    battle('|init|battle\n|turn|9', '|\n|win|Ann')
+    await look()
+    expect(back.textContent).toBe('Close the game')
+    // The game stands at the turn and plays the end: the close stays.
+    Object.assign(now, { started: true, catchesUp: false })
+    await look()
+    expect(back.textContent).toBe('Close the game')
+    back.click()
+    expect(heard.at(-1)).toEqual({ room: 'close' })
   })
 
   it('leaves a game that plays to end the battle in its own time', async () => {

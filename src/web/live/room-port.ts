@@ -8,7 +8,7 @@
 // when the game shall take the keys. It says `ended` once the battle has its win or tie, for a page
 // that has not joined it (#260). The page says `back` when the player presses "Back to
 // Showdown's view", and `close` when the player presses "Close the game", which stands there once
-// the game played the battle to its end or stopped. From the port's arrival on it says `waiting`
+// the game played the battle to its end or stopped, or catches up with a battle that is over. From the port's arrival on it says `waiting`
 // while it has nothing for the player to do or read, and `show` once it has (room-waits.ts). For a
 // game of two screens (#257) the add-on says where Showdown's own buttons stand, `under` the scene
 // or `inside` it, and the page says which screens it shows, `top` or `both` (room-views.ts). It says
