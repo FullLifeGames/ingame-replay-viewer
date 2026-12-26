@@ -540,3 +540,16 @@ REPLAY_TEST("A far Gengar has no shadow as a Gigantamax")
         EXPECT(gSprites[gBattleSpritesDataPtr->healthBoxesData[battler].shadowSpriteIdSecondary].invisible);
     }
 }
+
+// The switch-in of a form without a shadow turns the shadow's callback off, and no part of the end's
+// animation turns it on again.
+REPLAY_TEST("The far shadow comes back when a far Gengar's Gigantamax ends")
+{
+    STREAM
+    {
+        StartGigantamax(SPECIES_GENGAR, SPECIES_GENGAR_GMAX);
+        EndGigantamax(REPLAY_SIDE_FAR, SPECIES_GENGAR);
+        SettleAndEnd();
+    }
+    THEN { ExpectFarShadowOf(SPECIES_GENGAR); }
+}

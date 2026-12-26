@@ -1,6 +1,7 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_controllers.h"
+#include "battle_gfx_sfx_util.h"
 #include "battle_gimmick.h"
 #include "replay_ops.h"
 #include "constants/battle.h"
@@ -73,6 +74,12 @@ bool32 Replay_OpDynamax(const volatile u8 *operands, u32 step)
 // healthbox redraw (Replay_RedrawHealthbox) puts "Lv" back, and B_ANIM_FORM_CHANGE, which starts
 // with the redraw's last step, reloads the sprite with no tint (HandleSpeciesGfxDataChange), from the
 // party slot, which holds the copied mon meanwhile under a DISGUISE (Replay_LendDisguise).
+// Last, a far mon gets the shadow of its species again, as a form change gives it (ShowFormSprite):
+// the switch-in of Gengar's or Garbodor's Gigantamax form turned it off (suppressEnemyShadow), and
+// the game's script leaves it off (#259). The species is the one the animation drew
+// (transformSpecies), or the battle mon's where none played. The disguise's slot is not read, and a
+// DISGUISE is a near mon's. The callback hides the shadow while the mon's sprite is hidden or a
+// substitute stands, and turns itself off once the mon is off the field (SpriteCB_EnemyShadow).
 bool32 Replay_OpDynamaxEnd(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
@@ -80,6 +87,8 @@ bool32 Replay_OpDynamaxEnd(const volatile u8 *operands, u32 step)
     if (step == REPLAY_REDRAW_STEPS)
     {
         Replay_TakeDisguiseBack(battler);
+        if (!IsOnPlayerSide(battler))
+            SetBattlerShadowSpriteCallback(battler, gBattleMons[battler].species);
         return TRUE;
     }
     if (step == 0)
