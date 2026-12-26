@@ -44,9 +44,10 @@ export function withListed(
   return [...named, ...rest]
 }
 
-/** The most PP a move takes: with three PP Ups, which Showdown gives each move that takes them. */
-function mostPp(name: string): number {
-  const { pp, noPPBoosts } = Dex.moves.get(requestNameOf(name))
+/** The most PP a move takes in the battle's generation: with three PP Ups, which Showdown gives each
+ * move that takes them. */
+function mostPp(name: string, gen: number): number {
+  const { pp, noPPBoosts } = Dex.forGen(gen).moves.get(requestNameOf(name))
   return noPPBoosts ? pp : Math.floor((pp * 8) / 5)
 }
 
@@ -55,12 +56,12 @@ function mostPp(name: string): number {
 function movesOf(
   mon: RequestMon,
   slot: number,
-  { seen, note }: { seen: PpSeen; note: Note },
+  { seen, gen, note }: { seen: PpSeen; gen: number; note: Note },
 ): MovePlace[] {
   const moves = mon.moves.slice(0, CHOOSE.moveCount).map((name) => {
     const move = note(requestMoveOf(name))
     const last = lastPp(seen, slot, move)
-    const most = mostPp(name)
+    const most = mostPp(name, gen)
     return { move, ...(last ?? { pp: most, maxPp: most }) }
   })
   return [...moves, ...Array.from({ length: CHOOSE.moveCount - moves.length }, () => EMPTY)]
@@ -70,12 +71,13 @@ function movesOf(
 const sentOf = (whole: readonly Instruction[], slot: number): string =>
   JSON.stringify(whole.findLast((one) => one.op === 'set' && one.slot === slot))
 
-/** What a part's records read: the list of the request, the party slot at each of its rows, and the
- * PP the requests showed, this one among them. */
+/** What a part's records read: the list of the request, the party slot at each of its rows, the
+ * PP the requests showed, this one among them, and the battle's generation. */
 export interface Listed {
   readonly request: Protocol.Request
   readonly order: readonly number[]
   readonly seen: PpSeen
+  readonly gen: number
 }
 
 /** The records of a part, and the fallbacks of every item and move that the game holds of them,
@@ -88,7 +90,7 @@ export interface Records {
 /** The ITEMs and SETs of a part that opens a menu, after the instructions the game has, `whole`. */
 export function partyRecords(
   whole: readonly Instruction[],
-  { request, order, seen }: Listed,
+  { request, order, seen, gen }: Listed,
   before: readonly Fallback[],
 ): Records {
   const first = !whole.some(({ op }) => op === 'set')
@@ -102,7 +104,7 @@ export function partyRecords(
     const slot = order[row] ?? row
     const { atk, def, spe, spa, spd } = mon.stats
     const stats = { atk, def, spe, spa, spd }
-    const moves = movesOf(mon, slot, { seen, note })
+    const moves = movesOf(mon, slot, { seen, gen, note })
     const set: SetOp = { op: 'set', side: 'near', slot, stats, moves }
     if (!first) return JSON.stringify(set) === sentOf(whole, slot) ? [] : [set]
     const item = mon.item === '' ? 0 : note(itemOf(mon.item))

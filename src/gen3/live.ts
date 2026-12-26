@@ -107,7 +107,7 @@ function asked(
   const choose = chooseOf(request, order, { seen: pp, ...(picks === undefined ? {} : { picks }) })
   if (choose === undefined) return undefined
   const seen = ppAfter(pp, request, order)
-  const records = partyRecords(whole, { request, order, seen }, listed)
+  const records = partyRecords(whole, { request, order, seen, gen: script.gen }, listed)
   const own: Instruction[] = [
     ...records.instructions,
     ...printsOf(line),
