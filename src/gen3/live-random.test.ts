@@ -45,6 +45,41 @@ const BATTLES: readonly (readonly [scene: string, RandomPair, seed: number, line
   ],
 ]
 
+const DYNAMAXED = (side: 'p1' | 'p2', who = '[^|]*', detail = '') =>
+  new RegExp(`^\\|-start\\|${side}a: ${who}\\|Dynamax\\|${detail}`, 'm')
+
+/** Gen 8's battles (#259): both sides Dynamax, and each line beside shows the scene. */
+const GEN8: readonly (readonly [scene: string, RandomPair, seed: number, lines: RegExp[]])[] = [
+  [
+    'a single in which both sides Gigantamax, with a Roost, Rest or Recover move played',
+    'plain8',
+    17,
+    [
+      DYNAMAXED('p1', undefined, 'Gmax'),
+      DYNAMAXED('p2', undefined, 'Gmax'),
+      /^\|move\|p1a: [^|]*\|(Roost|Recover|Soft-Boiled|Rest)\|/m,
+    ],
+  ],
+  [
+    'a single in which a Chansey of more than 1,000 HP Dynamaxes',
+    'plain8',
+    4,
+    [DYNAMAXED('p1', 'Chansey'), DYNAMAXED('p2'), /^\|-heal\|p1a: Chansey\|\d+\/\d{4}/m],
+  ],
+  [
+    'a single in which Silvally’s Multi-Attack takes another type',
+    'types8',
+    26,
+    [DYNAMAXED('p1', 'Silvally'), DYNAMAXED('p2'), /^\|move\|p1a: Silvally\|Max Geyser\|/m],
+  ],
+  [
+    'a single in which Zoroark stands under its disguise',
+    'ownZoroark8',
+    7,
+    [DYNAMAXED('p1'), DYNAMAXED('p2'), /^\|replace\|p1a: Zoroark\|/m],
+  ],
+]
+
 /** How many members Zoroark shows as, one after the other. */
 const COPIED: Partial<Record<RandomPair, number>> = { ownZoroark: 1, ownZoroarkDouble: 2 }
 
@@ -65,6 +100,24 @@ describe('a random battle to its end', () => {
     expect(disguised > 0).toBe(pair.startsWith('ownZoroark'))
     const copied = stream?.held.flatMap((one) => (one.op === 'disguise' ? [one.slot] : []))
     expect(new Set(copied).size).toBe(COPIED[pair] ?? 0)
+  })
+})
+
+describe('a Gen 8 random battle to its end (#259)', () => {
+  it.each(GEN8)('plays %s', (_, pair, seed, lines) => {
+    const { format, teams } = randomBattle(pair)
+    const run = playRandom(format, teams, seed)
+
+    for (const line of lines) expect(run.game.live.p1.log).toMatch(line)
+    expect(run.differences).toEqual([])
+    expect(run.requests).toBeGreaterThan(10)
+    expect(run.compared).toBe(run.requests * 6)
+    expect(run.stream?.ended).toBe(true)
+    expect(run.disguised > 0).toBe(pair === 'ownZoroark8')
+    expect(run.rejoins).toBeGreaterThan(0)
+    // A Gigantamax takes its form and leaves it by FORM_CHANGE.
+    const forms = run.stream?.held.filter(({ op }) => op === 'formChange').length ?? 0
+    expect(forms > 0).toBe(/^\|-start\|[^\n]*\|Dynamax\|Gmax/m.test(run.game.live.p1.log))
   })
 })
 

@@ -6,7 +6,7 @@ import type { Protocol } from '@pkmn/protocol'
 import type { PokemonSet } from '@pkmn/sim'
 
 import { offerOf, type PlacePick, placesOf } from '../live/answer'
-import type { LiveBattle } from '../live/battle'
+import { type LiveBattle, NO_BATTLE, receive } from '../live/battle'
 import { choiceOf, movePicks, placePicks } from '../live/draw'
 import { asksRevival } from '../live/revival'
 import { HP_SCALE } from '../script/hp-scale'
@@ -37,6 +37,9 @@ export interface RandomRun {
   /** The members that Regenerator or Natural Cure healed on the bench: Showdown writes no line for
    * it, so the game shows their old HP until they come in (#261). */
   readonly benchHeals: number
+  /** How many times the Showdown tab reloaded, in the second turn of a Dynamax of the player's
+   * (#259). */
+  readonly rejoins: number
 }
 
 /** A generator of numbers below 1 that `seed` fixes (mulberry32). */
@@ -107,12 +110,32 @@ function holdsAs(held: SlotState, wanted: Health): boolean {
   return held.hp === wanted.hp && held.maxHp === wanted.maxHp && held.status === wanted.status
 }
 
+/** Whether the player's Pokémon stands in the second turn of its Dynamax. */
+function secondDynamaxTurn(log: string): boolean {
+  const start = [...log.matchAll(/^\|-start\|p1a: [^|]*\|Dynamax/gm)].at(-1)
+  if (start === undefined) return false
+  const since = log.slice(start.index)
+  return (
+    !/^\|(-end\|p1a: [^|]*\|Dynamax|faint\|p1a)/m.test(since) && since.split('|turn|').length === 2
+  )
+}
+
+/** The state that the whole of `stream` leaves. */
+function stateOf({ start, whole }: LiveStream): BattleState {
+  const foe = { species: 0, maxHp: HP_SCALE }
+  const { near } = start.tables.parties
+  const state = freshState({ near, far: Array.from({ length: near.length }, () => foe) })
+  for (const instruction of whole) apply<Instruction['op']>(state, instruction)
+  return state
+}
+
 /** The player's side: the script, the stream, and the battle that the stream leaves. */
 class Near {
   stream: LiveStream | undefined
   requests = 0
   compared = 0
   benchHeals = 0
+  rejoins = 0
   disguised = 0
   readonly differences: string[] = []
   private readonly scripts = new LiveScripts()
@@ -139,7 +162,25 @@ class Near {
     if (part === undefined) return
     this.play(part)
     const last = part.stream.whole.at(-1)
-    if (last?.op === 'choose' && asked !== undefined) this.compare(last.order, asked)
+    if (last?.op !== 'choose' || asked === undefined) return
+    this.compare(last.order, asked)
+    this.rejoin()
+  }
+
+  /** In the second turn of a Dynamax of the player's, a reload of the Showdown tab, which sends the
+   * log and the request again, leaves the game the same party and the same Pokémon in place. */
+  private rejoin(): void {
+    const battle = this.game.messages.p1.reduce(receive, NO_BATTLE)
+    const script = new LiveScripts().at(battle)
+    if (!secondDynamaxTurn(battle.log) || script === undefined || this.stream === undefined) return
+    const part = nextPart(this.stream, script, battle.request)
+    this.rejoins += 1
+    const shown = (stream: LiveStream) => {
+      const { parties, places } = stateOf(stream)
+      return JSON.stringify([parties.near, places.near])
+    }
+    if (part === undefined || shown(part.stream) === shown(this.stream)) return
+    this.differ('another party after a rejoin')
   }
 
   private partOf(script: PosedScript, { request }: LiveBattle): LivePart | undefined {
@@ -230,6 +271,6 @@ export function playRandom(
     }
   }
   near.look()
-  const { stream, requests, compared, disguised, differences, benchHeals } = near
-  return { game, stream, requests, compared, disguised, differences, benchHeals }
+  const { stream, requests, compared, disguised, differences, benchHeals, rejoins } = near
+  return { game, stream, requests, compared, disguised, differences, benchHeals, rejoins }
 }
