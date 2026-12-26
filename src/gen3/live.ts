@@ -16,7 +16,7 @@ import type { Fallback } from './fallbacks'
 import { chooseOf } from './live-choose'
 import { arrivals } from './live-arrivals'
 import { NO_PP_SEEN, ppAfter, type PpSeen } from './live-pp'
-import { partyRecords } from './live-sets'
+import { partyRecords, withListed } from './live-sets'
 import type { PosedScript } from './live-script'
 import { inSlots, placesOf, slotOf } from './live-slots'
 import { liveStart, type LiveStart } from './live-start'
@@ -40,6 +40,8 @@ export interface LiveStream {
   readonly ended: boolean
   /** The PP the requests of the parts showed. */
   readonly pp: PpSeen
+  /** The fallbacks of the items and moves in the records of the player's party. */
+  readonly listed: readonly Fallback[]
   /** The script that `held` is the translation of, with that translation's fallbacks. */
   readonly translated?: Translated
 }
@@ -92,11 +94,11 @@ export interface Ask {
 /** The page's own instructions at the end of a part, the records of the player's party that changed,
  * the line and the menu `request` opens, with the PP seen from that request on. */
 function asked(
-  { start, whole, pp }: LiveStream,
+  { start, whole, pp, listed }: LiveStream,
   script: BattleScript,
   request: Protocol.Request | undefined,
   { line = '', picks }: Ask,
-): { own: Instruction[]; pp: PpSeen } | undefined {
+): (Pick<LiveStream, 'pp' | 'listed'> & { own: Instruction[] }) | undefined {
   if (request === undefined) return undefined
   const { places } = placesOf(start, script)
   const order = followOrder(places.order, script.events, 'near').map((index) =>
@@ -105,9 +107,13 @@ function asked(
   const choose = chooseOf(request, order, { seen: pp, ...(picks === undefined ? {} : { picks }) })
   if (choose === undefined) return undefined
   const seen = ppAfter(pp, request, order)
-  const records = partyRecords(whole, { request, order, seen })
-  const own: Instruction[] = [...records, ...printsOf(line), { op: 'choose', ...choose }]
-  return { own, pp: seen }
+  const records = partyRecords(whole, { request, order, seen }, listed)
+  const own: Instruction[] = [
+    ...records.instructions,
+    ...printsOf(line),
+    { op: 'choose', ...choose },
+  ]
+  return { own, pp: seen, listed: records.listed }
 }
 
 /** The disguises of `script` by team index, where `order` has the index at each row of the first
@@ -143,18 +149,20 @@ function grow(
   const { start } = stream
   const { next, mons, fallbacks } = translationOf(stream, script)
   const ended = next.at(-1)?.op === 'end'
-  const menu = ended ? { own: [], pp: stream.pp } : asked(stream, script, request, ask)
+  const menu = ended
+    ? { own: [], pp: stream.pp, listed: stream.listed }
+    : asked(stream, script, request, ask)
   if (menu === undefined) return undefined
-  const { own, pp } = menu
+  const { own, pp, listed } = menu
   const whole = [...stream.whole, ...mons, ...next.slice(stream.held.length), ...own]
   const bytes = encodeStream({ ...start.tables, instructions: whole })
   const before = stream.bytes.length === 0 ? STREAM.tablesEnd : stream.bytes.length
   const translated = { script, fallbacks }
   return {
-    stream: { start, held: next, whole, bytes, ended, pp, translated },
+    stream: { start, held: next, whole, bytes, ended, pp, listed, translated },
     part: bytes.slice(before),
     length: bytes.length - STREAM.tablesEnd,
-    fallbacks: [...start.fallbacks, ...fallbacks],
+    fallbacks: withListed([...start.fallbacks, ...fallbacks], listed),
   }
 }
 
@@ -163,7 +171,7 @@ function grow(
 export function beginLive(script: PosedScript, request: Protocol.MoveRequest): LivePart {
   const start = liveStart(script, request)
   const bytes = new Uint8Array()
-  const empty = { start, held: [], whole: [], bytes, ended: false, pp: NO_PP_SEEN }
+  const empty = { start, held: [], whole: [], bytes, ended: false, pp: NO_PP_SEEN, listed: [] }
   const first = grow(empty, script, request)
   if (first === undefined) throw new Error('the first request opens no menu')
   return first

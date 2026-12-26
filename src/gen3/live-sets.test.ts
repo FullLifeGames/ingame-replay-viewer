@@ -102,3 +102,38 @@ describe('the player’s party in a live battle (#258)', () => {
     expect(own(added(again, first.stream))).toEqual([])
   })
 })
+
+// TR01 and Paleo Wave are content that the expansion lacks.
+describe('an item or a move of the player’s party that the game lacks (#258)', () => {
+  function begunWith() {
+    const holder = { ...setOf('Snorlax', ['Splash', 'Paleo Wave']), item: 'TR01' }
+    const near = [holder, { ...setOf('Mewtwo', ['Splash']), item: 'TR01' }]
+    const far = [setOf('Chansey', ['Splash', 'Knock Off'])]
+    const game = new Gen9Game({ p1: near, p2: far }, 'gen9customgame')
+    game.choose('team 12', 'team 1')
+    return { game, first: beginLive(scriptOf(game), request(game)) }
+  }
+
+  const gaps = ({ fallbacks }: LivePart) =>
+    fallbacks
+      .filter(({ kind }) => kind === 'item' || kind === 'move')
+      .map(({ line, kind }) => ({ kind, named: line > 0 }))
+
+  it('is listed once from the party’s records, before the log names it', () => {
+    expect(gaps(begunWith().first)).toEqual([
+      { kind: 'move', named: false },
+      { kind: 'item', named: false },
+    ])
+  })
+
+  it('is listed once, by the log’s line, when the log names it later', () => {
+    const { game, first } = begunWith()
+    game.choose('move 2', 'move 2')
+    const second = nextPart(first.stream, scriptOf(game), request(game))
+    if (second === undefined) throw new Error('no second part')
+    expect(gaps(second)).toEqual([
+      { kind: 'item', named: true },
+      { kind: 'move', named: true },
+    ])
+  })
+})
