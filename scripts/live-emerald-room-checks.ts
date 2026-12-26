@@ -3,6 +3,7 @@
 // sound over a time of listening. Pure.
 import { MIXER_RATE } from '../src/web/wasm/protocol.ts'
 import { type Made, saidOf, type Shown, standing } from './live-room-log.ts'
+import { RELOAD_CHECKS } from './live-room-reload.ts'
 
 /** Each check by its name, with the sentence the report says. */
 export const EMERALD_CHECKS = {
@@ -31,6 +32,11 @@ export const EMERALD_CHECKS = {
   turns: 'the game made a pick in every turn of a whole battle',
   picks: 'each pick of a whole battle stands in the server’s log as made',
   winner: 'the page and the game name the winner of the server’s log',
+  ...RELOAD_CHECKS,
+  reloadWords:
+    'on the way the status line says that Emerald catches up, and the turn stands in the game’s place',
+  reloadSilent: 'on the way the game writes no sound',
+  reloadGame: 'a pick by the keys after the reload stands in the server’s log',
 } as const
 
 export type EmeraldCheck = keyof typeof EMERALD_CHECKS
@@ -64,6 +70,30 @@ export const WHOLE_CHECKS: readonly EmeraldCheck[] = [
   'store',
 ]
 
+/** The checks that a run with a reload alone makes (#260). */
+const RELOAD_ONLY: readonly EmeraldCheck[] = [
+  ...(Object.keys(RELOAD_CHECKS) as (keyof typeof RELOAD_CHECKS)[]),
+  'reloadWords',
+  'reloadSilent',
+  'reloadGame',
+]
+
+/** The checks of a run with a reload. */
+export const RELOAD_RUN: readonly EmeraldCheck[] = [
+  'menu',
+  'loads',
+  ...RELOAD_ONLY,
+  'showdown',
+  'away',
+  'back',
+  'words',
+  'end',
+  'close',
+  'errors',
+  'requests',
+  'store',
+]
+
 /** What a format's battle can show: Terastallization, and the gimmicks beside it (#252). */
 export interface Offers {
   readonly tera: boolean
@@ -82,6 +112,7 @@ export function wantedChecks(
 ): EmeraldCheck[] {
   const unwanted: ReadonlySet<EmeraldCheck> = new Set([
     ...WHOLE_ONLY,
+    ...RELOAD_ONLY,
     ...(https ? [] : (['secure'] as const)),
     ...(doubles ? [] : DOUBLE_CHECKS),
     // A run's leads hold the Mega Stone or the Z-Crystal and take it first, so no Tera is planned.

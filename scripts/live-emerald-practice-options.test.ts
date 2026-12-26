@@ -52,6 +52,19 @@ describe('the options of the run in the battle room (#248)', () => {
     expect(of('--frames out --https')).toThrow('--room')
     expect(of('--frames out --room --turns 2')).toThrow('--turns')
   })
+
+  // Scene: the player reloads Showdown's tab in turn 4 (#260).
+  it('take the turn of a reload', () => {
+    const reload = (args: string) => runOptions(args.split(' ')).room?.reload
+    expect(reload('--frames out --room --reload 4')).toBe(4)
+    expect(reload('--frames out --room --format gen8randombattle --reload 2')).toBe(2)
+    expect(reload('--frames out --room')).toBeUndefined()
+    const of = (args: string) => () => runOptions(args.split(' '))
+    expect(of('--frames out --reload 4')).toThrow('--reload need --room')
+    expect(of('--frames out --room --reload 1')).toThrow('--reload takes a turn from 2, not "1"')
+    expect(of('--frames out --room --reload x')).toThrow('--reload takes a whole number')
+    expect(of('--frames out --room --whole --reload 4')).toThrow('without --whole')
+  })
 })
 
 // Scene: the same command plays a double (#251).

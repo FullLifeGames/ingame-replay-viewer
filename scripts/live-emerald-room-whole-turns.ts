@@ -88,17 +88,17 @@ function atRandom(battle: Battle, count: Friendly): Battle {
   return { ...battle, friend: { ...friend, sendIn: answer } }
 }
 
-/** The menu's request, and both parties at the menu against it and the other player's request. */
-async function askedAt(battle: Whole, menu: PageMenu) {
+/** The menu's request, and what differed between both parties at the menu and it and the other
+ * player's request. */
+export async function askedAt(battle: Battle & Pick<Whole, 'judge'>, menu: PageMenu) {
   const asked = await requestAt(battle, menu)
   const far = await battle.run.blue.evaluate(openRequest, battle.room)
   const { parties } = await look(battle.keys)
   const { request, log: lines, turn } = asked
   const seen = { request, far: far?.json, log: lines, parties }
-  for (const fault of battle.judge.compare({ number: menu.number, turn }, seen)) {
-    log(`the parties differ: ${fault}`)
-  }
-  return asked
+  const faults = battle.judge.compare({ number: menu.number, turn }, seen)
+  for (const fault of faults) log(`the parties differ: ${fault}`)
+  return { ...asked, faults }
 }
 
 /** The menus of one request of a double, one Pokémon after the other; the choice that went out. */

@@ -195,7 +195,7 @@ function judgeShowdown(
 
 /** A turn picked on Showdown's own buttons from Showdown's view; gives the menu after it, at which
  * the player is back in the game, and whether the log showed the picks. */
-async function showdownTurn(battle: Battle, menu: PageMenu, way: TurnsWay) {
+export async function showdownTurn(battle: Battle, menu: PageMenu, way: TurnsWay) {
   const { run, keys, friend } = battle
   const { request, turn } = await requestAt(battle, menu)
   const before = await look(keys)

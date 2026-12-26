@@ -15,6 +15,8 @@ export interface PageProgress {
   readonly phase: string
   readonly menu?: number
   readonly rqid?: number
+  /** The turn that the game goes to out of sight (#260). */
+  readonly going?: number
   readonly stopped?: string
 }
 

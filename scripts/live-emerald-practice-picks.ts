@@ -12,6 +12,8 @@ import { startOrder } from '../src/gen3/live-pick.ts'
 import { answerTo, offerOf, type PlayerPick } from '../src/live/answer.ts'
 import { hasEnded } from '../src/live/battle.ts'
 import { playsRandom } from '../src/live/random-formats.ts'
+import { catchingUpLine } from '../src/web/live/late-words.ts'
+import { roomWords } from '../src/web/live/room-words.ts'
 import { battleOf, keysLeft, storedMessages } from './gen5-live-practice-picks.ts'
 import { doubleActor } from './live-emerald-practice-double.ts'
 import { gimmickWish } from './live-emerald-practice-gimmick.ts'
@@ -27,6 +29,9 @@ import { runFormat, type RunFormat } from './live-emerald-practice-options.ts'
 export { hasEnded }
 /** The run's seeded random numbers, for the same reason. */
 export const runRandom = (seed: number): (() => number) => seededRandom(seed)
+
+/** What the status line says in the battle room while the game goes to a battle's turn (#260). */
+export const catchingWords = roomWords(catchingUpLine('Emerald'))
 
 /** The battle as the add-on's store holds it: its open request, its turn, and each message in which
  * Showdown refused a pick. */

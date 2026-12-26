@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { Gen9Game } from '../src/gen3/live-sim-testing.ts'
 import { RELAY_KEYS, RELAY_VERSION } from '../src/live/relay.ts'
 import {
+  catchingWords,
   doubleActorOf,
   foeTeamOf,
   hasEnded,
@@ -254,5 +255,11 @@ describe('the near side of a Random Battle (#258)', () => {
       foeAnswers(game, foe)
     }
     expect(sent).toBeGreaterThan(5)
+  })
+})
+
+describe('the status line on the way to a battle’s turn (#260)', () => {
+  it('is the one of the battle room', () => {
+    expect(catchingWords).toBe("Emerald is catching up. Pick on Showdown's buttons meanwhile.")
   })
 })

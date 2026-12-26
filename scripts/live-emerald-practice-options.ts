@@ -3,7 +3,8 @@
 // for a short run that shows the setup works. With --room the run plays in Showdown's battle room
 // instead (live-emerald-room.ts, #248), in the browser of --browser and, with --https, behind the
 // https proxy of the runs; with --whole it plays one battle there to its end
-// (live-emerald-room-whole-turns.ts, #258).
+// (live-emerald-room-whole-turns.ts, #258), and with --reload it reloads the Showdown tab at a turn's
+// menu (live-emerald-room-reload.ts, #260).
 import { parseArgs } from 'node:util'
 
 import { Dex } from '@pkmn/sim'
@@ -113,6 +114,8 @@ export interface RoomWay {
   readonly https: boolean
   /** Both sides pick at random until the battle has a winner. */
   readonly whole?: true
+  /** The turn at whose menu the run reloads the player's Showdown tab (#260). */
+  readonly reload?: number
 }
 
 const fault = (text: string) => new RangeError(`live-emerald-practice: ${text}`)
@@ -128,6 +131,7 @@ interface RoomValues {
   readonly https: boolean
   readonly whole: boolean
   readonly turns?: string | undefined
+  readonly reload?: string | undefined
 }
 
 /** The formats the run plays where it stands, with the words that say where. */
@@ -143,17 +147,36 @@ function formatOf(value: string, way: RoomValues): RunFormat {
   throw fault(`--format takes ${known.join(' or ')}${where}, not "${value}"`)
 }
 
-function roomWay({ room, browser, https, whole, turns }: RoomValues): RoomWay | undefined {
+/** The turn of a reload, which a battle past turn 1 alone catches up with. */
+function reloadTurn(value: string, whole: boolean): number {
+  if (whole) throw fault('--reload plays its own picks, without --whole')
+  const turn = countOf('reload', value)
+  if (turn < 2) throw fault(`--reload takes a turn from 2, not "${value}"`)
+  return turn
+}
+
+/** Refuses the options of the battle room in a run without it. */
+function noRoom({ browser, https, whole, reload }: RoomValues): void {
+  if (browser !== undefined || https || whole || reload !== undefined)
+    throw fault('--browser, --https, --whole and --reload need --room')
+}
+
+function roomWay(values: RoomValues): RoomWay | undefined {
+  const { room, browser, https, whole, turns, reload } = values
   if (!room) {
-    if (browser !== undefined || https || whole)
-      throw fault('--browser, --https and --whole need --room')
+    noRoom(values)
     return undefined
   }
   if (turns !== undefined) throw fault('--turns has no use with --room, whose turns are planned')
   const wanted = browser ?? 'chromium'
   const known = ROOM_BROWSERS.find((each) => each === wanted)
   if (known === undefined) throw fault(`--browser takes firefox or chromium, not "${wanted}"`)
-  return { browser: known, https, ...(whole ? { whole } : {}) }
+  return {
+    browser: known,
+    https,
+    ...(whole ? { whole } : {}),
+    ...(reload === undefined ? {} : { reload: reloadTurn(reload, whole) }),
+  }
 }
 
 /** The run's options from its command line `args`. */
@@ -171,6 +194,7 @@ export function runOptions(args: readonly string[]): RunOptions {
       browser: { type: 'string' },
       https: { type: 'boolean', default: false },
       whole: { type: 'boolean', default: false },
+      reload: { type: 'string' },
     },
   })
   const client = parseClient(values.client)

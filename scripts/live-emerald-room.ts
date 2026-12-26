@@ -9,6 +9,9 @@
 // With --whole the run is one battle instead, played at random by both sides until it has a winner
 // (live-emerald-room-whole-turns.ts, #258).
 //
+// With --reload <turn> it is one battle with a reload of Red's Showdown tab at that turn's menu
+// (live-emerald-room-reload.ts, #260).
+//
 // With --https the proxy of the runs stands before Showdown's client and our page. Firefox runs
 // with a window, under `xvfb-run` and `LIBGL_ALWAYS_SOFTWARE=1`; its sound is judged where the
 // machine gives it a sound output. The pictures and the report (report.txt) go to --frames, out of
@@ -43,6 +46,7 @@ import {
   type EmeraldCheck,
   figureLine,
   figuresOf,
+  RELOAD_RUN,
   soundVerdict,
   tabLines,
   wantedChecks,
@@ -55,6 +59,7 @@ import {
   SETTLE_MS,
   workerWay,
 } from './live-emerald-room-end.ts'
+import { playReload } from './live-emerald-room-reload.ts'
 import { DOUBLE_TURNS } from './live-emerald-room-double.ts'
 import { listenFor } from './live-emerald-room-game.ts'
 import { type EmeraldStack, servedAddon, startEmeraldStack } from './live-emerald-room-stack.ts'
@@ -116,8 +121,12 @@ async function firstBattle(run: EmeraldRun, https: boolean): Promise<string> {
   return room
 }
 
-/** One battle from the press to its winner, both sides at random (#258). */
-async function wholeBattle(run: EmeraldRun): Promise<void> {
+/** One battle from the press to the end that `play` gives it: its winner, both sides at random
+ * (#258), or a reload of Red's Showdown tab and the turns after it (#260). */
+async function oneBattle(
+  run: EmeraldRun,
+  play: (battle: Battle, menu: PageMenu) => Promise<void>,
+): Promise<void> {
   const room = await challengeFirst(run)
   const pressed = Date.now()
   const battle = await pressPlay(run, room)
@@ -127,7 +136,7 @@ async function wholeBattle(run: EmeraldRun): Promise<void> {
     run.report.check('menu', true, `${room}: one press`)
     await shot(run, 'first-menu')
     checkLoads(battle)
-    await playWhole(battle, menu)
+    await play(battle, menu)
   } catch (error) {
     await atFault(battle)
     throw error
@@ -191,7 +200,10 @@ async function openRun(
 /** The battles of the run; a step that throws is a miss by its words. */
 async function battles(run: EmeraldRun, tabs: Tabs, { way, stack }: Start): Promise<void> {
   try {
-    if (way.whole === true) await wholeBattle(run)
+    const { whole, reload } = way
+    if (whole === true) await oneBattle(run, playWhole)
+    else if (reload !== undefined)
+      await oneBattle(run, (battle, menu) => playReload(battle, menu, reload, turnsOf(run)))
     else {
       const first = await firstBattle(run, way.https)
       const second = await lastBattle(run, first)
@@ -241,6 +253,13 @@ async function windowsIn(
   }
 }
 
+/** What the report must hold of the run. */
+function checksOf({ format }: RunOptions, { https, whole, reload }: RoomWay) {
+  const offers = runFormat(format)
+  if (whole === true) return wholeChecks(offers.gimmicks)
+  return reload === undefined ? wantedChecks(https, offers.doubles, offers) : RELOAD_RUN
+}
+
 /** Plays the run in the battle room; the exit code. */
 export async function runRoom(options: RunOptions, way: RoomWay): Promise<number> {
   const deadline = Date.now() + options.minutes * 60_000
@@ -265,12 +284,7 @@ export async function runRoom(options: RunOptions, way: RoomWay): Promise<number
   }
   if (configHash() !== before) report.misses.push('the fetched checkout’s config changed')
   log(sampleLine())
-  const offers = runFormat(options.format)
-  const wanted =
-    way.whole === true
-      ? wholeChecks(offers.gimmicks)
-      : wantedChecks(way.https, offers.doubles, offers)
-  const code = report.end(wanted)
+  const code = report.end(checksOf(options, way))
   writeFileSync(join(options.frames, 'report.txt'), `${lines.join('\n')}\n`)
   return code
 }
