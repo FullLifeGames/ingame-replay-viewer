@@ -63,6 +63,14 @@ const GEN8: readonly (readonly [string, Setup])[] = [
   ['random8-fox', gen8('ownZoroark8', ['disguise', 'disguiseEnded', 'foxFaint', 'endByTurn'])],
 ]
 
+/** The player's Showdown tab reloads (#260): in `late` while the player's Zoroark stands in its
+ * disguise, and in `late8` in the turns of a Dynamax of the player's. The stream of each holds the
+ * catch-up alone of the turns before. */
+const LATE: readonly (readonly [string, Setup])[] = [
+  ['late', { ...setup('ownZoroark', [...SINGLE, ...OWN_FOX]), late: 5 }],
+  ['late8', { ...setup('plain8', [...SINGLE, 'mon', 'dynamax', 'faint', 'end']), late: 5 }],
+]
+
 export const RANDOM_SETUPS: readonly (readonly [string, Setup])[] = [
   ['random-near', single],
   ['random-far', single],
@@ -71,6 +79,7 @@ export const RANDOM_SETUPS: readonly (readonly [string, Setup])[] = [
   ['random-fox', setup('ownZoroark', [...SINGLE, ...OWN_FOX])],
   ['random-foe-fox', foeFox()],
   ...GEN8,
+  ...LATE,
 ]
 
 const baseOf = (species: string): string => Dex.species.get(species).baseSpecies

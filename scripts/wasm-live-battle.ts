@@ -13,6 +13,7 @@ import type { LiveBattle } from '../src/live/battle.ts'
 import { POSITION } from '../src/gen3/stream/format.ts'
 import type { Player, Side } from '../src/script/types.ts'
 import { emeraldPlayer } from '../src/web/live/emerald-play.ts'
+import type { FirstKept } from '../src/web/live/first-kept.ts'
 import type { LiveMirror } from '../src/web/wasm/live-channel.ts'
 import { pickChoice, seededRandom } from './live-opponent.ts'
 import { GEN9_TEAM_A, GEN9_TEAM_B } from './live-teams-gen9.ts'
@@ -47,6 +48,9 @@ export interface Setup {
   readonly random?: readonly string[]
   /** A double whose near side leaves the left place empty for its last Pokémon once (#261). */
   readonly leftEmpty?: true
+  /** The turn at which the player's Showdown tab reloads: the game starts there (#260). Both sides
+   * answer at random until then. */
+  readonly late?: number
 }
 
 /** The practice battle's two sample teams. */
@@ -133,6 +137,11 @@ export class LiveDuel {
   private fed = 0
   private opened = 0
   private readonly player: ReturnType<typeof emeraldPlayer>
+  /** The first request for a move, which the tab kept over its reload. */
+  private first: Protocol.Request | undefined
+  /** The instructions that the game plays out of sight, and those it has played. */
+  private opening = 0
+  private done = 0
 
   constructor(seed: number, setup: Setup = PRACTICE) {
     const { teams: sets, format = 'gen9ou', preview } = setup
@@ -146,18 +155,22 @@ export class LiveDuel {
       chose: ({ choice }) => this.sent.push(choice),
       notShown: () => undefined,
       ...(setup.start === undefined ? {} : { start: setup.start }),
+      ...(setup.late === undefined ? {} : { kept: this.tabStore() }),
     })
     const teams = { p1: [...sets.p1], p2: [...sets.p2] }
     this.sim = new Gen9Game(teams, format, `${String(seed) as `${number}`},2,3,4`)
     this.preview(preview, near)
     this.wanted = setup.random
     this.judge = setup.random && new RandomJudge(this.request('p1'))
-    this.settle()
+    this.begins(setup.late, near)
     this.near = nearSide(setup, near, this.judge?.near)
     const started: Uint8Array[] = []
     this.player.picked({
-      start: (stream) => started.push(stream),
-      opening: () => false,
+      start: (stream, opening = 0) => {
+        this.opening = opening
+        started.push(stream)
+      },
+      opening: () => this.done < this.opening,
       append: (part) => this.parts.push(part),
       close: (menu) => (this.closing = menu),
       mirror: () => this.mirror,
@@ -207,9 +220,11 @@ export class LiveDuel {
     return { ...party, hidden: hiddenIn(log, party.team) }
   }
 
-  /** One look of the page after a frame, at the live block `mirror`. */
-  look(mirror: LiveMirror): Look {
+  /** One look of the page after a frame, at the live block `mirror`, with `done` instructions
+   * played. */
+  look(mirror: LiveMirror, done: number): Look {
     this.mirror = mirror
+    this.done = done
     this.player.tick()
     for (const choice of this.sent.splice(0)) this.hand(choice)
     const progress = this.player.progress()
@@ -280,14 +295,49 @@ export class LiveDuel {
     this.judge?.note(this.sim.live.p2.request, this.sim.posesOf('p2'))
   }
 
-  /** The foe answers each request it has, then the page takes the messages that came. */
-  private settle(): void {
+  /** What the page kept in the tab before its reload. */
+  private tabStore(): FirstKept {
+    return {
+      read: () => ({ ...(this.first && { first: this.first }) }),
+      keep: () => undefined,
+      drop: () => undefined,
+    }
+  }
+
+  /** The page gets the battle from its start, or after a reload of the tab in turn `late`. */
+  private begins(late: number | undefined, random: () => number): void {
+    if (late === undefined) this.settle()
+    else this.reloads(late, random)
+  }
+
+  /** Both sides answer at random up to turn `turn`; then the page after the reload gets the battle
+   * as it stands. */
+  private reloads(turn: number, random: () => number): void {
+    this.foeAnswers()
+    this.first = this.request('p1')
+    while (this.turn < turn) {
+      if (this.sim.winner !== undefined) throw new Error(`no turn ${String(turn)} in this battle`)
+      const choice = pickChoice(this.request('p1'), random) ?? ''
+      if (!this.sim.offer('p1', withoutId(choice))) this.sim.offer('p1', 'default')
+      this.foeAnswers()
+    }
+    this.fed = this.sim.messages.p1.length
+    this.player.rejoin(this.room, this.sim.live.p1)
+  }
+
+  /** The foe answers each request it has. */
+  private foeAnswers(): void {
     while (this.sim.waitsFor('p2')) {
       const choice = pickChoice(this.request('p2'), this.foe) ?? ''
       if (!this.sim.offer('p2', withoutId(choice))) this.sim.offer('p2', 'default')
       this.noteDisguise()
     }
     this.noteDisguise()
+  }
+
+  /** The foe answers, then the page takes the messages that came. */
+  private settle(): void {
+    this.foeAnswers()
     const { p1 } = this.sim.messages
     while (this.fed < p1.length) {
       const text = p1[this.fed] ?? ''
