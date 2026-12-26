@@ -9,7 +9,9 @@ import type { PokemonSet } from '@pkmn/sim'
 
 import { LIVE_TEAMS, setOf } from '../src/gen5/backend/live-testing.ts'
 import type { MenuModel } from '../src/gen5/backend/menu-testing.ts'
+import { baseSpecie } from '../src/gen5/backend/names.ts'
 import type { ReplayNumbers } from '../src/gen5/backend/replay.ts'
+import { isStruggle } from '../src/gen5/live-moves.ts'
 import { menuOf, moveNum } from '../src/gen5/live-round.ts'
 import type { Player } from '../src/script/types.ts'
 import { FollowedMenu } from '../src/web/gen5/live-copies-testing.ts'
@@ -19,7 +21,7 @@ import type { RowParts } from '../src/web/not-shown-list.ts'
 import type { NotShownList } from '../src/web/not-shown-parts.ts'
 import { moveChoice } from './gen5-live-bars-battle.ts'
 import type { HeldMove } from './gen5-live-page.ts'
-import type { Listed } from './gen5-live-transform-verdict.ts'
+import type { ClientWant, Listed } from './gen5-live-transform-verdict.ts'
 import { RunBase } from './gen5-live-run.ts'
 import {
   STEPS,
@@ -44,6 +46,9 @@ const NONE = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }
 const bulky = { ...NONE, hp: 252, def: 4 }
 const held = (ability: string, item = 'Leftovers') => ({ item, ability, evs: bulky })
 
+/** The PP that Mew's Splash starts with: its three uses before the menu of the game's Struggle. */
+const SPLASH_PP = 3
+
 /** The near team: the Ditto that leads, the Mew with the Scarf, the Blissey with Mimic, and three of
  * the specs' team behind them. */
 const NEAR: PokemonSet[] = [
@@ -55,11 +60,15 @@ const NEAR: PokemonSet[] = [
   ...LIVE_TEAMS.p1.filter((set) => !['Ditto', 'Mew', 'Blissey'].includes(set.species)).slice(0, 3),
 ]
 
-/** The far team: the Blissey that Ditto copies, the Snorlax with Encore, and the specs' team. */
+/** The far team: the Blissey that Ditto copies, the Snorlax with Encore and Magic Room, the Ditto
+ * that comes in late, and three of the specs' team. */
 const FAR: PokemonSet[] = [
   setOf('Blissey', ['Taunt', 'Disable', 'Torment', 'Seismic Toss'], held('Prankster')),
-  setOf('Snorlax', ['Encore', 'Seismic Toss', 'Soft-Boiled', 'Recover'], held('Prankster')),
-  ...LIVE_TEAMS.p2.filter((set) => !['Blissey', 'Snorlax'].includes(set.species)).slice(0, 4),
+  setOf('Snorlax', ['Encore', 'Magic Room', 'Soft-Boiled', 'Recover'], held('Prankster')),
+  setOf('Ditto', ['Transform'], held('Imposter')),
+  ...LIVE_TEAMS.p2
+    .filter((set) => !['Blissey', 'Snorlax', 'Ditto'].includes(set.species))
+    .slice(0, 3),
 ]
 
 const TEAMS: Readonly<Record<Player, PokemonSet[]>> = { p1: NEAR, p2: FAR }
@@ -72,6 +81,8 @@ export interface AtMenu {
   /** The front's mon ID, and its moves by Showdown's request. */
   readonly front: { readonly monId: number; readonly moves: readonly HeldMove[] }
   readonly list: Listed
+  /** What the clients' copies of the near party and of the far front must be. */
+  readonly clients: readonly (ClientWant & { readonly monId: number })[]
 }
 
 const textOf = ({ head, kind, rest }: RowParts): string => `${head}${kind}${rest}`
@@ -82,17 +93,34 @@ const listedOf = ({ heading, rows, apart }: NotShownList): Listed => ({
   apart: (apart?.rows ?? []).map(textOf),
 })
 
-/** The front's moves as `request` lists them, in the Pokémon's own order. */
-function movesOf(request: Protocol.MoveRequest): HeldMove[] {
+/** The front's moves as `request` lists them, in the Pokémon's own order; a list of Struggle alone
+ * carries no PP, so `held`, the simulator's slots, give them. */
+function movesOf(request: Protocol.MoveRequest, held: readonly SimSlot[]): HeldMove[] {
   const shown = request.active[0]?.moves ?? []
+  if (isStruggle(shown)) {
+    return held.map(({ id, pp, maxpp }) => ({ move: numberOf(id), pp, maxPp: maxpp }))
+  }
   return (request.side.pokemon[0]?.moves ?? []).map((id) => {
-    const move = moveNum(id)
+    const move = numberOf(id)
     const found = shown.find((one) => moveNum(one.id) === move)
-    if (move === undefined || found === undefined || !('maxpp' in found)) {
+    if (found === undefined || !('maxpp' in found)) {
       throw new Error(`request ${String(request.rqid)} gives ${id} no PP`)
     }
     return { move, pp: found.pp, maxPp: found.maxpp }
   })
+}
+
+/** A move slot of the simulator's Pokémon. */
+interface SimSlot {
+  readonly id: string
+  readonly pp: number
+  readonly maxpp: number
+}
+
+function numberOf(id: string): number {
+  const found = moveNum(id)
+  if (found === undefined) throw new Error(`no Gen 5 move ${id}`)
+  return found
 }
 
 /** The list the page holds once it queued a round for `follow` (live-rows.ts). */
@@ -117,6 +145,23 @@ export class TransformRun extends RunBase<TransformScene> {
 
   constructor(seed: number) {
     super({ teams: TEAMS, seed, lead: 'team 1' }, LIVE_ROOM)
+    this.joinLate()
+    this.drain()
+  }
+
+  /** The page hears no Team Preview request, as one that joins the battle late: Ditto's own moves
+   * come from the page alone (src/live/own-copy.ts). */
+  private joinLate(): void {
+    const { p1 } = this.game.messages
+    p1.splice(0, p1.length, ...p1.filter((text) => !text.includes('"teamPreview"')))
+  }
+
+  /** Leaves Mew's Splash with SPLASH_PP, before any request lists it. */
+  private drain(): void {
+    const mew = this.game.battle.sides[0].pokemon.find(({ set }) => set.species === 'Mew')
+    const splash = mew?.baseMoveSlots.find(({ id }) => id === 'splash')
+    if (splash === undefined) throw new Error('the near team has no Mew with Splash')
+    splash.pp = SPLASH_PP
   }
 
   /** The near player's next act, after the far player's pick; undefined once every step played. */
@@ -154,9 +199,38 @@ export class TransformRun extends RunBase<TransformScene> {
     return {
       model,
       follow: this.follow,
-      front: { monId: front.monId, moves: movesOf(request) },
+      front: {
+        monId: front.monId,
+        moves: movesOf(request, this.game.battle.sides[0].active[0]?.moveSlots ?? []),
+      },
       list: before ?? listOf(this.follow),
+      clients: this.clients(numbers, request),
     }
+  }
+
+  /** The clients' copies at the menu of `request`: each near Pokémon transformed where the
+   * simulator's is, one that is not in front with its own moves, and the far front. */
+  private clients(numbers: ReplayNumbers, request: Protocol.MoveRequest): AtMenu['clients'] {
+    const { near, far } = this.orders(numbers)
+    const [ours, theirs] = this.game.battle.sides
+    const nearOnes = request.side.pokemon.map((mon, i) => {
+      const species = baseSpecie(mon.speciesForme).name
+      const found = ours.pokemon.find(({ set }) => set.species === mon.speciesForme)
+      if (found === undefined) {
+        throw new Error('the simulator has no near Pokémon of a member of the request')
+      }
+      const transformed = i === 0 && found.transformed
+      const own = i === 0 ? undefined : mon.moves.map(numberOf)
+      return { monId: near[i] ?? NaN, species, transformed, ...(own && { moves: own }) }
+    })
+    const foe = theirs.active[0]
+    if (foe === undefined) throw new Error('the far side has no Pokémon in front')
+    const farOne = {
+      monId: far[0] ?? NaN,
+      species: `the far ${foe.set.species}`,
+      transformed: foe.transformed,
+    }
+    return [...nearOnes, farOne]
   }
 
   /** Passes over a step that waits once what it waits for is gone. */

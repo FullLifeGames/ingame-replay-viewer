@@ -90,8 +90,18 @@ export class MenuModel {
 
   /** The moves that the Pokémon at `place` owns, which its party shows once it left. */
   ownAt(place: number): MenuMove[] {
-    const held = this.slots.get(this.front('near', place)) ?? []
+    return this.ownOf(this.front('near', place))
+  }
+
+  /** The moves that the Pokémon `monId` owns. */
+  ownOf(monId: number): MenuMove[] {
+    const held = this.slots.get(monId) ?? []
     return held.map(({ truth }) => truth).filter(({ move }) => move !== 0)
+  }
+
+  /** Whether the Pokémon `monId` turned into another one since it came in. */
+  hasTransformed(monId: number): boolean {
+    return this.transformed.has(monId)
   }
 
   /** The mon ID at `side`'s place `place`. */

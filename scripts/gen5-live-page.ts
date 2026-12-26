@@ -180,6 +180,30 @@ export function slotsOf(
   })
 }
 
+/** Whether the BattleMon at `address` turned into another one since it came in. */
+export function transformedAt(
+  read: ReadRam,
+  address: number,
+  { mon }: Pick<BattleNumbers, 'mon'>,
+): boolean {
+  const { offset, size, bit = 0, bits = 1 } = fieldOf(mon, 'core.transformed', 'BattleMon')
+  const word = read(address + offset, size === 1 || size === 2 ? size : 4)
+  return ((word >>> bit) & ((1 << bits) - 1)) !== 0
+}
+
+/** The clients' copies of the Pokémon `monIds`, read from main RAM while a turn's menu waits:
+ * whether each turned into another one, and the moves it holds in use. */
+export async function clientMons(page: Page, numbers: Bw2Numbers, monIds: readonly number[]) {
+  const { ram, read } = await ramOf(page)
+  const con = clientCon(read, waitingServer(ram, numbers), numbers.battle)
+  return monIds.map((monId) => {
+    const address = monById(read, con, numbers.battle, monId)
+    if (address === undefined) throw new Error('the battle does not keep one of its Pokémon')
+    const moves = slotsOf(read, address, numbers.battle).map(({ move }) => move)
+    return { transformed: transformedAt(read, address, numbers.battle), moves }
+  })
+}
+
 /** The moves that the clients' copy of the Pokémon `monId` holds in use, read from main RAM while
  * a turn's menu waits. */
 export async function menuSlots(page: Page, numbers: Bw2Numbers, monId: number) {

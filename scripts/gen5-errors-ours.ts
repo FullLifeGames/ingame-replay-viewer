@@ -261,6 +261,7 @@ export const OUR_PARTS: OurParts = {
     'scripts/gen5-live-bars-dry.ts refuse refusal.move',
     'scripts/gen5-live-bars-dry.ts showdown move',
     'scripts/gen5-live-run.ts orders mon.speciesForme',
+    'scripts/gen5-live-transform-battle.ts clients mon.speciesForme',
     'scripts/gen5-live-practice-picks.ts orders mon.speciesForme',
     "scripts/gen5-live-page.ts speciesOf nameOfNumber('species', num)",
     'scripts/gen5-live-transform-acts.ts refusalOf move',

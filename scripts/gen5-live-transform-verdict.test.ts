@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { listMiss, movesMiss, namesMimic, printedOurs } from './gen5-live-transform-verdict.ts'
+import {
+  clientsMiss,
+  listMiss,
+  movesMiss,
+  namesMimic,
+  printedOurs,
+} from './gen5-live-transform-verdict.ts'
 
 // Scene: at each menu the live run of copied moves compares the front's move slots in main RAM with
 // Showdown's request and the list beside the game with the rows of the log so far. After a refused
@@ -26,6 +32,32 @@ describe('movesMiss', () => {
     ['other most PP', [slot(57, 5), slot(105, 4, 8)]],
   ])('names %s', (_, held) => {
     expect(movesMiss(held, asked)).toContain('the request')
+  })
+})
+
+// Scene: after each send-in and Transform the run reads whether the clients' copies turned into
+// another Pokémon, and the moves of those that are not in front.
+describe('clientsMiss', () => {
+  const want = [
+    { species: 'Ditto', transformed: true },
+    { species: 'Mew', transformed: false, moves: [144, 94] },
+  ]
+  const mon = (transformed: boolean, moves: readonly number[] = [144, 94]) => ({
+    transformed,
+    moves,
+  })
+
+  it('passes the copies as the simulator has them', () => {
+    expect(clientsMiss([mon(true, [57]), mon(false)], want)).toBeUndefined()
+  })
+
+  it.each([
+    ['a Pokémon that did not turn', [mon(false), mon(false)], 'Ditto is not transformed'],
+    ['one that turned and left', [mon(true), mon(true)], 'Mew is transformed'],
+    ['other moves of one in the party', [mon(true), mon(false, [57])], 'Mew holds 57 for 144,94'],
+    ['one that was not read', [mon(true)], 'Mew was not read'],
+  ])('names %s', (_, held, miss) => {
+    expect(clientsMiss(held, want)).toBe(miss)
   })
 })
 

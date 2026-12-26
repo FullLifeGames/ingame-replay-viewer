@@ -1,6 +1,6 @@
 // The verdicts of a menu of the live run of copied moves and the Choice lock (#241, `--transform`):
-// the front's move slots in main RAM against Showdown's request, the list beside the game against
-// the rows of the log so far, and whether the page printed a line of ours over a refused pick. Pure,
+// the front's move slots in main RAM against Showdown's request, the clients' copies against the
+// simulator (#262), the list beside the game against the rows of the log so far, and whether the page printed a line of ours over a refused pick. Pure,
 // with no import of src/script/: scripts/gen5-live-transform-steps.ts runs under plain Node.
 import type { HeldMove } from './gen5-live-page.ts'
 
@@ -21,6 +21,40 @@ export function movesMiss(
 ): string | undefined {
   const [game, showdown] = [slotsText(held), slotsText(asked)]
   return game === showdown ? undefined : `the game holds ${game}; the request ${showdown}`
+}
+
+/** A Pokémon as the clients' copy of it must be: whether it turned into another one since it came
+ * in, and its moves by number where the run holds them. */
+export interface ClientWant {
+  readonly species: string
+  readonly transformed: boolean
+  readonly moves?: readonly number[]
+}
+
+/** The same of the copy read from main RAM. */
+export interface ClientMon {
+  readonly transformed: boolean
+  readonly moves: readonly number[]
+}
+
+/** Why the copies `held` are not `want`, in its order; undefined where they are. The flag says that
+ * the client turned the Pokémon into the other one, which also changes its picture; the frames show
+ * the picture itself. */
+export function clientsMiss(
+  held: readonly ClientMon[],
+  want: readonly ClientWant[],
+): string | undefined {
+  const misses = want.flatMap(({ species, transformed, moves }, i) => {
+    const mon = held[i]
+    if (mon === undefined) return [`${species} was not read`]
+    const flag =
+      mon.transformed === transformed
+        ? []
+        : [`${species} ${mon.transformed ? 'is' : 'is not'} transformed`]
+    const other = moves !== undefined && moves.join() !== mon.moves.join()
+    return other ? [...flag, `${species} holds ${mon.moves.join()} for ${moves.join()}`] : flag
+  })
+  return misses.length === 0 ? undefined : misses.join('; ')
 }
 
 /** Why the page's list is not `want`; undefined where it is. */

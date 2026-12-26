@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BATTLE } from '../src/gen5/battle-mons.fixtures.ts'
 import { moveWrites } from '../src/gen5/live-moves.ts'
-import { shot, slotsOf } from './gen5-live-page.ts'
+import { shot, slotsOf, transformedAt } from './gen5-live-page.ts'
 
 /** A page whose core gives `picture`. */
 const pageOf = (picture: Promise<string>) => ({ evaluate: () => picture }) as unknown as Page
@@ -64,5 +64,22 @@ describe('slotsOf', () => {
       { move: 57, pp: 4, maxPp: 5 },
       { move: 105, pp: 5, maxPp: 5 },
     ])
+  })
+})
+
+describe('transformedAt', () => {
+  // Scene: the live run reads after a Transform whether the client's copy turned into the other one.
+  const mon = {
+    ...BATTLE.mon,
+    fields: { 'core.transformed': { offset: 9, size: 1, bit: 5, bits: 1 } },
+  }
+
+  it.each([
+    ['the bit set', 0x20, true],
+    ['only other bits set', 0xdf, false],
+  ])('reads %s', (_, byte, turned) => {
+    const ram = new Uint8Array(AT + BATTLE.mon.size)
+    ram[AT + 9] = byte
+    expect(transformedAt(readerOf(ram), AT, { mon })).toBe(turned)
   })
 })
