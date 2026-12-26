@@ -26,9 +26,10 @@ const only = (id: string, rest: object = {}) =>
     rqid: 4,
   }) as unknown as Protocol.Request
 
-const front = (move?: string, monId = 30): LockFront => ({
-  monId,
-  last: move === undefined ? undefined : gen5Move(move),
+/** A Pokémon that selected `moves` since it came in, the last one last. */
+const front = (...moves: (string | undefined)[]): LockFront => ({
+  monId: 30,
+  selected: moves.flatMap((move) => (move === undefined ? [] : [gen5Move(move)])),
 })
 
 const { choiceLock } = NUMBERS.effects.moveConditions
@@ -48,6 +49,26 @@ describe('the Choice lock before a turn’s menu', () => {
     const ask = () => locks.before(NUMBERS, request(['psychic']), [front('Psychic')])
     expect(ask()).toEqual([set('Psychic')])
     expect(ask()).toEqual([])
+  })
+
+  // Scene: Splash, then Surf in Magic Room, and Showdown opens Splash alone once the room ends.
+  it('locks into an open move selected earlier since the send-in', () => {
+    const asked = choiceLocks().before(NUMBERS, request(['splash']), [front('Splash', 'Surf')])
+    expect(asked).toEqual([set('Splash')])
+  })
+
+  // Scene: the holder used the last PP of its move on its very first turn.
+  it('locks into the last selected move where the request lists Struggle alone', () => {
+    const struggle = only('struggle', { disabled: false })
+    const asked = {
+      ...struggle,
+      side: { pokemon: [{ item: 'choicescarf', moves: MOVES, fainted: false }] },
+    } as unknown as Protocol.Request
+    expect(choiceLocks().before(NUMBERS, asked, [front('Surf', 'Psychic')])).toEqual([
+      set('Psychic'),
+    ])
+    expect(choiceLocks().before(NUMBERS, asked, [front()])).toEqual([])
+    expect(choiceLocks().before(NUMBERS, struggle, [front('Psychic')])).toEqual([])
   })
 
   it('reads Hidden Power’s ID with its type', () => {

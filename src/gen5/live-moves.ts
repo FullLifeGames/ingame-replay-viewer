@@ -13,7 +13,7 @@
 import type { Protocol } from '@pkmn/protocol'
 
 import type { LiveStart } from './backend/live-replay.ts'
-import { gen5Move } from './backend/names.ts'
+import { gen5Move, nameOfNumber } from './backend/names.ts'
 import { maxPp } from './backend/party-mon.ts'
 import { clientOf, frontCount, monIdOf, setupOf } from './backend/slots.ts'
 import { fieldOf } from './battle-mons.ts'
@@ -34,6 +34,8 @@ export interface Front {
   readonly monId: number
   readonly species: string
   readonly held: readonly HeldMove[]
+  /** The move whose PP are gone where the request lists Struggle alone (live-locks.ts). */
+  readonly dry?: number | undefined
 }
 
 /** A move slot as Showdown's request gives it. */
@@ -96,6 +98,25 @@ function numberOf(id: string): number {
   return found
 }
 
+/** The most PP Ups a move takes. */
+const MOST_PP_UPS = 3
+
+/** Whether the request lists Struggle alone for a Pokémon in place. */
+export function isStruggle(listed: readonly { readonly id: string }[]): boolean {
+  const [only, another] = listed
+  return only !== undefined && another === undefined && moveNum(only.id) === gen5Move('Struggle')
+}
+
+/** The commands that leave the dry move of `front`, whose list is `moves`, with no PP: Struggle's
+ * list carries none, and the game picks Struggle by itself once nothing is left to select. */
+function drained(moves: readonly string[], { monId, dry }: Front): MenuMoves {
+  const slot = moves.findIndex((id) => moveNum(id) === dry)
+  const name = dry === undefined ? undefined : nameOfNumber('move', dry)
+  if (slot < 0 || name === undefined) return NO_MOVES
+  const pp = setPp({ monId, move: slot }, { pp: 0, maxpp: maxPp(name, MOST_PP_UPS) })
+  return { pp: [pp], copies: [] }
+}
+
 /** The slots of the Pokémon at `place` with the PP that the request shows: none for a list with no
  * PP, as a lock's or Struggle's. */
 function shownSlots(request: Protocol.MoveRequest, place: number): CopiedSlot[] {
@@ -131,8 +152,10 @@ function writtenSlots(
 /** What the menu needs of the Pokémon `front` at `place`. */
 function movesAt(request: Protocol.MoveRequest, front: Front, place: number): MenuMoves {
   const member = request.side.pokemon[place]
+  if (member === undefined || member.fainted) return NO_MOVES
+  if (isStruggle(request.active[place]?.moves ?? [])) return drained(member.moves, front)
   const shown = shownSlots(request, place)
-  if (member === undefined || member.fainted || shown.length === 0) return NO_MOVES
+  if (shown.length === 0) return NO_MOVES
   const { monId, species } = front
   const count = member.moves.length
   const pp = shown

@@ -77,6 +77,15 @@ export function selectedBy(
   return { acted, last: stay.events.findLast((one) => isSelected(stay, one)) }
 }
 
+/** The moves that `who` selected since it came in, before the event at `at`, in their order. */
+export function selectedSince(
+  { events, at }: { readonly events: readonly ScriptEvent[]; readonly at: number },
+  who: PokemonRef,
+): EventOf<'move'>[] {
+  const stay = stayOf(events, at, who)
+  return stay.events.filter((one): one is EventOf<'move'> => isSelected(stay, one))
+}
+
 /** Whether the effect of the move `id` stands on `who` as the event at `at` comes. */
 export function stands(
   id: string,
