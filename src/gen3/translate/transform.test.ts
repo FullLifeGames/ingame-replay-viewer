@@ -18,12 +18,13 @@ const formOn = (name: string) => ({
   lasting: false,
 })
 
-/** The ops from a Gengar's Dynamax with `detail` to the Ditto that copies it. */
-function copied(detail: string) {
+/** The ops around the Ditto's copy of a Gengar that took a Dynamax with `detail`, then `then`. */
+function copied(detail: string, ...then: string[]) {
   const { steps } = gen8SceneOf(
     GENGAR,
     '|turn|3',
     `|-start|p2a: Gengar|Dynamax|${detail}`,
+    ...then,
     DITTO,
     INTO,
   )
@@ -43,5 +44,11 @@ describe('Imposter (#259)', () => {
 
   it('copies a plain Dynamax by the MOVE alone', () => {
     expect(copied('').map(({ op }) => op)).not.toContain('formChange')
+  })
+
+  // The end forgets the Gigantamax, or the target would take the form again after the copy.
+  it('copies by the MOVE alone once the Gigantamax has ended', () => {
+    const ops = copied('Gmax', '|-end|p2a: Gengar|Dynamax')
+    expect(ops.map(({ op }) => op)).not.toContain('formChange')
   })
 })
