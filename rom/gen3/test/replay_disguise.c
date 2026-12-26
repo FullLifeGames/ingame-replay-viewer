@@ -280,6 +280,8 @@ REPLAY_TEST("Double: a DISGUISE is for the entry right behind it, and the left m
         ReplayStream_Disguise(NEAR_RIGHT, 1);
         ReplayStream_SendOut(NEAR_RIGHT, 0, ZOROARK_HP, REPLAY_STATUS_NONE);
         ReplayStream_SendOut(NEAR, 3, 100, REPLAY_STATUS_NONE);
+        // The balls' colour fade runs on for a few frames after the last send-out.
+        ReplayStream_Pause(REPLAY_WAIT_LONG, 0);
         End();
     }
     THEN
