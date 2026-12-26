@@ -1,7 +1,8 @@
 // The status line of Emerald's live play (#193, #247): which line stands, the one that stands under
-// the line of a pick on Showdown, and the one of the open menu, which goes with that menu. The
-// player (emerald-play.ts) decides what to say.
-import { OWN_LINE, OWN_WAITS, SENT_LINE } from '../practice/live-said'
+// the line of a pick on Showdown, the one of the open menu, which goes with that menu, and the one
+// that a Cancel on Showdown put the line of its own over (#260). The player (emerald-play.ts)
+// decides what to say.
+import { OWN_LINE, OWN_WAITS, SENT_LINE, UNDONE_LINE } from '../practice/live-said'
 import { EMERALD } from './emerald-words'
 
 export class StatusLine {
@@ -9,6 +10,8 @@ export class StatusLine {
   private line: string | undefined
   private under: string = EMERALD.playing
   private menuLine: string | undefined
+  /** What a refused Cancel brings back. */
+  private beforeUndone: string | undefined
   private readonly write: (line: string) => void
 
   constructor(write: (line: string) => void) {
@@ -45,6 +48,21 @@ export class StatusLine {
     else if (this.line === this.ownLine) this.say(this.under)
   }
 
+  /** The pick of the game went out. */
+  sent(): void {
+    if (this.line === UNDONE_LINE) this.beforeUndone = SENT_LINE
+    else this.say(SENT_LINE)
+  }
+
+  /** Says where to pick again while the game's pick is `undone` on Showdown. A refused Cancel
+   * brings back what stood, unless another line replaced this one. */
+  takenBack(undone: boolean): void {
+    if (undone && this.line !== UNDONE_LINE) {
+      this.beforeUndone = this.line
+      this.say(UNDONE_LINE)
+    } else if (!undone && this.line === UNDONE_LINE) this.say(this.beforeUndone ?? this.under)
+  }
+
   /** The game shows its opening, or the turn it went to, so the line of its start goes. */
   opens(owned: boolean): void {
     if (this.under !== EMERALD.starting && this.under !== EMERALD.catchingUp) return
@@ -65,6 +83,6 @@ export class StatusLine {
 
   /** The pick that went out was refused. */
   refused(): void {
-    if (this.line === SENT_LINE) this.say(EMERALD.playing)
+    if (this.line === SENT_LINE || this.line === UNDONE_LINE) this.say(EMERALD.playing)
   }
 }

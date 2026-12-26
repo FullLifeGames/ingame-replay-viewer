@@ -23,7 +23,7 @@ import { isLate } from '../../live/first-request'
 import { ownStands } from '../../live/own-pick'
 import { gen3Rows } from '../gen3-rows'
 import type { NotShownRow } from '../not-shown-list'
-import { SENT_LINE, showdownLine } from '../practice/live-said'
+import { showdownLine } from '../practice/live-said'
 import { endedIn } from '../practice/live-state'
 import type { LiveMirror } from '../wasm/live-channel'
 import { menuLines } from './emerald-menu-line'
@@ -162,6 +162,14 @@ class EmeraldPlayer {
     this.status.own(this.owned())
   }
 
+  /** The request whose pick the player took back on Showdown, or none. The game's menu stays
+   * closed: the next pick is made there. */
+  undone(request: number | undefined): void {
+    if (!this.parts.started || this.stopped !== undefined) return
+    const open = this.battle.request?.rqid
+    this.status.takenBack(request !== undefined && request === open && request === this.handed)
+  }
+
   private owned(): boolean {
     return ownStands(this.ownRqid, this.battle.request?.rqid, this.handed)
   }
@@ -169,22 +177,12 @@ class EmeraldPlayer {
   /** Says that the pick went out, unless the battle moved on before the answer came. */
   private sent(): void {
     if (this.stopped !== undefined || this.handed === undefined) return
-    if (this.handed === this.battle.request?.rqid) this.status.say(SENT_LINE)
+    if (this.handed === this.battle.request?.rqid) this.status.sent()
   }
 
   progress(): EmeraldProgress {
     if (this.stopped !== undefined) return { phase: 'stopped', stopped: this.stopped }
-    if (!this.parts.started) return { phase: 'waiting' }
-    // The game is over when it played the END, or stopped on a part it refused: the END comes
-    // long after its part is appended, and a refused part may come before it.
-    if (this.parts.game?.finished() === true) return { phase: 'ended' }
-    const mirror = this.parts.game?.mirror()
-    const menu = mirror?.state === 'open' ? this.standing(mirror.menu) : undefined
-    if (menu !== undefined) {
-      return { phase: 'menu', menu: this.menus.count, rqid: menu.round.request.rqid }
-    }
-    const { going } = this.parts
-    return { phase: 'playing', ...(going !== undefined && { going }) }
+    return this.parts.progress((number) => this.standing(number), this.menus.count)
   }
 
   /** `run`, or the stop with its sentence when it throws. */
@@ -385,6 +383,7 @@ export function emeraldPlayer(deps: EmeraldDeps) {
     answered: player.answered.bind(player),
     unread: player.unread.bind(player),
     own: player.own.bind(player),
+    undone: player.undone.bind(player),
     picked: player.picked.bind(player),
     tick: player.tick.bind(player),
     progress: () => player.progress(),

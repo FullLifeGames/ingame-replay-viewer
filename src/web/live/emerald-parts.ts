@@ -3,6 +3,8 @@
 // to the newest turn out of sight first (#260).
 import type { LatePart } from '../../gen3/live-late'
 import type { LiveMirror } from '../wasm/live-channel'
+import type { Menu } from './emerald-menus'
+import type { EmeraldProgress } from './emerald-page'
 
 /** The game as the player needs it; its module is ready, and it runs from `start` on. */
 export interface GameChannel {
@@ -55,6 +57,20 @@ export class GameParts {
   /** Writes the waiting parts into the running game. */
   hand(): void {
     for (const part of this.waiting.splice(0)) this.game?.append(part)
+  }
+
+  /** Where the game stands: `standing` finds the menu of a number that the battle still asks for,
+   * and `menus` counts the ones the parts opened. */
+  progress(standing: (number: number) => Menu | undefined, menus: number): EmeraldProgress {
+    if (!this.started) return { phase: 'waiting' }
+    // The game is over when it played the END, or stopped on a part it refused: the END comes
+    // long after its part is appended, and a refused part may come before it.
+    if (this.game?.finished() === true) return { phase: 'ended' }
+    const mirror = this.game?.mirror()
+    const menu = mirror?.state === 'open' ? standing(mirror.menu) : undefined
+    if (menu !== undefined) return { phase: 'menu', menu: menus, rqid: menu.round.request.rqid }
+    const { going } = this
+    return { phase: 'playing', ...(going !== undefined && { going }) }
   }
 
   /** The turn the game is on its way to out of sight, or none. */

@@ -118,6 +118,9 @@ function wireJoin(page: Page, state: State, release: () => void, result: OverLin
     own: (request: number | undefined) => {
       state.session.player.own(request)
     },
+    undone: (request: number | undefined) => {
+      state.session.player.undone(request)
+    },
     unread: () => {
       state.session.player.unread()
     },

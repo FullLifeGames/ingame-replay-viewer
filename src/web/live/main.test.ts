@@ -17,6 +17,8 @@ interface Parts {
   session: unknown
   /** What the run's channel got for its sound. */
   sound: (() => unknown) | undefined
+  /** What the page handed the join for the battle. */
+  live: { undone?: (request: number | undefined) => void } | undefined
   /** What the page did, in order. */
   readonly asked: string[]
 }
@@ -27,6 +29,7 @@ const parts = vi.hoisted<Parts>(() => ({
   dump: undefined,
   session: undefined,
   sound: undefined,
+  live: undefined,
   asked: [],
 }))
 
@@ -56,7 +59,9 @@ vi.mock('./emerald-session', () => ({
       active: () => false,
       attach: () => parts.asked.push('attach'),
       run: () => undefined,
-      player: {},
+      player: {
+        undone: (request: number | undefined) => parts.asked.push(`undone ${String(request)}`),
+      },
     }
   },
 }))
@@ -66,7 +71,10 @@ vi.mock('./run-channel', () => ({
   },
 }))
 vi.mock('./join', () => ({
-  joinGame: () => ({ join: () => parts.asked.push('join'), chose: () => undefined }),
+  joinGame: ({ live }: { live: Parts['live'] }) => {
+    parts.live = live
+    return { join: () => parts.asked.push('join'), chose: () => undefined }
+  },
 }))
 vi.mock('../practice/addon-link', () => ({ whenAddon: () => Promise.resolve({ addon: {} }) }))
 vi.mock('../wasm/module-way', () => ({ wayHere: () => parts.way, memoryOf: () => 'plain' }))
@@ -166,6 +174,13 @@ describe('Emerald’s page in the battle room (#248)', () => {
     await settled()
     expect(room.built).toHaveBeenCalledOnce()
     expect(parts.asked).toContain('attach')
+  })
+
+  it('hands the battle a Cancel on Showdown (#260)', async () => {
+    const { room } = fakeRoom()
+    await opens(room)
+    parts.live?.undone?.(7)
+    expect(parts.asked).toContain('undone 7')
   })
 
   it('gives the run the sound that the room opened', async () => {
