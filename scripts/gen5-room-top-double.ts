@@ -54,7 +54,7 @@ async function clickPlace(
 }
 
 /** What the log shows of one place's pick. */
-async function shownFor(battle: RoomBattle, turn: number, { by }: Clicked) {
+export async function shownFor(battle: RoomBattle, turn: number, { by }: Pick<Clicked, 'by'>) {
   return waitFor(
     `the pick of ${by.name ?? by.side} in the server's log`,
     async () => {
@@ -65,16 +65,22 @@ async function shownFor(battle: RoomBattle, turn: number, { by }: Clicked) {
   )
 }
 
-/** Both places picked on Showdown, then the turn. */
-export async function doubleTurn(battle: RoomBattle, open: OpenMenu): Promise<void> {
-  const { run } = battle
-  await checkWhere(battle, 'topDouble', run.module.ROOM_SAID.turnBelow)
-  const before = await picksOf(battle)
+/** A move and its target for each place that can pick, on Showdown's buttons. */
+export async function clickPlaces(battle: RoomBattle, open: OpenMenu): Promise<Clicked[]> {
   const clicked: Clicked[] = []
   for (const place of [0, 1]) {
     const one = await clickPlace(battle, open, place)
     if (one !== undefined) clicked.push(one)
   }
+  return clicked
+}
+
+/** Both places picked on Showdown, then the turn. */
+export async function doubleTurn(battle: RoomBattle, open: OpenMenu): Promise<void> {
+  const { run } = battle
+  await checkWhere(battle, 'topDouble', run.module.ROOM_SAID.turnBelow)
+  const before = await picksOf(battle)
+  const clicked = await clickPlaces(battle, open)
   await checkLine(battle, 'topDouble', run.module.ROOM_SAID.ownBelow)
   await run.shots.red(`${open.name}-picked-on-showdown`)
   const turn = await playTurn(battle, open)

@@ -43,6 +43,19 @@ export const ROOM_CHECKS = {
   fullScreen:
     'full screen from the top screen shows both screens beside each other over the whole page, ' +
     'and the top screen comes back after it',
+  reloadButton:
+    'after a reload of Showdown’s tab the button stands at the turn’s menu, and its press starts ' +
+    'the game with no question for the file',
+  reloadStands: 'the game comes to the battle’s turn, in this time from the press',
+  reloadWords: 'on the way the bar says that Black 2 catches up, and the cover names the turn',
+  reloadSilent: 'under the cover the game is silent',
+  reloadBack: 'at the turn the sound is back',
+  reloadPick:
+    'on the way a pick on Showdown’s own buttons takes the click and stands in the server’s log',
+  reloadParties: 'at the next two menus the game’s party is that of the request',
+  reloadGame: 'with both screens a pick by taps in the game stands in the server’s log',
+  reloadTop:
+    'in the top screen a pick on Showdown’s button stands in the log, and the game hands out none',
 } as const
 
 export type RoomCheck = keyof typeof ROOM_CHECKS
@@ -96,13 +109,28 @@ const TOP: Wanted = {
 
 const DOUBLE: Wanted = { topPlace: 1, topDouble: 1, topStart: 1 }
 
-const tableOf = ({ view, format }: Pick<RoomOptions, 'view' | 'format'>): Wanted => {
+const RELOAD: Wanted = {
+  reloadButton: 1,
+  reloadStands: 1,
+  reloadWords: 1,
+  reloadSilent: 1,
+  reloadBack: 1,
+  reloadPick: 1,
+  reloadParties: 1,
+  reloadGame: 1,
+  reloadTop: 1,
+}
+
+type Played = Pick<RoomOptions, 'turns' | 'view' | 'format' | 'reload'>
+
+const tableOf = ({ view, format, reload }: Played): Wanted => {
+  if (reload !== undefined) return RELOAD
   if (view === 'both') return BOTH
   return format === 'gen5ou' ? TOP : DOUBLE
 }
 
 /** The checks a run of these options wants: a scene that the turns leave out asks for nothing. */
-export function wantedChecks(options: Pick<RoomOptions, 'turns' | 'view' | 'format'>): RoomCheck[] {
+export function wantedChecks(options: Played): RoomCheck[] {
   const scenes = Object.entries(tableOf(options)) as [RoomCheck, number][]
   return [...ALWAYS, ...scenes.flatMap(([name, from]) => (options.turns >= from ? [name] : []))]
 }

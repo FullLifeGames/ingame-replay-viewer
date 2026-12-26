@@ -95,4 +95,33 @@ describe("the report of the run in Showdown's battle room (#247)", () => {
       expect(wanted).not.toContain(name)
     }
   })
+
+  // Scene: a run with a reload of Showdown's tab plays no other scene and no second battle (#260).
+  it('wants of a run with a reload its own checks, in a single and a double', () => {
+    for (const format of ['gen5ou', 'gen5doublesou'] as const) {
+      const wanted = wantedChecks({ turns: 5, view: 'top', format, reload: 4 })
+      expect(wanted).toEqual(
+        expect.arrayContaining([
+          'reloadButton',
+          'reloadStands',
+          'reloadWords',
+          'reloadSilent',
+          'reloadBack',
+          'reloadPick',
+          'reloadParties',
+          'reloadGame',
+          'reloadTop',
+          'loads',
+          'parties',
+          'sound',
+          'close',
+        ]),
+      )
+      for (const name of ['second', 'topMove', 'topDouble', 'fullScreen']) {
+        expect(wanted).not.toContain(name)
+      }
+    }
+    const plain = wantedChecks({ turns: 5, view: 'top', format: 'gen5ou' })
+    expect(plain.filter((name) => name.startsWith('reload'))).toEqual([])
+  })
 })

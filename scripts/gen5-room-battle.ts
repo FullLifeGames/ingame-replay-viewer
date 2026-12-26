@@ -197,21 +197,25 @@ export async function startGame(run: RoomRun, room: string, asks: boolean): Prom
   return { run, room, game, ctx, friend, before, pressed, sound, turn: { from: pressed } }
 }
 
-/** Listens at a menu, at the game's normal pace. A context that stands still would hold the core. */
-export async function listen({ run, game, sound }: RoomBattle): Promise<void> {
+/** Listens at a menu, at the game's normal pace, for the check `name`. A context that stands still
+ * would hold the core. */
+export async function listen(
+  { run, game, sound }: RoomBattle,
+  name: 'sound' | 'reloadBack' = 'sound',
+): Promise<void> {
   if (sound.deaf) {
-    run.report.open('sound', `this machine has no sound device; it took ${sound.by}`)
+    run.report.open(name, `this machine has no sound device; it took ${sound.by}`)
     return
   }
   if (sound.state !== 'running') {
-    run.report.check('sound', false, `the context is ${sound.state} after ${sound.by}`)
+    run.report.check(name, false, `the context is ${sound.state} after ${sound.by}`)
     return
   }
   await hook(game).uncapped(false)
   await pause(LISTEN_AFTER_MS)
   const { ok, line } = heardIn(await readSamples(game))
   await hook(game).uncapped()
-  run.report.check('sound', ok, `running after ${sound.by}; ${line}`)
+  run.report.check(name, ok, `running after ${sound.by}; ${line}`)
 }
 
 /** Waits for the game's next menu, with both parties read there; throws at the battle's end. */
