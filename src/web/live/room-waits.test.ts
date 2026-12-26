@@ -142,6 +142,15 @@ describe('the word that the game waits', () => {
     expect(words()).toEqual(['waiting', 'show'])
   })
 
+  // Scene: the same with the turn named in the game's place, which the player only watches.
+  it('stays while the game’s place names the turn it goes to', async () => {
+    const { now, words } = await withFile({ stands: () => false })
+    now.started = true
+    now.note = { kind: 'going', text: 'Going to turn 8' }
+    await looks(2)
+    expect(words()).toEqual(['waiting'])
+  })
+
   it('is taken back while the line for the Showdown tab holds a sentence', async () => {
     const { page, words } = await withFile()
     page.get('link').textContent = 'Start or open your battle on Showdown.'

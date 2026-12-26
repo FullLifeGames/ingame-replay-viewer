@@ -96,7 +96,7 @@ function noteOf(
   if (alone) return { kind: 'failed', text: NO_PORT }
   if (stopped !== undefined) return { kind: 'stopped', text: emeraldRoomWords(stopped) }
   if (building) return { kind: 'busy', text: emeraldRoomWords(BUILDING_LINE) }
-  return sound() ?? (going === undefined ? undefined : { kind: 'busy', text: goingText(going) })
+  return sound() ?? (going === undefined ? undefined : { kind: 'going', text: goingText(going) })
 }
 
 /** Whether the game runs and shows the battle's turn. */

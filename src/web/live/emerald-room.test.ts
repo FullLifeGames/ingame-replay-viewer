@@ -133,11 +133,11 @@ describe('Emerald in the battle room (#248)', () => {
     starts()
     now.progress = { phase: 'playing', going: 8 }
     await looks()
-    expect(note()).toEqual(['busy', 'Going to turn 8'])
+    expect(note()).toEqual(['going', 'Going to turn 8'])
     expect(canvas.style.opacity).toBe('0')
     now.progress = { phase: 'playing' }
     await looks()
-    expect(note()?.[0]).not.toBe('busy')
+    expect(note()?.[0]).not.toBe('going')
     expect(canvas.style.opacity).toBe('')
   })
 
