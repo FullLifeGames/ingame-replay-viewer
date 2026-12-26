@@ -100,12 +100,23 @@ function add(id: string, type: typeof FakeElement = FakeElement): FakeElement {
   return made
 }
 
+/** The root element's way into full screen. */
+const fakeRequest = (root: FakeElement) =>
+  Object.assign(root, {
+    requestFullscreen: () => {
+      setFull(true)
+      return Promise.resolve()
+    },
+  })
+
 /** The document's own words on its full screen, over the root element. */
 const fakeScreen = (root: FakeElement) => ({
   get fullscreenElement() {
     return screen.full ? root : null
   },
-  exitFullscreen: () => {
+  // Like a browser's, it answers a call on the document alone, and refuses outside full screen.
+  exitFullscreen(this: unknown) {
+    if (this !== document || !screen.full) return Promise.reject(new TypeError('no full screen'))
     setFull(false)
     return Promise.resolve()
   },
@@ -166,7 +177,7 @@ export function fakePage(framed: boolean, own: readonly string[]) {
     body,
     activeElement: body,
     hasFocus: () => true,
-    documentElement: Object.assign(root, {
+    documentElement: Object.assign(fakeRequest(root), {
       style: { setProperty: (name: string, value: string) => properties.set(name, value) },
     }),
     fullscreenEnabled: true,

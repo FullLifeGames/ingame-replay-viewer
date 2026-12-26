@@ -63,6 +63,12 @@ const draw = (layout) => {
 }
 draw('Top/Bottom')
 const fake = window.fake = { sets: [], inputs: [], frame: 0, resumed: 0, gain: { value: 0.5 } }
+fake.asked = 0
+// The core leaves full screen by itself a moment after its layout changed there.
+const leaveFullScreen = () => {
+  if (!document.fullscreenElement) return
+  setTimeout(() => { fake.asked += 1; void document.exitFullscreen() }, 100)
+}
 fake.audio = {
   state: options.held ? 'suspended' : 'running',
   resume() { fake.resumed += 1; fake.audio.state = 'running'; return Promise.resolve() },
@@ -86,7 +92,11 @@ window.EJS_emulator = {
   gameManager: {
     getFrameNum: () => fake.frame,
     simulateInput() {},
-    setVariable(option, value) { fake.sets.push([option, value]); draw(value) },
+    setVariable(option, value) {
+      fake.sets.push([option, value])
+      draw(value)
+      if (option === 'melonds_screen_layout') leaveFullScreen()
+    },
     Module: {
       HEAPU8: new Uint8Array(0),
       AL: { currentCtx: { sources: { 1: { gain: { gain: fake.gain } } }, audioCtx: fake.audio } },
@@ -173,11 +183,12 @@ export const fake = ({ game }: RoomPage) =>
         inputs: string[]
         frame: number
         resumed: number
+        asked: number
         gain: { value: number }
       }
     }
-    const { sets, inputs, frame, resumed, gain } = seen
-    return { sets, inputs, frame, resumed, gain: gain.value }
+    const { sets, inputs, frame, resumed, asked, gain } = seen
+    return { sets, inputs, frame, resumed, asked, gain: gain.value }
   })
 
 /** The pixels of `selector` that lie outside its own height. */

@@ -16,6 +16,7 @@
 import type { Port } from '../addon/port-store.ts'
 import type { Layout, Stand } from '../addon/room-place.ts'
 import { element } from '../practice/elements.ts'
+import { isFullScreen, leaveFullScreen } from './room-full.ts'
 import { type ViewChoice, viewMemory } from './room-memory.ts'
 import { type Buttons, isStand, sayWord, type StandChoice, type ViewWord } from './room-port.ts'
 
@@ -59,7 +60,6 @@ const OTHER_STAND: Readonly<
 const WITH_FOCUS = 'button, a, #room-pick, #beside, #room-kept'
 
 const PAGE = 'the views in the battle room'
-const isFull = () => document.fullscreenElement !== null
 
 export interface RoomViews {
   /** The add-on said where Showdown's buttons stand, or where both screens do. */
@@ -76,7 +76,7 @@ interface Heard {
 
 /** Where both screens stand with a button to change it; none where there is no such choice. */
 const standNow = ({ buttons, stand }: Heard, view: ViewWord): Stand | undefined =>
-  view === 'both' && buttons === 'under' && !isFull() ? stand : undefined
+  view === 'both' && buttons === 'under' && !isFullScreen() ? stand : undefined
 
 /** The layout of the two screens that goes with that stand: beside each other on the scene, or
  * stacked by the player's choice. Every other stand leaves it to the frame's shape. */
@@ -123,7 +123,7 @@ function viewState({ views, buttons }: Parts) {
   }
   /** Takes what stands now; whether it is another view, which the add-on then heard. */
   const turn = (): boolean => {
-    const next = viewOf({ buttons: heard.buttons, full: isFull(), choice: choice.view })
+    const next = viewOf({ buttons: heard.buttons, full: isFullScreen(), choice: choice.view })
     const nextLayout = layoutNow(heard, next, choice)
     show(buttons, heard, next)
     const turned = next !== view
@@ -154,7 +154,7 @@ function viewState({ views, buttons }: Parts) {
 function wire({ giveKeys, buttons }: Parts, state: ReturnType<typeof viewState>): void {
   buttons.view.addEventListener('click', () => {
     state.choose({ view: state.view() === 'top' ? 'both' : 'top' })
-    if (isFull()) void document.exitFullscreen()
+    leaveFullScreen()
     state.turn()
     if (state.view() === 'both') giveKeys()
   })
