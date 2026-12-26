@@ -161,13 +161,18 @@ const REQUEST = 'in Showdown’s request'
 const inWords = (game: string, showdown: string, told = REQUEST): string =>
   `${game} in the game, ${showdown} ${told}`
 
-/** What a member's values are compared with: its request, and for a foe on the bench the HP and
- * status that the log last showed. A foe it showed fainted is judged as a fainted one, though its
- * request does not say so: a disguise fell under its name, with a line that ends the disguise or
- * none, and the game keeps its status. */
+/** A foe with Illusion that the request shows fainted on the field and the log does not: it fell
+ * under another name, and its own slot keeps what the log last showed of it. */
+const fellUnderName = ({ fainted, baseAbility }: Member, seen: Shown | undefined): boolean =>
+  fainted === true && baseAbility === 'illusion' && seen !== undefined && seen.status !== 'fnt'
+
+/** What a member's values are compared with: its request, and for a foe on the bench, or one that
+ * fell under another name, the HP and status that the log last showed. A foe it showed fainted is
+ * judged as a fainted one, though its request does not say so: a disguise fell under its name, with
+ * a line that ends the disguise or none, and the game keeps its status. */
 function measureOf(side: Side, member: Member, { shown }: PartyNow): [Member, string] {
-  const benched = side === 'far' && member.active !== true
-  const seen = benched ? shown?.get(baseOf(member.speciesForme)) : undefined
+  const last = side === 'far' ? shown?.get(baseOf(member.speciesForme)) : undefined
+  const seen = member.active !== true || fellUnderName(member, last) ? last : undefined
   if (seen === undefined) return [member, REQUEST]
   const status = seen.status as NonNullable<Member['status']>
   const fainted = seen.status === 'fnt'

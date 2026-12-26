@@ -205,3 +205,48 @@ describe('a foe that the log showed fainted and that is not (#261)', () => {
     expect(compareParty('far', game, party).differences).toEqual([])
   })
 })
+
+// Zoroark leaves as itself and comes back as another, and its own recoil or Life Orb takes it: no
+// line ends the disguise. The request shows Zoroark fainted and still on the field, while the game
+// holds its own slot as the log last showed it and the fallen one in the copied slot.
+const UNDER = lines(
+  '|switch|p2a: Zoroark|Zoroark, L83, M|100/100',
+  '|-status|p2a: Zoroark|brn',
+  '|-damage|p2a: Zoroark|3/100 brn|[from] brn',
+  '|switch|p2a: Raikou|Raikou, L80|3/100 brn',
+  '|-damage|p2a: Raikou|0 fnt|[from] item: Life Orb',
+  '|faint|p2a: Raikou',
+)
+
+describe('a disguised foe that fell under another name, its own slot (#261)', () => {
+  const fell = (more: Partial<Member> = {}) =>
+    foe('Zoroark', { active: true, fainted: true, hp: 0, maxhp: 0, ...more })
+  const off = (hp: number, row: Member, log = UNDER) => {
+    const game = [held('Zoroark', { hp, status: statuses.STATUS1_BURN })]
+    const party = partyOf('far', [{ species: 'Zoroark' }], request([row]), log)
+    return compareParty('far', game, party).differences
+  }
+
+  it('holds what the log last showed of it', () => {
+    const row = fell({ baseAbility: 'illusion' as never })
+    expect(off(3, row)).toEqual([])
+    expect(off(0, row)).toEqual(['far slot 1 (Zoroark): HP 0 in the game, 3 in the log'])
+  })
+
+  it('is judged by the request once the log shows it fainted', () => {
+    const log = lines(
+      UNDER,
+      '|switch|p2a: Zoroark|Zoroark, L83, M|3/100 brn',
+      '|faint|p2a: Zoroark',
+    )
+    const row = fell({ baseAbility: 'illusion' as never })
+    expect(off(0, row, log)).toEqual([])
+    expect(off(3, row, log)).toHaveLength(1)
+  })
+
+  it('is one with Illusion alone', () => {
+    expect(off(3, fell())).toEqual([
+      'far slot 1 (Zoroark): HP 3 in the game, 0 in Showdown’s request',
+    ])
+  })
+})

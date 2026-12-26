@@ -29,4 +29,10 @@ describe('a whole Random Battle with a forme of the battle (#259)', () => {
   it('takes a Terastallized one that fainted in its forme', LIMIT, () => {
     expect(dryRun(3, undefined, setup).result.menus).toBe(33)
   })
+
+  // Seed 103: the foe's Zoroark comes back under a disguise and its Life Orb takes it, which the
+  // log tells of the copied one alone.
+  it('takes a foe’s Zoroark that fell under another name', LIMIT, () => {
+    expect(dryRun(103, undefined, setup).result.menus).toBeGreaterThan(16)
+  })
 })
