@@ -70,6 +70,18 @@ export function joinedNow(game: LiveGame): string[] {
   return [`${HEAD}${log}`, request]
 }
 
+/** What a Showdown tab that joins now gets where `who` of the player's fainted and may have been out
+ * in the disguise of another, so the log leaves open who came in first (#260). */
+export function disguisedNow(game: LiveGame, who: string): string[] {
+  const [log = '', open = ''] = joinedNow(game)
+  const [, , json = '{}'] = /^(\|request\|)(.*)$/.exec(open) ?? []
+  const request = JSON.parse(json) as { side: { pokemon: Record<string, unknown>[] } }
+  const found = request.side.pokemon.find(({ details }) => String(details).startsWith(who))
+  if (found === undefined) throw new Error(`the player has no ${who}`)
+  Object.assign(found, { condition: '0 fnt', baseAbility: 'illusion', ability: 'illusion' })
+  return [log, `|request|${JSON.stringify(request)}`]
+}
+
 /** What a Showdown tab gets of a battle of Gen 4, which Black 2 does not play. */
 export const otherGen = (): string[] =>
   battleTo(1).messages.map((text) => text.replace('|gen|5', '|gen|4'))

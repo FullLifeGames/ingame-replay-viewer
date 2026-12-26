@@ -11,6 +11,8 @@ import { expect, test } from '@playwright/test'
 import { CLIENT_PATHS } from '../scripts/live-client.ts'
 import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
+import { CATCHING_UP } from '../src/web/gen5/live-words.ts'
+import { roomWords } from '../src/web/live/room-words.ts'
 import { pickFile } from './live-room-page.ts'
 import { goBack, goHome, seen } from './live-room-seen.ts'
 import {
@@ -258,8 +260,8 @@ for (const client of ['old', 'new'] as const) {
     })
 
     // Scene: the player reloads. The tab came late, so the button stays at every turn (#260), and
-    // our page refuses until it can catch up.
-    await test.step('a tab that came late gets the page’s own refusal', async () => {
+    // our page goes to the newest one. The drawn game never gets there.
+    await test.step('a tab that came late gets the game on its way to the turn', async () => {
       await tabs.reload(s)
       await expect(s.locator(`#room-${room} .battle-controls button`).first()).toBeVisible({
         timeout: 60_000,
@@ -270,10 +272,9 @@ for (const client of ['old', 'new'] as const) {
       const before = player.loads()
       await start(player)
       await pickFile(player.inFrame)
-      await expect(player.game.locator('#room-note')).toContainText(
-        'joins a battle at its first turn only',
-        { timeout: 60_000 },
-      )
+      await expect(player.game.locator('#room-where')).toHaveText(roomWords(CATCHING_UP), {
+        timeout: 60_000,
+      })
       await topOnScene(player, 'after the second join')
       expect(player.loads()).toBe(before + 1)
     })

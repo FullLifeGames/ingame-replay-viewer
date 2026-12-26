@@ -9,6 +9,8 @@ import { expect, test } from '@playwright/test'
 import { CLIENT_PATHS } from '../scripts/live-client.ts'
 import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
+import { CATCHING_UP } from '../src/web/gen5/live-words.ts'
+import { roomWords } from '../src/web/live/room-words.ts'
 import { pickFile } from './live-room-page.ts'
 import { seen } from './live-room-seen.ts'
 import {
@@ -20,6 +22,7 @@ import {
   nextPreview,
   onScene,
   pickLeadInScene,
+  playTo,
   setLayout,
 } from './live-room-showdown.ts'
 import { type RoomStack, startRoomStack, stopRoomStack } from './live-room-stack.ts'
@@ -118,4 +121,34 @@ test('never lays the frame over the lead with a kept file', async ({ browser }) 
   await setLayout(player, null)
   await forfeit(player)
   await player.tabs.context.close()
+})
+
+// Scene: the player reloads Showdown at turn 2 and presses the button (#260). The drawn game never
+// gets to the turn, so the page says `waiting` from the picked file on.
+test('leaves the move buttons free while the game goes to a later turn', async ({ browser }) => {
+  const [way] = IN_SCENE
+  const player = await atPreview(browser, stack, 'new')
+  const { s, tabs, room, game } = player
+  await player.pickLead()
+  await playTo(player, '|turn|2')
+  await tabs.reload(s)
+  await expect(button(player)).toHaveText('Play in Black 2', { timeout: 60_000 })
+  await s.setViewportSize(way.size)
+  await setLayout(player, way.layout)
+  const move = s.locator(`#room-${room} .overlay-controls button.movebutton:not(.disabled)`).first()
+  await expect(move).toBeVisible({ timeout: 60_000 })
+  await button(player).click()
+  await expect(game.locator('#room-pick')).toBeVisible({ timeout: 60_000 })
+  await pickFile(player.inFrame)
+  await expect(game.locator('#room-where')).toHaveText(roomWords(CATCHING_UP), { timeout: 60_000 })
+  await expect.poll(async () => (await seen(player)).frame).toBeUndefined()
+  await expect(button(player)).toHaveText('Back to Black 2')
+  // A click that anything of ours lay over would wait here.
+  await move.click({ timeout: 10_000 })
+  await setLayout(player, null)
+  await forfeit(player)
+  expect(unexpectedRefusals(stack.live.showdown.refused())).toEqual([])
+  expect(tabs.aborted).toEqual([])
+  expect(tabs.errors).toEqual([])
+  await tabs.context.close()
 })

@@ -131,9 +131,20 @@ if (options.fails) {
 function installFake(options: FakeGame): void {
   const scope = globalThis as unknown as {
     fakeGame: FakeGame
+    document: {
+      addEventListener(type: 'DOMContentLoaded', then: () => void): void
+      querySelector(selector: string): { style: { visibility: string } } | null
+    }
     HTMLCanvasElement: { prototype: { getContext: (this: unknown, type: string) => unknown } }
   }
   scope.fakeGame = options
+  // The built page has no module to replace, so there the cover comes and only its look goes.
+  if (options.covered !== true) {
+    scope.document.addEventListener('DOMContentLoaded', () => {
+      const cover = scope.document.querySelector('#cover')
+      if (cover !== null) cover.style.visibility = 'hidden'
+    })
+  }
   if (options.fails !== true) return
   const { prototype } = scope.HTMLCanvasElement
   const own = prototype.getContext

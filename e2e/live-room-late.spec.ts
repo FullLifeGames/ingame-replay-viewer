@@ -5,10 +5,11 @@ import { expect, test } from '@playwright/test'
 import type { ViteDevServer } from 'vite'
 
 import { startGen5Server } from '../scripts/gen5-serve.ts'
-import { CATCHING_UP } from '../src/web/gen5/live-words.ts'
+import { FirstUnknownError } from '../src/live/first-walk.ts'
+import { CATCHING_UP, errorLine } from '../src/web/gen5/live-words.ts'
 import { START_SOUND } from '../src/web/gen5/room-note.ts'
 import { roomWords } from '../src/web/live/room-words.ts'
-import { battleTo, joinedNow } from './live-gen5-tabs.ts'
+import { battleTo, disguisedNow, joinedNow } from './live-gen5-tabs.ts'
 import {
   fake,
   hearBattle,
@@ -51,7 +52,20 @@ test('goes to the turn of a battle past turn 1 under a cover', async ({ page }) 
   expect(room.faults).toEqual([])
 })
 
-// Scene: the same, in a browser that holds the sound until a press.
+// Scene: the same without the first request that the page keeps, and the log cannot give it back.
+test('says why it cannot go to the turn, and offers the close', async ({ page }) => {
+  room = await openRoom(page, showdown.origin)
+  const { game } = room
+  await pickFile(room)
+  await hearBattle(page, disguisedNow(battleTo(3).game, 'Keldeo'))
+  const why = errorLine(new FirstUnknownError('disguise', 'Keldeo'))
+  await expect(game.locator('#room-note p')).toHaveText(roomWords(why), { timeout: 30_000 })
+  await expect(game.locator('#game canvas')).toHaveCount(0)
+  await expect.poll(async () => (await words(page)).at(-1)).toBe('show')
+  await expect(game.getByRole('button', { name: 'Close the game' })).toBeVisible()
+})
+
+// Scene: the same as the first, in a browser that holds the sound until a press.
 test('asks for the press that starts the sound over the cover', async ({ page }) => {
   room = await openRoom(page, showdown.origin, { covered: true, held: true })
   const { game } = room
