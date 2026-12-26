@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { speciesOf } from '../src/gen3/tables/lookup'
 import { DryGame, dryRun } from './wasm-live-dry.ts'
 import { compareParty, type Member, type MonRead, type PartyNow } from './wasm-live-parties.ts'
-import { arrivedIn, streamScenes } from './wasm-live-random.ts'
+import { arrivedIn, RandomJudge, streamScenes } from './wasm-live-random.ts'
 import { checkScenes, report } from './wasm-live-report.ts'
 import { setupOf } from './wasm-live-revival.ts'
 import { LIVE_SEEDS } from './wasm-live-seeds.ts'
@@ -21,6 +21,7 @@ const run = (name: Name) => dryRun(LIVE_SEEDS[name], undefined, setupOf(name))
 
 const member = (species: string, more: Partial<Member> = {}): Member => ({
   speciesForme: species,
+  level: 80,
   hp: 300,
   maxhp: 300,
   fainted: false,
@@ -68,7 +69,7 @@ describe('a party that no Team Preview lists (#258)', () => {
 
   it('leaves out a heal on the bench by the ability, and counts it', () => {
     const members = [member('Gogoat', { hp: 300, baseAbility: 'regenerator' as never })]
-    const hurt = [read('Gogoat', { hp: 40 })]
+    const hurt = [read('Gogoat', { hp: 70 })]
     expect(far(hurt, { members, benchHeals: true })).toMatchObject({
       differences: [],
       benchHeals: 1,
@@ -80,6 +81,37 @@ describe('a party that no Team Preview lists (#258)', () => {
       { members: [{ ...members[0], active: true } as Member], benchHeals: true },
     ]
     for (const more of others) expect(far(hurt, more).differences).toHaveLength(1)
+    // More than Regenerator's third is missing, so something else holds the game's HP down.
+    const low = far([read('Gogoat', { hp: 10 })], { members, benchHeals: true })
+    expect(low.differences).toEqual([
+      'far slot 1 (Gogoat): HP 10 in the game, 100 in Showdown’s request',
+    ])
+  })
+
+  it('names a wrong level, also in a slot whose numbers are left out', () => {
+    const members = [member('Gogoat')]
+    const wrong = [read('Gogoat', { level: 77 })]
+    const told = 'far slot 1 (Gogoat): level 77 in the game, 80 in Showdown’s request'
+    expect(far(wrong, { members }).differences).toEqual([told])
+    const stale = new Set(['Gogoat'])
+    expect(far(wrong, { members, stale }).differences).toEqual([told])
+  })
+
+  it('fails on a filler of another level', () => {
+    expect(far([read('Gogoat'), read('Gogoat', { level: 77 })]).differences).toEqual([
+      'far slot 2: the filler Gogoat is not whole',
+    ])
+  })
+
+  it('takes a disguise’s level from the Pokémon it shows as (Illusion Level Mod)', () => {
+    const judge = new RandomJudge({ side: { pokemon: [] } } as never)
+    const pokemon = [
+      member('Zoroark', { active: true, level: 84 }),
+      member('Munkidori', { level: 79 }),
+    ]
+    const log = '|switch|p2a: Munkidori|Munkidori, L79|100/100\n'
+    const party = judge.party('far', { side: { pokemon } } as never, log, ['Munkidori'])
+    expect(party.members[0]).toMatchObject({ speciesForme: 'Munkidori', level: 79 })
   })
 
   it('leaves out the numbers in a slot that holds a disguise’s, until its Pokémon is in', () => {

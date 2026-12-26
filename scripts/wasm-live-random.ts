@@ -94,9 +94,12 @@ export class RandomJudge {
     const [filler = ''] = team
     // Under a disguise the slot of the Pokémon it shows as holds Zoroark's numbers. Zoroark's own
     // slot, where it has one, keeps those it left with.
+    // The formats have the Illusion Level Mod, so a disguise carries the copied Pokémon's level (D6).
     const shown = members.map((member, place) => {
       const pose = poses[place]
-      return pose === undefined ? member : { ...member, speciesForme: pose }
+      if (pose === undefined) return member
+      const copied = members.find(({ speciesForme }) => baseOf(speciesForme) === baseOf(pose))
+      return { ...member, speciesForme: pose, level: copied?.level ?? member.level }
     })
     const behind = members.flatMap((member, place) =>
       poses[place] === undefined ? [] : [{ ...member, active: false }],

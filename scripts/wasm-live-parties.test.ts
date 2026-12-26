@@ -23,6 +23,7 @@ type Health = Partial<Pick<Member, 'hp' | 'maxhp' | 'status' | 'fainted'>>
 
 const member = (species: string, health: Health = {}): Member => ({
   speciesForme: species,
+  level: 100,
   hp: 300,
   maxhp: 300,
   fainted: false,
@@ -69,6 +70,12 @@ describe('the check of a party against Showdown’s request (#194)', () => {
     const paralysed = [read('Great Tusk', { status: statuses.STATUS1_PARALYSIS }), ...GAME.slice(1)]
     expect(differences(paralysed, burnt)).toEqual([
       'near slot 1 (Great Tusk): status par in the game, brn in Showdown’s request',
+    ])
+  })
+
+  it('names a wrong level', () => {
+    expect(differences([read('Great Tusk', { level: 50 }), ...GAME.slice(1)])).toEqual([
+      'near slot 1 (Great Tusk): level 50 in the game, 100 in Showdown’s request',
     ])
   })
 

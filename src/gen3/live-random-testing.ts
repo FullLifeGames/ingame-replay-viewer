@@ -11,6 +11,7 @@ import { choiceOf, movePicks, placePicks } from '../live/draw'
 import { asksRevival } from '../live/revival'
 import { HP_SCALE } from '../script/hp-scale'
 import type { Player } from '../script/types'
+import { benchHealed, type Health } from './bench-heals-testing'
 import { type BattleState, freshState, type SlotState } from './jump/battle-state'
 import { apply } from './jump/state'
 import { beginLive, type LivePart, type LiveStream, nextPart } from './live'
@@ -93,14 +94,17 @@ function drawn(request: Protocol.Request, random: Random): string {
   return 'default'
 }
 
-const HEALS_ON_THE_BENCH: ReadonlySet<string> = new Set(['regenerator', 'naturalcure'])
-
-/** Whether the game holds `mon` with the request's HP, maximum HP and status. Showdown writes no
- * maximum for a fainted one, and its faint in place of a status. */
-function holdsAs(held: SlotState, { hp, maxhp, condition }: RequestMon): boolean {
+/** The request's HP, maximum HP and status. Showdown writes `fnt` in place of a fainted one's
+ * status. */
+function healthOf({ hp, maxhp, condition }: RequestMon): Health {
   const [, status = 'none'] = condition.split(' ')
-  if (status === 'fnt') return held.hp === 0
-  return held.hp === hp && held.maxHp === maxhp && held.status === status
+  return { hp, maxHp: maxhp, status }
+}
+
+/** Whether the game holds these values. Showdown writes no maximum for a fainted one. */
+function holdsAs(held: SlotState, wanted: Health): boolean {
+  if (wanted.status === 'fnt') return held.hp === 0
+  return held.hp === wanted.hp && held.maxHp === wanted.maxHp && held.status === wanted.status
 }
 
 /** The player's side: the script, the stream, and the battle that the stream leaves. */
@@ -189,9 +193,9 @@ class Near {
     if (!held) throw new Error(`the game holds no Pokémon in slot ${String(slot)}`)
     const { active, baseAbility, speciesForme, condition } = mon
     this.compared += 1
-    if (holdsAs(held, mon)) return
-    const sameMax = held.maxHp === mon.maxhp
-    if (sameMax && !active && HEALS_ON_THE_BENCH.has(baseAbility)) {
+    const wanted = healthOf(mon)
+    if (holdsAs(held, wanted)) return
+    if (!active && benchHealed(baseAbility, held, wanted, false)) {
       this.benchHeals += 1
       return
     }
