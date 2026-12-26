@@ -34,14 +34,15 @@ const END_MS = 8 * 60_000
 const CLOSE = 'Close the game'
 
 interface ClientRooms {
-  rooms: Record<string, { request?: { rqid?: number; wait?: unknown } } | undefined>
+  rooms: Record<string, { request?: { rqid?: number; wait?: unknown } | null } | undefined>
 }
 
-/** Runs in Showdown's page: the client's open request in the room, as JSON. */
-function openRequest(room: string): { rqid: number; json: string } | undefined {
+/** Runs in Showdown's page: the client's open request in the room, as JSON. The new client sets it
+ * to null once the battle is over. */
+export function openRequest(room: string): { rqid: number; json: string } | undefined {
   const { app, PS } = globalThis as unknown as { app?: ClientRooms; PS?: ClientRooms }
   const request = (app ?? PS)?.rooms[room]?.request
-  if (request === undefined || request.wait !== undefined) return undefined
+  if (!request || request.wait !== undefined) return undefined
   return { rqid: request.rqid ?? 0, json: JSON.stringify(request) }
 }
 
