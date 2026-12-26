@@ -20,6 +20,7 @@ export const battle = (turn = 0, more: Partial<Battle> = {}): Battle => ({
   room: ROOM,
   turn,
   ended: false,
+  late: false,
   ...more,
 })
 

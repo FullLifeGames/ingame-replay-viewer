@@ -3,19 +3,19 @@
 // looks at the page once per animation frame while there is a button or a frame to show, since both
 // of Showdown's clients move, scale and rebuild the scene without a word to us.
 //
-// The button and the frame belong to the followed battle's room alone. "Play in Black 2" shows up
-// to turn 1, where Black 2 joins; a tab that joined late or as a guest does not know the turn yet,
-// and then the page's own sentence answers the press. "Play in Emerald" also asks for a page of
-// Emerald that the server names, and in a browser that cannot run it a sentence stands in its
-// place, which cannot be pressed. The frame outlasts its battle's end and goes with its room, with
+// The button and the frame belong to the followed battle's room alone. "Play in Black 2" shows up to turn 1. In a tab that came later, such as
+// after a reload, or that does not know the turn, it stays until the battle ends (#260). "Play in
+// Emerald" also asks for a page of Emerald that the server names, and in a browser that cannot run
+// it a sentence stands in its place, which cannot be pressed. The frame outlasts its battle's end and goes with its room, with
 // the press in a second battle, or at "Close the game" in the page, which knows when the game is
 // over. A frame whose page has not joined also goes once the tab follows another battle, since its
 // join would take that one. Out of sight it only hides, and the game runs on.
 //
-// Before turn 1 the lead's buttons must stay free. Where Showdown draws them into the scene, the
-// frame clears the view by itself from the press on, until our page says that it has something for
-// the player (room-wait.ts), and again while its game waits for the battle to begin. The button
-// takes the player back to the frame, and one brought back that way stays.
+// Before turn 1 the lead's buttons must stay free, and at a later turn the move buttons until our
+// page has a game to show. Where Showdown draws them into the scene, the frame clears the view by
+// itself from the press on, until our page says that it has something for the player
+// (room-wait.ts), and again while its game waits for the battle. The button takes the player back
+// to the frame, and one brought back that way stays.
 //
 // Who has the focus gets the keys. The game takes it at a press of the button, and keeps the wish
 // until its page answers, unless the chat holds text. It takes it once when the battle begins,
@@ -39,12 +39,9 @@ import { buttonPlace, cutAbove, placeRoom } from './room-place'
 import type { Box, RoomView, Size, Stand } from './room-place'
 import type { ShowdownSound } from './room-sound'
 import { buttonsOf, reachOf, screensOf, standOf } from './room-stand'
-import { keepsClear } from './room-wait'
+import { type Begin, begins, keepsClear, REJOIN_MS } from './room-wait'
 
 export type { Battle }
-
-/** How long a room may be gone while the add-on leaves and joins it again (`tab-rejoin.ts`). */
-export const REJOIN_MS = 10_000
 
 /** A battle room that Showdown shows. */
 export interface RoomSight {
@@ -94,7 +91,7 @@ export interface ViewParts {
 }
 
 /** The frame that is there, for its one room. */
-interface Held {
+interface Held extends Begin {
   readonly room: string
   readonly game: RoomGame
   readonly frame: ViewFrame
@@ -108,7 +105,7 @@ interface Held {
   stays: boolean
   /** The frame is away by itself, off the lead's buttons. */
   cleared: boolean
-  /** The battle came to a turn, so the frame reaches the room's foot. It stays so in a rejoin. */
+  /** The battle began for the frame (room-wait.ts), so it reaches the room's foot. */
   begun: boolean
   /** The page's last word on the screens it shows; none from Emerald's page and an older one. */
   view: ViewWord | undefined
@@ -134,11 +131,12 @@ interface View {
   looking: boolean
 }
 
-/** The game the followed battle can start in now: up to turn 1, with no frame of its own, and with
- * a page that the server names. */
+/** The game the followed battle can start in now: up to turn 1, or at any turn in a tab that came
+ * late, with no frame of its own, and with a page that the server names. */
 function offered({ parts, battle, held }: View): { room: string; game: RoomGame } | undefined {
-  if (battle === undefined || battle.ended || battle.turn > 1) return undefined
-  const { room } = battle
+  if (battle === undefined || battle.ended) return undefined
+  const { room, turn, late } = battle
+  if (turn > 1 && !late) return undefined
   const game = held?.room === room ? undefined : roomGame(room)
   return game && parts.serves(game) ? { room, game } : undefined
 }
@@ -246,8 +244,7 @@ const shownOf = ({ game, view, begun, stand }: Held, sight: RoomSight) => {
 /** The frame's part of a look; the scene that takes the button back to the game, if it shows. */
 function followFrame(view: View, held: Held): Box | undefined {
   const { battle, parts } = view
-  const begins = !held.begun && battle?.room === held.room && battle.turn > 0
-  if (begins) held.begun = true
+  const starts = begins(held, battle, parts.now())
   const sight = parts.sight(held.room)
   tellButtons(held, sight)
   tellStand(view, held)
@@ -261,7 +258,7 @@ function followFrame(view: View, held: Held): Box | undefined {
     return sight.scene
   }
   show(view, held, at, sight.focused)
-  if (begins) takeKeys(view, held)
+  if (starts) takeKeys(view, held)
   return undefined
 }
 
@@ -347,6 +344,7 @@ function begin(view: View, room: string, game: RoomGame): void {
     answeredAt: undefined,
     stays: false,
     cleared: false,
+    lead: false,
     begun: false,
     view: undefined,
     asked: undefined,
@@ -381,8 +379,8 @@ export function startRoomView(parts: ViewParts): void {
   })
   parts.half.onFollowed((battle) => {
     view.battle = battle
-    // At once, not at the next look: the page's join may be on its way.
     const { held } = view
+    // At once, not at the next look: the page's join may be on its way.
     if (held?.joined === false && battle !== undefined && battle.room !== held.room) {
       drop(view, held)
     }

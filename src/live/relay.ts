@@ -99,6 +99,8 @@ export interface Relay {
   readonly own?: OwnPick | undefined
   /** The player's last Cancel on Showdown; `undoneRequest` says whether it still counts. */
   readonly undone?: TakenBack | undefined
+  /** The tab heard the battle from its start: a join of it brought turn 1 at most. */
+  readonly fromStart?: boolean | undefined
 }
 
 /** A command for Showdown's client, with the room it goes to; `''` is the global room. */

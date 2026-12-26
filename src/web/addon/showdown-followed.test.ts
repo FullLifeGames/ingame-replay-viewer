@@ -42,12 +42,12 @@ describe('the battle the Showdown half tells', () => {
     receive(inRoom(PREVIEW))
     expect(half.followed()).toBeUndefined()
     receive(inRoom(MOVE))
-    expect(half.followed()).toEqual({ room: ROOM, turn: 0, ended: false })
+    expect(half.followed()).toEqual({ room: ROOM, turn: 0, ended: false, late: false })
     receive(inRoom(FIRST_TURN), inRoom(TURN))
     expect(told.mock.calls).toEqual([
-      [{ room: ROOM, turn: 0, ended: false }],
-      [{ room: ROOM, turn: 1, ended: false }],
-      [{ room: ROOM, turn: 2, ended: false }],
+      [{ room: ROOM, turn: 0, ended: false, late: false }],
+      [{ room: ROOM, turn: 1, ended: false, late: false }],
+      [{ room: ROOM, turn: 2, ended: false, late: false }],
     ])
     // Telling the room writes nothing: no press stands (ADR 0011).
     expect(set).not.toHaveBeenCalled()
@@ -72,7 +72,7 @@ describe('the battle the Showdown half tells', () => {
   it('says its end, and nothing once the player left the room', () => {
     const { half, told, receive } = tab()
     receive(inRoom(JOIN), inRoom(MOVE), inRoom('|\n|win|Alice'))
-    expect(half.followed()).toEqual({ room: ROOM, turn: 1, ended: true })
+    expect(half.followed()).toEqual({ room: ROOM, turn: 1, ended: true, late: false })
     receive(inRoom('|deinit'))
     expect(half.followed()).toBeUndefined()
     expect(told).toHaveBeenLastCalledWith(undefined)
@@ -82,13 +82,39 @@ describe('the battle the Showdown half tells', () => {
     const { half, receive } = tab()
     receive(inRoom(JOIN), inRoom(MOVE), inRoom('|\n|win|Alice'))
     receive(inRoom(PREVIEW, OTHER), inRoom(MOVE, OTHER))
-    expect(half.followed()).toEqual({ room: OTHER, turn: 0, ended: false })
+    expect(half.followed()).toEqual({ room: OTHER, turn: 0, ended: false, late: false })
   })
 
   // Scene: the client joined before the add-on hooked it; the log is not there yet.
   it('is there at the start for a battle whose join the tab never heard', () => {
     const { half } = tab({ [ROOM]: { request: {} } })
-    expect(half.followed()).toEqual({ room: ROOM, turn: 0, ended: false })
+    expect(half.followed()).toEqual({ room: ROOM, turn: 0, ended: false, late: true })
+  })
+
+  // Scene: the player reloads Showdown's page at turn 2 and plays on.
+  it('says that the tab came late, to the battle’s end', () => {
+    const { half, receive } = tab()
+    receive(inRoom(`${JOIN}\n${TURN}`), inRoom(MOVE))
+    expect(half.followed()).toMatchObject({ turn: 2, late: true })
+    receive(inRoom(TURN.replace('|turn|2', '|turn|3')))
+    expect(half.followed()).toMatchObject({ turn: 3, late: true })
+  })
+
+  it('says it too of a tab that joined as a guest, whose log it dropped', () => {
+    const { half, receive } = tab()
+    receive('|updateuser| Guest 3|0|101|{}', inRoom(JOIN), inRoom(MOVE))
+    expect(half.followed()).toMatchObject({ turn: 0, late: true })
+  })
+
+  // Scene: the connection drops at turn 2, and the client joins the battle again.
+  it('does not call a tab late that was there from the start', () => {
+    const { half, receive } = tab()
+    receive(inRoom(JOIN), inRoom(MOVE), inRoom(TURN))
+    receive(inRoom(`${JOIN}\n${TURN}`), inRoom(MOVE))
+    expect(half.followed()).toMatchObject({ turn: 2, late: false })
+    // The player closes the room and opens it again: that tab comes late.
+    receive(inRoom('|deinit'), inRoom(`${JOIN}\n${TURN}`), inRoom(MOVE))
+    expect(half.followed()).toMatchObject({ turn: 2, late: true })
   })
 
   it('keeps a listener’s error from the client and the other listeners', () => {

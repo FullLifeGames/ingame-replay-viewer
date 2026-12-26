@@ -257,19 +257,16 @@ for (const client of ['old', 'new'] as const) {
       await expect(button(player)).toBeHidden()
     })
 
-    // Scene: the player reloads. The tab may have joined before it had its name, and then it knows
-    // no turn: the button shows, the press makes the add-on join again, and our page refuses.
+    // Scene: the player reloads. The tab came late, so the button stays at every turn (#260), and
+    // our page refuses until it can catch up.
     await test.step('a tab that came late gets the page’s own refusal', async () => {
       await tabs.reload(s)
       await expect(s.locator(`#room-${room} .battle-controls button`).first()).toBeVisible({
         timeout: 60_000,
       })
-      await s.waitForTimeout(1500)
-      const offered = await button(player).isVisible()
-      process.stdout.write(
-        `live-room-client: ${client} client, the button after a reload: ${String(offered)}\n`,
-      )
-      if (!offered) return
+      await expect(button(player)).toHaveText(PLAY)
+      await playTo(player, '|turn|3')
+      await expect(button(player)).toBeVisible()
       const before = player.loads()
       await start(player)
       await pickFile(player.inFrame)

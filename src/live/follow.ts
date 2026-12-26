@@ -83,7 +83,7 @@ function withUser(relay: Relay, text: string): Relay {
  * holds and asks to join again. */
 const dueAfter = (relay: Relay, message: Message): Relay =>
   relay.watched && relay.rejoin === undefined && asksPlayer(message)
-    ? { ...relay, messages: [], requestId: undefined, rejoin: 'due' }
+    ? { ...relay, messages: [], requestId: undefined, rejoin: 'due', fromStart: undefined }
     : relay
 
 /** The relay after a battle message of its own room: a join starts the list anew, the rest goes on it. */
@@ -96,6 +96,7 @@ function messaged(relay: Relay, room: string, body: string): Relay {
     const joins = relay.joins + 1
     const watched = relay.user === 'guest'
     const state = 'playing' as const
+    const fromStart = relay.fromStart === true || turnOf([body]) <= 1
     const joined = {
       ...relay,
       room,
@@ -106,6 +107,7 @@ function messaged(relay: Relay, room: string, body: string): Relay {
       ended,
       mine,
       watched,
+      fromStart,
     }
     return dueAfter({ ...joined, rejoin: undefined }, message)
   }
@@ -152,6 +154,9 @@ export interface Followed {
   readonly turn: number
   /** The battle has its win or tie. */
   readonly ended: boolean
+  /** The tab came past turn 1, or it does not know the turn: it reloaded, joined as a guest or
+   * missed its join. A join after a lost connection makes no tab late. */
+  readonly late: boolean
 }
 
 const TURNS = /^\|turn\|(\d+)/gm
@@ -167,9 +172,9 @@ function turnOf(messages: readonly string[]): number {
 
 /** The battle the tab follows: none for one the player only watches, or one gone for the tab. */
 export function followedOf(relay: Relay): Followed | undefined {
-  const { room, messages, state, ended, mine } = relay
+  const { room, messages, state, ended, mine, fromStart } = relay
   if (room === undefined || !mine || state === 'gone') return undefined
-  return { room, turn: turnOf(messages), ended }
+  return { room, turn: turnOf(messages), ended, late: fromStart !== true }
 }
 
 /** The relay of a battle that is gone for the tab: it writes that state and asks no join. */
@@ -178,6 +183,7 @@ const letGo = (relay: Relay): Relay => ({
   state: 'gone',
   requestId: undefined,
   rejoin: undefined,
+  fromStart: undefined,
 })
 
 /** The relay after a message of its own room once the tab asked to join it again: the join counts,

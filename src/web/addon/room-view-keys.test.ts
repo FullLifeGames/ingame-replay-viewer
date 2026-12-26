@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { REJOIN_MS } from './room-view'
+import { REJOIN_MS } from './room-wait'
 import { battle, playing, tab } from './room-view-testing'
 import { OTHER, ROOM } from './testing'
 
