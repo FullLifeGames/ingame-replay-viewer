@@ -10,7 +10,6 @@ import type { Effect } from '../../script/types'
 import { heldEffectName, type Mon, moveName, nameAtStart, nameInside, teamInside } from './names'
 import { type Line, start } from './phrases-effects'
 import { terrainBlocked } from './phrases-field'
-import { DYNAMAX_TEMPLATES } from './phrases-dynamax'
 import { ownPhrase, type Phrase, tagged } from './template'
 
 export const TURN_TEMPLATES = {
@@ -25,6 +24,10 @@ export const TURN_TEMPLATES = {
   ),
   grudge: tagged('STRINGID_PKMNWANTSGRUDGE', start('wants its target to bear a grudge!')),
   // `BattleScript_SafeguardProtected`, with the Pokémon Safeguard guards as B_SCR.
+  dynamaxBlocked: tagged(
+    'STRINGID_MOVEBLOCKEDBYDYNAMAX',
+    () => 'The move was blocked by the power of Dynamax!',
+  ),
   safeguarded: tagged('STRINGID_PKMNUSEDSAFEGUARD', start('is protected by Safeguard!')),
   // `BattleScript_EffectSnatch`, with the user as B_ATK.
   waitsForTarget: tagged(
@@ -121,7 +124,7 @@ export const isProtecting = (effect: Effect): boolean => PROTECTING.has(idOf(eff
 /** A move `who` kept off, such as by Protect, Safeguard or a terrain. */
 export function blocked(who: Mon, effect: Effect): Phrase {
   if (isProtecting(effect)) return { text: E.protected.render(who) }
-  if (idOf(effect) === 'dynamax') return { text: DYNAMAX_TEMPLATES.blocked.render() }
+  if (idOf(effect) === 'dynamax') return { text: E.dynamaxBlocked.render() }
   if (idOf(effect) === 'safeguard') return { text: E.safeguarded.render(who) }
   const terrain = terrainBlocked(who, effect)
   if (terrain !== undefined) return { text: terrain }
