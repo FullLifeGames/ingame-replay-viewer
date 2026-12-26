@@ -35,3 +35,9 @@ Emerald now has a way of its own: in the frame its module runs on the page's thr
 ## Note of 26.12.2026 (#257)
 
 Where Showdown's buttons stand below the scene, the frame now shows Black 2's top screen alone and leaves them free, and you pick on them. A button in the frame's bar shows both screens, where you pick in the game as before, side by side or one above the other. Where Showdown draws its buttons into the scene, the frame shows both. The port carries where the buttons stand and which screens the page shows, besides the relay's values. The browser keeps your choice of view and stand in the frame's `localStorage`, under `irv-room-view`, per site around the frame as it keeps the game file. The decision above stands.
+
+## Note of 26.12.2026 (#260)
+
+This note reverses two of the consequences above: "A reload of the Showdown tab ends the game, since Black 2 joins a battle at turn 1 alone" and "The button shows up to turn 1". A reload still ends the game. In a tab that came to the battle later the button now stands until the battle ends, you press it again, and Black 2 goes to the battle's newest turn. Nothing reaches the frame before that press. Emerald's page still refuses a battle past turn 1, and a tab that joined late or as a guest still shows its button.
+
+The game needs the party as it stood at turn 1, and after a reload Showdown sends the request of now alone. So the frame keeps the battle's Team Preview request and first request in its `sessionStorage`, under `irv-room-first`, for one battle, as long as the tab lives. The battle's end or the next battle takes them away. Without them the page builds the start from the log, and where the log leaves a doubt it refuses and names the Pokémon. The port also carries the add-on's word `ended`, which closes the frame of a game that never started. The decision above stands.
