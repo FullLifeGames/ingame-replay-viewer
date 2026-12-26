@@ -167,33 +167,41 @@ for (const client of ['old', 'new'] as const) {
     await leave(stack, player)
   })
 
-  test(`shows a sentence in the button's place in the ${client} client without suspension`, async ({
-    browser,
-  }) => {
-    const player = await atEmerald(browser, stack, {
-      client,
-      before: 'delete WebAssembly.Suspending',
+  // A double's second foe has a bar further left than a single's.
+  for (const { format, places } of [
+    { format: 'gen9ou', places: [0] },
+    { format: 'gen9doublesou', places: [0, 1] },
+  ]) {
+    test(`shows a sentence in the button's place in the ${client} client without suspension, ${format}`, async ({
+      browser,
+    }) => {
+      const player = await atEmerald(browser, stack, {
+        client,
+        format,
+        places,
+        before: 'delete WebAssembly.Suspending',
+      })
+      const { s } = player
+      await expect(button(player)).toHaveText(needsLine('Emerald'))
+      await expect(button(player)).toBeDisabled()
+      await player.pickLead()
+      for (const [width, height] of TURN_WINDOWS) {
+        await s.setViewportSize({ width, height })
+        // The turn number and every HP bar stand in the scene at turn 1.
+        await expect
+          .poll(async () => (await sentenceFaults(player)).marks, { timeout: 30_000 })
+          .toBeGreaterThanOrEqual(1 + 2 * places.length)
+        await expect
+          .poll(async () => sentenceFaults(player), { message: `${String(width)} wide` })
+          .toMatchObject({ over: 0, cut: false })
+        await shoot(s, `${client}-3-needs-suspension-${format}-${String(width)}`)
+      }
+      await expect(s.locator('#irv-room')).toHaveCount(0)
+      expect(player.loads()).toBe(0)
+      await forfeit(player)
+      await leave(stack, player)
     })
-    const { s } = player
-    await expect(button(player)).toHaveText(needsLine('Emerald'))
-    await expect(button(player)).toBeDisabled()
-    await player.pickLead()
-    for (const [width, height] of TURN_WINDOWS) {
-      await s.setViewportSize({ width, height })
-      // The turn number and both HP bars stand in the scene at turn 1.
-      await expect
-        .poll(async () => (await sentenceFaults(player)).marks, { timeout: 30_000 })
-        .toBeGreaterThanOrEqual(3)
-      await expect
-        .poll(async () => sentenceFaults(player), { message: `${String(width)} wide` })
-        .toMatchObject({ over: 0, cut: false })
-      await shoot(s, `${client}-3-needs-suspension-${String(width)}`)
-    }
-    await expect(s.locator('#irv-room')).toHaveCount(0)
-    expect(player.loads()).toBe(0)
-    await forfeit(player)
-    await leave(stack, player)
-  })
+  }
 
   // Battle Factory draws its teams from sets of its own, which Emerald's page does not take (#258).
   test(`offers no button in a format Emerald does not play, ${client} client`, async ({

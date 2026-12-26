@@ -30,8 +30,8 @@ describe('the button of Emerald', () => {
     const { page, frames } = offered({ suspends: false, paths: ['/live/', '/live/emerald/'] })
     expect(page.button).toMatchObject({
       text: 'Emerald needs Firefox 153 or Chrome 137, or a later version.',
-      left: 224,
-      top: 66,
+      left: 110,
+      top: 112,
     })
     expect(page.button?.press).toBeUndefined()
     expect(frames).toEqual([])

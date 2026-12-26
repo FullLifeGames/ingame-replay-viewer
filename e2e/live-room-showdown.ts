@@ -66,6 +66,8 @@ export interface RoomPlayer extends BattlePreview {
  * before the first tab opens. */
 interface AtOptions extends FakeGame {
   readonly format?: string
+  /** The team's members that lead, by place; a double names two. */
+  readonly places?: readonly number[]
   readonly before?: (context: BrowserContext) => Promise<void>
 }
 
@@ -79,7 +81,7 @@ export async function atPreview(
   browser: Browser,
   { page, script }: RoomStack,
   client: Client,
-  { format = 'gen5ou', before, ...drawn }: AtOptions = {},
+  { format = 'gen5ou', places, before, ...drawn }: AtOptions = {},
 ): Promise<RoomPlayer> {
   const { origin, origins, sockets } = showdownSetup(client, page)
   // The header says `@noframes`: the add-on never runs in our page's frame.
@@ -88,7 +90,7 @@ export async function atPreview(
   await before?.(tabs.context)
   await drawGame(tabs.context, drawn)
   const loads = countLoads(tabs.context, framePage(page, roomGame(`battle-${format}-1`)?.page))
-  const found = await clientTab(client, origin, teamOf(format)).preview(tabs, '')
+  const found = await clientTab(client, origin, teamOf(format), places).preview(tabs, '')
   const { s } = found
   await s.setViewportSize({ width: 1600, height: 900 })
   const game = s.frameLocator('#irv-room iframe')
@@ -290,13 +292,27 @@ export async function pickLeadInScene(player: RoomPlayer): Promise<void> {
   await leadInScene(player).click({ timeout: 10_000 })
 }
 
-/** Writes a turn number of three digits into Showdown's scene, and tells how far right of it the
+/** "Battle" among the buttons the new client draws into the scene. It opens on this menu at times,
+ * as after a reload, with the moves behind it. */
+export const battleInScene = ({ s, room }: RoomPlayer) =>
+  s.locator(`#room-${room} .overlay-controls button[data-cmd="/movemenu"]`)
+
+/** Picks the first move behind "Battle", as the player does. */
+export async function pickMoveInScene(player: RoomPlayer): Promise<void> {
+  const { s, room } = player
+  const move = s.locator(`#room-${room} .overlay-controls button.movebutton:not(.disabled)`).first()
+  // A click that anything of ours lay over would wait here.
+  await battleInScene(player).click({ timeout: 10_000 })
+  await move.click({ timeout: 10_000 })
+}
+
+/** Writes a turn number of three digits into Showdown's scene, and tells how far under it the
  * add-on's button begins; negative where the two lie over each other. */
 const clearOfTurn = ({ s, room }: RoomPlayer): Promise<number> =>
   s.evaluate((id) => {
     interface Mark {
       textContent: string
-      getBoundingClientRect(): { left: number; right: number }
+      getBoundingClientRect(): { top: number; bottom: number }
     }
     const { document } = globalThis as unknown as {
       document: { querySelector(selector: string): Mark }
@@ -304,7 +320,7 @@ const clearOfTurn = ({ s, room }: RoomPlayer): Promise<number> =>
     const turn = document.querySelector(`#room-${id} .turn`)
     turn.textContent = 'Turn 100'
     const button = document.querySelector('#irv-play').getBoundingClientRect()
-    return button.left - turn.getBoundingClientRect().right
+    return button.top - turn.getBoundingClientRect().bottom
   }, room)
 
 /** The windows that "Turn 100" is measured in: a full screen, one that scales the scene, and half a
@@ -315,7 +331,7 @@ export const TURN_WINDOWS = [
   [768, 729],
 ] as const
 
-/** The add-on's button begins right of "Turn 100" in each of the windows, and the run prints by how
+/** The add-on's button begins under "Turn 100" in each of the windows, and the run prints by how
  * much. Leaves the window at 1600 x 900. */
 export async function expectClearOfTurn(player: RoomPlayer): Promise<void> {
   const { s, client, room } = player

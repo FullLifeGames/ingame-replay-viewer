@@ -1,6 +1,8 @@
 // How the button and the frame look in Showdown's page (#247). Showdown's rooms and bars stand at
 // z-index 12 and below, its popups at 20 and its tooltips at 50: ours stand between them. A border
 // of one width is always there, so the game keeps its size when the keys come and go.
+import { SENTENCE } from './room-place'
+
 export const ROOM_CSS = `
 #irv-play {
   position: fixed; z-index: 14; margin: 0; padding: 6px 10px; transform-origin: top left;
@@ -8,11 +10,10 @@ export const ROOM_CSS = `
   background: #2f6fd6; border: 1px solid #1d4d9b; border-radius: 6px;
 }
 #irv-play:hover { background: #2660be; }
-/* The sentence in the button's place wraps between the turn number and the foe's HP bar, which
-   leaves it 96 px of the scene (room-place.ts). */
+/* The sentence in the button's place wraps between the HP bars (room-place.ts). */
 #irv-play:disabled {
-  width: 96px; white-space: normal; text-align: left; cursor: default; background: #4a525c;
-  border-color: #2c3238;
+  width: ${String(SENTENCE.width)}px; line-height: ${String(SENTENCE.line)}px; white-space: normal;
+  text-align: left; cursor: default; background: #4a525c; border-color: #2c3238;
 }
 #irv-play:focus-visible, #irv-room button:focus-visible { outline: 3px solid #ffd34d; }
 #irv-room {

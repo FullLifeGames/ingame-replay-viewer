@@ -118,9 +118,16 @@ const unseen = ({ left, top, width, height }: Box): boolean =>
 
 /** The width of Showdown's scene at its own size, which the client scales as a whole. */
 export const SCENE_WIDTH = 640
-/** Where our button stands in that scene: right of the turn number, which reaches to about 216 with
- * three digits, and left of the foe's HP bar, which begins at about 320. */
-const BUTTON = { left: 224, top: 10 }
+/** Where our button stands in that scene: under the turn number, which ends at a top of 36, and
+ * between the HP bars (battle-animations.ts at the client's pin, `recalculatePos`). A double's
+ * second foe has a bar from the left 293, or 268 for a pixelated sprite, with its percent 32 px
+ * further left, so nothing fits right of the turn number. That bar ends at about 48, the foe's in a
+ * single begins at 318 with its percent, and the player's own begin at a top of 120. The weather's
+ * lines come under the button at times. */
+const BUTTON = { left: 110, top: 56 }
+/** The sentence that stands in the button's place: its width, the height of a line and what its
+ * padding and border add, in the scene's pixels. Three lines of it end above the player's bars. */
+export const SENTENCE = { width: 204, line: 16, frame: 14 }
 
 /** The place of the add-on's button over `scene`, and how much it shrinks with it. */
 export function buttonPlace({ left, top, width }: Box): {
