@@ -115,6 +115,49 @@ describe('a forme with other stats', () => {
   })
 })
 
+describe('moves copied from the foe', () => {
+  const copier = (name: string, ...moves: string[]) => setOf(name, moves)
+  const MIMIC = copier('Mew', 'Mimic', 'Tackle')
+  const SMEARGLE = copier('Smeargle', 'Sketch', 'Tackle')
+  const DITTO = copier('Ditto', 'Transform')
+  const IMPOSTER = { ...DITTO, ability: 'Imposter' }
+  const COPIED = ['move 2', 'move 1']
+
+  it.each([
+    { how: 'Sketch', lead: SMEARGLE, turns: COPIED, line: '-activate|p1a: Smeargle|move: Sketch' },
+    {
+      how: 'Sketch, after it left',
+      lead: SMEARGLE,
+      turns: [...COPIED, 'switch 2'],
+      line: 'Sketch',
+    },
+    { how: 'Mimic', lead: MIMIC, turns: COPIED, line: '-start|p1a: Mew|Mimic|Splash' },
+    { how: 'Transform', lead: DITTO, turns: ['move 1'], line: '-transform|p1a: Ditto' },
+    { how: 'Imposter', lead: IMPOSTER, turns: ['move 1'], line: '-transform|p1a: Ditto' },
+    {
+      how: 'Imposter at the start, after it left',
+      lead: IMPOSTER,
+      turns: ['switch 2', 'move 1'],
+      line: '-transform|p1a: Ditto',
+    },
+  ])('give up on the start: $how', ({ lead, turns, line }) => {
+    const { first, now } = after([lead, SNORLAX], turns)
+    expect(now.log).toContain(line)
+    expect(rebuilt(now)).toEqual({ why: 'copied', who: lead.species })
+    expect(firstBattle(now, first.request)).toEqual({ ...first, dropped: [] })
+  })
+
+  it.each([
+    { how: 'Mimic', lead: MIMIC, turns: [...COPIED, 'switch 2'] },
+    { how: 'Transform', lead: DITTO, turns: ['move 1', 'switch 2'] },
+    { how: 'Transform, and came back', lead: DITTO, turns: ['move 1', 'switch 2', 'switch 2'] },
+  ])('stand in no way once the Pokémon left: $how', ({ lead, turns }) => {
+    const { first, now } = after([lead, SNORLAX], turns)
+    const moves = ({ request }: typeof now) => request?.side?.pokemon.map((mon) => mon.moves)
+    expect(moves(firstBattle(now))).toEqual(moves(first))
+  })
+})
+
 describe('whether a battle is late', () => {
   const { first, now } = after([MEW, SNORLAX], ['switch 2'])
 

@@ -5,8 +5,8 @@
 // (../web/live/first-kept.ts). Without it the log gives it back: the send-ins and swaps after turn 1
 // undone from the last to the first (first-walk.ts), the items by the lines that touched them
 // (first-items.ts, silent-items.ts), and the most HP by the first send-in. Where that is not sure it throws
-// `FirstUnknownError`, and never guesses. What it cannot know: the moves that a Pokémon in place has
-// copied by now stand in for its own, and Hidden Power has no power. Game-neutral.
+// `FirstUnknownError`, and never guesses. What it cannot know: Hidden Power has no power.
+// Game-neutral.
 import { Dex, type GenerationNum } from '@pkmn/dex'
 import { Protocol } from '@pkmn/protocol'
 
@@ -57,6 +57,9 @@ function activeMoves({ moves, speciesForme }: RequestMon, dex: typeof Dex): Acti
   })
 }
 
+/** The lines after which a Pokémon has its own moves again. */
+const LEAVES: ReadonlySet<string> = new Set(['switch', 'drag', 'faint'])
+
 /** The species of each member that the lines of `stood` gave another forme for good, and of each
  * one that stands in another until it leaves. */
 function formes(stood: readonly Stood[], player: Player) {
@@ -71,6 +74,32 @@ function formes(stood: readonly Stood[], player: Player) {
     if (kind === 'detailschange') lasting.set(who, details)
   }
   return { lasting, standing }
+}
+
+/** Whether a line gives its Pokémon moves of another until it leaves. */
+const copiesIn = ([, kind, , what]: readonly string[]): boolean =>
+  kind === '-transform' || (kind === '-start' && what === 'Mimic')
+
+/** Throws where the request of now or the first one lists moves that a member copied: by Sketch for
+ * good, by Mimic and Transform until it leaves. */
+function noCopies({ head, after, stands }: Walk, player: Player, party: readonly RequestMon[]) {
+  const copied = new Set<number>()
+  const give = (who: number) => {
+    throw new FirstUnknownError('copied', party[who]?.speciesForme ?? '')
+  }
+  const read = (line: Stood, isHead: boolean) => {
+    const [, kind = '', ident, what] = line.fields
+    const who = whoAt(line, ident, player)
+    if (who === undefined) return
+    if (LEAVES.has(kind)) copied.delete(who)
+    if (kind === '-activate' && what === 'move: Sketch') give(who)
+    if (!copiesIn(line.fields)) return
+    if (isHead) give(who)
+    copied.add(who)
+  }
+  for (const line of head) read(line, true)
+  for (const line of after) read(line, false)
+  for (const who of stands) if (who !== undefined && copied.has(who)) give(who)
 }
 
 const speciesOf = (details: string): string => details.split(',', 1)[0] ?? ''
@@ -138,6 +167,7 @@ function rebuilt(now: LiveBattle): LiveBattle {
     throw new Error('the battle asks the player for nothing')
   const dex = Dex.forGen(genOf(log))
   const walk = walkOf(log, player, side.pokemon)
+  noCopies(walk, player, side.pokemon)
   const party = firstParty(walk, player, side.pokemon, dex)
   const fronts = frontsOf(log)
   const pokemon = walk.order.flatMap((who, at) => {
