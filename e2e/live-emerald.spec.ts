@@ -96,7 +96,9 @@ test('refuses a Gen 8 battle at turn 1 by its number', async ({ browser }) => {
 
 // Scene: a format without Team Preview that is no Random Battle of the list (#258).
 test('refuses a Baby Random Battle by the formats it plays', async ({ browser }) => {
-  const page = await joined(browser, new Gen9Game(teams(), 'gen9babyrandombattle'))
+  const game = new Gen9Game(teams(), 'gen9babyrandombattle')
+  // The page reads the format from the room's name.
+  const page = await joined(browser, game, 'click', 'battle-gen9babyrandombattle-1')
   await expect(page.locator('#status')).toHaveText(
     `Emerald plays Gen 9 battles with Team Preview, Random Battles and Random Doubles. ${REFUSAL_PLAY_THERE}`,
     { timeout: 20_000 },
