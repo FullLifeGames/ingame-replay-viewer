@@ -25,7 +25,7 @@ import {
   status,
   watchKeys,
 } from './live-room-emerald-page.ts'
-import { type RoomPage, words } from './live-room-parent.ts'
+import { frameWord, pressed, type RoomPage } from './live-room-parent.ts'
 import { missingForModule } from './wasm-hook.ts'
 
 test.skip(() => missingForModule().length > 0, 'no dump or build outputs')
@@ -245,8 +245,10 @@ test('closes the game after a failed build, and keeps the file', async ({ page, 
   expect(sentence).not.toMatch(/\btab\b|Reload|Join my battle/)
   // The file passed its check, so the browser keeps it.
   await kept(room)
+  // The stop brings a cleared frame back.
+  await expect.poll(() => frameWord(page)).toBe('show')
   await game.getByRole('button', { name: 'Close the game' }).click()
-  await expect.poll(() => words(page)).toEqual(['close'])
+  await expect.poll(() => pressed(page)).toEqual(['close'])
 
   await page.unroute(patch)
   await nextBattle(room)

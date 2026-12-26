@@ -180,6 +180,15 @@ export const values = (page: Page) =>
 export const words = (page: Page) =>
   page.evaluate(() => (globalThis as unknown as RoomScope).room.words)
 
+/** A word on whether the frame may be cleared; every other word is a press of the player's. */
+const onFrame = (word: string): boolean => word === 'waiting' || word === 'show'
+
+/** The player's presses that reached the page of Showdown. */
+export const pressed = async (page: Page) => (await words(page)).filter((word) => !onFrame(word))
+
+/** The latest word on the frame: `show` brings a cleared frame back. */
+export const frameWord = async (page: Page) => (await words(page)).filter(onFrame).at(-1)
+
 export const loads = (page: Page) =>
   page.evaluate(() => (globalThis as unknown as RoomScope).room.loads)
 

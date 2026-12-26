@@ -7,7 +7,14 @@ import { expect, test } from '@playwright/test'
 import { roomWords } from '../src/web/live/room-words.ts'
 import { SAID, STATE_SAID } from '../src/web/practice/live-said.ts'
 import { openEmerald, PICK_LINE, startEmeraldParent } from './live-room-emerald-page.ts'
-import { chooseFile, PLAIN_HOST, type RoomPage, values, words } from './live-room-parent.ts'
+import {
+  chooseFile,
+  frameWord,
+  PLAIN_HOST,
+  pressed,
+  type RoomPage,
+  values,
+} from './live-room-parent.ts'
 
 let showdown: Awaited<ReturnType<typeof startEmeraldParent>>
 
@@ -75,8 +82,10 @@ test('says why a browser without suspension cannot play, and offers to close', a
       'Firefox 153, Chrome 137 and their later versions can.',
   )
   await expect(game.locator('#room-pick')).toBeHidden()
+  // The sentence brings a cleared frame back.
+  await expect.poll(() => frameWord(page)).toBe('show')
   await game.getByRole('button', { name: 'Close the game' }).click()
-  await expect.poll(() => words(page)).toEqual(['close'])
+  await expect.poll(() => pressed(page)).toEqual(['close'])
   expect(room.faults).toEqual([])
 })
 
