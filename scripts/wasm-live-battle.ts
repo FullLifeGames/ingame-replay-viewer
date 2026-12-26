@@ -45,6 +45,8 @@ export interface Setup {
   readonly gimmicks?: Gimmicks
   readonly start?: (battle: LiveBattle) => LivePart | undefined
   readonly random?: readonly string[]
+  /** A double whose near side leaves the left place empty for its last Pokémon once (#261). */
+  readonly leftEmpty?: true
 }
 
 /** The practice battle's two sample teams. */

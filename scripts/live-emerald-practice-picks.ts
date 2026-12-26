@@ -9,12 +9,13 @@ import { Dex } from '@pkmn/dex'
 import { Protocol } from '@pkmn/protocol'
 
 import { startOrder } from '../src/gen3/live-pick.ts'
-import { answerTo, type PlayerPick } from '../src/live/answer.ts'
+import { answerTo, offerOf, type PlayerPick } from '../src/live/answer.ts'
 import { hasEnded } from '../src/live/battle.ts'
 import { playsRandom } from '../src/live/random-formats.ts'
 import { battleOf, keysLeft, storedMessages } from './gen5-live-practice-picks.ts'
 import { doubleActor } from './live-emerald-practice-double.ts'
 import { gimmickWish } from './live-emerald-practice-gimmick.ts'
+import { PartiesJudge } from './live-emerald-room-parties.ts'
 import { allowedPick, pickChoice, seededRandom } from './live-opponent.ts'
 import { type PackedTeam, packedTeams, PRACTICE_TEAMS, randomTeam } from './live-teams.ts'
 import { actOfPick, type NearAct, NearActor, type Wish } from './wasm-live-acts.ts'
@@ -72,6 +73,15 @@ export function partyOf(format: string): (request: Protocol.Request) => readonly
 
 export * from './live-emerald-practice-double.ts'
 
+/** The judge of both parties of a whole battle of `format` (#261): a random one has no teams of
+ * the run's own. */
+export function partiesJudge(format: string): PartiesJudge {
+  if (playsRandom(format)) return new PartiesJudge()
+  const setsOf = ({ name }: PackedTeam) =>
+    PRACTICE_TEAMS.find((team) => team.format === format && team.name === name)?.sets ?? []
+  return new PartiesJudge({ near: setsOf(teamOf(format)), far: setsOf(foeTeamOf(format)) })
+}
+
 /** The single's format without `--format`. */
 const SINGLE = 'gen9ou'
 
@@ -93,8 +103,8 @@ const staysIn = ({ id }: Shown): boolean => !Dex.moves.get(id).selfSwitch
 const stayingPlaces = (moves: readonly Shown[]): number[] =>
   moves.flatMap((move, at) => (isUsable(move) && staysIn(move) ? [at] : []))
 
-/** A turn's wish: a Mega Evolution, a Z-Move or a Tera as soon as one is on offer, then the holder
- * of a Choice item. */
+/** A turn's wish: a Mega Evolution, a Z-Move, a Dynamax or a Tera as soon as one is on offer, then
+ * the holder of a Choice item. */
 function turnWish(
   request: Protocol.MoveRequest,
   locked: boolean,
@@ -118,7 +128,7 @@ function turnWish(
   return first === undefined ? undefined : { kind: 'move', slot: first }
 }
 
-/** The turn's move with the Mega Evolution or Z-Move on offer, if any. */
+/** The turn's move with the Mega Evolution, Z-Move or Dynamax on offer, if any. */
 function gimmickTurn(request: Protocol.Request): PlayerPick | undefined {
   const pick = gimmickWish({ request, place: 0, picks: [] })
   return pick?.kind === 'move' ? pick : undefined
@@ -159,7 +169,7 @@ const benchRows = ({ side }: Protocol.MoveRequest): number[] =>
   side.pokemon.flatMap((mon, row) => (row > 0 && !mon.fainted ? [row] : []))
 
 /** The pick of the wanted kind that the request allows, if any: a move that keeps its user in,
- * with a Mega Evolution or a Z-Move where one is on offer and without Tera, or a switch. */
+ * with a Mega Evolution, a Z-Move or a Dynamax where one is on offer and without Tera, or a switch. */
 function roomWish(
   request: Protocol.Request,
   want: 'move' | 'switch',
@@ -184,14 +194,23 @@ export function roomAct(
   random: () => number,
   species: readonly string[] = speciesIn(SINGLE),
 ): RunAct {
-  const wish = () => roomWish(request, want, random)
-  // A new actor opens no Bag: that comes with its second turn alone.
-  const act = new NearActor(species, random, wish).act(request)
+  const pick = roomWish(request, want, random) ?? allowedPick(request, random)
+  if (pick === undefined) throw new Error(`no pick for the request ${JSON.stringify(request)}`)
+  const team = species.map((name) => ({ species: name }))
+  const act = actOfPick(request, pick, team)
   return { ...act, choice: choiceOf(request, act, species) }
 }
 
+/** `pick` with the Dynamax on offer: a whole battle of Gen 8 must hold one (#259). */
+function dynamaxed(request: Protocol.Request, pick: PlayerPick): PlayerPick {
+  if (pick.kind !== 'move' || offerOf(request, 0, []) !== 'max') return pick
+  const max: PlayerPick = { ...pick, gimmick: 'max' }
+  return 'choice' in answerTo(request, max) ? max : pick
+}
+
 /** A random pick that the request allows, with its keys, for a whole battle (#258): no Bag, no
- * locked move, and a Tera by chance. `species` of the party's slots. */
+ * locked move, a Tera by chance and the Dynamax with the first move. `species` of the party's
+ * slots. */
 export function wholeAct(
   request: Protocol.Request,
   random: () => number,
@@ -200,7 +219,7 @@ export function wholeAct(
   const pick = allowedPick(request, random)
   if (pick === undefined) throw new Error(`no pick for the request ${JSON.stringify(request)}`)
   const team = species.map((name) => ({ species: name }))
-  const act = actOfPick(request, pick, team)
+  const act = actOfPick(request, dynamaxed(request, pick), team)
   return { ...act, choice: choiceOf(request, act, species) }
 }
 

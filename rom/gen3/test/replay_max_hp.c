@@ -126,6 +126,36 @@ REPLAY_TEST("Live: MAX_HP before DYNAMAX_END brings the old numbers back after a
     }
 }
 
+// The page writes a benched mon's heal that the log does not name, Regenerator's or Natural Cure's,
+// ahead of the next menu (#261).
+REPLAY_TEST("Live: MAX_HP and STATUS of a benched mon show in the next CHOOSE's list")
+{
+    static const u16 keys[] = { REPLAY_TEST_KEY_LOOK(0), DPAD_DOWN, A_BUTTON, A_BUTTON };
+    struct ReplayStreamChoose choose = { .menu = REPLAY_CHOOSE_MENU_SWITCH, .order = { 0, 1, 2, 3, 4, 5 }, .taken = REPLAY_CHOOSE_TAKEN_NONE };
+
+    STREAM
+    {
+        StartCradily(200);
+        ReplayStream_MaxHp(REPLAY_SIDE_NEAR, 1, LATIOS_HP, 100);
+        ReplayStream_Status(REPLAY_SIDE_NEAR, 1, REPLAY_STATUS_PSN);
+        ReplayStream_Faint(REPLAY_SIDE_NEAR);
+        ReplayStream_MaxHp(REPLAY_SIDE_NEAR, 1, LATIOS_HP, 200);
+        ReplayStream_Status(REPLAY_SIDE_NEAR, 1, REPLAY_STATUS_NONE);
+        ReplayStream_Choose(REPLAY_POSITION_NEAR, &choose);
+        ReplayStream_Print(COMPOUND_STRING("The menu is done."));
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        EXPECT_EQ(ReplayTest_Look(0)->partySpecies[1], SPECIES_LATIOS);
+        EXPECT_EQ(ReplayTest_Look(0)->partyHp[1], 200);
+        EXPECT_EQ(ReplayTest_Look(0)->partyStatus[1], 0);
+        EXPECT_EQ(gReplayLive.end, REPLAY_LIVE_END_SWITCH);
+        EXPECT_EQ(gReplayLive.slot, 1);
+    }
+}
+
 REPLAY_TEST("HP after MAX_HP moves the bar up to the new maximum")
 {
     STREAM

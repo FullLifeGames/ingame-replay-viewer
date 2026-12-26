@@ -166,6 +166,21 @@ describe('the near side’s act in the battle room (#248)', () => {
     expect(kind).toBe('switch')
     expect(choice).toMatch(/^switch [2-6](\||$)/)
   })
+
+  // A move the request disables, as a Choice item locks it: the page hands out no choice for it, so
+  // the run would wait for one until its watchdog.
+  it('presses no locked move, so each act has a choice', () => {
+    const request = atTurnOne() as Protocol.MoveRequest
+    const [front] = request.active
+    const moves = front?.moves.map((move, at) => ({ ...move, disabled: at === 0 }))
+    const locked = { ...request, active: [{ ...front, moves }] } as Protocol.MoveRequest
+    for (const want of ['move', 'switch'] as const) {
+      const { kind, choice } = roomAct(locked, want, seededRandom(1))
+      expect(kind).toBe(want)
+      expect(choice).not.toMatch(/^move 1\b/)
+      expect(choice).toBeDefined()
+    }
+  })
 })
 
 // Scene: a Random Battle shows no team before the first turn (#258): the party's slots are the rows

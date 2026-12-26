@@ -150,13 +150,17 @@ describe('the practice battle’s sample teams', () => {
     expect(foeTeam(teams, 'gen9babyrandombattle')).toBeUndefined()
   })
 
-  it('offers the stand-in its two random formats behind the sample teams', () => {
-    expect(PRACTICE_RANDOM_FORMATS).toEqual(['gen9randombattle', 'gen9randomdoublesbattle'])
+  it('offers the stand-in its random formats behind the sample teams', () => {
+    expect(PRACTICE_RANDOM_FORMATS).toEqual([
+      'gen9randombattle',
+      'gen9randomdoublesbattle',
+      'gen8randombattle',
+    ])
     expect(PRACTICE_RANDOM_FORMATS.every(playsRandom)).toBe(true)
     expect(offeredTeams()).toEqual([...packedTeams(), ...PRACTICE_RANDOM_FORMATS.map(randomTeam)])
     for (const format of PRACTICE_RANDOM_FORMATS) {
       expect(PRACTICE_FORMATS).toContain(format)
-      expect(FORMAT_LABELS[format]).toMatch(/^Gen 9 Random /)
+      expect(FORMAT_LABELS[format]).toMatch(/^Gen [89] Random /)
     }
   })
 

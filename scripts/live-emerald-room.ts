@@ -45,8 +45,8 @@ import {
   figuresOf,
   soundVerdict,
   tabLines,
-  WHOLE_CHECKS,
   wantedChecks,
+  wholeChecks,
 } from './live-emerald-room-checks.ts'
 import {
   endBattle,
@@ -266,7 +266,10 @@ export async function runRoom(options: RunOptions, way: RoomWay): Promise<number
   if (configHash() !== before) report.misses.push('the fetched checkout’s config changed')
   log(sampleLine())
   const offers = runFormat(options.format)
-  const wanted = way.whole === true ? WHOLE_CHECKS : wantedChecks(way.https, offers.doubles, offers)
+  const wanted =
+    way.whole === true
+      ? wholeChecks(offers.gimmicks)
+      : wantedChecks(way.https, offers.doubles, offers)
   const code = report.end(wanted)
   writeFileSync(join(options.frames, 'report.txt'), `${lines.join('\n')}\n`)
   return code

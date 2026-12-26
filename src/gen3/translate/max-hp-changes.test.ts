@@ -74,12 +74,16 @@ describe('a Dynamax on real HP', () => {
       '|-heal|p2a: Appletun|300/300|[silent]',
       TOXAPEX,
     ])
-    const leaves = scene.after.slice(-8)
+    const leaves = scene.after.slice(-9)
+    // The Gigantamax leaves its form before the usual maximum (#259).
+    const own = speciesOf('Appletun').number
+    const form = { op: 'formChange', side: 'far', species: own, look: 'none', lasting: false }
 
     expect(leaves[0]?.instruction).toMatchObject({ op: 'print' })
-    expect(opsOf(scene).slice(3)).toEqual([
+    expect(opsOf(scene).slice(4)).toEqual([
       hp('far', 600),
       FLUSH,
+      form,
       maxHp('far', 0, 300, 300),
       { op: 'dynamaxEnd', side: 'far' },
       PAUSE,
@@ -87,7 +91,7 @@ describe('a Dynamax on real HP', () => {
       switchIn('far', 1, 206),
     ])
     // Each op keeps the log line it comes from, the heal's included.
-    expect(leaves.map(({ line }) => line - scene.first)).toEqual([4, 2, 3, 2, 2, 4, 4, 4])
+    expect(leaves.map(({ line }) => line - scene.first)).toEqual([4, 2, 2, 3, 2, 2, 4, 4, 4])
   })
 
   // The log writes no end at a faint (`undodynamax BS_FAINTED`).

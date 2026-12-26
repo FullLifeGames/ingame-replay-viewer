@@ -97,6 +97,27 @@ describe('the channel of an Emerald run', () => {
     expect(outcome()).toBe('nearWon')
   })
 
+  it('shows both parties as the worker saw them at a menu, and none before a run (#261)', () => {
+    const { channel, parties } = opened()
+    expect(parties()).toBeUndefined()
+    channel.start(STREAM)
+    expect(parties()).toBeUndefined()
+    const layout = readLiveLayout(liveHeader)
+    const ids = readReadIds(readsHeader)
+    const memory = new Uint8Array(layout.size)
+    new DataView(memory.buffer).setUint16(layout.offsets.menu, 1, true)
+    memory[layout.offsets.state] = layout.states.open
+    const module = {
+      HEAPU8: memory,
+      _IrvWasm_Live: () => 0,
+      _IrvWasm_Outcome: () => ids.outcomes.none,
+      _IrvWasm_PartyValue: () => 7,
+    } as unknown as GameModule
+    liveSide(picked().live, layout, BUILT.slot, ids).beforeTick(module)
+    expect(parties()?.menu).toBe(1)
+    expect(parties()?.far[5]).toEqual({ species: 7, level: 7, hp: 7, maxHp: 7, status: 7 })
+  })
+
   // Scene: the interpreter refused a part, stopped on its refusal screen and set `error`; it never
   // reaches `finished`.
   it('counts a refusal of the interpreter as a failed run, once', () => {

@@ -147,6 +147,8 @@ export class Context {
   readonly active = new Active()
   /** The near Pokémon that came in under a disguise, each with the member it shows as (#258). */
   private readonly disguises = new Map<number, number>()
+  /** The Pokémon that stand in their Gigantamax form; only `gigantamax.ts` writes it (#259). */
+  readonly gigantamaxed = new Set<string>()
   private readonly named: Readonly<Record<Side, readonly NamedMon[]>>
 
   readonly script: BattleScript

@@ -1,12 +1,12 @@
-// The random battles of the module's live run (scripts/wasm-live.ts, #258): Gen 9 Random Battles
-// and Random Doubles between teams of the pinned server's generator (live-random-teams.ts), with no
-// Team Preview. The page's player reads them as any battle, so their scripts go through
-// src/gen3/live-script.ts, fed at every request. What the run judges them by stands here, read from
-// the simulator and apart from what the page does: the near party's slot is the member's row in the
-// first request, the far one's the order in which the log showed the foes. A foe's Zoroark plays in
-// the slot of the Pokémon it shows as, with its own HP, and that slot keeps its numbers until its
-// own Pokémon comes in again. Bench heals are left out and counted (#261). Each run names the scenes
-// it must hold, counted in the stream that the game gets.
+// The random battles of the module's live run (scripts/wasm-live.ts, #258): Gen 9 Random Battles,
+// Random Doubles and Gen 8 Random Battles (#259) between teams of the pinned server's generator
+// (live-random-teams.ts), with no Team Preview. The page's player reads them as any battle, so
+// their scripts go through src/gen3/live-script.ts, fed at every request. What the run judges them
+// by stands here, read from the simulator and apart from what the page does: the near party's slot
+// is the member's row in the first request, the far one's the order in which the log showed the
+// foes. A foe's Zoroark plays in the slot of the Pokémon it shows as, with its own HP, and that
+// slot keeps its numbers until its own Pokémon comes in again. A foe on the bench is judged by what the log
+// last showed of it (#261). Each run names the scenes it must hold, counted in the stream that the game gets.
 import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
@@ -14,8 +14,10 @@ import { sideOf } from '../src/gen3/stream/format.ts'
 import type { Instruction } from '../src/gen3/stream/instructions.ts'
 import type { Side } from '../src/script/types.ts'
 import { randomBattle, type RandomPair } from './live-random-teams.ts'
+import { dynamaxScenes } from './wasm-live-dynamax-scenes.ts'
 import type { Setup } from './wasm-live-battle.ts'
-import type { Member, PartyNow } from './wasm-live-parties.ts'
+import { gigantamaxIn, type Member, type PartyNow } from './wasm-live-parties.ts'
+import { shownIn } from './wasm-live-shown.ts'
 
 const SINGLE = ['moves', 'switches', 'forced', 'bag'] as const
 const DOUBLE = ['foeTarget', 'switchLeft', 'switchRight', 'forcedOne', 'back', 'bag'] as const
@@ -42,6 +44,25 @@ const foeFox = (): Setup => ({
   random: [...SINGLE, ...FOE_FOX],
 })
 
+/** A run of Gen 8's Random Battle (#259): each side's Dynamax and the menus of its second and third
+ * turn, the scenes of #258 but the Tera, which Gen 8 has not, and what the run's seed holds of its
+ * own, since no seed of a search held every scene. */
+const gen8 = (pair: RandomPair, own: readonly string[]): Setup =>
+  setup(pair, [
+    ...SINGLE,
+    ...EVERY.filter((scene) => scene !== 'tera'),
+    ...['dynamax', 'foeDynamax', 'secondTurn', 'thirdTurn'],
+    ...own,
+  ])
+
+/** The player's plain team of Gen 8 holds a Gigantamax (Appletun) and a Chansey. */
+const GEN8: readonly (readonly [string, Setup])[] = [
+  ['random8-near', gen8('plain8', ['gigantamax', 'gmaxMove', 'endByTurn'])],
+  ['random8-far', gen8('plain8', ['bigHp', 'endByFaint'])],
+  ['random8-types', gen8('types8', ['endBySwitch'])],
+  ['random8-fox', gen8('ownZoroark8', ['disguise', 'disguiseEnded', 'foxFaint', 'endByTurn'])],
+]
+
 export const RANDOM_SETUPS: readonly (readonly [string, Setup])[] = [
   ['random-near', single],
   ['random-far', single],
@@ -49,6 +70,7 @@ export const RANDOM_SETUPS: readonly (readonly [string, Setup])[] = [
   ['random-doubles-far', double],
   ['random-fox', setup('ownZoroark', [...SINGLE, ...OWN_FOX])],
   ['random-foe-fox', foeFox()],
+  ...GEN8,
 ]
 
 const baseOf = (species: string): string => Dex.species.get(species).baseSpecies
@@ -89,7 +111,8 @@ export class RandomJudge {
 
   party(side: Side, request: Protocol.Request | undefined, log: string, poses: Poses): PartyNow {
     const members: readonly Member[] = request?.side?.pokemon ?? []
-    if (side === 'near') return { team: this.near, members, benchHeals: true }
+    const gmax = gigantamaxIn(log, side)
+    if (side === 'near') return { team: this.near, members, ...gmax }
     const team = arrivedIn(log)
     const [filler = ''] = team
     // Under a disguise the slot of the Pokémon it shows as holds Zoroark's numbers. Zoroark's own
@@ -104,7 +127,8 @@ export class RandomJudge {
     const behind = members.flatMap((member, place) =>
       poses[place] === undefined ? [] : [{ ...member, active: false }],
     )
-    return { team, members: [...shown, ...behind], filler, stale: this.stale, benchHeals: true }
+    const all = [...shown, ...behind]
+    return { team, members: all, filler, stale: this.stale, shown: shownIn(log), ...gmax }
   }
 }
 
@@ -173,6 +197,6 @@ export function scenesOfRun(
   near: Readonly<Counts>,
   instructions: readonly Instruction[],
 ): Counts {
-  const all = { ...near, ...streamScenes(instructions) }
+  const all = { ...near, ...streamScenes(instructions), ...dynamaxScenes(instructions) }
   return Object.fromEntries(wanted.map((scene) => [scene, all[scene] ?? 0]))
 }

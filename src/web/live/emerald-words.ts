@@ -27,11 +27,18 @@ const BACK_KEY = KEY_TABLE.find(({ key }) => key === 'B')?.shown ?? 'B'
 
 const PLAY_THERE = 'Play it in your Showdown tab.'
 
+/** The generation of which Emerald plays the Random Battle alone (#259). */
+const RANDOM_GEN = 8
+
+/** What the battle is, where its generation rules it out. */
+const generationOf = (gen: number): string =>
+  gen === RANDOM_GEN ? `another Gen ${String(gen)} format` : `Gen ${String(gen)}`
+
 /** Why Emerald does not play a battle live, before the game starts. */
 function refusedLine(refusal: EmeraldRefusal): string {
   switch (refusal.kind) {
     case 'gen':
-      return `Emerald plays Gen ${String(LIVE_GEN)} battles live, and this one is Gen ${String(refusal.gen)}. ${PLAY_THERE}`
+      return `Emerald plays Gen ${String(LIVE_GEN)} battles and Gen ${String(RANDOM_GEN)}'s Random Battle live, and this one is ${generationOf(refusal.gen)}. ${PLAY_THERE}`
     case 'preview':
       return `Emerald plays Gen ${String(LIVE_GEN)} battles with Team Preview, Random Battles and Random Doubles. ${PLAY_THERE}`
   }
@@ -77,6 +84,9 @@ export function askLine(name: string, { first, forced }: { first?: string; force
   const asks = forced ? `Pick who comes in for ${name}.` : `Pick for ${name}.`
   return first === undefined ? asks : `${asks} ${BACK_KEY} goes back to ${first}.`
 }
+
+/** The status line of the left place's list when one Pokémon is left for both places (#261). */
+export const LEFT_OR_EMPTY = `Pick who comes in on the left. ${BACK_KEY} leaves the left place empty.`
 
 /** The status line while a menu is open that shows `shown` of the `count` moves of `name`. */
 export const moreMovesLine = (name: string, shown: number, count: number) =>

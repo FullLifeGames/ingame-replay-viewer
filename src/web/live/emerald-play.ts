@@ -265,7 +265,7 @@ class EmeraldPlayer {
       return undefined
     }
     // Why a menu opens again comes before what the menu itself has to say.
-    const line = why ?? menuLines(request, askedPlace(request, picks.length) ?? 0).before
+    const line = why ?? menuLines(request, askedPlace(request, picks.length, picks) ?? 0).before
     return nextPart(stream, script, request, { line: this.printed(line), picks })
   }
 

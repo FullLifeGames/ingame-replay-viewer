@@ -1,5 +1,5 @@
-// Teams of Gen 9 Random Battles and Random Doubles for the specs and the module's runs of live play
-// (#258). The pinned Showdown server made each one:
+// Teams of Gen 9 Random Battles and Random Doubles (#258) and of Gen 8 Random Battles (#259) for
+// the specs and the module's runs of live play. The pinned Showdown server made each one:
 // `Teams.generate(format, { seed })` with the seed that stands beside it, packed by its
 // `Teams.pack`. They stay as they are here, since the generator's sets move with each update.
 import { Teams } from '@pkmn/sim'
@@ -7,6 +7,7 @@ import type { PokemonSet } from '@pkmn/sim'
 
 const SINGLE = 'gen9randombattle'
 const DOUBLE = 'gen9randomdoublesbattle'
+const DYNAMAX = 'gen8randombattle'
 
 interface Pair {
   readonly format: string
@@ -183,6 +184,69 @@ const PAIRS = {
     Passimian||ChoiceBand|Defiant|closecombat,uturn,gunkshot,rockslide||85,85,85,85,85,85|F|||82|,,,,,Poison
     Hitmontop||SitrusBerry|Intimidate|tripleaxel,fakeout,closecombat,coaching||85,85,85,85,85,85|M|||88|,,,,,Steel
     Baxcalibur||ChoiceBand|ThermalExchange|iceshard,highhorsepower,iciclecrash,glaiverush||85,85,85,85,85,85|M|||78|,,,,,Ground`,
+    ],
+  },
+  /** A Gigantamax on both sides, and the player’s Chansey, of more than 1,000 HP once Dynamaxed. */
+  plain8: {
+    format: DYNAMAX,
+    seeds: ['52348,25054,2612,6612', '27758,52060,2612,102'],
+    teams: [
+      `
+    Sudowoodo||ChoiceBand|RockHead|headsmash,suckerpunch,woodhammer,earthquake||85,85,85,85,85,85|F|||90|
+    Appletun||Leftovers|ThickFat|leechseed,appleacid,dracometeor,recover||85,,85,85,85,85|M|,0,,,,||93|,,,G,,
+    Mamoswine||LifeOrb|ThickFat|iciclecrash,earthquake,stealthrock,iceshard||85,85,85,85,85,85|F|||79|
+    Grapploct||Leftovers|Technician|brutalswing,icepunch,bulkup,drainpunch||85,85,85,85,85,85|F|||89|
+    Uxie||Leftovers|Levitate|knockoff,psychic,yawn,healbell||85,85,85,85,85,85|N|||81|
+    Chansey||Eviolite|NaturalCure|thunderwave,seismictoss,softboiled,toxic||85,,85,85,85,85|F|,0,,,,||85|`,
+      `
+    Arctovish||ChoiceScarf|WaterAbsorb|fishiousrend,freezedry,iciclecrash,stoneedge||85,85,85,85,85,85|N|||89|
+    Lilligant||LifeOrb|OwnTempo|sleeppowder,quiverdance,pollenpuff,petaldance||85,,85,85,85,85|F|,0,,,,||83|
+    Grimmsnarl||Leftovers|Prankster|darkestlariat,playrough,bulkup,suckerpunch||85,85,85,85,85,85|M|||83|,,,G,,
+    Lapras||HeavyDutyBoots|WaterAbsorb|sparklingaria,toxic,healbell,freezedry||85,,85,85,85,85|F|,0,,,,||84|,,,G,,
+    Mandibuzz||HeavyDutyBoots|Overcoat|roost,foulplay,taunt,toxic||85,85,85,85,85,85|F|||82|
+    Kartana||ChoiceBand|BeastBoost|smartstrike,sacredsword,knockoff,leafblade||85,85,85,,85,85|N|,,,0,,||73|`,
+    ],
+  },
+  /** The player’s Silvally, whose Multi-Attack takes the type of its Memory. */
+  types8: {
+    format: DYNAMAX,
+    seeds: ['33493,11581,2612,381', '44963,61695,2612,939'],
+    teams: [
+      `
+    Toxicroak||LifeOrb|DrySkin|knockoff,drainpunch,swordsdance,gunkshot||85,85,85,85,85,85|M|||83|
+    Farfetch’d||Leek|Defiant|bravebird,swordsdance,closecombat,knockoff||85,85,85,85,85,85|M|||91|
+    Poliwrath||Leftovers|SwiftSwim|bulkup,liquidation,drainpunch,darkestlariat||85,85,85,85,85,85|F|||86|
+    Galvantula||HeavyDutyBoots|CompoundEyes|stickyweb,voltswitch,thunder,bugbuzz||85,,85,85,85,85|F|,0,,,,||80|
+    Silvally|SilvallyWater|WaterMemory|RKSSystem|multiattack,defog,toxic,uturn||85,85,85,85,85,85|N|||82|
+    Exeggutor||SitrusBerry|Harvest|psychic,substitute,protect,leechseed||73,,85,85,85,85|M|,0,,,,||87|`,
+      `
+    Bewear||Leftovers|Fluffy|bulkup,doubleedge,darkestlariat,drainpunch||85,85,85,85,85,85|F|||83|
+    Thievul||LifeOrb|Stakeout|psychic,burningjealousy,nastyplot,darkpulse||85,,85,85,85,85|F|,0,,,,||91|
+    Alcremie||Leftovers|AromaVeil|calmmind,mysticalfire,dazzlinggleam,recover||85,,85,85,85,85|F|,0,,,,||86|,,,G,,
+    Flapple||LumBerry|Hustle|gravapple,suckerpunch,outrage,dragondance||85,85,85,85,85,85|M|||85|
+    Lapras||HeavyDutyBoots|WaterAbsorb|freezedry,toxic,sparklingaria,healbell||85,,85,85,85,85|F|,0,,,,||84|,,,G,,
+    Entei||ChoiceBand|InnerFocus|extremespeed,flareblitz,stoneedge,sacredfire||81,85,85,85,85,85|N|||77|`,
+    ],
+  },
+  /** The player’s own Zoroark in Gen 8. */
+  ownZoroark8: {
+    format: DYNAMAX,
+    seeds: ['25574,37924,2612,350', '27758,52060,2612,102'],
+    teams: [
+      `
+    Skarmory||Leftovers|Sturdy|bravebird,bodypress,roost,irondefense||85,85,85,85,85,85|F|||80|
+    Braviary||HeavyDutyBoots|Defiant|closecombat,bulkup,bravebird,roost||85,85,85,85,85,85|M|||80|
+    Zoroark||ChoiceSpecs|Illusion|darkpulse,trick,flamethrower,sludgebomb||85,,85,85,85,85|F|,0,,,,||82|
+    Mew||Leftovers|Synchronize|knockoff,willowisp,roost,psychic||85,85,85,85,85,85|N|||79|
+    Slurpuff||SitrusBerry|Unburden|playrough,drainpunch,facade,bellydrum||77,85,85,85,85,85|F|||81|
+    Dunsparce||Leftovers|SereneGrace|bodyslam,coil,earthquake,roost||85,85,85,85,85,85|F|||92|`,
+      `
+    Arctovish||ChoiceScarf|WaterAbsorb|fishiousrend,freezedry,iciclecrash,stoneedge||85,85,85,85,85,85|N|||89|
+    Lilligant||LifeOrb|OwnTempo|sleeppowder,quiverdance,pollenpuff,petaldance||85,,85,85,85,85|F|,0,,,,||83|
+    Grimmsnarl||Leftovers|Prankster|darkestlariat,playrough,bulkup,suckerpunch||85,85,85,85,85,85|M|||83|,,,G,,
+    Lapras||HeavyDutyBoots|WaterAbsorb|sparklingaria,toxic,healbell,freezedry||85,,85,85,85,85|F|,0,,,,||84|,,,G,,
+    Mandibuzz||HeavyDutyBoots|Overcoat|roost,foulplay,taunt,toxic||85,85,85,85,85,85|F|||82|
+    Kartana||ChoiceBand|BeastBoost|smartstrike,sacredsword,knockoff,leafblade||85,85,85,,85,85|N|,,,0,,||73|`,
     ],
   },
 } satisfies Record<string, Pair>

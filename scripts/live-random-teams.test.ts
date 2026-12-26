@@ -12,11 +12,15 @@ const PAIRS: readonly (readonly [RandomPair, lead: string])[] = [
   ['terapagos', 'Terapagos'],
   ['terapagosDouble', 'Terapagos'],
   ['revival', 'Pawmot'],
+  ['plain8', 'Sudowoodo'],
+  ['types8', 'Toxicroak'],
+  ['ownZoroark8', 'Skarmory'],
 ]
 
 describe('the packed teams of random battles', () => {
   it.each(PAIRS)('unpacks %s: six different Pokémon a side, %s in the lead', (pair, lead) => {
-    const { teams } = randomBattle(pair)
+    const { format, teams } = randomBattle(pair)
+    const tera = format.startsWith('gen9')
     const species = (player: 'p1' | 'p2') =>
       teams[player].map((set) => Dex.species.get(set.species))
     expect(
@@ -31,10 +35,10 @@ describe('the packed teams of random battles', () => {
       expect(moves.length).toBeGreaterThan(18)
       expect(moves.every(({ exists }) => exists)).toBe(true)
       for (const { level, ability, teraType } of teams[player]) {
-        expect([level > 60 && level <= 100, ability !== '', teraType !== '']).toEqual([
+        expect([level > 60 && level <= 100, ability !== '', Boolean(teraType)]).toEqual([
           true,
           true,
-          true,
+          tera,
         ])
       }
     }

@@ -58,6 +58,15 @@ describe('which game a battle room gets', () => {
     expect(wrong).toEqual([])
   })
 
+  // Scene: of Gen 8, Emerald plays the Random Battle alone (#259).
+  it('offers it for Gen 8 in the Random Battle of the list and no other format', () => {
+    const gen8 = Dex.formats.all().filter(({ id }) => id.startsWith('gen8'))
+    expect(gen8.length).toBeGreaterThan(30)
+    const offered = gen8.filter(({ id }) => roomGame(`battle-${id}-1`) !== undefined)
+    expect(offered.map(({ id }) => id)).toEqual(['gen8randombattle'])
+    expect(roomGame('battle-gen8randombattle-12-k2j4h5pw')?.name).toBe('Emerald')
+  })
+
   // Scene: Random Battles and Random Doubles send the leads in at once (#258).
   it.each(RANDOM_FORMATS)('gives the random format %s the Emerald button', (format) => {
     expect(roomGame(`battle-${format}-12`)?.name).toBe('Emerald')
@@ -137,7 +146,8 @@ describe('which game a battle room gets', () => {
     ['a rotation battle', 'battle-gen5rotationou-12'],
     ['a free-for-all', 'battle-gen5freeforall-12'],
     ['a multi battle', 'battle-gen5multibattle-12'],
-    ['a Gen 8 random battle', 'battle-gen8randombattle-12'],
+    ['a Gen 8 Battle Factory', 'battle-gen8battlefactory-12'],
+    ['a Brilliant Diamond random battle', 'battle-gen8bdsprandombattle-12'],
     ['a Gen 8 battle', 'battle-gen8ou-12'],
     ['a chat room', 'lobby'],
     ['a room that only reads like a battle', 'view-battle-gen5ou-12'],

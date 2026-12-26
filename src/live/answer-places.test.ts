@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import { Gen9Game, setOf } from '../gen3/live-sim-testing'
-import { answerAll, asksPlace, type PlacePick, placeReason, gimmickTaken } from './answer'
+import {
+  answerAll,
+  asksPlace,
+  gimmickTaken,
+  mayStayEmpty,
+  type PlacePick,
+  placeReason,
+} from './answer'
 import { NO_BATTLE, receive } from './battle'
 import { drawPick } from './draw'
 import { KNOWN, member, requestLine } from './testing'
@@ -124,6 +131,60 @@ describe('the reason of one place, beside the picks before it', () => {
   it('says twice for the Pokémon the other place took', () => {
     expect(placeReason(request, [change(2), change(2)], 0)).toBeUndefined()
     expect(placeReason(request, [change(2), change(2)], 1)).toBe('twice')
+  })
+})
+
+// Scenes: Pawmot's Revival Blessing with a bench that fainted whole. Showdown takes a pass there and
+// drops the revival. A request with nobody to revive never comes; its place would get an empty list.
+describe('a place that revives (#261)', () => {
+  const REVIVES = { forceSwitch: [false, true] }
+  const reviving = (marks: Readonly<Record<string, object>>) =>
+    party({ Tatsugiri: { reviving: true }, ...marks })
+
+  it('takes a pick and no pass while a Pokémon has fainted, though nobody can come in', () => {
+    const request = requestOf(REVIVES, reviving({ Heatran: DOWN, Latias: DOWN }))
+    expect(placeReason(request, [PASS, PASS], 1)).toBe('none')
+    expect(answerAll(request, [PASS, change(2)])).toEqual({ choice: 'pass, switch 3|7' })
+  })
+
+  it('is not asked with nobody to revive, and passes', () => {
+    expect(asked(REVIVES, reviving({}))).toEqual([false, false])
+    expect(answerAll(requestOf(REVIVES, reviving({})), [PASS, PASS])).toEqual({
+      choice: 'pass, pass|7',
+    })
+  })
+})
+
+// Scene: Dondozo and Tatsugiri fainted, and Heatran alone is left for the two places.
+describe('two empty places and one Pokémon (#261)', () => {
+  const BOTH = { forceSwitch: [true, true] }
+  const fallen = { Dondozo: DOWN, Tatsugiri: DOWN }
+  const request = requestOf(BOTH, party({ ...fallen, Latias: DOWN }))
+
+  it('asks the right place once the left one stays empty', () => {
+    expect(asksPlace(request, 1)).toBe(false)
+    expect(asksPlace(request, 1, [change(2)])).toBe(false)
+    expect(asksPlace(request, 1, [PASS])).toBe(true)
+  })
+
+  it('takes the Pokémon at either place, and no pass at both', () => {
+    expect(answerAll(request, [change(2), PASS])).toEqual({ choice: 'switch 3, pass|7' })
+    expect(answerAll(request, [PASS, change(2)])).toEqual({ choice: 'pass, switch 3|7' })
+    expect(answerAll(request, [PASS, PASS])).toEqual({ reason: 'none', place: 1 })
+  })
+
+  it('lets the left place stay empty there alone', () => {
+    const mayPass = (at: Parameters<typeof mayStayEmpty>[0]) =>
+      [0, 1].map((place) => mayStayEmpty(at, place))
+    expect(mayPass(request)).toEqual([true, false])
+    expect(mayPass(requestOf(BOTH, party(fallen)))).toEqual([false, false])
+    const none = party({ ...fallen, Heatran: DOWN, Latias: DOWN })
+    expect(mayPass(requestOf(BOTH, none))).toEqual([false, false])
+    expect(mayPass(requestOf({ forceSwitch: [true, false] }, party(fallen)))).toEqual([
+      false,
+      false,
+    ])
+    expect(mayPass(requestOf(BOTH_MOVE))).toEqual([false, false])
   })
 })
 

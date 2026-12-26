@@ -10,6 +10,8 @@
 #include "battle_message.h"
 #include "battle_util.h"
 #include "battle_util2.h"
+#include "bg.h"
+#include "decompress.h"
 #include "m4a.h"
 #include "main.h"
 #include "malloc.h"
@@ -18,9 +20,11 @@
 #include "replay_ops.h"
 #include "sound.h"
 #include "sprite.h"
+#include "string_util.h"
 #include "text.h"
 #include "window.h"
 #include "test/replay_test.h"
+#include "constants/characters.h"
 #include "constants/rgb.h"
 #include "constants/songs.h"
 
@@ -578,6 +582,42 @@ static u32 SumWindow(u32 windowId)
     return sum;
 }
 
+// The map entries where MoveSelectionCreateCursorAt puts the cursor at each move. BG 0 is 32 entries
+// wide.
+static void LookAtCursor(struct ReplayTestLook *look)
+{
+    const u16 *map = GetBgTilemapBuffer(0);
+    u32 i, at;
+
+    for (i = 0; i < MAX_MON_MOVES; i++)
+    {
+        at = (55 + (i & 2)) * 32 + 9 * (i & 1) + 1;
+        look->cursorTiles[i][0] = map[at];
+        look->cursorTiles[i][1] = map[at + 32];
+    }
+}
+
+// The number of a right-aligned text of ConvertIntToDecimalStringN, which starts with spacers.
+static u32 ReadNumber(const u8 *text)
+{
+    u32 i, number = 0;
+
+    for (i = 0; i < 3 && text[i] != EOS; i++)
+    {
+        if (text[i] >= CHAR_0 && text[i] <= CHAR_9)
+            number = number * 10 + text[i] - CHAR_0;
+    }
+    return number;
+}
+
+// PrintMoveNameAndPP (pokemon_summary_screen.c) writes a move's PP and max PP into these two
+// before it prints them, and nothing on the move page writes there after its last move.
+static void LookAtSummary(struct ReplayTestLook *look)
+{
+    look->summaryPp = ReadNumber(gStringVar1);
+    look->summaryMaxPp = ReadNumber(gStringVar2);
+}
+
 static void LookAtGimmick(struct ReplayTestLook *look, u32 battler)
 {
     u32 i;
@@ -594,6 +634,7 @@ static void LookAtGimmick(struct ReplayTestLook *look, u32 battler)
     look->maxMove = GetMenuMaxMove(battler, &look->info);
     for (i = 0; i < MAX_MON_MOVES; i++)
         look->nameSums[i] = SumWindow(B_WIN_MOVE_NAME_1 + i);
+    LookAtCursor(look);
 }
 
 static void TakeLook(u32 n)
@@ -615,12 +656,17 @@ static void TakeLook(u32 n)
     for (i = 0; i < MAX_MON_MOVES; i++)
         look->ownMoves[i] = gBattleMons[battler].moves[i];
     for (i = 0; i < PARTY_SIZE; i++)
+    {
         look->partySpecies[i] = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES);
+        look->partyHp[i] = GetMonData(&gPlayerParty[i], MON_DATA_HP);
+        look->partyStatus[i] = GetMonData(&gPlayerParty[i], MON_DATA_STATUS);
+    }
     look->triggerSpriteId = sprite;
     look->triggerVisible = sprite != 0xFF && gSprites[sprite].inUse && !gSprites[sprite].invisible;
     look->descriptionOpen = gBattleStruct->descriptionSubmenu;
     look->categoryIconSpriteId = gCategoryIconSpriteId;
     LookAtGimmick(look, battler);
+    LookAtSummary(look);
 }
 
 static void PressKey(u16 key)
@@ -855,6 +901,23 @@ bool32 ReplayTest_IsPaletteOfMon(u32 battler, struct Pokemon *mon, u32 coeff, u1
             return FALSE;
     }
     return TRUE;
+}
+
+bool32 ReplayTest_ShowsPictureOf(u32 battler, u32 species)
+{
+    u8 *picture = AllocZeroed(MAX_MON_PIC_FRAMES * MON_PIC_SIZE);
+    const u8 *shown = GetSpriteTiles(gBattlerSpriteIds[battler]);
+    bool32 shows = FALSE;
+    u32 i;
+
+    HandleLoadSpecialPokePic(!IsOnPlayerSide(battler), picture, species, GetMonData(GetBattlerMon(battler), MON_DATA_PERSONALITY));
+    for (i = 0; i < MAX_MON_PIC_FRAMES; i++)
+    {
+        if (memcmp(shown, picture + i * MON_PIC_SIZE, MON_PIC_SIZE) == 0)
+            shows = TRUE;
+    }
+    Free(picture);
+    return shows;
 }
 
 bool32 ReplayTest_ShowsIndicator(u32 battler, u32 paletteTag)

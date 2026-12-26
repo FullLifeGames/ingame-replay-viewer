@@ -1,7 +1,8 @@
 // The near side of the module's live double (scripts/wasm-live.ts, #251): its picks
 // (wasm-live-double-picks.ts) and the scenes its run must hold, each with the turn it came first.
 // A scene of a pick counts once the simulator took the choice; the Bag, the locked move and B count
-// as their menu opens, since none of them reaches the simulator.
+// as their menu opens, since none of them reaches the simulator. The run of the last places (#261)
+// counts its own two scenes alone.
 import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
@@ -87,6 +88,42 @@ export class DoubleSide implements NearSide {
   }
 
   private count(scene: Scene, turn: number): void {
+    this.scenes[scene] += 1
+    this.when[scene] ??= turn
+  }
+}
+
+/** Whether `choice` leaves the left of two forced places empty and sends the last Pokémon to the
+ * right one. */
+const sendsLastRight = (choice: string, request: Protocol.Request): boolean =>
+  request.requestType === 'switch' &&
+  request.forceSwitch.every(Boolean) &&
+  choice.startsWith('pass, switch ')
+
+/** The near side of the run of the last places: B once in the left list of a switch that two
+ * places are forced in with one Pokémon left, which then comes in on the right. */
+export class LastPlaceSide implements NearSide {
+  readonly scenes = { leftEmpty: 0, lastSent: 0 }
+  readonly when: Partial<Record<keyof LastPlaceSide['scenes'], number>> = {}
+  private readonly picker: DoublePicker
+
+  constructor(random: () => number) {
+    this.picker = new DoublePicker(random, undefined, true)
+  }
+
+  act(menu: AskedMenu): MenuAct {
+    const act = this.picker.act(menu)
+    if (act.kind === 'back' && menu.request.requestType === 'switch') {
+      this.count('leftEmpty', menu.turn)
+    }
+    return act
+  }
+
+  took(choice: string, request: Protocol.Request, turn: number): void {
+    if (this.scenes.leftEmpty > 0 && sendsLastRight(choice, request)) this.count('lastSent', turn)
+  }
+
+  private count(scene: keyof LastPlaceSide['scenes'], turn: number): void {
     this.scenes[scene] += 1
     this.when[scene] ??= turn
   }

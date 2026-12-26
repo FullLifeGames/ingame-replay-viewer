@@ -6,13 +6,14 @@
 // the worker copies the new bytes after the stream's held instructions and raises the stream
 // header's instructions length, which the interpreter reads again at the held end
 // (rom/gen3/README.md); it writes the close word into gReplayLive and mirrors the live block and the
-// battle's outcome into the words. DOM-free.
-import { STREAM_OFFSET } from '../../gen3/stream/format.ts'
+// battle's outcome into the words, and both parties in the frame in which a menu opened (#261).
+// DOM-free.
+import { SIDE, STREAM_OFFSET } from '../../gen3/stream/format.ts'
 import type { SlotDescription } from '../../patch/slot.ts'
 import type { GameModule } from './game.ts'
 import { closeMenu, END_NAMES, type Live, type LiveLayout, readLive, STATE_NAMES } from './live.ts'
 import { newBuffer, type RunMemory } from './protocol.ts'
-import { type Outcome, OUTCOMES, type ReadIds, readOutcome } from './reads.ts'
+import { type Outcome, OUTCOMES, type ReadIds, readMon, readOutcome } from './reads.ts'
 
 /** The channel's words: what the page wrote and asked, what the worker took and saw. */
 const WORD = {
@@ -29,9 +30,29 @@ const WORD = {
   gimmick: 7,
   target: 8,
   outcome: 9,
+  /** The menu at whose opening the party words were filled, 0 before the first. */
+  partiesMenu: 10,
+  /** The first of the party words: each side's six slots, each with PARTY_VALUES. */
+  parties: 11,
 } as const
 
-const AREA = 4 * (WORD.outcome + 1)
+/** What the words hold of a Pokémon, in their order. */
+const PARTY_VALUES = ['species', 'level', 'hp', 'maxHp', 'status'] as const
+const PARTY_SIDES = ['near', 'far'] as const
+const PARTY_SLOTS = 6
+const PARTY_WORDS = PARTY_SIDES.length * PARTY_SLOTS * PARTY_VALUES.length
+
+const AREA = 4 * (WORD.parties + PARTY_WORDS)
+
+/** A Pokémon of a party as the game holds it. */
+export type PartyMon = ReturnType<typeof readMon>
+
+/** Both parties by slot, as they stood in the frame in which menu `menu` opened. */
+export interface LiveParties {
+  readonly menu: number
+  readonly near: readonly PartyMon[]
+  readonly far: readonly PartyMon[]
+}
 
 /** The live block as the page sees it after a frame: the close word stays the page's own. */
 export type LiveMirror = Omit<Live, 'close'>
@@ -107,9 +128,44 @@ export function readLiveOutcome(live: ArrayBufferLike): Outcome {
   return nameAt(OUTCOMES, Atomics.load(wordsOf(live), WORD.outcome))
 }
 
+const partyWord = (side: number, slot: number, value: number): number =>
+  WORD.parties + (side * PARTY_SLOTS + slot) * PARTY_VALUES.length + value
+
+/** The page's side: both parties as the game held them when its last menu opened; undefined before
+ * the first menu. */
+export function readLiveParties(live: ArrayBufferLike): LiveParties | undefined {
+  const words = wordsOf(live)
+  const menu = Atomics.load(words, WORD.partiesMenu)
+  if (menu === 0) return undefined
+  const party = (side: number): PartyMon[] =>
+    Array.from({ length: PARTY_SLOTS }, (_, slot) => {
+      const values = PARTY_VALUES.map((name, value) => [
+        name,
+        Atomics.load(words, partyWord(side, slot, value)),
+      ])
+      return Object.fromEntries(values) as PartyMon
+    })
+  const [near = [], far = []] = PARTY_SIDES.map((_, side) => party(side))
+  return { menu, near, far }
+}
+
+/** Both parties into the words, then the menu they belong to. */
+function fillParties(words: Int32Array, module: GameModule, ids: ReadIds, menu: number): void {
+  for (const side of PARTY_SIDES) {
+    for (let slot = 0; slot < PARTY_SLOTS; slot += 1) {
+      const mon = readMon(module, ids, side, slot)
+      PARTY_VALUES.forEach((name, value) => {
+        Atomics.store(words, partyWord(SIDE[side], slot, value), mon[name])
+      })
+    }
+  }
+  Atomics.store(words, WORD.partiesMenu, menu)
+}
+
 /** The worker's side, called by the frame hook (game.ts) around its wait for the page. */
 export interface LiveSide {
-  /** Before the wait: mirrors the live block and the outcome for the page. */
+  /** Before the wait: mirrors the live block and the outcome for the page, and at a menu's opening
+   * both parties. */
   beforeTick(module: GameModule): void
   /** After the wait: the new parts and the close word, for the next frame. */
   afterTick(module: GameModule): void
@@ -130,6 +186,10 @@ export function liveSide(
   return {
     beforeTick: (module) => {
       const seen = readLive(module.HEAPU8, module._IrvWasm_Live(), layout)
+      // Once at each menu, and before the menu's number: a page that sees the menu has them.
+      if (seen.state === 'open' && seen.menu !== Atomics.load(words, WORD.partiesMenu)) {
+        fillParties(words, module, ids, seen.menu)
+      }
       Atomics.store(words, WORD.menu, seen.menu)
       Atomics.store(words, WORD.state, STATE_NAMES.indexOf(seen.state))
       Atomics.store(words, WORD.end, END_NAMES.indexOf(seen.end))

@@ -105,12 +105,14 @@ function pickOf(
   }
 }
 
-/** How the player ended `menu`, by the live block. */
+/** How the player ended `menu`, by the live block. B in the left place's list leaves that place empty,
+ * as nothing comes before it (#261). */
 function endOf(menu: Menu, mirror: LiveMirror, species: readonly string[]): MenuEnd {
   const { end, slot } = mirror
   if (end === 'move') return { pick: pickOf(menu, { kind: 'move', place: slot }, mirror, species) }
   if (end === 'switch') return { pick: pickOf(menu, { kind: 'switch', slot }, mirror, species) }
-  if (end === 'back') return { back: true }
+  if (end === 'back')
+    return placeOf(menu.choose) === 0 ? { pick: { kind: 'pass' } } : { back: true }
   if (end === 'bag') return { line: BAG_LINE }
   return { line: end === 'run' ? RUN_LINE : undefined }
 }

@@ -294,6 +294,62 @@ describe('two alike in Team Preview', () => {
   })
 })
 
+// Scene (#261): a custom game gives each member a level of its own. Bob's Zoroark poses as the last
+// member and shows that one's details at its own level.
+describe('a disguise at another level than the Pokémon it copies', () => {
+  const team = (copied: string) =>
+    preview('Zoroark, L50, M', 'Terrakion', 'Toxicroak, M', 'Skarmory, M', 'Lucario, F', copied)
+  const comesIn = (details: string) =>
+    `|switch|p2a: ${details.split(',', 1)[0] ?? ''}|${details}|100/100`
+  const ends = '|replace|p2a: Zoroark|Zoroark, L50, M'
+  const indexed = (script: BattleScript) =>
+    script.events.flatMap((event) =>
+      'who' in event && event.who.side === 'far'
+        ? [`${event.kind} ${String(event.who.index)}`]
+        : [],
+    )
+
+  it('takes the entry of the one it copies after that one showed', () => {
+    const lines = ['Mew, L80', 'Terrakion', 'Mew, L50'].map(comesIn)
+    const script = build('|gen|9', ...team('Mew, L80'), '|start', FOE, ...lines, ends)
+
+    expect(script.teams.far).toHaveLength(6)
+    expect(indexed(script)).toEqual(['switchIn 5', 'switchIn 1', 'switchIn 5', 'replace 0'])
+  })
+
+  it.each([
+    ['Mew, L80', 'Mew, L50', 'Mew, L80'],
+    ['Mew, L80', 'Mew', 'Mew, L80'],
+    ['Mew', 'Mew, L50', 'Mew'],
+    ['Mew, L80', 'Mew, L50, shiny', 'Mew, L80, shiny'],
+    ['Urshifu-*, L80', 'Urshifu-Rapid-Strike, L50', 'Urshifu-Rapid-Strike, L80'],
+  ])('takes the entry of %s in Team Preview for %s', (copied, shows, later) => {
+    const lines = ['Terrakion', shows].map(comesIn)
+    const script = build(
+      ...['|gen|9', ...team(copied), '|start', FOE, ...lines, ends],
+      ...[comesIn(later)],
+    )
+
+    expect(script.teams.far).toHaveLength(6)
+    expect(indexed(script).slice(-3)).toEqual(['switchIn 5', 'replace 0', 'switchIn 5'])
+  })
+
+  it('leaves two real members of one species apart in a team without Illusion', () => {
+    const mews = preview('Mew, L80', 'Mew, L50')
+    const lines = ['Mew, L80', 'Mew, L50'].map(comesIn)
+    const script = build('|gen|9', '|teamsize|p2|2', ...mews, '|start', FOE, ...lines)
+
+    expect(indexed(script)).toEqual(['switchIn 0', 'switchIn 1'])
+  })
+
+  it('leaves a team without Team Preview as it was', () => {
+    const lines = [comesIn('Mew, L80'), ends, comesIn('Mew, L50')]
+    const script = build('|gen|9', '|start', FOE, ...lines)
+
+    expect(script.teams.far).toHaveLength(3)
+  })
+})
+
 // Scene: Blissey stands in the team twice, as two Pokémon alike can without the Species Clause.
 // Skarmory is the third one in a team of two, and the client drops a Blissey for it.
 it('refuses a log whose team grows past its size', () => {

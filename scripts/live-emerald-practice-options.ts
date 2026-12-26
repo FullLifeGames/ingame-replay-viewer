@@ -55,7 +55,7 @@ export interface FormatNeeds {
   /** Whether the format has Terastallization. */
   readonly tera: boolean
   /** The gimmicks beside it that the run's team can switch on. */
-  readonly gimmicks: readonly ('mega' | 'zmove')[]
+  readonly gimmicks: readonly ('mega' | 'zmove' | 'max')[]
 }
 
 const CHAMPIONS_VGC = 'gen9championsvgc2026regmd'
@@ -68,6 +68,13 @@ const champions: FormatNeeds = {
   gimmicks: ['mega'],
 }
 
+/** The gimmicks beside Tera of a format of generation `gen`: Gen 8 has Dynamax, and National Dex
+ * brings back Mega Evolution and Z-Moves. */
+function gimmicksOf(id: string, gen: number): FormatNeeds['gimmicks'] {
+  if (gen === 8) return ['max']
+  return id.includes('nationaldex') ? ['mega', 'zmove'] : []
+}
+
 /** What the run needs of a format. A format of Gen 9 that brings part of the team leaves the first
  * member at home, so that the game's party differs from the team. A random format has no Team
  * Preview, so nobody picks a lead. */
@@ -78,12 +85,13 @@ export function runFormat(format: RunFormat): FormatNeeds {
   const doubles = found.gameType === 'doubles'
   const picked = rules.pickedTeamSize
   const places = Array.from({ length: picked ?? (doubles ? 2 : 1) }, (_, at) => at)
+  const { gen } = Dex.forFormat(found)
   const home = picked !== null ? places.map((at) => (at === 0 ? TEAM - 1 : at)) : places
   return {
     doubles,
     leads: rules.has('teampreview') ? [...(LEADS[format] ?? home)] : [],
-    tera: !rules.has('terastalclause'),
-    gimmicks: found.id.includes('nationaldex') ? ['mega', 'zmove'] : [],
+    tera: gen === 9 && !rules.has('terastalclause'),
+    gimmicks: gimmicksOf(found.id, gen),
   }
 }
 

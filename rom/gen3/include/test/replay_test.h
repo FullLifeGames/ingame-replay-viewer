@@ -91,6 +91,10 @@ bool32 ReplayTest_IsPaletteBlended(u32 battler, u32 coeff, u16 color);
 // The same with the palette of any mon, such as the one a disguise copies.
 bool32 ReplayTest_IsPaletteOfMon(u32 battler, struct Pokemon *mon, u32 coeff, u16 color);
 
+// Whether the battler's sprite draws the picture of species, the front one on the far side and the
+// back one on the near side, in either of its two frames.
+bool32 ReplayTest_ShowsPictureOf(u32 battler, u32 species);
+
 // The species a position's battler was disguised as by the game's Illusion state (SPECIES_NONE with
 // the state off) when the interpreter started op number op, recorded as the KO animation counter is.
 u32 ReplayTest_DisguiseAtOpStart(u32 op, u32 position);
@@ -218,6 +222,8 @@ struct ReplayTestLook
     struct ChooseMoveStruct info;
     u16 ownMoves[MAX_MON_MOVES];
     u16 partySpecies[PARTY_SIZE]; // gPlayerParty in row order: what the party list draws
+    u16 partyHp[PARTY_SIZE];
+    u32 partyStatus[PARTY_SIZE];
     u8 triggerSpriteId;
     bool8 triggerVisible;
     bool8 descriptionOpen;
@@ -237,6 +243,9 @@ struct ReplayTestLook
     u16 heldItem;     // the asked battle mon's
     u8 dynamicMoveType; // the type the next move animation would read (TYPE_NONE for the move's own)
     u32 nameSums[MAX_MON_MOVES]; // with the move menu up, a sum over the pixels of each name's window
+    u16 cursorTiles[MAX_MON_MOVES][2]; // with the move menu up, the two map entries of BG 0 at each move's place of the cursor (MoveSelectionCreateCursorAt)
+    u8 summaryPp;     // the PP and the max PP that the summary's move page printed last, its last move's
+    u8 summaryMaxPp;
 };
 const struct ReplayTestLook *ReplayTest_Look(u32 n);
 // A bit for each REPLAY_POSITION_* whose mon blinks as a target now, and for each whose mon or

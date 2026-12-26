@@ -314,18 +314,20 @@ static enum ReplayError ValidatePrint(const volatile u8 *text, u32 size)
 }
 
 // The place a CHOOSE asks (#251): a near position of the battle, the party slot the other one took or
-// REPLAY_CHOOSE_TAKEN_NONE, and the way back to the left one, which the left one lacks.
+// REPLAY_CHOOSE_TAKEN_NONE, and the way back. The left one is asked first, so it has none, but for a
+// switch's list: B there leaves the left place empty (#261).
 static bool32 HasChoosePlace(const volatile u8 *stream, const volatile u8 *operands)
 {
     u32 position = operands[REPLAY_CHOOSE_OFFSET_POSITION];
     u32 back = operands[REPLAY_CHOOSE_OFFSET_BACK];
+    u32 menu = operands[REPLAY_CHOOSE_OFFSET_MENU];
 
     if (position != REPLAY_POSITION_NEAR && position != REPLAY_POSITION_NEAR_RIGHT)
         return FALSE;
     return HasPosition(stream, position)
         && operands[REPLAY_CHOOSE_OFFSET_TAKEN] <= REPLAY_CHOOSE_TAKEN_NONE
         && back <= TRUE
-        && !(back && position == REPLAY_POSITION_NEAR);
+        && !(back && position == REPLAY_POSITION_NEAR && menu != REPLAY_CHOOSE_MENU_SWITCH);
 }
 
 // A value in the range of its kind that is not the kind's none.

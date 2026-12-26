@@ -77,10 +77,19 @@ function rowOf(prefix: Prefix, name: string): Found | undefined {
   return row === undefined ? undefined : { number: row.number, name: row.name ?? name }
 }
 
+/**
+ * The expansion names the base forme in a Gigantamax's constant where @pkmn leaves it out:
+ * `Toxtricity-Gmax` is `SPECIES_TOXTRICITY_AMPED_GMAX`.
+ */
+function byBaseForme({ forme, baseSpecies }: { forme: string; baseSpecies: string }) {
+  if (forme !== 'Gmax') return undefined
+  return rowOf('SPECIES', `${baseSpecies}-${Dex.species.get(baseSpecies).baseForme}-Gmax`)
+}
+
 export function speciesOf(name: string): Found {
   const known = Dex.species.get(name)
   if (!known.exists) throw new Gen3Error(`unknown species "${name}"`)
-  const own = rowOf('SPECIES', known.name)
+  const own = rowOf('SPECIES', known.name) ?? byBaseForme(known)
   if (own !== undefined) return own
   const base = rowOf('SPECIES', known.baseSpecies)
   if (base === undefined) {

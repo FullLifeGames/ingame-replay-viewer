@@ -72,6 +72,21 @@ describe('the player’s party in a live battle (#258)', () => {
     ])
   })
 
+  // Roost has 10 PP in Gen 8 and 5 in Gen 9 (#259). The request holds the PP of the Pokémon that is
+  // out alone, so the benched one's come from the generation's dex.
+  it.each([
+    ['gen8customgame', 16],
+    ['gen9customgame', 8],
+  ])('gives a benched Roost the most PP of the generation in %s', (format, most) => {
+    const near = [setOf('Mewtwo', ['Splash']), setOf('Corviknight', ['Roost'])]
+    const game = new Gen9Game({ p1: near, p2: [setOf('Chansey', ['Splash'])] }, format)
+    game.choose('team 12', 'team 1')
+    const sets = added(beginLive(scriptOf(game), request(game))).flatMap((one) =>
+      one.op === 'set' ? [one] : [],
+    )
+    expect(sets[1]?.moves[0]).toEqual(place('Roost', most))
+  })
+
   it('names a slot of the game’s party, whichever member leads', () => {
     const { first } = begun('team 21')
     const sets = added(first).flatMap((one) => (one.op === 'set' ? [one] : []))

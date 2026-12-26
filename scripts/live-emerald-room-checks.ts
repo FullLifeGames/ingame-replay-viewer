@@ -25,8 +25,9 @@ export const EMERALD_CHECKS = {
   store: 'nothing stays in the script manager’s store',
   aimed: 'in a double, an aimed move by the keys hits the foe’s side',
   tera: 'in a double, Terastallization by the keys happens at the Pokémon that picked it',
-  gimmick: 'a Mega Evolution or a Z-Move by the keys stands in the server’s log',
+  gimmick: 'a Mega Evolution, a Z-Move or a Dynamax by the keys stands in the server’s log',
   request: 'at each menu of a whole battle Showdown’s request holds the party of its first one',
+  parties: 'at each menu of a whole battle the game holds both parties as Showdown does',
   turns: 'the game made a pick in every turn of a whole battle',
   picks: 'each pick of a whole battle stands in the server’s log as made',
   winner: 'the page and the game name the winner of the server’s log',
@@ -38,13 +39,20 @@ export type EmeraldCheck = keyof typeof EMERALD_CHECKS
 const DOUBLE_CHECKS: ReadonlySet<EmeraldCheck> = new Set(['aimed', 'tera'])
 
 /** The checks that a whole battle's run alone makes (#258). */
-const WHOLE_ONLY: ReadonlySet<EmeraldCheck> = new Set(['request', 'turns', 'picks', 'winner'])
+const WHOLE_ONLY: ReadonlySet<EmeraldCheck> = new Set([
+  'request',
+  'parties',
+  'turns',
+  'picks',
+  'winner',
+])
 
 /** The checks of a whole battle's run. */
 export const WHOLE_CHECKS: readonly EmeraldCheck[] = [
   'menu',
   'loads',
   'request',
+  'parties',
   'turns',
   'picks',
   'winner',
@@ -61,6 +69,11 @@ export interface Offers {
   readonly tera: boolean
   readonly gimmicks: readonly string[]
 }
+
+/** The checks of a whole battle of a format with these gimmicks: Gen 8's must hold a Dynamax that
+ * the game picked (#259). */
+export const wholeChecks = (gimmicks: Offers['gimmicks']): readonly EmeraldCheck[] =>
+  gimmicks.includes('max') ? [...WHOLE_CHECKS, 'gimmick'] : WHOLE_CHECKS
 
 export function wantedChecks(
   https: boolean,

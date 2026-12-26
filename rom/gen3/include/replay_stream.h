@@ -197,8 +197,9 @@
 // A double asks each near battler with a CHOOSE of its own, the left one first.
 // taken: the party slot that the other near battler's pick sends in, which the list then refuses, or
 // REPLAY_CHOOSE_TAKEN_NONE.
-// back: a flag, at the right position alone: B in the turn's action menu or in the switch's list
-// ends the menu with REPLAY_LIVE_END_BACK. Without it B picks nothing there.
+// back: a flag: B in the turn's action menu or in the switch's list ends the menu with
+// REPLAY_LIVE_END_BACK. Without it B picks nothing there. At the left position a switch's list alone
+// has it: B there leaves the left place empty for the right one (#261).
 // gimmickValue: Tera's type, TYPE_NORMAL to NUMBER_OF_MON_TYPES - 1, or the Z-Move's crystal, ITEM_*
 // but ITEM_NONE; 0 for every other gimmick.
 // gigantamax: a flag, on a turn's menu alone: where the menu shows Max Moves, the Pokémon has its

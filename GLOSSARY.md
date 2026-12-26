@@ -167,7 +167,7 @@ An instruction stream whose header carries the live flag, for live play in Emera
 _Avoid_: growing replay, open stream
 
 **CHOOSE**:
-The instruction that opens one near Pokémon's own menus for the player: a turn's action menu with its move menu and party list, the party list alone after a faint, or Revival Blessing's list of the fainted (#231). It carries the moves with their PP, the gimmick on offer with its Tera type or Z-Crystal, and the list's row order from the request (#191, #252). In a double each asked place gets its own, the left one first, and it also names that place, the party slot the other one took and whether Z may go back to the left one (#251).
+The instruction that opens one near Pokémon's own menus for the player: a turn's action menu with its move menu and party list, the party list alone after a faint, or Revival Blessing's list of the fainted (#231). It carries the moves with their PP, the gimmick on offer with its Tera type or Z-Crystal, and the list's row order from the request (#191, #252). In a double each asked place gets its own, the left one first, and it also names that place, the party slot the other one took and whether Z may go back (#251). In the right one's first menu Z goes back to the left one. In the left one's list after two faints with one Pokémon left, Z leaves that place empty (#261).
 _Avoid_: prompt op, menu op
 
 **Gimmick**:
@@ -175,7 +175,7 @@ What a turn can switch on beside its move: Mega Evolution, Ultra Burst, a Z-Move
 _Avoid_: mechanic, power
 
 **Live block**:
-The twelve bytes in the game's memory (`gReplayLive`, three of them free) where CHOOSE keeps the state of the last menu and the player's pick: a move's place with or without the gimmick and the position it aims at, a party slot, Bag, Run, a closed menu or the way back to the left Pokémon. The page reads the pick there.
+The twelve bytes in the game's memory (`gReplayLive`, three of them free) where CHOOSE keeps the state of the last menu and the player's pick: a move's place with or without the gimmick and the position it aims at, a party slot, Bag, Run, a closed menu or a way back: to the left Pokémon, or out of the left place's list, which leaves that place empty. The page reads the pick there.
 _Avoid_: result buffer, mailbox
 
 **Close word**:
@@ -317,8 +317,12 @@ What the renderer shows in place of a content gap, such as a generic animation f
 _Avoid_: placeholder, substitute (a move)
 
 **Live play**:
-Using a target game's own menus to play a battle on Showdown as it runs. The battle stays in the player's own Showdown tab, and the add-on carries it to the game and the game's picks back (ADR 0010). Black 2 plays it since #178, Gen 5 singles and, since #199, doubles; Emerald since #193, with Gen 9 singles and Team Preview and, since #251, doubles and formats that bring part of the team.
+Using a target game's own menus to play a battle on Showdown as it runs. The battle stays in the player's own Showdown tab, and the add-on carries it to the game and the game's picks back (ADR 0010). Black 2 plays it since #178, Gen 5 singles and, since #199, doubles; Emerald since #193, with Gen 9 singles and Team Preview and, since #251, doubles and formats that bring part of the team, and since #258 and #259 the random formats.
 _Avoid_: online mode, reverse mode
+
+**Random format**:
+A format in which Showdown draws both teams and which has no Team Preview. Live play in Emerald holds those that `src/live/random-formats.ts` lists (#258, #259).
+_Avoid_: rand bats, random mode
 
 **Part**:
 The lines of a running battle's log that Showdown's server sends at once: the players and teams, the first send-outs, or what followed the players' last choices. In a live stream, a part is also the instructions the page appends for those lines, ending with CHOOSE or END. The part for a double's second menu holds its CHOOSE alone.
@@ -345,7 +349,7 @@ Our user script for Violentmonkey (`src/web/addon/`). In the Showdown tab it hoo
 _Avoid_: extension, plugin
 
 **Battle room**:
-The part of Showdown's page that holds one battle: the scene, the buttons under it and the chat. The add-on offers "Play in Black 2" over the scene of a Gen 5 battle and "Play in Emerald" over that of a Gen 9 battle with Team Preview, singles or doubles.
+The part of Showdown's page that holds one battle: the scene, the buttons under it and the chat. The add-on offers "Play in Black 2" over the scene of a Gen 5 battle and "Play in Emerald" over that of a Gen 9 battle with Team Preview, singles or doubles, or of a listed random format.
 _Avoid_: battle page, battle tab
 
 **Frame**:
@@ -373,7 +377,7 @@ The live page's press "Join my battle". Until it the Showdown tab lets nothing o
 _Avoid_: connect, attach
 
 **Practice battle**:
-A Gen 5 OU or Gen 9 OU battle against Practice Foe, a random player, on a local Showdown server at a pinned commit that reaches no host off the machine. The Showdown tab is Showdown's own client at a pinned commit, served on the build machine, or a stand-in page for it that offers one of four sample teams, two for each format.
+A battle against Practice Foe, a random player, on a local Showdown server at a pinned commit that reaches no host off the machine. The Showdown tab is Showdown's own client at a pinned commit, served on the build machine, or a stand-in page for it that offers the sample teams and the random formats.
 _Avoid_: test battle, local match
 
 ## Gen 5

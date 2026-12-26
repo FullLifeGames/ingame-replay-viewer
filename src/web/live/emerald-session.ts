@@ -2,6 +2,7 @@
 // its channel and run. The player holds one battle, so a new Join my battle after an end or a stop
 // takes a new session, and the old one's run stops.
 import type { RunFailure } from '../wasm/failures'
+import type { LiveParties } from '../wasm/live-channel'
 import type { Outcome } from '../wasm/reads'
 import type { Built, Run } from '../wasm/run'
 import { type EmeraldDeps, emeraldPlayer, type GameChannel } from './emerald-play'
@@ -23,6 +24,8 @@ export interface RunHandle {
   run(): Run | undefined
   /** The outcome the game's END set; `none` before it. */
   outcome(): Outcome
+  /** Both parties as the game held them when its last menu opened; none before it. */
+  parties(): LiveParties | undefined
   stop(): void
 }
 
@@ -33,6 +36,8 @@ export interface Session {
   run(): Run | undefined
   /** The game's own outcome, `none` before its END or without a game. */
   outcome(): Outcome
+  /** The game's parties at its last menu, none before it or without a game. */
+  parties(): LiveParties | undefined
   /** Whether the battle goes on: the player holds a menu or plays a part. */
   active(): boolean
   stop(): void
@@ -66,6 +71,7 @@ export function newSession(deps: SessionDeps): Session {
     },
     run: () => channel?.run(),
     outcome: () => channel?.outcome() ?? 'none',
+    parties: () => channel?.parties(),
     active: () => {
       const { phase } = player.progress()
       return !failed && (phase === 'playing' || phase === 'menu')

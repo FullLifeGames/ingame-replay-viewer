@@ -1,6 +1,7 @@
 // The run through the add-on (#194): a whole practice battle in Emerald, as a player plays it, in
 // headless Chromium: Gen 9 OU, or with --format Gen 9 Doubles OU or VGC (#251), Champions VGC or
-// National Dex, in whose formats the run picks a Mega Evolution or a Z-Move in the game (#252). Showdown's own
+// National Dex, in whose formats the run picks a Mega Evolution or a Z-Move in the game (#252), or a
+// Random Battle (#258), in Gen 8 with a Dynamax in the game (#259). Showdown's own
 // client, served on the build machine, takes the first sample team of the format, challenges
 // Practice Foe and picks the leads, or four of six with the first member left at home. The built
 // Emerald page takes the dump and joins through the add-on as the page server writes it, and the

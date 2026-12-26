@@ -8,8 +8,10 @@ import {
   createLiveShared,
   liveRoom,
   type LiveMirror,
+  type LiveParties,
   readLiveMirror,
   readLiveOutcome,
+  readLiveParties,
 } from '../wasm/live-channel'
 import type { Sound } from '../wasm/audio-opener'
 import { RunFailure } from '../wasm/failures'
@@ -73,6 +75,8 @@ export function runChannel({ built, sound, failed }: RunChannelDeps) {
     channel,
     run: (): Run | undefined => run,
     outcome: (): Outcome => (live === undefined ? 'none' : readLiveOutcome(live)),
+    parties: (): LiveParties | undefined =>
+      live === undefined ? undefined : readLiveParties(live),
     stop: (): void => {
       if (run !== undefined) stopRun(run)
     },

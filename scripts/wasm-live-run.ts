@@ -54,9 +54,8 @@ interface Parties {
   faintedStatuses: number
   /** The positions where a Pokémon stands. */
   positions: number
-  /** What a random battle's check left out (#258), where it did: heals on the bench, and slots
-   * that hold a disguise's numbers. */
-  benchHeals?: number
+  /** What a random battle's check left out (#258), where it did: slots that hold a disguise's
+   * numbers. */
   stale?: number
 }
 
@@ -143,9 +142,8 @@ export class LiveRun {
       differences.push(...report.differences)
       this.parties.compared += report.compared
       this.parties.faintedStatuses += report.faintedStatuses
-      for (const what of ['benchHeals', 'stale'] as const) {
-        const left = report[what]
-        if (left !== undefined) this.parties[what] = (this.parties[what] ?? 0) + left
+      if (report.stale !== undefined) {
+        this.parties.stale = (this.parties.stale ?? 0) + report.stale
       }
     }
     differences.push(...this.fieldDifferences(reads))

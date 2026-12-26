@@ -8,6 +8,8 @@ import { newSession, type RunHandle } from './emerald-session'
 import { ROOM, teams } from './emerald-testing'
 
 /** A session whose run is a stand-in, and the things it was asked. */
+const PARTIES = { menu: 1, near: [], far: [] }
+
 function sessionAt(turn1 = true, p2 = teams().p2) {
   const said: string[] = []
   /** The size of each list the page got. */
@@ -38,6 +40,7 @@ function sessionAt(turn1 = true, p2 = teams().p2) {
         channel,
         run: () => run,
         outcome: () => (over ? 'farWon' : 'none'),
+        parties: () => (over ? PARTIES : undefined),
         stop: () => {
           stopped += 1
         },
@@ -76,6 +79,13 @@ describe('a session of the Emerald page (#193)', () => {
       failed: () => undefined,
     })
     expect(unopened.outcome()).toBe('none')
+  })
+
+  it('hands on the parties of its game, and none without a game (#261)', () => {
+    const { session, finish } = sessionAt()
+    expect(session.parties()).toBeUndefined()
+    finish()
+    expect(session.parties()).toBe(PARTIES)
   })
 
   it('is active while its battle plays', () => {

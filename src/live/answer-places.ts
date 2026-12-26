@@ -110,25 +110,48 @@ function isIdle({ side }: RequestOf<'move'>, place: number): boolean {
   return member?.fainted === true || member?.commanding === true
 }
 
-/** Whether a forced switch asks for a pick at `place`: it revives, or it is forced and the places
- * before it leave a Pokémon to send in. */
-function isSentTo(request: RequestOf<'switch'>, place: number): boolean {
-  const revives = (at: number) => request.side.pokemon[at]?.reviving === true
+/** Whether the Pokémon at `place` revives another one, by Revival Blessing. */
+const revives = ({ side }: RequestOf<'switch'>, place: number): boolean =>
+  side.pokemon[place]?.reviving === true
+
+/** Whether a forced switch asks for a pick at `place`: it revives and a Pokémon has fainted, or it
+ * is forced and the places before it leave a Pokémon to send in. One of them that passed by its
+ * pick leaves its Pokémon. */
+function isSentTo(
+  request: RequestOf<'switch'>,
+  place: number,
+  picks: readonly PlacePick[],
+): boolean {
   if (request.forceSwitch[place] !== true) return false
-  if (revives(place)) return true
-  const before = request.forceSwitch.slice(0, place).filter((forced, at) => forced && !revives(at))
+  if (revives(request, place)) return request.side.pokemon.some(({ fainted }) => fainted)
+  const before = request.forceSwitch
+    .slice(0, place)
+    .filter((forced, at) => forced && !revives(request, at) && picks[at]?.kind !== 'pass')
   return before.length < benchOf(request)
 }
 
 /**
  * Whether the player picks for the side's `place`. Where this says no, the place gets no menu and
- * the answer passes there: nobody can act (`isIdle`), no switch is forced, the last Pokémon goes to
- * a place before it, or the other player decides.
+ * the answer passes there: nobody can act (`isIdle`), no switch is forced, nobody has fainted for a
+ * revival, the last Pokémon goes to a place before it, or the other player decides. `picks` are those
+ * of the places before it; one that is missing counts as a Pokémon sent in.
  */
-export function asksPlace(request: Protocol.Request, place: number): boolean {
+export function asksPlace(
+  request: Protocol.Request,
+  place: number,
+  picks: readonly PlacePick[] = [],
+): boolean {
   if (request.requestType === 'move') return place < placesOf(request) && !isIdle(request, place)
-  if (request.requestType === 'switch') return isSentTo(request, place)
+  if (request.requestType === 'switch') return isSentTo(request, place, picks)
   return request.requestType === 'team' && place === 0
+}
+
+/** Whether the player may leave the side's `place` empty for a later one: a switch is forced at both
+ * and the bench holds too few Pokémon for them (#261). */
+export function mayStayEmpty(request: Protocol.Request, place: number): boolean {
+  if (request.requestType !== 'switch' || asksRevival(request)) return false
+  const isLater = request.forceSwitch.slice(place + 1).includes(true)
+  return isLater && spareOf(request) > 0 && isSentTo(request, place, [])
 }
 
 /** Why the side's `place` cannot act by its pick in a turn. */
@@ -150,6 +173,8 @@ function forcedPlaceReason(
   const pick = picks[place] ?? PASS
   const forced = request.forceSwitch[place] === true
   if (pick.kind !== 'pass') return forced ? forcedReason(request, pick) : 'other'
+  // Showdown takes a pass for a revival where the bench is empty, and drops the revival.
+  if (revives(request, place)) return isSentTo(request, place, picks) ? 'none' : undefined
   const passes = request.forceSwitch
     .slice(0, place + 1)
     .filter((asked, at) => asked && (picks[at] ?? PASS).kind === 'pass')

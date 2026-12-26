@@ -67,27 +67,6 @@ describe('a party that no Team Preview lists (#258)', () => {
     ])
   })
 
-  it('leaves out a heal on the bench by the ability, and counts it', () => {
-    const members = [member('Gogoat', { hp: 300, baseAbility: 'regenerator' as never })]
-    const hurt = [read('Gogoat', { hp: 70 })]
-    expect(far(hurt, { members, benchHeals: true })).toMatchObject({
-      differences: [],
-      benchHeals: 1,
-      compared: 0,
-    })
-    const others = [
-      { members, benchHeals: false },
-      { members: [member('Gogoat', { baseAbility: 'sapsipper' as never })], benchHeals: true },
-      { members: [{ ...members[0], active: true } as Member], benchHeals: true },
-    ]
-    for (const more of others) expect(far(hurt, more).differences).toHaveLength(1)
-    // More than Regenerator's third is missing, so something else holds the game's HP down.
-    const low = far([read('Gogoat', { hp: 10 })], { members, benchHeals: true })
-    expect(low.differences).toEqual([
-      'far slot 1 (Gogoat): HP 10 in the game, 100 in Showdown’s request',
-    ])
-  })
-
   it('names a wrong level, also in a slot whose numbers are left out', () => {
     const members = [member('Gogoat')]
     const wrong = [read('Gogoat', { level: 77 })]

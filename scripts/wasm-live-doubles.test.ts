@@ -122,6 +122,21 @@ describe('whole doubles played by keys (#251)', () => {
   })
 })
 
+// Scene: both of the player's Pokémon have fainted and one is left. The player presses B in the left
+// list, which leaves that place empty, and sends it to the right one (#261).
+describe('the last Pokémon goes to the right place (#261)', () => {
+  it('doubles-last leaves the left list once and sends the last one in on the right', LIMIT, () => {
+    const { result } = dryRun(LIVE_SEEDS['doubles-last'], undefined, setupOf('doubles-last'))
+    expect(() => {
+      checkScenes('doubles-last', result.scenes)
+    }).not.toThrow()
+    expect(result.scenes).toEqual({ leftEmpty: 1, lastSent: 1 })
+    expect(result.when).toEqual({ leftEmpty: 12, lastSent: 12 })
+    const { winner, turns, menus } = result
+    expect({ winner, turns, menus }).toEqual({ winner: 'p2', turns: 17, menus: 40 })
+  })
+})
+
 describe('the scenes of a double’s choice (#251)', () => {
   const active = (...moves: string[]) => ({ moves: moves.map((id) => ({ id })) })
   const turn = {

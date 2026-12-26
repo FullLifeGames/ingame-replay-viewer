@@ -125,6 +125,11 @@ u32 Replay_GetForcedEnvironment(void);
 // that both allies share gets the battler's own numbers first. Does nothing in any other battle.
 void Replay_BeforeBattlerReload(u32 battler);
 
+// Called by the summary's move page (patch 0008): the max PP that SET gave the move at place (0 to 3)
+// of the mon in this row of the party list, while a replay is loaded. fallback is the game's own
+// count, for a mon that no SET named and for every other battle.
+u32 Replay_GetSummaryMaxPp(u32 row, u32 place, u32 fallback);
+
 // Called by UpdateHpTextInHealthbox (patch 0002): TRUE while a replay is loaded whose
 // header does not set REPLAY_STREAM_FLAG_HP_NUMBERS, so the near side's healthbox shows its HP bar
 // without numbers, as the far side's does.

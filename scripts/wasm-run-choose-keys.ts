@@ -133,7 +133,8 @@ export const gimmickOf = ({ keys }: MenuKeys): Gimmick | undefined =>
     .map((each) => /^moves-(mega|ultra|zmove|max|terastallize)$/.exec(each.shot ?? '')?.[1])
     .find((found) => found !== undefined) as Gimmick | undefined
 
-/** B in the right Pokémon's action menu goes back to the left one's. */
+/** B in the right Pokémon's action menu or list goes back to the left one's, and B in the left list
+ * leaves that place empty for the right one (#261). */
 export const backKeys = (): MenuKeys => ({
   keys: [press('B', KEY_TIMING.gap, 'back')],
   want: { end: 'back', slot: 0, gimmick: false },

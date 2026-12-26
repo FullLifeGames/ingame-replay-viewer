@@ -24,7 +24,11 @@ export const DOUBLES_FORMAT = 'gen5doublesou'
 
 /** The random formats the practice battle offers for Emerald (#258), which take no team. Each is
  * on the list of src/live/random-formats.ts. */
-export const PRACTICE_RANDOM_FORMATS = ['gen9randombattle', 'gen9randomdoublesbattle'] as const
+export const PRACTICE_RANDOM_FORMATS = [
+  'gen9randombattle',
+  'gen9randomdoublesbattle',
+  'gen8randombattle',
+] as const
 
 /** The formats the practice battle offers: Black 2's Gen 5 OU and its Doubles OU (#199), and for
  * Emerald Gen 9 OU (#194), Gen 9 Doubles OU and VGC, which brings four of six (#251), and
@@ -56,6 +60,7 @@ export const FORMAT_LABELS: Readonly<Record<(typeof PRACTICE_FORMATS)[number], s
   gen9nationaldexdoubles: 'National Dex Doubles',
   gen9randombattle: 'Gen 9 Random Battle',
   gen9randomdoublesbattle: 'Gen 9 Random Doubles',
+  gen8randombattle: 'Gen 8 Random Battle',
 }
 
 /** Where the stand-in serves the practice teams: each one's name and its packed sets. */
