@@ -5,7 +5,8 @@
 // beside it the few words of this module, in a shape that the store leaves out.
 //
 // The add-on says `shown` when the frame comes into sight and `hidden` when it goes, and `focus`
-// when the game shall take the keys. The page says `back` when the player presses "Back to
+// when the game shall take the keys. It says `ended` once the battle has its win or tie, for a page
+// that has not joined it (#260). The page says `back` when the player presses "Back to
 // Showdown's view", and `close` when the player presses "Close the game", which stands there once
 // the game played the battle to its end or stopped. From the port's arrival on it says `waiting`
 // while it has nothing for the player to do or read, and `show` once it has (room-waits.ts). For a
@@ -64,7 +65,7 @@ export const isStandWord = among(STAND_WORDS)
 export const isStand = among(STANDS)
 
 /** What the add-on says to the page. */
-export const TO_PAGE = ['shown', 'hidden', 'focus', ...BUTTONS, ...STANDS] as const
+export const TO_PAGE = ['shown', 'hidden', 'focus', 'ended', ...BUTTONS, ...STANDS] as const
 
 export type ToPage = (typeof TO_PAGE)[number]
 

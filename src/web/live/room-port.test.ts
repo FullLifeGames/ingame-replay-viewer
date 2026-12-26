@@ -139,7 +139,16 @@ describe('the words both ends say', () => {
     page.set(RELAY_KEYS.wanted, wanted)
     await vi.waitFor(() => {
       expect(showdown.get(RELAY_KEYS.wanted)).toEqual(wanted)
-      expect(atPage).toEqual(['shown', 'hidden', 'focus', 'under', 'inside', 'beside', 'over'])
+      expect(atPage).toEqual([
+        'shown',
+        'hidden',
+        'focus',
+        'ended',
+        'under',
+        'inside',
+        'beside',
+        'over',
+      ])
     })
     expect(atShowdown).toEqual([
       'back',

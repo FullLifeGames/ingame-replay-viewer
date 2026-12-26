@@ -138,6 +138,7 @@ export function emeraldRoom({ canvas, audio, session }: EmeraldInRoom): EmeraldR
     lines: ['link'],
     passes: (file) => Promise.resolve(hasBaseSize(file)),
     started: () => run() !== undefined,
+    takes: () => ['playing', 'menu'].includes(session()?.player.progress().phase ?? ''),
     focus,
     sound,
     look: watched(session, fate, sound.note, began),

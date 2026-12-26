@@ -70,6 +70,8 @@ export interface GameInRoom {
   started(): boolean
   /** The game shows the battle as it is now, for one that catches up first; else its start does. */
   stands?(): boolean
+  /** The game has taken the battle and still loads: it plays the battle out, its end too. */
+  takes?(): boolean
   /** Gives the keys to the game. */
   focus(): void
   readonly sound: Sound
@@ -258,10 +260,21 @@ function bar(game: GameInRoom, silence: RoomSilence) {
   return { panels, sound, back: wayBack(keys) }
 }
 
-/** Whether the battle's log holds its end, by the tab's store. */
-function battleEnded(store: PortStore): boolean {
-  const battle = storedBattle(store.get(RELAY_KEYS.battle))
-  return hasEnded((battle?.messages ?? []).join('\n'))
+/** Whether the battle has ended (#260). Each value of the tab's store is read as it comes, since the
+ * page's own join lets the battle go at its end and empties the store. Before the page has joined
+ * the store holds nothing, and the add-on says it with a word (`heard`). */
+function battleEnd(store: PortStore): { heard: () => void; came: () => boolean } {
+  let ended = false
+  store.listen(RELAY_KEYS.battle, (value) => {
+    const battle = storedBattle(value)
+    if (battle !== undefined) ended = hasEnded(battle.messages.join('\n'))
+  })
+  return {
+    heard: () => {
+      ended = true
+    },
+    came: () => ended,
+  }
 }
 
 /** Sets the page of `game` up for Showdown's battle room; undefined in a tab of its own. */
@@ -269,6 +282,7 @@ export function roomPage(game: GameInRoom): Room | undefined {
   if (!isRoomFrame(window)) return undefined
   showBar(game)
   const store = portStore('page')
+  const end = battleEnd(store)
   Object.assign(window, { irvAddon: addonOf(store, browserNow) })
   const watch = portWatch()
   const silence = roomSilence(game.sound)
@@ -278,8 +292,9 @@ export function roomPage(game: GameInRoom): Room | undefined {
   const waits = waitWord(() => game.stands?.() ?? game.started())
   const file = gameFile(game, panels, waits.asks)
   const seen = (found: Found) => {
-    // A game that never started ends with its battle; one that plays ends it in its own time.
-    back.over(found.over || (!game.started() && battleEnded(store)))
+    // A game that never started ends with its battle; one that has it ends it in its own time.
+    const plays = game.started() || game.takes?.() === true
+    back.over(found.over || (!plays && end.came()))
     file.look(found.over)
     waits.look(found)
   }
@@ -295,7 +310,8 @@ export function roomPage(game: GameInRoom): Room | undefined {
     if (word === 'focus') {
       window.focus()
       keys()
-    } else if (isButtons(word) || isStand(word)) views.heard(word)
+    } else if (word === 'ended') end.heard()
+    else if (isButtons(word) || isStand(word)) views.heard(word)
     else {
       game.away?.(word === 'hidden')
       silence.away(word === 'hidden')

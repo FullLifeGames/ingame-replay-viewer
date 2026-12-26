@@ -184,6 +184,7 @@ export function inRoom(sound: GameSound): Black2Room | undefined {
     lines: ['link', 'above-game'],
     passes: isBlack2,
     started: () => window.gen5.started(),
+    takes: () => ['entry', 'playing', 'menu'].includes(window.gen5.live?.progress().phase ?? ''),
     stands: () => window.gen5.started() && window.gen5.live?.progress().going === undefined,
     focus: () => window.EJS_emulator?.elements?.parent.focus(),
     away: (on) => {

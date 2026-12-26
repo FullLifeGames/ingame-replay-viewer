@@ -118,6 +118,8 @@ interface Held extends Begin {
   stand: Stand | undefined
   /** Where Showdown's buttons stood at the last open request. */
   buttons: Buttons | undefined
+  /** The page heard that the battle ended (#260). */
+  ended: boolean
   shown: boolean
   /** The game had the keys when it was last in sight, or gets them once it is. */
   keys: boolean
@@ -238,6 +240,13 @@ function tellStand({ parts }: View, held: Held): void {
   if (now) held.frame.say(now)
 }
 
+/** Tells the page once that its battle ended: one that still asks for its game file has not joined. */
+function tellEnd({ battle }: View, held: Held): void {
+  if (held.ended || battle?.room !== held.room || !battle.ended) return
+  held.ended = true
+  held.frame.say('ended')
+}
+
 /** What the frame shows now, as its place depends on it. */
 const shownOf = ({ game, view, begun, stand }: Held, sight: RoomSight) => {
   const screens = screensOf(game.screens, view)
@@ -251,6 +260,7 @@ function followFrame(view: View, held: Held): Box | undefined {
   const sight = parts.sight(held.room)
   tellButtons(held, sight)
   tellStand(view, held)
+  tellEnd(view, held)
   const at = sight && placeOf(view, sight, shownOf(held, sight), held.stand)
   if (sight === undefined || at === undefined) {
     hide(view, held)
@@ -315,6 +325,7 @@ function begin(view: View, room: string, game: RoomGame): void {
       else if (held.keys) frame.focus()
       if (held.buttons !== undefined) frame.say(held.buttons)
       if (held.stand !== undefined) frame.say(held.stand)
+      if (held.ended) frame.say('ended')
     },
     back: () => {
       held.off = true
@@ -353,6 +364,7 @@ function begin(view: View, room: string, game: RoomGame): void {
     asked: undefined,
     stand: undefined,
     buttons: undefined,
+    ended: false,
     shown: false,
     keys: true,
     goneAt: undefined,
