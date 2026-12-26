@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Refusal, SpreadRefusal } from '../../gen5/backend/live-refusal'
 import { LiveRefusalError, LiveStopError } from '../../gen5/backend/live-refusal'
-import { FirstUnknownError } from '../../live/first-walk'
+import { FirstUnknownError } from '../../live/first-unknown'
 import { GameTypeRefusal } from '../../script/errors'
 import { NO_PAGE, silentLine } from '../addon/room-frame'
 import * as said from '../gen5/live-words'

@@ -6,27 +6,11 @@
 import type { Protocol } from '@pkmn/protocol'
 
 import type { Player } from '../script/types.ts'
+import { FirstUnknownError } from './first-unknown.ts'
 import { sendInSwap } from './party.ts'
 import { ILLUSION, mostOf, placeIn, type Step, stepOf } from './truth.ts'
 
 type RequestMon = Protocol.Request.Pokemon
-
-/** Why the first request cannot be had from the log: an own disguise, two alike, a forme with other
- * stats, or an order that the log and the request disagree on. */
-export type FirstUnknown = 'disguise' | 'alike' | 'forme' | 'order'
-
-/** The first request stays unknown because of the member `who`, by its species. */
-export class FirstUnknownError extends Error {
-  readonly why: FirstUnknown
-  readonly who: string
-
-  constructor(why: FirstUnknown, who: string) {
-    super(`the battle's first request stays unknown (${why}: ${who})`)
-    this.name = 'FirstUnknownError'
-    this.why = why
-    this.who = who
-  }
-}
 
 /** The line at which the battle's first request for a move came. */
 export const TURN_ONE = '|turn|1'

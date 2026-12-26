@@ -10,7 +10,7 @@ import {
 } from '../../gen5/backend/live-refusal.ts'
 import { MAX_EVS } from '../../gen5/backend/live-spread.ts'
 import type { PlaceReason } from '../../live/answer.ts'
-import { type FirstUnknown, FirstUnknownError } from '../../live/first-walk.ts'
+import { type FirstUnknown, FirstUnknownError } from '../../live/first-unknown.ts'
 import { GameTypeRefusal } from '../../script/errors.ts'
 import { LATE_LINE } from '../practice/live-said.ts'
 
@@ -88,7 +88,7 @@ const gameTypeLine = (gameType: string) =>
 
 /** What hides the battle's first request, by the Pokémon `who` of the player's. */
 const FIRST_WHY: Readonly<Record<FirstUnknown, (who: string) => string>> = {
-  disguise: (who) => `your ${who}'s disguise hides who came in first`,
+  disguise: (who) => `your ${who}'s disguise hides who came in`,
   alike: (who) => `you have two Pokémon named ${who}`,
   forme: (who) => `your ${who} changed its forme`,
   order: (who) => `the battle's log does not show when your ${who} came in`,

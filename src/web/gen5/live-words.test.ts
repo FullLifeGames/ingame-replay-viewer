@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { REPLAY_NUMBERS } from '../../gen5/backend/replay.fixtures'
 import type { PlaceReason } from '../../live/answer'
-import { FirstUnknownError } from '../../live/first-walk'
+import { FirstUnknownError } from '../../live/first-unknown'
 import { GameTypeRefusal } from '../../script/errors'
 import { LiveRefusalError, LiveStopError } from '../../gen5/backend/live-refusal'
 import {
@@ -80,7 +80,7 @@ describe('the status line', () => {
 
   // Scene: the Showdown tab reloaded, and the log leaves open who came in first (#260).
   it.each([
-    ['disguise', "because your Zoroark's disguise hides who came in first."],
+    ['disguise', "because your Zoroark's disguise hides who came in."],
     ['alike', 'because you have two Pokémon named Zoroark.'],
     ['forme', 'because your Zoroark changed its forme.'],
     ['order', "because the battle's log does not show when your Zoroark came in."],

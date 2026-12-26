@@ -13,10 +13,9 @@ import { Protocol } from '@pkmn/protocol'
 import type { Player } from '../script/types.ts'
 import type { LiveBattle } from './battle.ts'
 import { firstItems } from './first-items.ts'
-import { FirstUnknownError, type Stood, TURN_ONE, type Walk, walkOf, whoAt } from './first-walk.ts'
-import { mostOf, truthAfter, truthOf } from './truth.ts'
-
-export { FirstUnknownError }
+import { FirstUnknownError } from './first-unknown.ts'
+import { type Stood, TURN_ONE, type Walk, walkOf, whoAt } from './first-walk.ts'
+import { lateTruth, mostOf, truthOf } from './truth.ts'
 
 type RequestMon = Protocol.Request.Pokemon
 type ActiveMoves = Protocol.Request.ActivePokemon['moves']
@@ -120,7 +119,7 @@ function firstParty(walk: Walk, player: Player, party: readonly RequestMon[], de
 /** Throws where the log and the request of now do not lead from `first` to the send-ins of
  * `walk`. */
 function checked(first: LiveBattle, now: LiveBattle, { order, sendIns }: Walk): LiveBattle {
-  const truth = truthAfter(truthOf(first), now)
+  const truth = lateTruth(truthOf(first), now)
   const theirs = truth?.sendIns.map((who) => order[who])
   if (JSON.stringify(theirs) === JSON.stringify(sendIns)) return first
   const poser = truth?.members.find(({ poses }) => poses)

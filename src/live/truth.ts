@@ -10,6 +10,7 @@ import type { Protocol } from '@pkmn/protocol'
 import type { Player } from '../script/types'
 import { hasEnded } from './battle'
 import type { LiveBattle } from './battle'
+import { FirstUnknownError } from './first-unknown'
 import { sendInSwap } from './party'
 
 type RequestMon = Protocol.Request.Pokemon
@@ -177,6 +178,8 @@ interface Route {
   readonly revived: ReadonlySet<number>
   readonly sendIns: readonly number[]
   readonly fits: number
+  /** Other send-ins that fit as well as these. */
+  readonly rival?: readonly number[]
 }
 
 /** How well the HP of a send-in's line fits those a member had in the last request: both numbers,
@@ -201,8 +204,8 @@ function sentIn({ members, fronts, hp }: Truth, route: Route, step: Step): Route
     if (!free || down.has(who) || !member || !canShowAs(member, step.name)) return []
     return [
       {
+        ...route,
         order: sendInSwap(order, place, slot),
-        down,
         revived: without(revived, who),
         sendIns: [...sendIns, who],
         fits: fits + fitOf(hp[who], step.hp),
@@ -236,13 +239,15 @@ function goOn(truth: Truth, route: Route, step: Step): Route[] {
   return sentIn(truth, route, step)
 }
 
-/** The routes that end in different parties, the one with the most fitting HP for each. */
+/** The routes that end in different parties, the one with the most fitting HP for each. A tie keeps
+ * the first and notes the other as its rival. */
 function distinct(routes: readonly Route[]): Route[] {
   const best = new Map<string, Route>()
   for (const route of routes) {
     const key = JSON.stringify([route.order, [...route.down]])
     const other = best.get(key)
     if (other === undefined || route.fits > other.fits) best.set(key, route)
+    else if (route.fits === other.fits) best.set(key, { rival: route.sendIns, ...other })
   }
   return [...best.values()]
 }
@@ -270,30 +275,61 @@ function routesOf(truth: Truth, steps: readonly Step[]): { routes: Route[]; sure
 function bestOf(truth: Truth, routes: readonly Route[], party?: readonly RequestMon[]): Route {
   const named = ({ order }: Route) =>
     party === undefined || order.every((who, at) => truth.members[who]?.name === party[at]?.name)
-  const [best] = routes.filter(named).sort((a, b) => b.fits - a.fits)
+  const [best, other] = routes.filter(named).sort((a, b) => b.fits - a.fits)
   if (best === undefined) {
     throw new Error('Showdown lists your party in an order the log does not give')
   }
-  return best
+  return other?.fits === best.fits ? { rival: other.sendIns, ...best } : best
+}
+
+/** The route from `truth` through the rest of `battle`'s log; undefined while the log leaves more
+ * than one and the request has not come. */
+function routeAfter(truth: Truth, { log, request }: LiveBattle): Route | undefined {
+  const party = request?.side?.pokemon
+  const { routes, sure } = routesOf(truth, stepsOf(log, truth.player).slice(truth.steps))
+  if (!sure && party === undefined && !hasEnded(log)) return undefined
+  return bestOf(truth, routes, party)
 }
 
 /** The truth after `battle`'s log and request, from the truth before them; undefined while the log
  * leaves more than one answer and the request has not come. The battle's end brings no request, so
  * the HP settles it there. Throws by name where the log or the request does not fit the party. */
 export function truthAfter(truth: Truth, battle: LiveBattle): Truth | undefined {
-  const { log, request } = battle
-  const steps = stepsOf(log, truth.player).slice(truth.steps)
+  const route = routeAfter(truth, battle)
+  return route && settled(truth, battle, route)
+}
+
+/** `truthAfter` for a page that comes late (#260): one pass from the battle's first request to the
+ * request of now, with none of those between. Only the most HP of a send-in tells there, and where
+ * another way fits as well it throws `FirstUnknownError`. */
+export function lateTruth(first: Truth, battle: LiveBattle): Truth | undefined {
+  const most = first.hp.map((hp) => `/${mostOf(hp) ?? ''}`)
+  const route = routeAfter({ ...first, hp: most }, battle)
+  if (route === undefined) return undefined
+  noRival(first, route)
+  return settled(first, battle, route)
+}
+
+/** Throws where `route` has a rival, by the disguise or the two alike between them. */
+function noRival({ members }: Truth, { sendIns, rival = [] }: Route): void {
+  const between = rival.flatMap((who, at) => (who === sendIns[at] ? [] : [who, sendIns[at] ?? who]))
+  if (between.length === 0) return
+  const poser = between.map((who) => members[who]).find((member) => member?.poses)
+  if (poser !== undefined) throw new FirstUnknownError('disguise', poser.mon.speciesForme)
+  throw new FirstUnknownError('alike', members[between[0] ?? NaN]?.name ?? '')
+}
+
+/** `truth` after `battle` by `route`, with what the request lists of the party. */
+function settled(truth: Truth, { log, request }: LiveBattle, route: Route): Truth {
+  const { order, down, revived, sendIns } = route
   const party = request?.side?.pokemon
-  const { routes, sure } = routesOf(truth, steps)
-  if (!sure && party === undefined && !hasEnded(log)) return undefined
-  const { order, down, revived, sendIns } = bestOf(truth, routes, party)
   const now = {
     ...truth,
     order,
     down,
     revived,
     sendIns: [...truth.sendIns, ...sendIns],
-    steps: truth.steps + steps.length,
+    steps: stepsOf(log, truth.player).length,
   }
   if (party === undefined) return now
   const listed = (who: number) => party[order.indexOf(who)]

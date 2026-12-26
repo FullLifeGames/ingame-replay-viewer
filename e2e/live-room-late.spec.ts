@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 import type { ViteDevServer } from 'vite'
 
 import { startGen5Server } from '../scripts/gen5-serve.ts'
-import { FirstUnknownError } from '../src/live/first-walk.ts'
+import { FirstUnknownError } from '../src/live/first-unknown.ts'
 import { CATCHING_UP, errorLine } from '../src/web/gen5/live-words.ts'
 import { START_SOUND } from '../src/web/gen5/room-note.ts'
 import { roomWords } from '../src/web/live/room-words.ts'

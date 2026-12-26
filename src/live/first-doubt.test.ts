@@ -5,7 +5,8 @@ import type { PokemonSet } from '@pkmn/sim'
 import { describe, expect, it } from 'vitest'
 
 import { Gen9Game, setOf } from '../gen3/live-sim-testing'
-import { firstBattle, FirstUnknownError, isLate } from './first-request'
+import { firstBattle, isLate } from './first-request'
+import { FirstUnknownError } from './first-unknown'
 
 const FOE = [setOf('Skarmory', ['Splash', 'Whirlwind'])]
 

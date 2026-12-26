@@ -32,7 +32,7 @@ import type { NotShownRow } from '../not-shown-list.ts'
 import type { ServerCommand } from '../../gen5/server-cmd.ts'
 import { liveRows } from './live-rows.ts'
 import { trueLog } from '../../live/true-log.ts'
-import { type Truth, truthAfter, truthOf } from '../../live/truth.ts'
+import { lateTruth, type Truth, truthAfter, truthOf } from '../../live/truth.ts'
 import { buildBattleScript } from '../../script/build.ts'
 import type { BattleScript } from '../../script/events.ts'
 
@@ -59,6 +59,8 @@ export class LiveFollow {
   first: FirstMenu | undefined
   private script: BattleScript | undefined
   private truth: Truth | undefined
+  /** Whether the truth still stands at the first request of a battle that went on since. */
+  private late = false
   /** The log of the latest build. */
   private built = ''
   private played: Gen5Block[] = []
@@ -100,9 +102,10 @@ export class LiveFollow {
     if (this.first === undefined) this.begin(numbers)
     if (this.truth === undefined) return
     const { battle } = this
-    const truth = truthAfter(this.truth, battle)
+    const truth = (this.late ? lateTruth : truthAfter)(this.truth, battle)
     if (truth === undefined) return
     this.truth = truth
+    this.late = false
     if (battle.log !== this.built) this.build(truth, battle, numbers)
   }
 
@@ -125,6 +128,7 @@ export class LiveFollow {
     const truth = truthOf(first)
     this.build(truth, first, numbers)
     this.truth = truth
+    this.late = isLate(this.battle)
     this.kept?.keep(this.room, request)
     this.first = { request, log, copies: menuMoves(request, this.fronts(numbers)).copies }
   }
