@@ -120,3 +120,28 @@ it('waits for the request where the log leaves two answers', () => {
   expect(grew.at(-1)).toBe(1)
   expect(disguises(page)).toEqual([{ op: 'disguise', side: 'near', slot: SCIZOR }])
 })
+
+/** The player's pick goes to Showdown, and the Showdown tab reloads over the turn: the add-on then
+ * brings the battle whole. The choice, without its request's ID. */
+function reloadsOver(page: Page, slot: number) {
+  page.picks('switch', slot)
+  const choice = page.chosen.at(-1)?.choice.split('|')[0] ?? ''
+  page.battle.choose(choice, 'move 1')
+  page.live.rejoin('battle-gen9randombattle-1', { ...page.battle.live.p1 })
+  return choice
+}
+
+// Scene: a Random Battle, Zoroark as Scizor. Each turn reaches the page by a rejoin alone.
+it('keeps the disguise over reloads of the Showdown tab', () => {
+  const page = begun('gen9randombattle')
+  expect(reloadsOver(page, BLISSEY)).toBe('switch 2')
+  expect(inFront(page)).toBe('Blissey')
+  page.opens(2)
+  expect(reloadsOver(page, FOX)).toBe('switch 2')
+  expect(inFront(page)).toBe('Zoroark')
+  expect(disguises(page)).toEqual([{ op: 'disguise', side: 'near', slot: SCIZOR }])
+  page.opens(3)
+  expect(reloadsOver(page, SCIZOR)).toBe('switch 4')
+  expect(inFront(page)).toBe('Scizor')
+  expect(page.live.progress().phase).not.toBe('stopped')
+})

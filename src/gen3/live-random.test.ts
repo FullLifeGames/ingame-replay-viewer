@@ -67,3 +67,19 @@ describe('a random battle to its end', () => {
     expect(new Set(copied).size).toBe(COPIED[pair] ?? 0)
   })
 })
+
+// Scene: a team of six with its own Zoroark brings four, so Zoroark shows as one of the four (#258).
+describe('a battle that brings four of six', () => {
+  it('plays a double with Zoroark’s disguise to its end', () => {
+    const { teams } = randomBattle('ownZoroarkDouble')
+    const run = playRandom('gen9vgc2025regi', teams, 21)
+
+    expect(run.game.live.p1.log).toContain('|teamsize|p1|4')
+    expect(run.game.live.p1.log).toMatch(/^\|replace\|p1[ab]: Zoroark\|/m)
+    expect(run.differences).toEqual([])
+    expect(run.requests).toBeGreaterThan(10)
+    expect(run.compared).toBe(run.requests * 4)
+    expect(run.disguised).toBeGreaterThan(0)
+    expect(run.stream?.ended).toBe(true)
+  })
+})
