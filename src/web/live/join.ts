@@ -8,6 +8,7 @@
 // result, and the page lets the battle go. No DOM: each page draws the line itself.
 import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveChoice, LiveReceiver } from '../../live/choice.ts'
+import type { Claim } from '../../live/claim.ts'
 import { type BattleValue, storedBattle, WANTED_FOR } from '../../live/relay.ts'
 import type { Addon } from '../addon/page.ts'
 import { SAID, STATE_SAID } from '../practice/live-said.ts'
@@ -41,6 +42,28 @@ export interface JoinedGame {
   chose(choice: LiveChoice): void
 }
 
+/** A Cancel the page heard of: its request, and the claim of the join it was heard under. */
+interface Cancel {
+  readonly request: number
+  readonly claim: Claim | undefined
+}
+
+const sameJoin = (ours: Claim | undefined, theirs: Claim | undefined): boolean =>
+  ours?.tab === theirs?.tab && ours?.joined === theirs?.joined
+
+/**
+ * The Cancel that stands after `value`, the battle of a tab that plays, or none while the tab does
+ * not. The add-on names a Cancel to the join it was made after, so a closed, reloading or later
+ * join that names none says nothing of it. It goes when its own join names none, as after a
+ * refusal, and with a new pick on Showdown (#260).
+ */
+function cancelAfter(cancel: Cancel | undefined, value: BattleValue | undefined) {
+  if (value === undefined) return cancel
+  const { undone, own, claim } = value
+  if (undone !== undefined) return { request: undone, claim }
+  return own !== undefined || sameJoin(claim, cancel?.claim) ? undefined : cancel
+}
+
 /** The line for the Showdown tab: its state first, then a pick's fate. */
 function lineOf(value: BattleValue, apart: boolean, note: string | undefined, silent: boolean) {
   if (value.state !== 'playing') return STATE_SAID[value.state]
@@ -60,6 +83,7 @@ class Joining {
   /** Counts the presses of Join my battle, and whether the last one lapsed without a battle. */
   private joins = 0
   private lapsed = false
+  private cancel: Cancel | undefined
   private readonly deps: JoinDeps
 
   constructor(deps: JoinDeps) {
@@ -74,6 +98,7 @@ class Joining {
     this.note = undefined
     this.pending = undefined
     this.lapsed = false
+    this.cancel = undefined
     this.deps.addon.join()
     const press = ++this.joins
     this.deps.wait(WANTED_FOR, () => {
@@ -122,9 +147,10 @@ class Joining {
 
   /** What the player did among Showdown's own buttons for the open request. */
   private onShowdown(value: BattleValue | undefined): void {
-    const { own, undone } = value?.state === 'playing' ? value : {}
-    this.deps.live.own(own)
-    this.deps.live.undone?.(undone)
+    const playing = value?.state === 'playing' ? value : undefined
+    this.cancel = cancelAfter(this.cancel, playing)
+    this.deps.live.own(playing?.own)
+    this.deps.live.undone?.(this.cancel?.request)
   }
 
   /** The line while the battle plays, or before the press took one. */

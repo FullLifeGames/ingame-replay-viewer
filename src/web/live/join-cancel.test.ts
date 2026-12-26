@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { inRoom, JOIN, liveTabs, MOVE, ROOM, TURN } from '../addon/testing'
+import { anotherTab, inRoom, JOIN, liveTabs, MOVE, ROOM, TURN } from '../addon/testing'
 import { joinGame } from './join'
 
 // Scene: the player takes a pick back with Showdown's Cancel, or makes the battle private (#260).
@@ -79,6 +79,38 @@ describe('a Cancel on Showdown', () => {
     expect(messages).toEqual([JOIN, MOVE])
     expect(JSON.stringify(rest)).toContain('"undone":7')
     expect(JSON.stringify(rest)).not.toMatch(/undo[^n]|move/)
+  })
+})
+
+// Until Showdown says otherwise the Cancel stands, also while the tab cannot say so.
+describe('a Cancel on Showdown over a tab that goes and comes', () => {
+  function cancelled() {
+    const tabs = joined()
+    tabs.page.chose({ press: 1, choice: 'move 1|7' })
+    tabs.click('/undo |7')
+    return tabs
+  }
+
+  /** The player reloads the Showdown tab: the old one closes, a new one joins the battle. */
+  function reload(tabs: ReturnType<typeof cancelled>) {
+    tabs.showdown.fire('pagehide')
+    expect(tabs.said.undone).toBe(7)
+    tabs.clock.advance(1000)
+    const second = anotherTab(tabs, 'second')
+    second.receive(inRoom(JOIN), inRoom(MOVE))
+    return second
+  }
+
+  it('stands while the tab is closed, and after it joined anew', () => {
+    const tabs = cancelled()
+    reload(tabs)
+    expect(tabs.said).toEqual({ own: undefined, undone: 7 })
+  })
+
+  it('goes with a pick on Showdown in the new tab', () => {
+    const tabs = cancelled()
+    reload(tabs).client.send('/choose move 2|7', ROOM)
+    expect(tabs.said).toEqual({ own: 7, undone: undefined })
   })
 })
 
