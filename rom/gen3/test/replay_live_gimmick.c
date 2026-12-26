@@ -4,6 +4,7 @@
 #include "item.h"
 #include "pokemon.h"
 #include "replay_ops.h"
+#include "window.h"
 #include "test/replay_test.h"
 #include "constants/items.h"
 #include "constants/moves.h"
@@ -655,6 +656,98 @@ REPLAY_TEST("Live gimmick: the type of a Dynamaxed mon's Hidden Power stays with
         EXPECT_EQ(ReplayTest_Look(1)->nameSums[2], ReplayTest_Look(0)->nameSums[2]);
         EXPECT_EQ(ReplayTest_Look(1)->dynamicMoveType, TYPE_NONE);
         EXPECT_EQ(ReplayTest_MoveTypeAtOpStart(printOp), TYPE_NONE);
+        ExpectPick(0, FALSE, 2);
+    }
+}
+
+// Where the cursor can stand, looks 0 and 1 of two menus show the same, and no tile of a name. The
+// first window of a row is wider than its name, for a Z-Move's: it covers the cursor's place at the
+// right-hand move, and a tile of it there shows the first tile of that move's name.
+static void ExpectCursorPlacesKept(void)
+{
+    u32 place, row;
+    u32 firstNameTile = GetWindowAttribute(B_WIN_MOVE_NAME_1, WINDOW_BASE_BLOCK);
+
+    for (place = 0; place < MAX_MON_MOVES; place++)
+    {
+        for (row = 0; row < 2; row++)
+        {
+            EXPECT_LT(ReplayTest_Look(1)->cursorTiles[place][row] & 0x3FF, firstNameTile);
+            EXPECT_EQ(ReplayTest_Look(1)->cursorTiles[place][row], ReplayTest_Look(0)->cursorTiles[place][row]);
+        }
+    }
+}
+
+REPLAY_TEST("Live gimmick: no tile of a name stands beside the Max Moves of a mon with Hidden Power")
+{
+    static const u16 keys[] = { FIGHT, LOOK(0), A_BUTTON, FIGHT, LOOK(1), A_BUTTON };
+
+    STREAM
+    {
+        StartSingle(SPECIES_SNORLAX);
+        ReplayStream_Dynamax(NEAR);
+        CHOOSE_DYNAMAXED(FALSE, MOVE_TACKLE, MOVE_EMBER, MOVE_SURF, MOVE_THUNDERBOLT);
+        CHOOSE_DYNAMAXED(FALSE, MOVE_HIDDEN_POWER, MOVE_EMBER, MOVE_SURF, MOVE_THUNDERBOLT);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        ExpectCursorPlacesKept();
+        ExpectPick(0, FALSE, 2);
+    }
+}
+
+// The menu opens with the cursor where the last one left it.
+REPLAY_TEST("Live gimmick: the cursor stays at the second Max Move of a mon with Hidden Power")
+{
+    static const u16 keys[] = { FIGHT, DPAD_RIGHT, LOOK(0), A_BUTTON, FIGHT, LOOK(1), A_BUTTON };
+
+    STREAM
+    {
+        StartSingle(SPECIES_SNORLAX);
+        ReplayStream_Dynamax(NEAR);
+        CHOOSE_DYNAMAXED(FALSE, MOVE_TACKLE, MOVE_EMBER);
+        CHOOSE_DYNAMAXED(FALSE, MOVE_TACKLE, MOVE_HIDDEN_POWER);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        EXPECT_EQ(ReplayTest_Look(0)->moveCursor, 1);
+        EXPECT_EQ(ReplayTest_Look(1)->moveCursor, 1);
+        EXPECT_NE(ReplayTest_Look(1)->cursorTiles[1][0], ReplayTest_Look(1)->cursorTiles[0][0]);
+        ExpectCursorPlacesKept();
+        ExpectPick(1, FALSE, 2);
+    }
+}
+
+// The backend gives a Gigantamax its form right before DYNAMAX (#259), and the game names the G-Max
+// Move of a mon in that form by its species, whatever the factor says.
+REPLAY_TEST("Live gimmick: a mon in its Gigantamax form has its G-Max Move with and without the factor")
+{
+    static const u16 keys[] = { FIGHT, LOOK(0), DPAD_RIGHT, LOOK(1), A_BUTTON, FIGHT, DPAD_LEFT, LOOK(2), A_BUTTON };
+    u32 place;
+
+    STREAM
+    {
+        StartSingle(SPECIES_SNORLAX);
+        ReplayStream_FormChangeAs(NEAR, SPECIES_SNORLAX_GMAX, REPLAY_FORM_LOOK_NONE, FALSE);
+        ReplayStream_Dynamax(NEAR);
+        CHOOSE_DYNAMAXED(FALSE, MOVE_TACKLE, MOVE_GROWL);
+        CHOOSE_DYNAMAXED(TRUE, MOVE_TACKLE, MOVE_GROWL);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        EXPECT(!ReplayTest_Look(0)->gigantamaxFactor);
+        EXPECT(ReplayTest_Look(2)->gigantamaxFactor);
+        EXPECT_EQ(ReplayTest_Look(0)->maxMove, MOVE_G_MAX_REPLENISH);
+        EXPECT_EQ(ReplayTest_Look(1)->maxMove, MOVE_MAX_GUARD);
+        EXPECT_EQ(ReplayTest_Look(2)->maxMove, MOVE_G_MAX_REPLENISH);
+        for (place = 0; place < MAX_MON_MOVES; place++)
+            EXPECT_EQ(ReplayTest_Look(2)->nameSums[place], ReplayTest_Look(0)->nameSums[place]);
         ExpectPick(0, FALSE, 2);
     }
 }

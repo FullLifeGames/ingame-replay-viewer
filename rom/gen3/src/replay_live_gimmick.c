@@ -130,7 +130,10 @@ static bool32 ShowsMaxMoves(u32 battler)
 
 // GetMaxMove leaves the type of a move that changes it, such as Weather Ball or Hidden Power, in
 // dynamicMoveType, and then names every later Max Move in the menu by that type. So the four names
-// are printed again, each with the type clear, unless the move's description covers them.
+// are printed again, each with the type clear, unless the move's description covers them. As in
+// MoveSelectionDisplayMoveNames, the cursor's place at a move is cleared before its name is printed:
+// the first window of a row is wide enough for a Z-Move's name and covers the place at the
+// right-hand move, where a tile of that move's name would show (#259). So the cursor goes last.
 static void RedrawMaxMoves(u32 battler)
 {
     const struct ChooseMoveStruct *moves = (const struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
@@ -143,10 +146,12 @@ static void RedrawMaxMoves(u32 battler)
         return;
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
+        MoveSelectionDestroyCursorAt(i);
         StringCopy(gDisplayedStringBattle, GetMoveName(GetMaxMove(battler, moves->moves[i])));
         BattlePutTextOnWindow(gDisplayedStringBattle, i + B_WIN_MOVE_NAME_1);
         gBattleStruct->dynamicMoveType = TYPE_NONE;
     }
+    MoveSelectionCreateCursorAt(gMoveSelectionCursor[battler], 0);
 }
 
 // Three gaps of the expansion's Z-Move menu, each seen on the frame after the key that opens it:

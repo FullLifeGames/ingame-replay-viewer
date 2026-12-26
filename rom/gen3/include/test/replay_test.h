@@ -237,6 +237,7 @@ struct ReplayTestLook
     u16 heldItem;     // the asked battle mon's
     u8 dynamicMoveType; // the type the next move animation would read (TYPE_NONE for the move's own)
     u32 nameSums[MAX_MON_MOVES]; // with the move menu up, a sum over the pixels of each name's window
+    u16 cursorTiles[MAX_MON_MOVES][2]; // with the move menu up, the two map entries of BG 0 at each move's place of the cursor (MoveSelectionCreateCursorAt)
 };
 const struct ReplayTestLook *ReplayTest_Look(u32 n);
 // A bit for each REPLAY_POSITION_* whose mon blinks as a target now, and for each whose mon or

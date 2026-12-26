@@ -10,6 +10,7 @@
 #include "battle_message.h"
 #include "battle_util.h"
 #include "battle_util2.h"
+#include "bg.h"
 #include "m4a.h"
 #include "main.h"
 #include "malloc.h"
@@ -578,6 +579,21 @@ static u32 SumWindow(u32 windowId)
     return sum;
 }
 
+// The map entries where MoveSelectionCreateCursorAt puts the cursor at each move. BG 0 is 32 entries
+// wide.
+static void LookAtCursor(struct ReplayTestLook *look)
+{
+    const u16 *map = GetBgTilemapBuffer(0);
+    u32 i, at;
+
+    for (i = 0; i < MAX_MON_MOVES; i++)
+    {
+        at = (55 + (i & 2)) * 32 + 9 * (i & 1) + 1;
+        look->cursorTiles[i][0] = map[at];
+        look->cursorTiles[i][1] = map[at + 32];
+    }
+}
+
 static void LookAtGimmick(struct ReplayTestLook *look, u32 battler)
 {
     u32 i;
@@ -594,6 +610,7 @@ static void LookAtGimmick(struct ReplayTestLook *look, u32 battler)
     look->maxMove = GetMenuMaxMove(battler, &look->info);
     for (i = 0; i < MAX_MON_MOVES; i++)
         look->nameSums[i] = SumWindow(B_WIN_MOVE_NAME_1 + i);
+    LookAtCursor(look);
 }
 
 static void TakeLook(u32 n)
