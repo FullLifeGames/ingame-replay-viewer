@@ -6,7 +6,7 @@
 // player's party has Illusion. In every other battle the log's own names tell each member already.
 import type { LiveBattle } from '../live/battle'
 import { speciesIn, trueLog } from '../live/true-log'
-import { type Member, type Truth, truthAfter, truthOf } from '../live/truth'
+import { lateTruth, type Member, type Truth, truthAfter, truthOf } from '../live/truth'
 import { buildBattleScript } from '../script/build'
 import type { BattleScript } from '../script/events'
 import type { TeamMember } from '../script/types'
@@ -70,7 +70,20 @@ export class LiveScripts {
   private truth: Truth | undefined
   /** The log's own names do for this battle; undefined before the first request for a move. */
   private plain: boolean | undefined
+  /** The truth still stands at the first request of a battle that went on since. */
+  private late = false
   private built: { readonly log: string; readonly script: PosedScript } | undefined
+
+  /**
+   * The script of a battle past turn 1 at its first request for a move, `first` (#260): the next
+   * `at` comes from there in one pass, with none of the requests between. It throws
+   * `FirstUnknownError` where they alone would say who came in, at each try.
+   */
+  begin(first: LiveBattle): PosedScript | undefined {
+    const script = this.at(first)
+    this.late = true
+    return script
+  }
 
   /**
    * The script of `battle`, from the first request for a move on; the same object while the log is
@@ -83,15 +96,20 @@ export class LiveScripts {
       const truth = truthOf(battle)
       this.plain = /^\|teampreview/m.test(battle.log) && truth.members.every(({ poses }) => !poses)
       if (!this.plain) this.truth = truth
-    } else if (this.truth !== undefined) {
-      const truth = truthAfter(this.truth, battle)
-      if (truth === undefined) return undefined
-      this.truth = truth
-    }
+    } else if (this.truth !== undefined && !this.goesOn(this.truth, battle)) return undefined
     if (this.built?.log !== battle.log) {
       this.built = { log: battle.log, script: this.scriptOf(battle) }
     }
     return this.built.script
+  }
+
+  /** Whether the log leaves one answer to who came in since `held`, which is the truth then. */
+  private goesOn(held: Truth, battle: LiveBattle): boolean {
+    const truth = (this.late ? lateTruth : truthAfter)(held, battle)
+    if (truth === undefined) return false
+    this.truth = truth
+    this.late = false
+    return true
   }
 
   private scriptOf({ log, player }: LiveBattle): PosedScript {

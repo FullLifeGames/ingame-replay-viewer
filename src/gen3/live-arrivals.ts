@@ -20,17 +20,18 @@ export interface FarRecords {
 }
 
 /**
- * The MONs of the part whose instructions are `next`, after those the game has, `whole`: one for
+ * The MONs of the part whose instructions are `next`, after those the game has of the
+ * translation, `held`: one for
  * each foe that comes in for the first time with another record than the table's, or with none
  * there. A Pokémon that the game showed already stays as it is: a species that changes later is a
  * forme change or an Illusion, which instructions play.
  */
 export function arrivals(
   { table, shown }: FarRecords,
-  whole: readonly Instruction[],
+  held: readonly Instruction[],
   next: readonly Instruction[],
 ): Instruction[] {
-  const before = new Set(whole.flatMap(farEntry))
+  const before = new Set(held.flatMap(farEntry))
   return [...new Set(next.flatMap(farEntry))].flatMap((slot): Instruction[] => {
     const mon = shown[slot]
     if (before.has(slot) || !mon || JSON.stringify(mon) === JSON.stringify(table[slot])) return []

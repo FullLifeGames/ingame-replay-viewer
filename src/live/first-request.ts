@@ -30,7 +30,7 @@ export function isLate({ log, request }: LiveBattle): boolean {
 }
 
 /** The log up to the first request for a move. */
-const headOf = (log: string): string => {
+export const headOf = (log: string): string => {
   const line = `${TURN_ONE}\n`
   return log.slice(0, log.indexOf(line) + line.length)
 }

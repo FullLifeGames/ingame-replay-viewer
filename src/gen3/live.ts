@@ -127,7 +127,7 @@ const posesIn = ({ poses }: PosedScript, order: readonly number[]): ReadonlyMap<
 /** The translation of `script` with the near party's slots, which opens with what the game holds,
  * and the MONs that its new instructions need. The same script object gives the held one back, as
  * it was translated already. */
-function translationOf({ start, held, whole: had, translated }: LiveStream, script: PosedScript) {
+function translationOf({ start, held, translated }: LiveStream, script: PosedScript) {
   if (translated?.script === script) {
     return { next: held, mons: [], fallbacks: translated.fallbacks }
   }
@@ -138,21 +138,29 @@ function translationOf({ start, held, whole: had, translated }: LiveStream, scri
   const next = inSlots(instructions, places.brought)
   checkHeld(held, next)
   const records = { table: start.tables.parties.far, shown: translation.parties.far }
-  const mons = arrivals(records, had, next.slice(held.length))
+  const mons = arrivals(records, held, next.slice(held.length))
   return { next, mons, fallbacks: translation.fallbacks }
 }
 
-function grow(
+/** What `grow` reads beside the stream and the battle. */
+export interface Growing extends Ask {
+  /** What the game plays in place of the instructions so far, those of the page at the end aside:
+   * the start of a battle past turn 1 (live-late.ts). */
+  readonly opened?: (played: readonly Instruction[]) => readonly Instruction[]
+}
+
+/** `stream` with the part that the battle asks for, as `nextPart` says it. */
+export function grow(
   stream: LiveStream,
   script: PosedScript,
   request: Protocol.Request | undefined,
-  ask: Ask = {},
+  { opened = (played) => played, ...ask }: Growing = {},
 ): LivePart | undefined {
   if (stream.ended) return undefined
   const { start } = stream
   const { next, mons, fallbacks } = translationOf(stream, script)
   const ended = next.at(-1)?.op === 'end'
-  const played = [...stream.whole, ...mons, ...next.slice(stream.held.length)]
+  const played = opened([...stream.whole, ...mons, ...next.slice(stream.held.length)])
   const menu = ended
     ? { own: [], pp: stream.pp, listed: stream.listed }
     : asked({ ...stream, whole: played }, script, request, ask)
