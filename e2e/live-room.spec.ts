@@ -247,10 +247,14 @@ test("shows a stop's whole sentence in the game's place", async ({ page }) => {
   await expect.poll(() => words(page)).toEqual(['close'])
 })
 
+// Full screen changes the top screen alone into both, and the core asks to leave it then (#257).
 test('fills the display from the bar, and goes back', async ({ page }) => {
   room = await openRoom(page, showdown.origin)
   await startGame(room)
   const { game } = room
+  const layout = async () => (await fake(room)).sets.at(-1)?.[1]
+  await say(page, 'under')
+  await expect.poll(layout).toBe('Top Only')
   const isFull = () =>
     game.locator('html').evaluate(() => {
       const { document } = globalThis as unknown as { document: { fullscreenElement: unknown } }
@@ -259,8 +263,14 @@ test('fills the display from the bar, and goes back', async ({ page }) => {
   await game.getByRole('button', { name: 'Full screen', exact: true }).click()
   await expect.poll(isFull).toBe(true)
   await expect(game.locator('#room-bar')).toBeVisible()
+  await expect.poll(async () => (await fake(room)).asked).toBeGreaterThan(0)
+  await page.waitForTimeout(500)
+  expect(await isFull()).toBe(true)
+  expect(await layout()).toBe('Left/Right')
   await game.getByRole('button', { name: 'Leave full screen' }).click()
   await expect.poll(isFull).toBe(false)
+  await expect.poll(layout).toBe('Top Only')
+  await expect(game.getByRole('button', { name: 'Both screens' })).toBeVisible()
   expect(room.faults).toEqual([])
 })
 
