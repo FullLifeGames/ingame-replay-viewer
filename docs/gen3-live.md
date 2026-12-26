@@ -74,7 +74,7 @@ Gen 8's Random Battle is the one live format with Dynamax. The move menu offers 
 - **Max Moves.** The menu names them, and the G-Max Move where your Pokémon can Gigantamax.
 - **PP.** Gen 8 gives moves such as Recover and Roost more PP than the game's own numbers. The move menu and the summary of each of your Pokémon show Showdown's.
 - **HP.** A Dynamaxed Pokémon's HP doubles, as Showdown's request has it. The foe's stays on the scale of 100.
-- **Gigantamax.** The Pokémon takes its Gigantamax form and returns to its usual one when the Dynamax ends, in a replay too. Where the game lacks the form, the picture stays and "Not shown in the game" lists the Gigantamax.
+- **Gigantamax.** The Pokémon takes its Gigantamax form and returns to its usual one when the Dynamax ends, in a replay too. A species that has no such form keeps its picture, and "Not shown in the game" lists the Gigantamax.
 - **A blocked move** prints the game's line for a move that Dynamax blocks.
 - One limit: Hyper Voice of a Sylveon with Pixilate stands in the menu as Max Strike, as Showdown's request names it, and plays as Max Starfall.
 

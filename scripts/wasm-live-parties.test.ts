@@ -149,6 +149,20 @@ describe('the check of a party against Showdown’s request (#194)', () => {
     expect(both([start[0] ?? '', '|-start|p1a: Spook|Dynamax|'])).toEqual([1, 0])
   })
 
+  // The game's numbers are the pinned header's constants, written out (#259).
+  it.each([
+    ['Urshifu-Rapid-Strike', 'SPECIES_URSHIFU_RAPID_STRIKE_GMAX', 1522],
+    ['Toxtricity-Low-Key', 'SPECIES_TOXTRICITY_LOW_KEY_GMAX', 1514],
+    ['Toxtricity', 'SPECIES_TOXTRICITY_AMPED_GMAX', 1513],
+  ])('wants of a Gigantamaxed %s the form %s', (species, _, number) => {
+    const members = [member(species)]
+    const request = { side: { pokemon: members } } as unknown as Parameters<typeof partyOf>[2]
+    const lines = [`|switch|p1a: Big|${species}, L80|300/300`, '|-start|p1a: Big|Dynamax|Gmax']
+    const party = partyOf('near', [{ species }], request, lines.join('\n'))
+    const game = [{ ...read(species), species: number }]
+    expect(compareParty('near', game, party).differences).toEqual([])
+  })
+
   it('reads from the log who Mega Evolved or burst, each side by itself', () => {
     const log = [
       '|-mega|p1a: Zard|Charizard|Charizardite X',

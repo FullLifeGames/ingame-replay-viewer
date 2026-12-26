@@ -16,14 +16,10 @@ import types from './types.json'
 /** The generations the gate plays, so the tables follow it. */
 const GENS = PLAYED_GENS
 
-/**
- * The species the expansion lacks, by generation: Rockruff-Dusk shows Rockruff (D11). The
- * expansion gives Toxtricity two Gigantamax forms, SPECIES_TOXTRICITY_AMPED_GMAX and
- * SPECIES_TOXTRICITY_LOW_KEY_GMAX, where @pkmn has one, Toxtricity-Gmax (#135).
- */
+/** The species the expansion lacks, by generation: Rockruff-Dusk shows Rockruff (D11). */
 const SPECIES_GAPS: Readonly<Partial<Record<number, readonly string[]>>> = {
   7: ['Rockruff-Dusk'],
-  8: ['Rockruff-Dusk', 'Toxtricity-Gmax'],
+  8: ['Rockruff-Dusk'],
   9: ['Rockruff-Dusk'],
 }
 

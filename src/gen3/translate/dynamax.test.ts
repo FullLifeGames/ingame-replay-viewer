@@ -186,13 +186,20 @@ describe('a Gigantamax (#259)', () => {
     expect(scene.steps).toContainEqual(formOn('far', 'Alcremie-Gmax'))
   })
 
-  // The expansion has Toxtricity's two Gigantamax forms, and @pkmn has one name for them.
-  it('keeps its picture, and is listed, where the game has no form of that name', () => {
+  // The expansion names Toxtricity's usual form in its Gigantamax's constant, and @pkmn does not.
+  it('takes the Gigantamax form of the usual Toxtricity', () => {
     const scene = gen8SceneOf(
       '|switch|p2a: Toxtricity|Toxtricity, L76, M|100/100',
       '|turn|3',
       '|-start|p2a: Toxtricity|Dynamax|Gmax',
     )
+    expect(scene.steps).toContainEqual(formOn('far', 'Toxtricity-Gmax'))
+    expect(scene.fallbacks).toEqual([])
+  })
+
+  // Showdown's server refuses such a flag; a custom game can send it.
+  it('keeps its picture, and is listed, where a species has no Gigantamax form', () => {
+    const scene = gen8SceneOf(CRADILY, '|turn|3', '|-start|p1a: Cradily|Dynamax|Gmax')
     expect(scene.steps).not.toContainEqual(expect.objectContaining({ op: 'formChange' }))
     expect(scene.fallbacks).toEqual([{ line: NEXT + 2, ...mechanicGap('Gigantamax', 'start') }])
   })
