@@ -1,7 +1,8 @@
 // The player's own pick among Showdown's buttons (#247), in Showdown's own client, old and new, in
 // Chromium and Firefox: a click on a move brings the line into the frame, Cancel takes it away, and
 // a pick from the page replaces it. Over the top screen the click needs no change of view, and the
-// line is that view's own (#257). Red plays in the window with the add-on against Blue in a second
+// line is that view's own (#257). The page also hears of a Cancel, and that Showdown refused one
+// (#260). Red plays in the window with the add-on against Blue in a second
 // window, who picks nothing, so the turn stays open. A drawn picture stands for the game, which
 // hands out no pick: the page's own pick goes out through its `irvAddon`, and the line a pick of
 // Black 2 leaves is in live-player-above.test.ts.
@@ -49,9 +50,12 @@ interface Scope {
   irvAddon: {
     choose(choice: string): number
     sent(): { refused?: string } | undefined
-    battle(): { own?: number } | undefined
+    battle(): { own?: number; undone?: number } | undefined
+    onChange(listener: () => void): void
   }
   gen5: { live: { progress: () => unknown } }
+  /** Each `undone` that the page heard. */
+  irvUndone: (number | undefined)[]
   app?: { rooms: Record<string, { request?: { rqid: number } }> }
   PS?: { rooms: Record<string, { request?: { rqid: number } }> }
 }
@@ -105,6 +109,26 @@ async function overTheTop(
   await expect(where).toHaveText('')
 }
 
+const undoneNow = (game: FrameLocator) =>
+  game.locator('html').evaluate(() => (globalThis as unknown as Scope).irvAddon.battle()?.undone)
+
+/** A Cancel that Showdown refuses, here for a turn that has passed: the page hears of it, and the
+ * pick stands again. */
+async function refusedCancel(game: FrameLocator, cancel: () => Promise<void>): Promise<void> {
+  const page = game.locator('html')
+  await page.evaluate(() => {
+    const scope = globalThis as unknown as Scope
+    scope.irvUndone = []
+    scope.irvAddon.onChange(() => {
+      scope.irvUndone.push(scope.irvAddon.battle()?.undone)
+    })
+  })
+  await cancel()
+  const heard = () => page.evaluate(() => (globalThis as unknown as Scope).irvUndone)
+  await expect.poll(async () => (await heard()).some((each) => each !== undefined)).toBe(true)
+  await expect.poll(() => undoneNow(game)).toBeUndefined()
+}
+
 for (const client of ['old', 'new'] as const) {
   test(`says that the player picked among the ${client} client's buttons`, async ({ browser }) => {
     const { tabs, errors } = await onePc(stack, browser, client)
@@ -132,6 +156,12 @@ for (const client of ['old', 'new'] as const) {
       expect(await own()).toBe(rqid)
     })
 
+    await test.step('a Cancel that Showdown refuses brings it back', async () => {
+      await refusedCancel(game, () => clientFlow(client).send(red, '/undo |1', room))
+      await expect(line).toHaveText(OWN, STEP)
+      expect(await own()).toBe(rqid)
+    })
+
     await test.step('Cancel takes it away', async () => {
       await inShowdown(red, game, cancel)
       await expect(line).toHaveText('', STEP)
@@ -150,6 +180,15 @@ for (const client of ['old', 'new'] as const) {
         game.locator('html').evaluate(() => (globalThis as unknown as Scope).irvAddon.sent())
       expect(await sent()).toBeDefined()
       expect((await sent())?.refused).toBeUndefined()
+    })
+
+    await test.step('Cancel of the page’s pick reaches the page, and the next pick ends it', async () => {
+      expect(await undoneNow(game)).toBeUndefined()
+      await inShowdown(red, game, cancel)
+      await expect.poll(() => undoneNow(game)).toBe(rqid)
+      await inShowdown(red, game, moves)
+      await expect.poll(own).toBe(rqid)
+      expect(await undoneNow(game)).toBeUndefined()
     })
 
     await clientFlow(client).send(red, '/forfeit', room)

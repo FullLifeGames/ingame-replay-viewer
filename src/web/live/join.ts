@@ -2,7 +2,7 @@
 // presses Join my battle, each value of `irv-battle` goes through the link (link.ts) to the game:
 // the new messages, or the battle to rejoin after a reload of the Showdown tab. Each pick of the
 // game goes to the Showdown tab, and each answer back to the game, as does the request that a pick
-// among Showdown's own buttons answers. The line for the Showdown tab
+// among Showdown's own buttons answers, and the one whose pick a Cancel there took back. The line for the Showdown tab
 // (D3) says the tab's state, a refused or lost pick, a pick with no answer after 10 s, and a press
 // that took no battle in two hours. At the battle's end it names the result, and the page lets the
 // battle go. No DOM: each page draws the line itself.
@@ -20,6 +20,8 @@ export interface JoinDeps {
     rejoin: (room: string, battle: LiveBattle) => void
     /** The request that a pick among Showdown's own buttons answers, or none (#247). */
     own: (request: number | undefined) => void
+    /** The request whose pick the player took back with Showdown's Cancel, or none (#260). */
+    undone?: (request: number | undefined) => void
     /** A message of the battle that the page cannot read: the join has ended (#251). */
     unread?: () => void
   }
@@ -92,8 +94,7 @@ class Joining {
     this.link = linked.link
     this.hand(linked)
     // Before the answers: the line of a pick the game sent goes over this one.
-    const follows = value?.state === 'playing' && linked.apart !== true
-    this.deps.live.own(follows ? value.own : undefined)
+    this.onShowdown(linked.apart === true ? undefined : value)
     this.hear()
     const end = endedIn(this.link.battle.log)
     if (end === undefined) {
@@ -117,6 +118,13 @@ class Joining {
       this.deps.addon.leave()
       return undefined
     }
+  }
+
+  /** What the player did among Showdown's own buttons for the open request. */
+  private onShowdown(value: BattleValue | undefined): void {
+    const { own, undone } = value?.state === 'playing' ? value : {}
+    this.deps.live.own(own)
+    this.deps.live.undone?.(undone)
   }
 
   /** The line while the battle plays, or before the press took one. */

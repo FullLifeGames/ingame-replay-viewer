@@ -4,7 +4,7 @@
 // bundles this module.
 
 import type { Claim } from './claim'
-import { ownRequest, type OwnPick } from './own-pick.ts'
+import { ownRequest, type OwnPick, type TakenBack, undoneRequest } from './own-pick.ts'
 
 /** The version of every value the relay keeps; a value of another version is refused. */
 export const RELAY_VERSION = 1
@@ -48,6 +48,8 @@ export interface BattleValue {
   readonly claim?: Claim
   /** The open request that a pick among Showdown's own buttons answers (`own-pick.ts`). */
   readonly own?: number
+  /** The open request whose pick the player took back with Showdown's Cancel. */
+  readonly undone?: number
 }
 
 export interface ChoiceValue {
@@ -95,6 +97,8 @@ export interface Relay {
   readonly rejoin?: 'due' | 'sent' | undefined
   /** The player's pick among Showdown's own buttons; `ownRequest` says whether it still counts. */
   readonly own?: OwnPick | undefined
+  /** The player's last Cancel on Showdown; `undoneRequest` says whether it still counts. */
+  readonly undone?: TakenBack | undefined
 }
 
 /** A command for Showdown's client, with the room it goes to; `''` is the global room. */
@@ -154,9 +158,15 @@ export function battleValue(relay: Relay): BattleValue | undefined {
   if (rejoin !== undefined) return undefined
   if (room === undefined ? state !== 'unknown-client' : !mine) return undefined
   const own = ownRequest(relay)
-  const at = room === undefined ? {} : { room }
-  const value: BattleValue = { version: RELAY_VERSION, ...at, messages, state }
-  return own === undefined ? value : { ...value, own }
+  const undone = undoneRequest(relay)
+  return {
+    version: RELAY_VERSION,
+    ...(room !== undefined && { room }),
+    messages,
+    state,
+    ...(own !== undefined && { own }),
+    ...(undone !== undefined && { undone }),
+  }
 }
 
 /** The relay when its tab closes; a battle that is gone stays gone. */

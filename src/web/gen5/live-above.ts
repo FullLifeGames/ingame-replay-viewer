@@ -1,56 +1,89 @@
 // The line directly above the game in live play (#185): a stop, or the wait after a pick that went
 // to Showdown. A pick counts as sent once the add-on says so, and only while its turn has not
 // reached the game. While a pick made among Showdown's own buttons answers the open request (#247),
-// the line says that.
-import { OWN_LINE, SENT_LINE } from './live-words.ts'
+// the line says that. Once the player took the game's pick back with Showdown's Cancel, the line
+// says where to pick again (#260), and a refused Cancel brings the line of the sent pick back.
+import { ownStands } from '../../live/own-pick.ts'
+import { OWN_LINE, SENT_LINE, UNDONE_LINE } from './live-words.ts'
+
+/** The IDs of the open request and of the one that the game's last pick answered. */
+interface Requests {
+  readonly open: number | undefined
+  readonly handed: number | undefined
+}
 
 export class AboveGame {
-  /** The press of the game's last pick, until the game goes on. */
+  /** The press of the game's last pick, until the game goes on, and whether the add-on sent it. */
   private press: number | undefined
-  /** The line is the one of a pick on Showdown. */
-  private showsOwn = false
+  private wasSent = false
+  /** The requests that a pick on Showdown answers, and whose pick a Cancel there took back. */
+  private ownRequest: number | undefined
+  private undoneRequest: number | undefined
+  /** The line as it stands. */
+  private shown = ''
   private halted = false
   private readonly write: (line: string) => void
-  private readonly owned: () => boolean
+  private readonly requests: () => Requests
 
-  /** `owned` says whether a pick on Showdown answers the open request. */
-  constructor(write: (line: string) => void, owned: () => boolean) {
+  constructor(write: (line: string) => void, requests: () => Requests) {
     this.write = write
-    this.owned = owned
+    this.requests = requests
   }
 
   /** The game handed out the pick `press`. */
   picked(press: number): void {
     this.press = press
+    this.wasSent = false
   }
 
   /** The add-on sent the pick `press` to Showdown. */
   sent(press: number): void {
     if (press !== this.press) return
-    this.showsOwn = false
-    this.write(SENT_LINE)
+    this.wasSent = true
+    this.show(this.line())
   }
 
-  /** A pick on Showdown came or went: the line follows, over no stop. */
-  own(): void {
-    if (!this.halted && (this.showsOwn || this.owned())) this.rest()
+  /** A pick on Showdown came or went. */
+  own(request: number | undefined): void {
+    this.ownRequest = request
+    this.follow()
+  }
+
+  /** The player took a pick back on Showdown, or Showdown refused that or took a new pick. */
+  undone(request: number | undefined): void {
+    this.undoneRequest = request
+    this.follow()
   }
 
   /** The game goes on: more blocks, a menu or the end. */
   clear(): void {
     this.press = undefined
-    this.rest()
+    this.wasSent = false
+    this.show(this.line())
   }
 
   stopped(sentence: string): void {
     this.press = undefined
     this.halted = true
-    this.write(sentence)
+    this.show(sentence)
   }
 
-  /** The line with no pick of the game's on its way. */
-  private rest(): void {
-    this.showsOwn = this.owned()
-    this.write(this.showsOwn ? OWN_LINE : '')
+  /** The line follows what the player does on Showdown, over no stop. */
+  private follow(): void {
+    const line = this.line()
+    if (!this.halted && line !== this.shown) this.show(line)
+  }
+
+  private line(): string {
+    const { open, handed } = this.requests()
+    const { undoneRequest: undone } = this
+    if (undone !== undefined && undone === open && undone === handed) return UNDONE_LINE
+    if (this.wasSent) return SENT_LINE
+    return ownStands(this.ownRequest, open, handed) ? OWN_LINE : ''
+  }
+
+  private show(line: string): void {
+    this.shown = line
+    this.write(line)
   }
 }

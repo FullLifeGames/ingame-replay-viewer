@@ -9,6 +9,7 @@ import { dropReasonOf } from '../script/drops'
 import type { LogLine } from '../script/lines'
 import type { DroppedLine, DropReason, Player } from '../script/types'
 import { messageOf, TO_PLAYER } from './message'
+import { judged } from './own-pick'
 
 /** A running battle, as one player's connection sees it. */
 export interface LiveBattle {
@@ -61,17 +62,12 @@ function asked(decision: Decision, json: string): Decision {
   return { player: isPlayer(id) ? id : decision.player, request, error: decision.error }
 }
 
-/** Showdown's answers to a cancel or a change it does not take: the choice it holds stands. */
-const CHOICE_STANDS = /^\[\w+ choice\] (?:Can't undo|Sorry, too late|There's nothing to)/
-
 /**
  * The decision after an error: the simulator refuses a choice with `[Invalid choice]` or
  * `[Unavailable choice]`, and a room has other errors.
  */
 const refused = (decision: Decision, error: string): Decision =>
-  /^\[\w+ choice\]/.test(error) && !CHOICE_STANDS.test(error)
-    ? { ...decision, choice: undefined, error }
-    : decision
+  judged(error) === 'refused' ? { ...decision, choice: undefined, error } : decision
 
 /** What the player's decision is after a line, from the text behind the line's kind. */
 const DECISIONS: Partial<Record<Protocol.ArgName, (now: Decision, rest: string) => Decision>> = {

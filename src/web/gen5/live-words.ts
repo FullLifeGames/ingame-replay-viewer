@@ -21,6 +21,7 @@ export {
   OWN_LINE,
   SENT_LINE,
   showdownLine,
+  UNDONE_LINE,
 } from '../practice/live-said.ts'
 
 export const LIVE_LOADING = 'Loading the numbers for live play.'

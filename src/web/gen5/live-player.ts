@@ -22,7 +22,6 @@ import { answerAt, readPicks } from '../../gen5/menu.ts'
 import { playerAdapter } from '../../gen5/replay-run.ts'
 import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveChoice } from '../../live/choice.ts'
-import { ownStands } from '../../live/own-pick.ts'
 import { AboveGame } from './live-above.ts'
 import { boxed, type LiveDeps } from './live-deps.ts'
 import { LiveFollow } from './live-follow.ts'
@@ -52,8 +51,6 @@ class LivePlayer {
   running: Running | undefined
   private print: string | undefined
   private answeredRqid: number | undefined
-  /** The request that a pick among Showdown's own buttons answers. */
-  private ownRqid: number | undefined
   private adapter = 0
   private actions: number | undefined
   private readonly loading: LiveLoad
@@ -65,9 +62,10 @@ class LivePlayer {
   constructor(deps: LiveDeps) {
     this.deps = deps
     this.loading = new LiveLoad(deps)
-    this.above = new AboveGame(deps.above, () =>
-      ownStands(this.ownRqid, this.battle.battle.request?.rqid, this.answeredRqid),
-    )
+    this.above = new AboveGame(deps.above, () => ({
+      open: this.battle.battle.request?.rqid,
+      handed: this.answeredRqid,
+    }))
     this.list = new LiveList(deps.notShown)
     this.mons = new LiveMons(deps.read, deps.mainRam)
     deps.hook.onRunEnd((report) => {
@@ -127,8 +125,13 @@ class LivePlayer {
 
   /** The request that a pick on Showdown answers, or none; the open menu stays as it is. */
   own(request: number | undefined): void {
-    this.ownRqid = request
-    this.above.own()
+    this.above.own(request)
+  }
+
+  /** The request whose pick the player took back on Showdown, or none. The game's menu stays closed:
+   * Showdown may refuse the Cancel, and then the pick stands. */
+  undone(request: number | undefined): void {
+    this.above.undone(request)
   }
 
   /** Builds again where the last message changed the log or settled it, then takes the next step. */
@@ -330,6 +333,7 @@ export function livePlayer(deps: LiveDeps): LiveHook & {
   refused: (sentence: string) => void
   rejoin: (room: string, battle: LiveBattle) => void
   own: (request: number | undefined) => void
+  undone: (request: number | undefined) => void
 } {
   const player = new LivePlayer(deps)
   return {
@@ -351,6 +355,9 @@ export function livePlayer(deps: LiveDeps): LiveHook & {
     },
     own: (request: number | undefined) => {
       player.own(request)
+    },
+    undone: (request: number | undefined) => {
+      player.undone(request)
     },
     progress: () => progressOf(player),
     choices: () => [...player.choices],

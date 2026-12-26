@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { rejoinOf, relayed } from './follow'
-import { ownPicked, ownRequest, ownStands } from './own-pick'
+import { judged, ownPicked, ownRequest, ownStands, undoneRequest } from './own-pick'
 import { battleValue, type Relay } from './relay'
 import { after, inRoom, JOIN, MOVE, requestLine, TURN } from './testing'
 
@@ -34,7 +34,7 @@ describe('a pick the player made among Showdown’s own buttons', () => {
     expect(ownRequest(then(picked(), inRoom('|request|')))).toBeUndefined()
   })
 
-  it.each(['[Invalid choice] Sorry, too late to make a different move', '[Unavailable choice] No'])(
+  it.each(["[Invalid choice] Can't move: Your Dragonite is trapped", '[Unavailable choice] No'])(
     'goes when Showdown refuses it: %s',
     (why) => {
       expect(ownRequest(then(picked(), inRoom(`|error|${why}`)))).toBeUndefined()
@@ -77,7 +77,83 @@ describe('a pick the player made among Showdown’s own buttons', () => {
     const relay = picked()
     expect(ownPicked(relay, 'picked')).toBe(relay)
     const none = open()
-    expect(ownPicked(none, 'undone')).toBe(none)
+    expect(ownPicked(none, 'replaced')).toBe(none)
+    const twice = ownPicked(ownPicked(none, 'undone'), 'undone')
+    expect(ownPicked(twice, 'undone')).toBe(twice)
+    const waiting = after(inRoom(JOIN))
+    expect(ownPicked(waiting, 'undone')).toBe(waiting)
+  })
+})
+
+const CANT_UNDO =
+  "|error|[Invalid choice] Can't undo: A trapping/disabling effect would cause undo to leak information"
+const REFUSED_CANCELS = [
+  CANT_UNDO,
+  '|error|[Invalid choice] Sorry, too late to cancel; the next turn has already started',
+  "|error|[Invalid choice] There's nothing to cancel",
+]
+
+// The relay cannot tell a pick of the game's made before the tab's reload, so it says every Cancel.
+describe('a pick the player took back on Showdown', () => {
+  it('is told with its request, also where the pick was the game’s', () => {
+    const undone = ownPicked(open(), 'undone')
+    expect(undoneRequest(undone)).toBe(7)
+    expect(battleValue(undone)).toMatchObject({ undone: 7 })
+    expect(battleValue(undone)).not.toHaveProperty('own')
+    expect(battleValue(open())).not.toHaveProperty('undone')
+  })
+
+  it.each(REFUSED_CANCELS)('stands again when Showdown refuses the Cancel: %s', (why) => {
+    const game = then(ownPicked(open(), 'undone'), inRoom(why))
+    expect([undoneRequest(game), ownRequest(game)]).toEqual([undefined, undefined])
+    const own = then(ownPicked(picked(), 'undone'), inRoom(why))
+    expect([undoneRequest(own), ownRequest(own)]).toEqual([undefined, 7])
+  })
+
+  // Scene: a double click on Cancel. The first one worked, so the server has nothing left to cancel.
+  it('stays taken back when a second Cancel finds nothing to cancel', () => {
+    const twice = ownPicked(ownPicked(picked(), 'undone'), 'undone')
+    const answered = then(twice, inRoom("|error|[Invalid choice] There's nothing to cancel"))
+    expect([undoneRequest(answered), ownRequest(answered)]).toEqual([7, undefined])
+    expect(ownRequest(then(twice, inRoom(CANT_UNDO)))).toBe(7)
+  })
+
+  it('ends with a new pick, the player’s or the game’s', () => {
+    const undone = ownPicked(picked(), 'undone')
+    const again = ownPicked(undone, 'picked')
+    expect([undoneRequest(again), ownRequest(again)]).toEqual([undefined, 7])
+    const game = ownPicked(undone, 'replaced')
+    expect([undoneRequest(game), ownRequest(game)]).toEqual([undefined, undefined])
+  })
+
+  it('ends with a new request for the same turn, with a join and with the battle', () => {
+    const undone = ownPicked(open(), 'undone')
+    expect(undoneRequest(then(undone, inRoom(NEXT)))).toBeUndefined()
+    expect(undoneRequest(then(undone, inRoom(JOIN), inRoom(MOVE)))).toBeUndefined()
+    expect(undoneRequest(then(undone, inRoom('|\n|win|Alice')))).toBeUndefined()
+  })
+
+  it('is not told while the client is offline: the Cancel has not gone out', () => {
+    const offline = ownPicked(picked(), 'undone', true)
+    expect([undoneRequest(offline), ownRequest(offline)]).toEqual([undefined, undefined])
+  })
+
+  // Scene: the player cancels and picks anew before "Can't undo" comes: the first pick stands.
+  it('leaves a pick made before the refusal came', () => {
+    const again = ownPicked(ownPicked(picked(), 'undone'), 'picked')
+    expect(ownRequest(then(again, inRoom(CANT_UNDO)))).toBe(7)
+  })
+})
+
+describe('what Showdown’s error says of the choice it holds', () => {
+  it.each([
+    ["[Invalid choice] Can't move: no such move", 'refused'],
+    ['[Unavailable choice] Can’t switch', 'refused'],
+    ["[Invalid choice] Can't undo: it would leak", 'stands'],
+    ["[Invalid choice] There's nothing to cancel", 'stands'],
+    ['/foo is not a command', undefined],
+  ])('%s: %s', (error, what) => {
+    expect(judged(error)).toBe(what)
   })
 })
 
