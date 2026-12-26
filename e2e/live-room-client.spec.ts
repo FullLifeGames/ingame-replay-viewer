@@ -16,6 +16,7 @@ import { goBack, goHome, seen } from './live-room-seen.ts'
 import {
   atPreview,
   button,
+  expectClearOfTurn,
   closePopup,
   closeRoom,
   forfeit,
@@ -251,6 +252,7 @@ for (const client of ['old', 'new'] as const) {
       await expect(button(player)).toHaveText(PLAY)
       await player.pickLead()
       await expect(button(player)).toBeVisible()
+      await expectClearOfTurn(player)
       await playTo(player, '|turn|2')
       await expect(button(player)).toBeHidden()
     })

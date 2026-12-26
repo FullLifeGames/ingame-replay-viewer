@@ -272,11 +272,10 @@ function tellStand({ parts }: View, held: Held): void {
 }
 
 /** What the frame shows now, as its place depends on it. */
-const shownOf = ({ game, view, begun, stand }: Held, sight: RoomSight) => ({
-  screens: screensOf(game.screens, view),
-  begun,
-  under: reachOf(view, sight, stand),
-})
+const shownOf = ({ game, view, begun, stand }: Held, sight: RoomSight) => {
+  const screens = screensOf(game.screens, view)
+  return { screens, begun, under: reachOf(screens, sight, stand) }
+}
 
 /** The frame's part of a look; the scene that takes the button back to the game, if it shows. */
 function followFrame(view: View, held: Held): Box | undefined {

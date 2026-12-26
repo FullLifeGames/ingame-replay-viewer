@@ -12,7 +12,7 @@ describe('the button over the scene', () => {
     see(ROOM)
     expect(page.button).toBeUndefined()
     follow(battle(0))
-    expect(page.button).toMatchObject({ text: 'Play in Black 2', left: 200, top: 66, scale: 1 })
+    expect(page.button).toMatchObject({ text: 'Play in Black 2', left: 224, top: 66, scale: 1 })
     follow(battle(1))
     expect(page.button?.text).toBe('Play in Black 2')
     follow(battle(2))

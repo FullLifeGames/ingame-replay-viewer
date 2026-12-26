@@ -289,3 +289,41 @@ export async function pickLeadInScene(player: RoomPlayer): Promise<void> {
   // A click that anything of ours lay over would wait here.
   await leadInScene(player).click({ timeout: 10_000 })
 }
+
+/** Writes a turn number of three digits into Showdown's scene, and tells how far right of it the
+ * add-on's button begins; negative where the two lie over each other. */
+const clearOfTurn = ({ s, room }: RoomPlayer): Promise<number> =>
+  s.evaluate((id) => {
+    interface Mark {
+      textContent: string
+      getBoundingClientRect(): { left: number; right: number }
+    }
+    const { document } = globalThis as unknown as {
+      document: { querySelector(selector: string): Mark }
+    }
+    const turn = document.querySelector(`#room-${id} .turn`)
+    turn.textContent = 'Turn 100'
+    const button = document.querySelector('#irv-play').getBoundingClientRect()
+    return button.left - turn.getBoundingClientRect().right
+  }, room)
+
+/** The windows that "Turn 100" is measured in: a full screen, one that scales the scene, and half a
+ * screen. */
+export const TURN_WINDOWS = [
+  [1600, 900],
+  [900, 600],
+  [768, 729],
+] as const
+
+/** The add-on's button begins right of "Turn 100" in each of the windows, and the run prints by how
+ * much. Leaves the window at 1600 x 900. */
+export async function expectClearOfTurn(player: RoomPlayer): Promise<void> {
+  const { s, client } = player
+  for (const [width, height] of TURN_WINDOWS) {
+    await s.setViewportSize({ width, height })
+    const message = `${client} client, ${String(width)} wide`
+    await expect.poll(() => clearOfTurn(player), { message }).toBeGreaterThanOrEqual(0)
+    process.stdout.write(`Turn 100, ${message}: ${String(await clearOfTurn(player))} px free\n`)
+  }
+  await s.setViewportSize({ width: 1600, height: 900 })
+}

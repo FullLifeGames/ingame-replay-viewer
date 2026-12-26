@@ -28,8 +28,9 @@ export const standOf = (
 ): Stand | undefined =>
   word && standFor({ window, buttons, chosen: word === 'auto' ? undefined : word })
 
-/** How far under Showdown's scene a frame that leaves the buttons free reaches without covering one,
- * as that of the top screen, or of both beside each other (`view`, `stand`):
+/** How far under Showdown's scene a frame that leaves the buttons free reaches without covering one:
+ * that of one screen (`screens`, as screensOf gives them), or of two beside each other (`stand`).
+ * For one screen:
  * - 7 px at a scene of full width, since the old client's timer button begins right there;
  * - to the scene's foot at a scaled one;
  * - 2 px less where the chat with the controls begins right under the scene, as in half a screen's
@@ -37,11 +38,11 @@ export const standOf = (
  * Two screens beside each other keep to the scene's foot, less those 2 px.
  * None for any other frame, which keeps its own rule (room-place.ts). */
 export function reachOf(
-  view: ViewWord | undefined,
+  screens: Screens,
   { scene, flush = false }: { readonly scene: Box; readonly flush?: boolean },
   stand?: Stand,
 ): number | undefined {
-  if (view !== 'top') return stand === 'beside' ? (flush ? -2 : 0) : undefined
+  if (screens.count !== 1) return stand === 'beside' ? (flush ? -2 : 0) : undefined
   if (flush) return -2
   return scene.width >= SCENE_WIDTH ? 7 : 0
 }

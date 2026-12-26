@@ -15,7 +15,7 @@ import { emeraldRoomWords } from './emerald-room-words'
 import type { Session } from './emerald-session'
 import { NO_PORT, type Note } from './room-note'
 import { type GameInRoom, type Room, roomPage } from './room-page'
-import { isRoomFrame } from './room-port'
+import { isRoomFrame, ROOM_BAR } from './room-port'
 
 interface EmeraldInRoom {
   readonly canvas: HTMLCanvasElement
@@ -47,13 +47,16 @@ function takePlace(): HTMLElement {
   return stage
 }
 
-/** Fits the picture into `stage` at each size of the frame and at each look. */
+/** Fits the picture into `stage`, and the bar above or beside it, at each size of the frame and at
+ * each look. */
 function fitted(canvas: HTMLCanvasElement, stage: HTMLElement): { look: () => void } {
   const place = () => {
-    const { clientWidth: width, clientHeight: height } = stage
+    const { clientWidth: width, clientHeight: height } = document.documentElement
     // A frame without a size is out of sight: the game keeps its place.
     if (width === 0 || height === 0) return
-    const picture = fitPicture({ width, height }, window.devicePixelRatio)
+    const { bar, picture } = fitPicture({ width, height }, window.devicePixelRatio, ROOM_BAR)
+    document.documentElement.classList.toggle('bar-beside', bar === 'beside')
+    stage.style.width = bar === 'beside' ? `${String(picture.width)}px` : ''
     for (const side of ['left', 'top', 'width', 'height'] as const) {
       canvas.style[side] = `${String(picture[side])}px`
     }

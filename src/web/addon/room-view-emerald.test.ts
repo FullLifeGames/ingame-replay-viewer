@@ -12,13 +12,13 @@ describe('the button of Emerald', () => {
     return showdown
   }
 
-  it('opens Emerald’s frame, which ends 8 px under the scene', () => {
+  it('opens Emerald’s frame, which ends 7 px under the scene', () => {
     const { page, press, frames, look } = offered()
     expect(page.button?.text).toBe('Play in Emerald')
     press()
     look()
     expect(frames.map((frame) => frame.game)).toEqual(['Emerald'])
-    expect(frames[0]?.place?.frame.height).toBe(SCENE.height + 8)
+    expect(frames[0]?.place?.frame.height).toBe(SCENE.height + 7)
   })
 
   it('is missing where the server names no page of Emerald', () => {
@@ -30,7 +30,7 @@ describe('the button of Emerald', () => {
     const { page, frames } = offered({ suspends: false, paths: ['/live/', '/live/emerald/'] })
     expect(page.button).toMatchObject({
       text: 'Emerald needs Firefox 153 or Chrome 137, or a later version.',
-      left: 200,
+      left: 224,
       top: 66,
     })
     expect(page.button?.press).toBeUndefined()

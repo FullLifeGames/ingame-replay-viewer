@@ -10,8 +10,8 @@ import { clientFlow } from '../scripts/gen5-live-practice-client.ts'
 import type { RealClient } from '../scripts/gen5-live-practice-driver.ts'
 import { needsLine } from '../src/web/addon/room-game.ts'
 import { atEmerald, leave, missingForStack, onScene, shoot } from './live-room-emerald-client.ts'
-import { goBack, goHome, seen } from './live-room-seen.ts'
-import { button, forfeit, type RoomPlayer } from './live-room-showdown.ts'
+import { covered, goBack, goHome, seen } from './live-room-seen.ts'
+import { button, forfeit, type RoomPlayer, TURN_WINDOWS } from './live-room-showdown.ts'
 import { type RoomStack, startRoomStack, stopRoomStack } from './live-room-stack.ts'
 import { bothWindows, onePc, SHOWDOWN_BUTTONS } from './live-room-windows.ts'
 
@@ -87,6 +87,13 @@ async function inReach(player: RoomPlayer, selectors: readonly string[]): Promis
   }
 }
 
+/** At half a screen the frame stands on the scene and crosses no button of Showdown's. */
+async function halfScreen(player: RoomPlayer, message: string): Promise<void> {
+  await player.s.setViewportSize({ width: 768, height: 729 })
+  await onScene(player, `half a screen ${message}`)
+  await expect.poll(() => covered(player), { message }).toEqual([])
+}
+
 const LEADS: Record<RealClient, string> = {
   old: '.battle-controls button[name="chooseTeamPreview"]',
   new: '.battle-controls .switchmenu button[data-cmd^="/switch "]',
@@ -97,6 +104,8 @@ const LEADS: Record<RealClient, string> = {
 const sentenceFaults = ({ s, room }: RoomPlayer) =>
   s.evaluate((id) => {
     const { document } = globalThis as unknown as FoundScope
+    // Three digits are the widest turn number (#260).
+    document.querySelector(`#room-${id} .turn`).textContent = 'Turn 100'
     const sentence = document.querySelector('#irv-play')
     const box = sentence.getBoundingClientRect()
     const scene = document.querySelector(`#room-${id} .battle`).getBoundingClientRect()
@@ -132,6 +141,7 @@ for (const client of ['old', 'new'] as const) {
     await onScene(player, 'at Team Preview')
     await inReach(player, [LEADS[client]])
     await shoot(s, `${client}-2-prompt`)
+    await halfScreen(player, 'at Team Preview')
 
     await player.pickLead()
     for (const [width, height] of [
@@ -143,6 +153,8 @@ for (const client of ['old', 'new'] as const) {
       const { moves, switches } = SHOWDOWN_BUTTONS[client]
       await inReach(player, [moves, switches])
     }
+    await halfScreen(player, 'at turn 1')
+    await s.setViewportSize({ width: 1600, height: 900 })
 
     await goHome(player)
     await expect.poll(async () => (await seen(player)).frame).toBeUndefined()
@@ -164,10 +176,7 @@ for (const client of ['old', 'new'] as const) {
     await expect(button(player)).toHaveText(needsLine('Emerald'))
     await expect(button(player)).toBeDisabled()
     await player.pickLead()
-    for (const [width, height] of [
-      [1600, 900],
-      [900, 600],
-    ] as const) {
+    for (const [width, height] of TURN_WINDOWS) {
       await s.setViewportSize({ width, height })
       // The turn number and both HP bars stand in the scene at turn 1.
       await expect

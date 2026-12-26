@@ -3,8 +3,8 @@
 //
 // The frame stands on Showdown's scene. Once the battle began, a game of two screens reaches from
 // the scene's top to the room's foot, over Showdown's buttons; before that the buttons stay free
-// for the lead, and a game of one screen never covers them: on a scene of full width it takes no
-// more than the strip between the scene and those buttons. A game of two screens whose page shows
+// for the lead, and a game of one screen never covers them: it takes no more than the strip between
+// the scene and those buttons (room-stand.ts). A game of two screens whose page shows
 // the top one alone counts as a game of one (room-stand.ts, #257). `Stand` says whether two
 // screens reach over the buttons (`over`) or stay on the scene alone, beside each other (`beside`):
 // the player's choice, else the window's shape (`standFor`). The frame ends at the window's foot at
@@ -48,8 +48,8 @@ export interface RoomView {
   /** The battle's log holds a turn. */
   readonly begun: boolean
   readonly screens: Screens
-  /** How far a frame of one screen, or of two beside each other, reaches under the scene, where the
-   * caller knows better than the rule for a scene of full width. */
+  /** How far a frame of one screen, or of two beside each other, reaches under the scene
+   * (room-stand.ts); none ends it at the scene's foot. */
   readonly under?: number | undefined
 }
 
@@ -94,7 +94,7 @@ export function fitScreens(area: Size, { count, width, height }: Screens, asked?
 }
 
 /** The narrowest strip beside the picture that holds the bar's buttons and its lines. */
-const BAR_STRIP = 120
+export const BAR_STRIP = 120
 
 /** The place of the one screen `screens` in the frame's whole `area`, and that of the bar: beside
  * the picture, on its right, where that leaves the bar enough, else above it with a height of
@@ -118,12 +118,9 @@ const unseen = ({ left, top, width, height }: Box): boolean =>
 
 /** The width of Showdown's scene at its own size, which the client scales as a whole. */
 export const SCENE_WIDTH = 640
-/** How far a frame of one screen reaches under a scene of that width or more. Showdown puts its
- * controls 10 px under the scene. */
-const UNDER_SCENE = 8
-/** Where our button stands in that scene: right of the turn number, which reaches to about 200, and
- * left of the foe's HP bar, which begins at about 320. */
-const BUTTON = { left: 200, top: 10 }
+/** Where our button stands in that scene: right of the turn number, which reaches to about 216 with
+ * three digits, and left of the foe's HP bar, which begins at about 320. */
+const BUTTON = { left: 224, top: 10 }
 
 /** The place of the add-on's button over `scene`, and how much it shrinks with it. */
 export function buttonPlace({ left, top, width }: Box): {
@@ -143,12 +140,10 @@ export function buttonPlace({ left, top, width }: Box): {
  * itself, and the scene goes under the client's bar. */
 export const cutAbove = (frame: Box, room: Box): number => Math.max(0, room.top - frame.top)
 
-/** The frame's foot: the scene's, a little lower for one screen, or the room's once a game of two
- * screens reaches over the buttons. */
+/** The frame's foot: the scene's, moved by `under` for a frame that leaves the buttons free, or the
+ * room's once a game of two screens reaches over them. */
 function footOf({ room, begun, screens, ...view }: RoomView, scene: Box, stand: Stand): number {
-  const strip = scene.width >= SCENE_WIDTH ? UNDER_SCENE : 0
-  const one = screens.count === 1
-  const under = one ? (view.under ?? strip) : stand === 'beside' ? (view.under ?? 0) : 0
+  const under = screens.count === 1 || stand === 'beside' ? (view.under ?? 0) : 0
   const sceneFoot = scene.top + scene.height + under
   const reaches = stand === 'over' && begun && screens.count === 2
   return reaches ? Math.max(sceneFoot, room.top + room.height) : sceneFoot

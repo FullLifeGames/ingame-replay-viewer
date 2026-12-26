@@ -87,8 +87,13 @@ describe('Emerald in the battle room (#248)', () => {
 
   it('draws the picture at twice its size in the frame over the scene', async () => {
     const { page, canvas } = inFrame()
-    Object.assign(page.get('stage'), { clientWidth: 640, clientHeight: 320 })
+    // The whole page: the picture stands under its bar of 44 px.
+    Object.assign(page.root, { clientWidth: 640, clientHeight: 364 })
     await looks()
+    expect([page.root.classes.has('bar-beside'), page.get('stage').style.width]).toEqual([
+      false,
+      '',
+    ])
     expect(canvas.style).toMatchObject({
       left: '80px',
       top: '0px',
@@ -96,9 +101,20 @@ describe('Emerald in the battle room (#248)', () => {
       height: '320px',
     })
     // Out of sight without a size, the picture keeps its place.
-    Object.assign(page.get('stage'), { clientWidth: 0, clientHeight: 0 })
+    Object.assign(page.root, { clientWidth: 0, clientHeight: 0 })
     await looks()
     expect(canvas.style.width).toBe('480px')
+  })
+
+  it('puts the bar beside the picture where only that keeps it twice its size', async () => {
+    const { page, canvas } = inFrame()
+    Object.assign(page.root, { clientWidth: 636, clientHeight: 363 })
+    await looks()
+    expect([page.root.classes.has('bar-beside'), page.get('stage').style.width]).toEqual([
+      true,
+      '480px',
+    ])
+    expect(canvas.style).toMatchObject({ left: '0px', top: '21px', height: '320px' })
   })
 
   // An empty canvas is a black box on the stage, across the prompt's sentence.
