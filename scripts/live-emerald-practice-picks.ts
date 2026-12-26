@@ -184,9 +184,10 @@ export function roomAct(
   random: () => number,
   species: readonly string[] = speciesIn(SINGLE),
 ): RunAct {
-  const wish = () => roomWish(request, want, random)
-  // A new actor opens no Bag: that comes with its second turn alone.
-  const act = new NearActor(species, random, wish).act(request)
+  const pick = roomWish(request, want, random) ?? allowedPick(request, random)
+  if (pick === undefined) throw new Error(`no pick for the request ${JSON.stringify(request)}`)
+  const team = species.map((name) => ({ species: name }))
+  const act = actOfPick(request, pick, team)
   return { ...act, choice: choiceOf(request, act, species) }
 }
 
