@@ -179,8 +179,8 @@ function start(page: Page): State {
   wireJoin(page, state, release, result)
   // The battle room's prompt says it there.
   if (room === undefined) view.status(EMERALD.ready)
-  // The browser runs read where the player stands, what it handed out, the run's status and the
-  // game's own outcome.
+  // The browser runs read where the player stands, what it handed out, the run's status, the
+  // game's own outcome and both parties at its last menu.
   Object.assign(window, {
     irvEmeraldLive: {
       progress: () => state.session.player.progress(),
@@ -190,6 +190,7 @@ function start(page: Page): State {
         return run === undefined ? undefined : hookStatus(run)
       },
       outcome: () => state.session.outcome(),
+      parties: () => state.session.parties(),
     },
   })
   return state

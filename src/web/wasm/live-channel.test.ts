@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { STREAM_OFFSET } from '../../gen3/stream/format'
+import { SIDE, STREAM_OFFSET } from '../../gen3/stream/format'
 import type { SlotDescription } from '../../patch/slot'
 import progressHeader from '../../../rom/gen3/include/replay_progress.h?raw'
 import liveHeader from '../../../rom/gen3/include/replay_live.h?raw'
@@ -16,6 +16,7 @@ import {
   LiveRoomError,
   partsWritten,
   readLiveMirror,
+  readLiveParties,
   readLiveOutcome,
 } from './live-channel'
 import { readProgressLayout } from './progress'
@@ -202,6 +203,74 @@ describe('the battle’s outcome (#194)', () => {
     outcome = READ_IDS.outcomes.farWon
     onFrame(PIXELS)
     expect(readLiveOutcome(live)).toBe('farWon')
+  })
+})
+
+// The run in the battle room compares these with Showdown's requests at each menu (#261).
+describe('both parties of the game', () => {
+  // Side, slot and value make a number that no other place of either party holds.
+  const partyGame = () => {
+    const game = liveGame([1])
+    const held = { turn: 0, reads: 0 }
+    game._IrvWasm_PartyValue = (side, slot, what) => {
+      held.reads += 1
+      return held.turn * 1000 + side * 100 + slot * 10 + what
+    }
+    return { game, held }
+  }
+
+  const monAt = (turn: number, side: number, slot: number) => {
+    const of = (what: number) => turn * 1000 + side * 100 + slot * 10 + what
+    const { species, level, hp, maxHp, status } = READ_IDS.what
+    return {
+      species: of(species),
+      level: of(level),
+      hp: of(hp),
+      maxHp: of(maxHp),
+      status: of(status),
+    }
+  }
+
+  const partiesAt = (menu: number, turn: number) => ({
+    menu,
+    near: [0, 1, 2, 3, 4, 5].map((slot) => monAt(turn, SIDE.near, slot)),
+    far: [0, 1, 2, 3, 4, 5].map((slot) => monAt(turn, SIDE.far, slot)),
+  })
+
+  const open = (game: GameModule, menu: number, state = LIVE_LAYOUT.states.open) => {
+    const view = new DataView(game.HEAPU8.buffer, LIVE)
+    view.setUint16(LIVE_LAYOUT.offsets.menu, menu, true)
+    view.setUint8(LIVE_LAYOUT.offsets.state, state)
+  }
+
+  it('are none before the first menu, and read nothing until then', () => {
+    const { game, held } = partyGame()
+    const { live, onFrame } = liveRun(game, 4)
+    expect(readLiveParties(live)).toBeUndefined()
+    onFrame(PIXELS)
+    onFrame(PIXELS)
+    expect(readLiveParties(live)).toBeUndefined()
+    expect(held.reads).toBe(0)
+  })
+
+  it('stand as in the frame in which a menu opened, until the next one opens', () => {
+    const { game, held } = partyGame()
+    const { live, onFrame } = liveRun(game, 4)
+    held.turn = 1
+    open(game, 1)
+    onFrame(PIXELS)
+    expect(readLiveParties(live)).toEqual(partiesAt(1, 1))
+    const reads = held.reads
+    held.turn = 2
+    onFrame(PIXELS)
+    open(game, 1, LIVE_LAYOUT.states.ended)
+    onFrame(PIXELS)
+    expect(held.reads).toBe(reads)
+    expect(readLiveParties(live)).toEqual(partiesAt(1, 1))
+    held.turn = 3
+    open(game, 2)
+    onFrame(PIXELS)
+    expect(readLiveParties(live)).toEqual(partiesAt(2, 3))
   })
 })
 

@@ -7,6 +7,7 @@ import type { Page } from '@playwright/test'
 
 import type { MenuKeys } from '../scripts/wasm-run-choose-keys.ts'
 import { KEY_TABLE } from '../src/web/live/keys.ts'
+import type { LiveParties } from '../src/web/wasm/live-channel.ts'
 import type { Outcome } from '../src/web/wasm/reads.ts'
 
 /** Where the player stands: `EmeraldProgress` of src/web/live/emerald-play.ts as the hook gives it. */
@@ -34,6 +35,7 @@ interface EmeraldHook {
   choices(): { press: number; choice: string }[]
   status(): PageStatus | undefined
   outcome(): Outcome
+  parties(): LiveParties | undefined
 }
 interface HookScope {
   irvEmeraldLive: EmeraldHook
@@ -43,11 +45,13 @@ interface HookScope {
 export const look = (page: Page) =>
   page.evaluate(() => {
     const { irvEmeraldLive: live } = globalThis as unknown as HookScope
+    const parties = live.parties()
     return {
       progress: live.progress(),
       choices: live.choices(),
       status: live.status(),
       outcome: live.outcome(),
+      ...(parties === undefined ? {} : { parties }),
     }
   })
 
