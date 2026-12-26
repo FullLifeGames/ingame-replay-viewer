@@ -273,10 +273,11 @@ class EmeraldPlayer {
     if (this.parts.started) this.hand(this.playingLine())
   }
 
-  /** The line while the game plays the stream so far, with `plays` for a turn in sight. */
+  /** The line while the game plays the stream so far, with `plays` for a turn in sight. A battle
+   * that is over says so also while the game is on its way, since no pick is left to make. */
   private playingLine(plays: string = EMERALD.playing): string {
-    if (this.parts.going !== undefined) return EMERALD.catchingUp
-    return this.stream?.ended === true ? EMERALD.ended : plays
+    if (this.stream?.ended === true) return EMERALD.ended
+    return this.parts.going === undefined ? plays : EMERALD.catchingUp
   }
 
   /** Whether the last menu serves the request of `round` as well: Showdown sends a new request for a

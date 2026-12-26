@@ -94,6 +94,7 @@ async function keptWrite({ report, module }: RoomRun, game: RoomGame): Promise<v
       () => game.locator('#room-name').isEnabled(),
       KEPT_MS,
     )
+    // textContent on purpose: the line's panel is closed here, and the check is of its words.
     const line = (await game.locator('#room-kept-line').textContent()) ?? ''
     report.check(
       'kept',
