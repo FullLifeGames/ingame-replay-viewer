@@ -50,6 +50,14 @@ const focused = ({ game }: RoomPage) =>
     return document.activeElement?.id
   })
 
+const { closed, gone, apart, noAnswer, lost, lapsed, noBattle, refusals } = SAID
+/** The lines on the Showdown tab, the longest that the bar holds. */
+const TAB_LINES = [
+  ...[closed, gone, apart, noAnswer, lost, lapsed, noBattle],
+  ...Object.values(refusals),
+  ...Object.values(STATE_SAID),
+]
+
 /** The button `id` stands whole in the bar of a frame 636 px wide. */
 async function expectInBar({ game }: RoomPage, id: string): Promise<void> {
   const box = await game.locator(`#${id}`).boundingBox()
@@ -95,9 +103,7 @@ test("holds each of the live lines whole in the bar, the Showdown tab's first", 
   await write('#above-game p', SENT_LINE)
   await expect(game.locator('#above-game p')).toBeVisible()
   await expect(game.locator('#status')).toBeHidden()
-  const { closed, gone, apart, noAnswer, lost, lapsed, noBattle, refusals } = SAID
-  const lines = [closed, gone, apart, noAnswer, lost, lapsed, noBattle]
-  for (const line of [...lines, ...Object.values(refusals), ...Object.values(STATE_SAID)]) {
+  for (const line of TAB_LINES) {
     await write('#link', roomWords(line))
     await expect(link).toBeVisible()
     await expect(game.locator('#above-game p')).toBeHidden()
@@ -109,6 +115,13 @@ test("holds each of the live lines whole in the bar, the Showdown tab's first", 
     expect(seen.inBar, line).toBe(true)
   }
 })
+
+/** The lines of the bar while the top screen shows alone, each with the element that holds it. */
+const TOP_LINES: readonly (readonly [string, string])[] = [
+  ...[WAITS_BELOW, TURN_BELOW, NEXT_BELOW].map((line) => ['#room-where', line] as const),
+  ...[OWN_BELOW, SENT_LINE].map((line) => ['#above-game p', line] as const),
+  ...TAB_LINES.map((line) => ['#link', roomWords(line)] as const),
+]
 
 /** How many pixels of the bar's lines are cut with `line` alone in `selector`. One call, so no look
  * of the page comes between. */
@@ -147,12 +160,19 @@ const overScene = (page: Page, width: number, height: number) =>
     [width - 4, height - 4] as const,
   )
 
-/** The old client's scene with the strip under it, and the narrowest one of the new client that
- * still has the bar beside the picture: at 472 px of width the strip beside it is under 120. */
+/** The old client's scene with the strip under it, and scenes that the new client scales, down to
+ * the narrowest one that still has the bar beside the picture: at 472 px of width the strip beside
+ * it is under 120. */
 const BESIDE = [
   [640, 367],
+  [600, 338],
+  [560, 315],
+  [520, 293],
   [480, 270],
 ] as const
+
+/** With LIVE_ROOM_FRAMES set to a folder, writes what the bar beside the picture looks like. */
+const FRAMES = process.env.LIVE_ROOM_FRAMES
 
 const barBeside = ({ game }: RoomPage) =>
   game.locator('html').evaluate((root) => {
@@ -166,15 +186,21 @@ test('cuts none of the lines of the top screen, nor the one of a menu on its way
   const room = await openRoom(page, showdown.origin)
   await startGame(room)
   const { game } = room
-  await writeList(room, ['|c|a|hi', '|c|b|ho'])
+  await writeList(
+    room,
+    Array.from({ length: 123 }, (_, line) => `|c|a|${String(line)}`),
+  )
   await say(page, 'under')
   for (const [width, height] of BESIDE) {
     await overScene(page, width, height)
     await expect.poll(() => barBeside(room), { message: String(width) }).toBe(true)
-    const below = [WAITS_BELOW, TURN_BELOW, NEXT_BELOW, OWN_BELOW]
-    for (const line of below) {
-      const at = line === OWN_BELOW ? '#above-game p' : '#room-where'
+    for (const [at, line] of TOP_LINES) {
       expect(await cutWith(room, at, line), `${String(width)}: ${line}`).toBeLessThanOrEqual(0)
+    }
+    if (FRAMES !== undefined && (width === 480 || width === 560)) {
+      await cutWith(room, '#room-where', WAITS_BELOW)
+      const browser = page.context().browser()?.browserType().name() ?? 'browser'
+      await page.screenshot({ path: `${FRAMES}/${browser}-bar-beside-${String(width)}.png` })
     }
     expect(await footOf(room, '#room-full'), String(width)).toBeLessThanOrEqual(
       await footOf(room, '#stage'),

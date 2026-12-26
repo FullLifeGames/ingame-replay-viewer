@@ -202,7 +202,9 @@ html.in-room body:has(#room-note:not([hidden], [data-kind='sound'])) #room-lines
 }
 /* One screen on a scene of full width leaves a strip beside it (#257): the bar stands there from the
  * top to the foot, right of the picture. The game's own page sets the class and the stage's width.
- * These rules come last, over those above. */
+ * The narrowest such strip is 120 px wide and 266 high, so the pairs of the bar above stand beside
+ * each other here and the gaps are small: the lines then keep the height for their longest. These
+ * rules come last, over those above. */
 html.bar-beside body {
   flex-direction: row-reverse;
 }
@@ -212,25 +214,31 @@ html.bar-beside #room-bar {
   height: 100%;
   flex-direction: column;
   align-items: stretch;
-  gap: 0.5rem;
-  padding: 0.5rem;
+  gap: 4px;
+  padding: 4px;
 }
 html.bar-beside #stage {
   flex: none;
 }
 html.bar-beside #room-lines {
   padding: 0;
-  font-size: 13px;
-  line-height: 18px;
 }
 html.bar-beside .room-column {
-  gap: 0.375rem;
+  gap: 4px;
+}
+html.bar-beside .room-column:has(> #room-name, > #room-sound) {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+html.bar-beside .room-column:has(> #room-sound) button {
+  flex: 1;
 }
 html.bar-beside .room-column a {
   align-self: center;
 }
 html.bar-beside #room-bar button {
   height: auto;
-  min-height: 24px;
+  min-height: 22px;
   white-space: normal;
 }
