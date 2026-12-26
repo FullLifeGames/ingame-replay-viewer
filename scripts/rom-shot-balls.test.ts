@@ -67,9 +67,10 @@ describe('the ball display of each side before the first SEND_OUT (#21)', () => 
   })
 
   // Scene: Team Preview shows six, and the battle brings four.
-  it('expects a replay’s whole table and a live stream’s team size where the table holds more (#252)', () => {
+  it('expects the team size where the table holds more, in a replay and in a live stream (#252, #261)', () => {
     const stream = withTeamSize('far', 4)
-    expect(expectedBalls(stream, 'far')).toBe(6)
+    expect(stream.parties.far.filter((mon) => mon !== null)).toHaveLength(6)
+    expect(expectedBalls(stream, 'far')).toBe(4)
     expect(expectedBalls({ ...stream, live: true }, 'far')).toBe(4)
   })
 

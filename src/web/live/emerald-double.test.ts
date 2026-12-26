@@ -186,9 +186,30 @@ describe('a forced switch in a double (#251)', () => {
 
   it('sends the last Pokémon to the left place and passes at the right', () => {
     const page = afterQuake([0, 1], 3)
+    expect(lastMenu(page)).toMatchObject({ menu: 'switch', position: 'near', back: true })
+    expect(page.said.at(-1)).toBe('Pick who comes in on the left. Z leaves the left place empty.')
     page.picks('switch', 2)
     expect(sent(page)).toEqual(['switch 3, pass'])
     page.play('switch 3, pass')
+  })
+
+  it('sends the last Pokémon to the right place once B left the left one empty (#261)', () => {
+    const page = afterQuake([0, 1], 3)
+    page.picks('back')
+    expect(page.chosen).toEqual([])
+    expect(page.game.lastOps()).toEqual(['choose'])
+    const right = { menu: 'switch', position: 'nearRight', taken: NO_SLOT, back: true }
+    expect(lastMenu(page)).toMatchObject(right)
+    page.opens(3)
+    expect(page.said.at(-1)).toBe('Pick who comes in for Smeargle. Z goes back to Mewtwo.')
+    page.picks('back')
+    expect(lastMenu(page)).toMatchObject({ position: 'near', back: true })
+    page.opens(4)
+    page.picks('back')
+    page.opens(5)
+    page.picks('switch', 2)
+    expect(sent(page)).toEqual(['pass, switch 3'])
+    page.play('pass, switch 3')
   })
 
   it('asks the one place that needs a Pokémon', () => {
