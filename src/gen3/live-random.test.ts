@@ -156,6 +156,22 @@ describe('a random battle with a heal on the bench (#261)', () => {
   })
 })
 
+// Scene (#261): a custom game keeps each set's level, and the far Zoroark shows the member it
+// copies at its own. The player's team is a pair's first or second random team.
+describe('a custom game with mixed levels against a Zoroark', () => {
+  it.each([
+    ['plain', 'p2', 4],
+    ['terapagos', 'p1', 9],
+  ] as const)('plays the %s team %s to its end', (pair, side, seed) => {
+    const teams = { p1: randomBattle(pair).teams[side], p2: randomBattle('ownZoroark').teams.p1 }
+    const { game, stream, differences } = playRandom('gen9customgame', teams, seed)
+
+    expect(game.live.p1.log).toMatch(/^\|replace\|p2a: Zoroark\|/m)
+    expect(stream?.ended).toBe(true)
+    expect(differences).toEqual([])
+  })
+})
+
 // What the page writes of the bench would also hide a fault of the translation, so the judge of
 // these battles takes a silent heal alone (#261).
 describe('the guard on a correction of the bench', () => {
