@@ -246,6 +246,8 @@ export const HAND_MOVE_IDS: Readonly<Record<string, string | Served>> = {
   'src/gen5/backend/substitute.ts isSubstitute':
     "Substitute's own sequence, which no handler serves: the server runs it by the move's data",
   'src/gen5/backend/types-now.ts roosts': by('HandlerRoost'),
+  'src/gen5/backend/used-moves.ts barsMove':
+    "Torment's and Disable's standing conditions, which leave the PP of the move they bar",
   'src/gen5/backend/used-moves.ts isAction': NOT_A_MOVE,
   'src/gen5/backend/used-moves.ts isBideTurn':
     'Bide, whose later turns the log writes with no move line: no handler lists it',
