@@ -66,13 +66,12 @@ describe('dryRun', () => {
     expect(at('mimicEnd')?.moves[0]).toBe('Mimic 15/16')
   })
 
-  // Scene: the game's entry plays the leading Ditto's copy, and no block plays a later one.
-  it('lists no line for the leading Imposter, and one once Ditto comes in again', () => {
-    const imposters = ({ list }: (typeof run.menus)[number]) =>
-      list.rows.filter((row) => row.includes('|-transform|') && row.includes('Imposter')).length
-    const later = run.menus.findIndex(({ scenes }) => scenes.includes('imposterSwitch'))
-    expect(later).toBeGreaterThan(0)
-    expect(run.menus.map(imposters)).toEqual(run.menus.map((_, i) => (i < later ? 0 : 1)))
+  // Scene: Black 2 plays no Mimic, so the list beside the game names its copy, once.
+  it('lists a row for the mimicked move, from the menu after Mimic on', () => {
+    const rows = run.menus.map(({ list }) => list.rows.filter((row) => row.includes('|Mimic|')))
+    const first = run.menus.findIndex(({ scenes }) => scenes.includes('mimic'))
+    expect(first).toBeGreaterThan(0)
+    expect(rows.map((found) => found.length)).toEqual(run.menus.map((_, i) => (i < first ? 0 : 1)))
   })
 
   it('has the menu hold what Ditto copies as it comes in again', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { listMiss, movesMiss, namesImposter, printedOurs } from './gen5-live-transform-verdict.ts'
+import { listMiss, movesMiss, namesMimic, printedOurs } from './gen5-live-transform-verdict.ts'
 
 // Scene: at each menu the live run of copied moves compares the front's move slots in main RAM with
 // Showdown's request and the list beside the game with the rows of the log so far. After a refused
@@ -49,11 +49,11 @@ describe('listMiss', () => {
   })
 })
 
-describe('namesImposter', () => {
-  it('finds the row of the Transform that Imposter made', () => {
-    const line = '|-transform|p1a|p2a|[from] ability: Imposter'
-    expect(namesImposter(list([`line 9: an event the game does not play yet: ${line}`]))).toBe(true)
-    expect(namesImposter(list(['line 9: an event: |-transform|p1a|p2a']))).toBe(false)
+describe('namesMimic', () => {
+  it("finds the row of Mimic's copy", () => {
+    const row = (line: string) => list([`line 9: an event the game does not play yet: ${line}`])
+    expect(namesMimic(row('|-start|p1a: Blissey|Mimic|Recover'))).toBe(true)
+    expect(namesMimic(row('|move|p1a: Blissey|Mimic|p2a: Snorlax'))).toBe(false)
   })
 })
 

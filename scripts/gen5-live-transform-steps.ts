@@ -23,7 +23,7 @@ import {
 } from './gen5-live-steps.ts'
 import { miss } from './gen5-live-waits.ts'
 import type * as TransformBattle from './gen5-live-transform-battle.ts'
-import { listMiss, movesMiss, namesImposter, printedOurs } from './gen5-live-transform-verdict.ts'
+import { listMiss, movesMiss, namesMimic, printedOurs } from './gen5-live-transform-verdict.ts'
 import { hook } from './gen5-moment-follow.ts'
 import { log } from './gen5-page.ts'
 
@@ -45,7 +45,7 @@ async function checkMenu(ctx: TransformCtx, name: string): Promise<boolean> {
   if (list !== undefined) miss(ctx, `${name} list: ${list}`)
   else {
     log(`${name} list: ${at.list.heading}, as the log so far`)
-    if (namesImposter(at.list)) met(ctx, 'list')
+    if (namesMimic(at.list)) met(ctx, 'list')
   }
   return moves === undefined
 }

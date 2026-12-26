@@ -10,7 +10,7 @@ import type { MenuPick } from '../src/gen5/menu.ts'
 import type { HeldMove } from './gen5-live-page.ts'
 import type { TransformAct, TransformScene } from './gen5-live-transform-acts.ts'
 import { type AtMenu, TransformRun, TRANSFORM_SCENES } from './gen5-live-transform-battle.ts'
-import { type Listed, namesImposter } from './gen5-live-transform-verdict.ts'
+import { type Listed, namesMimic } from './gen5-live-transform-verdict.ts'
 
 /** What the menu and Showdown each bar a refused move by. */
 export interface Barred {
@@ -90,7 +90,7 @@ export function dryRun(numbers: ReplayNumbers, seed: number): DryRun {
     if (given !== act.option.choice) mismatches.push(`${turn}: ${act.picked} answers ${given}`)
     if (!run.send(act.option.choice)) refusedPicks.push(act.option.choice)
     for (const scene of act.scenes) scenes.add(scene)
-    if (namesImposter(at.list)) scenes.add('list')
+    if (namesMimic(at.list)) scenes.add('list')
     menus.push({ moves, bars, list: at.list, scenes: act.scenes, picked: act.picked })
   }
   return { scenes, turns: run.turn(), menus, refusals, mismatches, refusedPicks }

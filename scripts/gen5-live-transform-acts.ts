@@ -2,9 +2,10 @@
 // step a turn. A near Ditto leads with Imposter and copies a far Blissey with Prankster, which brings
 // Taunt, Disable and Torment; a far Snorlax with Prankster brings Encore. A near Mew with a Choice
 // Scarf uses Transform, is locked into a copied move, leaves and comes back with its own moves. A near
-// Blissey mimics Recover and loses it as it leaves. At the end Ditto comes in again, and no block of
-// the page's plays that Imposter: it keeps its own picture, and the list names the line. Each act holds the picks the game must refuse and
-// the pick that goes out. Pure: loaded with gen5-live-transform-battle.ts through Vite's module runner.
+// Blissey mimics Recover and loses it as it leaves; Black 2 plays no Mimic, so the list beside the
+// game names its line. At the end Ditto comes in again and takes its target's picture. Each act holds
+// the picks the game must refuse and the pick that goes out. Pure: loaded with
+// gen5-live-transform-battle.ts through Vite's module runner.
 import type { Protocol } from '@pkmn/protocol'
 
 import type { Option } from './gen5-live-acts.ts'
@@ -13,8 +14,8 @@ import type { GamePick } from './gen5-live-keys.ts'
 
 /** Every scene the run must show: the copy of the leading Ditto, the refusal of a copied move under
  * each of the four seals, Mew's own Transform, the Choice lock at two menus in a row, Mew's own moves
- * once it left, the mimicked move and its end, the copy of a Ditto that comes in again, and the line
- * of that Imposter in the list beside the game. */
+ * once it left, the mimicked move and its end, the copy of a Ditto that comes in again, and the row
+ * of Mimic's copy in the list beside the game. */
 export const TRANSFORM_SCENES = [
   'imposterLead',
   'taunt',

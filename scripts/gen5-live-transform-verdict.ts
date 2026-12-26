@@ -40,9 +40,9 @@ export function listMiss(shown: Listed | undefined, want: Listed): string | unde
   return undefined
 }
 
-/** Whether a row names the line of the Transform that Imposter made. */
-export const namesImposter = ({ rows }: Pick<Listed, 'rows'>): boolean =>
-  rows.some((row) => row.includes('|-transform|') && row.includes('Imposter'))
+/** Whether a row names the line of Mimic's copy, which Black 2 does not play. */
+export const namesMimic = ({ rows }: Pick<Listed, 'rows'>): boolean =>
+  rows.some((row) => row.includes('|-start|') && row.includes('|Mimic|'))
 
 /** Whether the run in hand printed a page of ours, whose blocks are named `refused<n>`
  * (refusalBlocks in src/gen5/menu.ts). The game's own refusal plays no block of the page's. */
