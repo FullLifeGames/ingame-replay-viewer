@@ -358,3 +358,15 @@ describe('a battle sent again', () => {
     expect(trueLog(truthOf(changed), other).log).toBe(other)
   })
 })
+
+// Scene: Bob's Zoroark never leaves the bench, while Dragonite comes in twice and goes again, the
+// second time hurt. Its line shows Dragonite's most HP and not Zoroark's.
+it('tells a Pokémon from Zoroark by its most HP, where its HP stood in no request', () => {
+  const JIRACHI_IN = '|switch|p2a: Jirachi|Jirachi, M|340/340'
+  const start = begun(JIRACHI_IN, JIRACHI, ZOROARK, DRAGONITE)
+  const HURT_IN = '|switch|p2a: Dragonite|Dragonite, M|200/310'
+  const log = part(DRAGONITE_IN, JIRACHI_IN, HURT_IN, JIRACHI_IN, '|turn|5')
+  const hurt = { ...DRAGONITE, condition: '200/310' }
+  const { truth } = after(start, `${log}\n`, asksMove(JIRACHI, ZOROARK, hurt))
+  expect(truth.sendIns).toEqual([0, 2, 0, 2, 0])
+})

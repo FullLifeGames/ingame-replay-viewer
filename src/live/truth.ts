@@ -15,7 +15,7 @@ import { sendInSwap } from './party'
 type RequestMon = Protocol.Request.Pokemon
 
 /** The ability that poses as another member, by its ID in a request. */
-const ILLUSION = 'illusion'
+export const ILLUSION = 'illusion'
 
 /** A member of the player's party, as the first request for a move lists it. */
 export interface Member {
@@ -127,7 +127,7 @@ export const canShowAs = (member: Member, name: string): boolean =>
   member.name === name || member.poses
 
 /** The most HP in an HP such as `120/262`. */
-const mostOf = (hp: string): string | undefined => hp.split('/')[1]
+export const mostOf = (hp: string): string | undefined => hp.split('/')[1]
 
 /** Who came in at each of `steps`, the send-ins up to the first request for a move, whose `party`
  * has the ones in place first. The last one in at a place stands there. One before it left again
@@ -169,14 +169,21 @@ export function truthOf({ log, player, request }: LiveBattle): Truth {
   }
 }
 
-/** One way the steps can have gone: the party after them, who came in, and at how many send-ins
- * the line's HP is the member's in the last request. */
+/** One way the steps can have gone: the party after them, who came in, and how well the HP in the
+ * lines of its send-ins fit those members (`fitOf`). */
 interface Route {
   readonly order: readonly number[]
   readonly down: ReadonlySet<number>
   readonly revived: ReadonlySet<number>
   readonly sendIns: readonly number[]
   readonly fits: number
+}
+
+/** How well the HP of a send-in's line fits those a member had in the last request: both numbers,
+ * or the most alone, since its HP may have changed after that request (#260). */
+function fitOf(had: string | undefined, shown: string): number {
+  if (had === shown) return 2
+  return mostOf(had ?? '') === mostOf(shown) ? 1 : 0
 }
 
 const without = (members: ReadonlySet<number>, who: number): ReadonlySet<number> =>
@@ -198,7 +205,7 @@ function sentIn({ members, fronts, hp }: Truth, route: Route, step: Step): Route
         down,
         revived: without(revived, who),
         sendIns: [...sendIns, who],
-        fits: fits + (hp[who] === step.hp ? 1 : 0),
+        fits: fits + fitOf(hp[who], step.hp),
       },
     ]
   })
