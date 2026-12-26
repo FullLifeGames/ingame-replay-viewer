@@ -34,6 +34,7 @@ import {
   refusalLine,
   showdownLine,
   stopLine,
+  UNREAD_LINE,
 } from './live-words.ts'
 import { LiveList } from './live-rows.ts'
 import { LiveRuns } from './live-runs.ts'
@@ -131,6 +132,11 @@ class LivePlayer {
     this.follow()
   }
 
+  /** Showdown sent a message that the page cannot read: the game's part ends here (#262). */
+  unread(): void {
+    if (this.stopped === undefined) this.stop(UNREAD_LINE)
+  }
+
   /** The request that a pick on Showdown answers, or none; the open menu stays as it is. */
   own(request: number | undefined): void {
     this.above.own(request)
@@ -151,7 +157,7 @@ class LivePlayer {
   /** Builds the battle again once the build files are there. */
   private rebuild(): void {
     const { files } = this
-    if (files === undefined) return
+    if (files === undefined || this.stopped !== undefined) return
     this.guarded(() => {
       this.battle.follow(files.numbers)
       this.late.moved()
@@ -317,6 +323,7 @@ export function livePlayer(deps: LiveDeps): LiveHook & {
   picked: (launch: () => void) => void
   refused: (sentence: string) => void
   rejoin: (room: string, battle: LiveBattle) => void
+  unread: () => void
   own: (request: number | undefined) => void
   undone: (request: number | undefined) => void
 } {
@@ -337,6 +344,9 @@ export function livePlayer(deps: LiveDeps): LiveHook & {
     },
     answered: (press: number, refusal?: string) => {
       player.answered(press, refusal)
+    },
+    unread: () => {
+      player.unread()
     },
     own: (request: number | undefined) => {
       player.own(request)
