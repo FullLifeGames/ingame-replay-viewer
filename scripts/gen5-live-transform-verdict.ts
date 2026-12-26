@@ -1,7 +1,8 @@
 // The verdicts of a menu of the live run of copied moves and the Choice lock (#241, `--transform`):
 // the front's move slots in main RAM against Showdown's request, the clients' copies against the
-// simulator (#262), the list beside the game against the rows of the log so far, and whether the page printed a line of ours over a refused pick. Pure,
-// with no import of src/script/: scripts/gen5-live-transform-steps.ts runs under plain Node.
+// simulator (#262), the list beside the game against the rows of the log so far, and whether the
+// page printed a line of ours over a refused pick. Pure, with no import of src/script/:
+// scripts/gen5-live-transform-steps.ts runs under plain Node.
 import type { HeldMove } from './gen5-live-page.ts'
 
 /** The list beside the game, each row as one text. */

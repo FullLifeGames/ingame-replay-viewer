@@ -1,12 +1,13 @@
 // One act of the live run of copied moves and the Choice lock at a time (#241, `--transform`): the
 // menu, the parties, the front's moves in main RAM against Showdown's request, the clients' copies
-// against the simulator (#262) and the list beside the game against the rows of the log so far, then the picks the game must refuse and the pick that
-// goes out. A refusal is met when the page handed out no choice, its menu of the same request stood
-// again and it printed no line of ours; the frames hold the game's words. A scene of a pick is met
-// when the menu held what the request lists and the page handed out the choice. The frames take
-// their names from the turn's scene: the menu's stands as the screen before the pick, FIGHT's list
-// as the screen the pick's keys open. The opening up to the first menu and the rounds that change a
-// picture are filmed as well. scripts/gen5-live.ts plays them.
+// against the simulator (#262) and the list beside the game against the rows of the log so far, then
+// the picks the game must refuse and the pick that goes out. A refusal is met when the page handed
+// out no choice, its menu of the same request stood again and it printed no line of ours; the frames
+// hold the game's words. A scene of a pick is met when the menu held what the request lists and the
+// page handed out the choice. The frames take their names from the turn's scene: the menu's stands
+// as the screen before the pick, FIGHT's list as the screen the pick's keys open. The opening up to
+// the first menu and the rounds that change a picture are filmed as well. scripts/gen5-live.ts plays
+// them.
 import { join } from 'node:path'
 
 import { waitFrames } from './gen5-live-controls.ts'
