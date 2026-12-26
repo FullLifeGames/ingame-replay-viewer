@@ -173,7 +173,7 @@ async function expectCatchingUp(room: RoomPage): Promise<void> {
 // Scene: the player reloaded Showdown in turn 3, and the game's place says "Going to turn 3". The
 // note and the line stand in for the game, which needs the dump
 // (live-room-emerald-play.spec.ts).
-test('says under the turn on the way that Emerald catches up, above and beside the picture', async ({
+test('shows the catch-up line whole under the turn on the way, above and beside the picture', async ({
   page,
 }) => {
   const room = await openEmerald(page, showdown.origin)

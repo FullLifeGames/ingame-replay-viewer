@@ -125,8 +125,11 @@ test('says in the bar that Emerald catches up while the game goes to the turn', 
       'Going to turn 5',
       "Emerald is catching up. Pick on Showdown's buttons meanwhile.",
     ])
-  // At the turn the browser may hold the sound, and the page asks for a click in the turn's place.
-  await expect(note(room)).not.toHaveAttribute('data-kind', 'going', { timeout: 120_000 })
+  // A browser that holds the sound asks for a click in the turn's place, on the way too, so the
+  // note cannot tell when the game stands at the turn. The bar's line can.
+  await expect(room.game.locator('#status')).toHaveText('Emerald plays your battle.', {
+    timeout: 120_000,
+  })
   expect(room.faults).toEqual([])
 })
 
