@@ -24,6 +24,8 @@ const BATTLES: readonly (readonly [
   ['plain8', 4, { requests: 41, hidden: 0 }],
   ['types8', 26, { requests: 22, hidden: 0 }],
   ['ownZoroark8', 7, { requests: 43, hidden: 33 }],
+  // No Team Preview: foes come by their MON before the late start and after it.
+  ['plain', 3, { requests: 39, hidden: 0 }],
 ]
 
 const messagesOf = ({ game }: RandomRun) => game.messages.p1

@@ -85,16 +85,22 @@ function heldBy({ start, whole }: LiveStream) {
 
 type Held = ReturnType<typeof heldBy>
 
-/** The moves and stats of the party, with the PP of the Pokémon that the request shows alone. */
+/** The stats and moves of the party. No PP: a late page has a benched member's in full, and the PP
+ * of the ones in place are compared in the CHOOSE. */
 const setsOf = ({ whole }: LiveStream) =>
   Array.from({ length: 6 }, (_, slot) => {
     const set = whole.findLast((one) => one.op === 'set' && one.slot === slot)
     return set?.op === 'set' ? [set.stats, set.moves.map(({ move }) => move)] : undefined
   })
 
-/** The record of each foe that a MON brought, by its slot, with its level and its look. */
-const monsOf = ({ whole }: LiveStream) =>
-  Object.fromEntries(whole.flatMap((one) => (one.op === 'mon' ? [[one.slot, one.mon]] : [])))
+/** Each record that a MON brought, with its level and its look, by the foe's slot. A slot holds
+ * more than one where a MON went twice. */
+function monsOf({ whole }: LiveStream) {
+  const mons = whole.flatMap((one) => (one.op === 'mon' ? [one] : []))
+  return Object.fromEntries(
+    mons.map(({ slot }) => [slot, mons.filter((one) => one.slot === slot).map(({ mon }) => mon)]),
+  )
+}
 
 /** What a page holds beside the game's state: the last instruction, the sets, the foes that came by
  * MON, and whether the battle ended. */
