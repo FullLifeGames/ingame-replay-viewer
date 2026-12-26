@@ -34,7 +34,7 @@ export function pickLine(
   return progress.menu === 'turn' ? TURN_BELOW : NEXT_BELOW
 }
 
-/** Live play's line above the game, in the words of the room and of its view. A game that catches up
- * takes no pick in either view (`catchesUp`). */
+/** Live play's line above the game, in the words of the room and of its view. A game that catches
+ * up takes no pick in either view (`catchesUp`). */
 export const aboveLine = (line: string, view: ViewWord, catchesUp = false): string =>
   (view === 'top' || catchesUp) && line === OWN_LINE ? OWN_BELOW : roomWords(line)
