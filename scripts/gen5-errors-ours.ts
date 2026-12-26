@@ -65,6 +65,7 @@ export const OUR_PARTS: OurParts = {
       'backend/live-spread.ts noSpread who',
       'live-moves.ts frontsOf name',
       'live-moves.ts moveWrites species',
+      'live-moves.ts copiedSlots id',
       'live-moves.ts shownSlots id',
     ],
   "a replay's version, and the pokebw2 commit a replay or the numbers are of": [
@@ -226,7 +227,8 @@ export const OUR_PARTS: OurParts = {
     'backend/shown-moves.ts moveCopies name',
     'backend/shown-moves.ts stoppedBy event.move',
     'backend/used-moves.ts usedMove move',
-    'live-locks.ts selectedMoves move',
+    'live-locks.ts numbersOf move',
+    "live-moves.ts copiedSlots nameOfNumber('move', move)",
     "live-moves.ts drained nameOfNumber('move', dry)",
     'backend/party-mon.ts writtenMon mon.ability',
     'backend/party-mon.ts writtenMon mon.item',

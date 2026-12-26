@@ -1,24 +1,25 @@
-// The Choice lock in Black 2's own menu of live play (#241), and the move without PP (#262). The game has a refusal of its own for
-// it: IsUnselectableMove (pokebw2's src/battle/btl_client.c) reads the condition on the client's
-// copy of the Pokémon before every other bar. The server of the battle sets it, and no block of the
-// log does, so the page sends it before a turn's menu, from Showdown's request. The rule: the
-// Pokémon in place holds a Choice item, the request leaves one listed move open and disables
-// another, and the Pokémon selected that open move since it came in. Without the last part a holder
-// that has not moved yet would hear the lock's words under a Taunt. The move need not be the last
-// one: under Klutz, Embargo and Magic Room the item does nothing and Showdown offers every move, so
-// a lock set before goes, and it returns on the first move once the item works again. A list of
-// Struggle alone names no move, and there the holder is locked into the last one it selected,
-// which the menu shows without PP unless Torment or Disable bars it. Any other list of one move
-// tells nothing, as a move the game locks by itself, so a lock set before stays. The client drops
-// the condition by itself as the Pokémon leaves or faints, and the page forgets it then. Pure: no
-// Node, no DOM; every number comes from build/gen5/bw2.json.
+// The Choice lock in Black 2's own menu of live play (#241), the move without PP and the moves that
+// a transformed Pokémon used (#262). The game has a refusal of its own for the lock:
+// IsUnselectableMove (pokebw2's src/battle/btl_client.c) reads the condition on the client's copy
+// of the Pokémon before every other bar. The server of the battle sets it, and no block of the log
+// does, so the page sends it before a turn's menu, from Showdown's request. The rule: the Pokémon
+// in place holds a Choice item, the request leaves one listed move open and disables another, and
+// the Pokémon selected that open move since it came in. Without the last part a holder that has not
+// moved yet would hear the lock's words under a Taunt. The move need not be the last one: under
+// Klutz, Embargo and Magic Room the item does nothing and Showdown offers every move, so a lock set
+// before goes, and it returns on the first move once the item works again. A list of Struggle alone
+// names no move, and there the holder is locked into the last one it selected, which the menu shows
+// without PP unless Torment or Disable bars it. Any other list of one move tells nothing, as a move
+// the game locks by itself, so a lock set before stays. The client drops the condition by itself as
+// the Pokémon leaves or faints, and the page forgets it then. Pure: no Node, no DOM; every number
+// comes from build/gen5/bw2.json.
 import type { Protocol } from '@pkmn/protocol'
 
 import type { ScriptEvent } from '../script/events.ts'
 import { battleConstant, conditionOp } from './backend/effect-scene.ts'
 import { gen5, gen5Move } from './backend/names.ts'
 import type { ReplayNumbers } from './backend/replay.ts'
-import { selectedSince, stands } from './backend/used-moves.ts'
+import { copiedSince, selectedSince, stands } from './backend/used-moves.ts'
 import { isStruggle } from './live-moves.ts'
 import { moveNum } from './live-round.ts'
 import { isGone, type ServerCommand } from './server-cmd.ts'
@@ -44,12 +45,21 @@ export interface ChoiceLocks {
   ): ServerCommand[]
 }
 
-/** The numbers of the moves that the player's Pokémon `index` selected since it came in. Struggle
- * is none of its moves. */
-export function selectedMoves(events: readonly ScriptEvent[], index: number): number[] {
-  const moves = selectedSince({ events, at: events.length }, { side: 'near', index })
+/** The numbers of `moves`. Struggle is none of a Pokémon's moves. */
+function numbersOf(moves: readonly { readonly move: string }[]): number[] {
   const struggle = gen5Move('Struggle')
   return moves.map(({ move }) => gen5Move(move)).filter((move) => move !== struggle)
+}
+
+/** The numbers of the moves that the player's Pokémon `index` selected since it came in. */
+export const selectedMoves = (events: readonly ScriptEvent[], index: number): number[] =>
+  numbersOf(selectedSince({ events, at: events.length }, { side: 'near', index }))
+
+/** The numbers of the copied moves that the player's Pokémon `index` selected since it turned into
+ * another one; undefined where it holds its own moves. */
+export function copiedMoves(events: readonly ScriptEvent[], index: number): number[] | undefined {
+  const moves = copiedSince({ events, at: events.length }, { side: 'near', index })
+  return moves && numbersOf(moves)
 }
 
 /** The move of the player's Pokémon `index` that has no PP where the request lists Struggle alone:

@@ -21,7 +21,7 @@ import { unshownFoes } from '../../gen5/backend/live-party.ts'
 import type { Gen5Block, Gen5Replay, ReplayNumbers } from '../../gen5/backend/replay.ts'
 import { withOwnMoves } from '../../gen5/backend/own-moves.ts'
 import { setupOf } from '../../gen5/backend/slots.ts'
-import { choiceLocks, dryMove, selectedMoves } from '../../gen5/live-locks.ts'
+import { choiceLocks, copiedMoves, dryMove, selectedMoves } from '../../gen5/live-locks.ts'
 import { type CopiedMoves, type Front, frontsOf, menuMoves } from '../../gen5/live-moves.ts'
 import { forcedPlaces, liveReady, nearParty, type NearSide } from '../../gen5/live-round.ts'
 import { fillPositions } from '../../gen5/menu.ts'
@@ -204,6 +204,7 @@ export class LiveFollow {
     return frontsOf(battle, start, slots, this.style() === 'double').map((front, place) => ({
       ...front,
       dry: dryMove(script.events, order[place] ?? NaN),
+      copied: copiedMoves(script.events, order[place] ?? NaN),
     }))
   }
 

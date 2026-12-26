@@ -3,7 +3,8 @@
 // moves give it (menu-testing.ts). For the specs of the moves in the menu.
 import type { PokemonSet } from '@pkmn/sim'
 
-import { type Bar, type MenuMove, MenuModel } from '../../gen5/backend/menu-testing'
+import type { MenuMove } from '../../gen5/backend/menu-slots-testing'
+import { type Bar, MenuModel } from '../../gen5/backend/menu-testing'
 import { LiveGame } from '../../gen5/backend/live-testing'
 import { gen5Move } from '../../gen5/backend/names'
 import type { ReplayNumbers } from '../../gen5/backend/replay'

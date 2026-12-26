@@ -86,6 +86,20 @@ export function selectedSince(
   return stay.events.filter((one): one is EventOf<'move'> => isSelected(stay, one))
 }
 
+/** The moves that `who` selected since it turned into another Pokémon, before the event at `at`;
+ * undefined where it did not since it came in. */
+export function copiedSince(
+  { events, at }: { readonly events: readonly ScriptEvent[]; readonly at: number },
+  who: PokemonRef,
+): EventOf<'move'>[] | undefined {
+  const stay = stayOf(events, at, who)
+  const turned = stay.events.findLastIndex((one) => one.kind === 'transform' && isOf(stay, one.who))
+  if (turned === -1) return undefined
+  return stay.events
+    .slice(turned + 1)
+    .filter((one): one is EventOf<'move'> => isSelected(stay, one))
+}
+
 /** Whether the effect of the move `id` stands on `who` as the event at `at` comes. */
 export function stands(
   id: string,
