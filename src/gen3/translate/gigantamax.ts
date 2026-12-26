@@ -10,7 +10,7 @@ import { speciesOf } from '../tables/lookup'
 import type { Context } from './context'
 
 /** The game's number of the Gigantamax form of `species`, or of its base species. */
-function formOf(species: string): number | undefined {
+export function gigantamaxFormOf(species: string): number | undefined {
   const known = Dex.species.get(species)
   for (const name of [known.name, known.baseSpecies]) {
     const form = Dex.species.get(`${name}-Gmax`)
@@ -32,7 +32,7 @@ const ownForm = (who: PokemonRef, ctx: Context) => speciesOf(ctx.revealed(who).s
 
 /** A Gigantamax of `who` starts: its form, before the maximum and the growth. */
 export function gigantamaxStart(who: PlacedRef, line: number, ctx: Context): void {
-  const form = formOf(ctx.revealed(who).species)
+  const form = gigantamaxFormOf(ctx.revealed(who).species)
   if (form === undefined) {
     ctx.note(line, mechanicGap('Gigantamax', 'start'))
     return
@@ -51,7 +51,9 @@ export function gigantamaxEnd(who: PlacedRef, line: number, ctx: Context): void 
  * is the Gigantamax form while the target is one.
  */
 export function asItsOwn(who: PlacedRef, line: number, ctx: Context, play: () => void): void {
-  const form = ctx.gigantamaxed.has(keyOf(who)) ? formOf(ctx.revealed(who).species) : undefined
+  const form = ctx.gigantamaxed.has(keyOf(who))
+    ? gigantamaxFormOf(ctx.revealed(who).species)
+    : undefined
   if (form !== undefined) draw(who, ownForm(who, ctx), line, ctx)
   play()
   if (form !== undefined) draw(who, form, line, ctx)

@@ -15,7 +15,7 @@ import type { Instruction } from '../src/gen3/stream/instructions.ts'
 import type { Side } from '../src/script/types.ts'
 import { randomBattle, type RandomPair } from './live-random-teams.ts'
 import type { Setup } from './wasm-live-battle.ts'
-import type { Member, PartyNow } from './wasm-live-parties.ts'
+import { gigantamaxIn, type Member, type PartyNow } from './wasm-live-parties.ts'
 
 const SINGLE = ['moves', 'switches', 'forced', 'bag'] as const
 const DOUBLE = ['foeTarget', 'switchLeft', 'switchRight', 'forcedOne', 'back', 'bag'] as const
@@ -89,7 +89,8 @@ export class RandomJudge {
 
   party(side: Side, request: Protocol.Request | undefined, log: string, poses: Poses): PartyNow {
     const members: readonly Member[] = request?.side?.pokemon ?? []
-    if (side === 'near') return { team: this.near, members, benchHeals: true }
+    const gmax = gigantamaxIn(log, side)
+    if (side === 'near') return { team: this.near, members, benchHeals: true, ...gmax }
     const team = arrivedIn(log)
     const [filler = ''] = team
     // Under a disguise the slot of the Pokémon it shows as holds Zoroark's numbers. Zoroark's own
@@ -104,7 +105,8 @@ export class RandomJudge {
     const behind = members.flatMap((member, place) =>
       poses[place] === undefined ? [] : [{ ...member, active: false }],
     )
-    return { team, members: [...shown, ...behind], filler, stale: this.stale, benchHeals: true }
+    const all = [...shown, ...behind]
+    return { team, members: all, filler, stale: this.stale, benchHeals: true, ...gmax }
   }
 }
 

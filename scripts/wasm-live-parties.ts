@@ -11,6 +11,7 @@ import type { Protocol } from '@pkmn/protocol'
 
 import { benchHealed } from '../src/gen3/bench-heals-testing.ts'
 import { speciesOf } from '../src/gen3/tables/lookup.ts'
+import { gigantamaxFormOf } from '../src/gen3/translate/gigantamax.ts'
 import statuses from '../src/gen3/tables/statuses.json'
 import { HP_SCALE } from '../src/script/hp-scale.ts'
 import type { Side } from '../src/script/types.ts'
@@ -35,6 +36,8 @@ export interface PartyNow {
   readonly hidden?: ReadonlySet<string>
   /** The base species that Mega Evolved or burst in this battle. */
   readonly changed?: ReadonlySet<string>
+  /** The base species that stand under their Gigantamax now: the game holds their form (#259). */
+  readonly gigantamax?: ReadonlySet<string>
   /** Without Team Preview, the first species the far side showed: each slot past `team` holds the
    * filler, a whole copy of it, that the game shows as a ball (#258). */
   readonly filler?: string
@@ -71,7 +74,7 @@ export function partyOf(
     side === 'near' && members.length < species.length
       ? species.filter((name) => members.some(isOf(name)))
       : species
-  return { team: brought, members, changed: changedIn(log, side) }
+  return { team: brought, members, changed: changedIn(log, side), ...gigantamaxIn(log, side) }
 }
 
 /** Who of `side` Mega Evolved or burst, by the lines of `log`. */
@@ -79,6 +82,37 @@ function changedIn(log: string, side: Side): ReadonlySet<string> {
   const player = side === 'near' ? 'p1' : 'p2'
   const line = new RegExp(`^\\|-(?:mega|burst)\\|${player}[ab]: [^|]*\\|([^|\\n]*)`, 'gm')
   return new Set([...log.matchAll(line)].map(([, species = '']) => baseOf(species)))
+}
+
+const ENTRY: ReadonlySet<string> = new Set(['switch', 'drag', 'replace'])
+
+/** The base species by position of one side: who came in there, and who is under its Gigantamax. */
+interface Positions {
+  readonly came: Map<string, string>
+  readonly on: Map<string, string>
+}
+
+/** Whether a line of `kind` ends the Dynamax at its position: a switch, the faint or the end. */
+const endsDynamax = (kind: string, detail: string): boolean =>
+  ENTRY.has(kind) || kind === 'faint' || (kind === '-end' && detail === 'Dynamax')
+
+/** Follows a line of the log that names `player`'s position. */
+function followGigantamax({ came, on }: Positions, line: string, player: string): void {
+  const [, kind = '', ident = '', detail = '', more] = line.split('|')
+  if (!ident.startsWith(player)) return
+  const at = ident.slice(0, 3)
+  if (ENTRY.has(kind)) came.set(at, baseOf(detail.split(',')[0] ?? ''))
+  if (endsDynamax(kind, detail)) on.delete(at)
+  else if (more === 'Gmax') on.set(at, came.get(at) ?? '')
+}
+
+/** Who of `side` stands under its Gigantamax at the end of `log`: from the Dynamax's start to its
+ * end or the faint. */
+export function gigantamaxIn(log: string, side: Side): Pick<PartyNow, 'gigantamax'> {
+  const player = side === 'near' ? 'p1' : 'p2'
+  const positions: Positions = { came: new Map(), on: new Map() }
+  for (const line of log.split('\n')) followGigantamax(positions, line, player)
+  return { gigantamax: new Set(positions.on.values()) }
 }
 
 /** The party slot in `team` of the member of this forme. */
@@ -178,6 +212,20 @@ function formsHeld({ speciesForme, fainted }: Member, changed?: ReadonlySet<stri
   return took ? formsOf(speciesForme) : [speciesForme]
 }
 
+/** Whether the game holds a species that it may hold for `member`: under a Gigantamax the form
+ * alone, where the game has one. `known` gives the number of a form's name. */
+function fits(
+  mon: MonRead,
+  member: Member,
+  { changed, gigantamax }: PartyNow,
+  known: (forme: string) => number,
+): boolean {
+  const { speciesForme } = member
+  const form = gigantamax?.has(baseOf(speciesForme)) ? gigantamaxFormOf(speciesForme) : undefined
+  if (form !== undefined) return mon.species === form
+  return formsHeld(member, changed).some((forme) => mon.species === known(forme))
+}
+
 /** Why a slot's values were not compared. */
 type Left = 'benchHeals' | 'stale'
 
@@ -206,7 +254,7 @@ function leftOut(side: Side, mon: MonRead, member: Member, party: PartyNow): Lef
 
 /** One slot's Pokémon against the request: what differs, and whether it was compared. */
 function slotOff(side: Side, mon: MonRead, name: string, party: PartyNow): SlotFound {
-  const { team, members, hidden, changed } = party
+  const { team, members, hidden } = party
   const member = members.find(isOf(name))
   const known = (forme: string) => speciesOf(hidden?.has(name) ? baseOf(name) : forme).number
   if (member === undefined) {
@@ -215,8 +263,7 @@ function slotOff(side: Side, mon: MonRead, name: string, party: PartyNow): SlotF
     const off = home ? homeOff(mon, known(name)) : ['not in Showdown’s request']
     return { off, member, compared: home }
   }
-  const forms = formsHeld(member, changed)
-  if (!forms.some((forme) => mon.species === known(forme))) {
+  if (!fits(mon, member, party, known)) {
     return { off: ['another species in the game'], member, compared: false }
   }
   const level = levelOff(mon, member)
