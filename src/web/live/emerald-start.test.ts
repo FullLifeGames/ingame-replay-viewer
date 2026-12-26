@@ -46,7 +46,21 @@ describe('the start of a live battle in Emerald (#193)', () => {
   // Scene: the player joined a Gen 8 battle from the Showdown tab.
   it('refuses another generation by its number', () => {
     expect(refusal(started('gen8ou'))).toBe(
-      'Emerald plays Gen 9 battles live, and this one is Gen 8. Play it in your Showdown tab.',
+      "Emerald plays Gen 9 battles and Gen 8's Random Battle live, and this one is another Gen 8 format. Play it in your Showdown tab.",
+    )
+  })
+
+  // Scene: Brilliant Diamond's Random Battle is Gen 8 too, and has no Dynamax.
+  it('refuses Gen 8 BDSP’s Random Battle by its generation', () => {
+    const format = 'gen8bdsprandombattle'
+    expect(refusal(started(format, undefined, null), roomOf(format))).toContain(
+      'this one is another Gen 8 format.',
+    )
+  })
+
+  it('refuses a third generation by its number', () => {
+    expect(refusal(started('gen7ou'))).toBe(
+      "Emerald plays Gen 9 battles and Gen 8's Random Battle live, and this one is Gen 7. Play it in your Showdown tab.",
     )
   })
 

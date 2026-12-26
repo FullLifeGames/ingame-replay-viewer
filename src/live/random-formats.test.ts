@@ -22,12 +22,13 @@ function lacks(id: string): string[] {
 }
 
 describe('the random formats of live play (#258)', () => {
-  it('are the Gen 9 random battles in singles and doubles', () => {
+  it('are the Gen 9 random battles in singles and doubles, and Gen 8’s in singles', () => {
     expect([...RANDOM_FORMATS]).toEqual([
       'gen9randombattle',
       'gen9unratedrandombattle',
       'gen9randombattleblitz',
       'gen9randomdoublesbattle',
+      'gen8randombattle',
     ])
   })
 
@@ -52,7 +53,13 @@ describe('the random formats of live play (#258)', () => {
     'gen99for9randombattle',
     'gen9chatbats',
     'gen9superstaffbrosultimate',
-    'gen8randombattle',
+    // Gen 8's other formats with drawn teams. BDSP's has what `lacks` asks for, and no Dynamax.
+    'gen8bdsprandombattle',
+    'gen8battlefactory',
+    'gen8bssfactory',
+    'gen8hackmonscup',
+    'gen8freeforallrandombattle',
+    'gen8multirandombattle',
     'gen9ou',
     '',
   ])('leaves %j out', (id) => {

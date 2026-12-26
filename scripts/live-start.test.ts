@@ -86,7 +86,7 @@ describe('the start page', () => {
     expect(body).toContain('“Play in Black 2” or “Play in Emerald” stands over the scene')
     // Scene: Random Battles and Random Doubles take neither a paste nor a lead (#258).
     expect(body).toContain(
-      'For Emerald you can also choose [Gen 9] Random Battle or [Gen 9] Random Doubles Battle, which need no team.',
+      'For Emerald you can also choose [Gen 9] Random Battle, [Gen 9] Random Doubles Battle or [Gen 8] Random Battle, which need no team.',
     )
     expect(body).toContain('A Random Battle has no lead to pick.')
   })

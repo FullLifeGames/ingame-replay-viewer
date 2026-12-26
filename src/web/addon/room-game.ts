@@ -1,10 +1,10 @@
 // Which game a battle room gets (#247, #248), from the room's ID alone, which holds the format's ID:
-// `battle-gen5ou-12`. Gen 5 gets Black 2, Gen 9 gets Emerald.
+// `battle-gen5ou-12`. Gen 5 gets Black 2, Gen 9 and Gen 8's Random Battle get Emerald.
 //
 // A button shows only where the game's page can play: a battle with Team Preview, singles or
 // doubles (`src/web/gen5/live-words.ts`, `src/web/live/emerald-start.ts`), and for Emerald the
-// random formats of `src/live/random-formats.ts` too. So other random battles get none, and neither
-// do triples, rotation battles, free-for-alls and multi battles. The spec holds this rule against
+// random formats of `src/live/random-formats.ts` too, whatever their generation. So other random
+// battles get none, and neither do triples, rotation battles, free-for-alls and multi battles. The spec holds this rule against
 // the simulator's formats. The format's ID alone decides: a new format that the patterns here do not
 // know can get a button, and the page then refuses it by name. A page refuses from the battle
 // itself too: a turn past the first, and for Black 2 a move Gen 5 lacks or a team that no IVs, EVs
@@ -42,8 +42,8 @@ export const EMERALD: RoomGame = {
   needsSuspension: true,
 }
 
-/** Each generation's game, and the words in a format's ID that say its page does not play it,
- * unless the format is on the list of random formats. */
+/** Each generation's game, and the words in a format's ID that say its page does not play it. The
+ * list of random formats goes before this table. */
 const GAMES = [
   {
     generation: 'gen5',
@@ -64,9 +64,9 @@ const GAMES = [
 export function roomGame(room: string): RoomGame | undefined {
   if (!BATTLE_ROOM.test(room)) return undefined
   const format = formatOfRoom(room)
+  if (playsRandom(format)) return EMERALD
   const found = GAMES.find(({ generation }) => format.startsWith(generation))
-  if (found === undefined) return undefined
-  return playsRandom(format) || !found.notPlayed.test(format) ? found.game : undefined
+  return found === undefined || found.notPlayed.test(format) ? undefined : found.game
 }
 
 /** What stands in the button's place where the browser cannot run `game`. */

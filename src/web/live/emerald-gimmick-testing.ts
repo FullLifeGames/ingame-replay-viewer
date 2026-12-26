@@ -1,6 +1,6 @@
 // Emerald's menus without the page, for the specs of the gimmicks (#252): the CHOOSE that a request
-// opens, and what follows the player's end of it. The page plays Gen 9 alone, so a Dynamax reaches
-// its menus through here.
+// opens, and what follows the player's end of it. The page plays a Dynamax in Gen 8's Random Battle
+// alone, so the specs' custom games reach its menus through here.
 import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 import type { PokemonSet } from '@pkmn/sim'

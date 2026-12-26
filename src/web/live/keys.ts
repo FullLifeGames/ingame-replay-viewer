@@ -54,7 +54,7 @@ export const KEY_TABLE: readonly KeyRow[] = [
     key: 'START',
     shown: 'Enter',
     button: 'Start',
-    does: 'In the move menu, switches Mega Evolution, a Z-Move or Terastallization on or off. In a double’s action menu, switches between HP bars and numbers.',
+    does: 'In the move menu, switches Mega Evolution, a Z-Move, Dynamax or Terastallization on or off. In a double’s action menu, switches between HP bars and numbers.',
   },
   {
     code: 'KeyC',

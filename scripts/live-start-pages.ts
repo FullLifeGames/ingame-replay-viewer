@@ -76,7 +76,7 @@ const BOTH_GAMES = {
   format:
     'Choose the format [Gen 5] OU for Black 2 or [Gen 9] OU for Emerald, and one of your teams',
   random:
-    ' For Emerald you can also choose [Gen 9] Random Battle or [Gen 9] Random Doubles Battle, which need no team.',
+    ' For Emerald you can also choose [Gen 9] Random Battle, [Gen 9] Random Doubles Battle or [Gen 8] Random Battle, which need no team.',
   lead: 'With a team, click in both windows the Pokémon that leads. A Random Battle has no lead to pick.',
   button: '“Play in Black 2” or “Play in Emerald” stands',
 }

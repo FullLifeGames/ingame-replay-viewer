@@ -27,11 +27,18 @@ const BACK_KEY = KEY_TABLE.find(({ key }) => key === 'B')?.shown ?? 'B'
 
 const PLAY_THERE = 'Play it in your Showdown tab.'
 
+/** The generation of which Emerald plays the Random Battle alone (#259). */
+const RANDOM_GEN = 8
+
+/** What the battle is, where its generation rules it out. */
+const generationOf = (gen: number): string =>
+  gen === RANDOM_GEN ? `another Gen ${String(gen)} format` : `Gen ${String(gen)}`
+
 /** Why Emerald does not play a battle live, before the game starts. */
 function refusedLine(refusal: EmeraldRefusal): string {
   switch (refusal.kind) {
     case 'gen':
-      return `Emerald plays Gen ${String(LIVE_GEN)} battles live, and this one is Gen ${String(refusal.gen)}. ${PLAY_THERE}`
+      return `Emerald plays Gen ${String(LIVE_GEN)} battles and Gen ${String(RANDOM_GEN)}'s Random Battle live, and this one is ${generationOf(refusal.gen)}. ${PLAY_THERE}`
     case 'preview':
       return `Emerald plays Gen ${String(LIVE_GEN)} battles with Team Preview, Random Battles and Random Doubles. ${PLAY_THERE}`
   }

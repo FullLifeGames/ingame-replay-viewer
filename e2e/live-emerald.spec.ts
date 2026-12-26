@@ -43,7 +43,7 @@ test('shows the steps, the keys and a line before any battle', async ({ page }) 
   const steps = page.locator('#live-steps')
   await expect(steps).toContainText('pick your lead there too, or both leads of a double')
   await expect(steps).toContainText(
-    'It plays Gen 9 singles and doubles with Team Preview, Random Battles and Random Doubles.',
+    "It plays Gen 9 singles and doubles with Team Preview, Gen 9 Random Battles and Random Doubles, and Gen 8's Random Battle.",
   )
   await expect(page.locator('#join')).toBeDisabled()
 })
@@ -89,7 +89,7 @@ test('ends a file that is no Emerald in a sentence on the page', async ({ page }
 test('refuses a Gen 8 battle at turn 1 by its number', async ({ browser }) => {
   const page = await joined(browser, battle('gen8ou'))
   await expect(page.locator('#status')).toHaveText(
-    `Emerald plays Gen 9 battles live, and this one is Gen 8. ${REFUSAL_PLAY_THERE}`,
+    `Emerald plays Gen 9 battles and Gen 8's Random Battle live, and this one is another Gen 8 format. ${REFUSAL_PLAY_THERE}`,
     { timeout: 20_000 },
   )
 })
@@ -116,7 +116,9 @@ test('asks for the dump when a battle at turn 1 starts before it', async ({ brow
 // Scene: no game runs, so Enter on the focused Join button is the browser's and presses it.
 test('lets Enter press the Join button while no game runs', async ({ browser }) => {
   const page = await joined(browser, battle('gen8ou'), 'enter')
-  await expect(page.locator('#status')).toContainText('Gen 8', { timeout: 20_000 })
+  await expect(page.locator('#status')).toContainText('another Gen 8 format', {
+    timeout: 20_000,
+  })
 })
 
 // Scene: the battle came before the dump, and the dump's field kept the focus after the pick.
