@@ -1,7 +1,7 @@
-// node scripts/wasm-live.ts near|far|revive|doubles-near|doubles-far|vgc|natdex-near|natdex-far|
-// natdex-doubles-near|natdex-doubles-far|dynamax|random-near|random-far|random-doubles-near|
-// random-doubles-far|random-fox|random-foe-fox|random8-near|random8-far|random8-types|random8-fox|
-// <seed> --out <dir>
+// node scripts/wasm-live.ts near|far|revive|doubles-near|doubles-far|vgc|doubles-last|natdex-near|
+// natdex-far|natdex-doubles-near|natdex-doubles-far|dynamax|random-near|random-far|
+// random-doubles-near|random-doubles-far|random-fox|random-foe-fox|random8-near|random8-far|
+// random8-types|random8-fox|<seed> --out <dir>
 // [--suspend] (#194): plays a whole battle live in the WebAssembly build
 // (build/wasm/irv-emerald.js) in Node, by keys alone. The practice battle's two sample teams meet
 // in @pkmn/sim, and the page's own player writes the parts and takes the picks
@@ -10,7 +10,8 @@
 // the pinned battles that the near and the far side win, and `revive` is the pinned battle in which
 // the near side's Pawmot uses Revival Blessing (#231, scripts/wasm-live-seeds.ts). `doubles-near`
 // and `doubles-far` are whole Doubles OU battles, and `vgc` a VGC 2025 Reg I battle that brings
-// four of six (#251, wasm-live-double-setups.ts).
+// four of six (#251, wasm-live-double-setups.ts). `doubles-last` is a Doubles OU battle in which two
+// places are forced with one Pokémon left, and B in the left list sends it to the right one (#261).
 // The `natdex` runs are National Dex battles with Mega Evolution, Z-Moves and Ultra Burst, and
 // `dynamax` is a Gen 8 battle with a Gigantamax (#252, wasm-live-gimmick-setups.ts). The `random`
 // runs are Gen 9 Random Battles without Team Preview (#258), and the `random8` runs Gen 8's with

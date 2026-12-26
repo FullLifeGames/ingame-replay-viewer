@@ -4,7 +4,8 @@
 // picks; wasm-live.test.ts pins what they hold. `doubles-near` and `doubles-far` are Doubles OU
 // battles that the near and the far side win, and `vgc` is a VGC battle (#251), each with every
 // scene of a double; in `vgc` the foe's Urshifu, whose forme Team Preview hides, comes in after
-// the leads. wasm-live-doubles.test.ts pins them. `natdex-*` are National Dex battles that the near
+// the leads. `doubles-last` is a Doubles OU battle in which the near side leaves the left place empty
+// for its last Pokémon (#261). wasm-live-doubles.test.ts pins them. `natdex-*` are National Dex battles that the near
 // and the far side win, and `dynamax` is a Gen 8 battle (#252), each with every gimmick scene of its
 // run (wasm-live-gimmick-setups.ts). wasm-live-gimmicks.test.ts pins them. `random-*` are Gen 9
 // Random Battles and Random Doubles (#258), `near` and `far` by the winner: in `random-fox` the
@@ -18,6 +19,7 @@ export const LIVE_SEEDS = {
   'doubles-near': 10,
   'doubles-far': 34,
   vgc: 118,
+  'doubles-last': 99,
   'natdex-near': 62,
   'natdex-far': 84,
   'natdex-doubles-near': 37,

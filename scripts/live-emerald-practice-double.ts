@@ -98,7 +98,7 @@ export class DoubleRound {
   open(request: Protocol.Request, log: string): Place {
     if (request.rqid !== this.rqid) this.picks = []
     this.rqid = request.rqid
-    const place = askedPlace(request, this.picks.length)
+    const place = askedPlace(request, this.picks.length, this.picks)
     if (place === undefined) throw new Error('the request asks no further Pokémon')
     const team = this.species.map((species) => ({ species }))
     const rows = startOrder(team, request)
@@ -118,12 +118,13 @@ export class DoubleRound {
   }
 
   /** Books the act of the menu `at`; the whole answer for Showdown once no Pokémon is left to
-   * ask. A pick with no answer and B back give none. */
+   * ask. A pick with no answer and B give none; B in the left list leaves that place empty, and B
+   * at the right one leads back to the left. */
   made(at: Place, act: MenuAct): string | undefined {
-    if (act.kind === 'back') this.picks = []
+    if (act.kind === 'back') this.picks = at.place === 0 ? [PASS] : []
     if (act.kind === 'back' || act.kind === 'bag' || act.kind === 'locked') return undefined
     const all = [...at.picks, pickOf(at, act)]
-    if (askedPlace(at.request, all.length) !== undefined) {
+    if (askedPlace(at.request, all.length, all) !== undefined) {
       this.picks = all
       return undefined
     }
