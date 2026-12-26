@@ -7,6 +7,7 @@ import { gimmickWish } from './live-emerald-practice-gimmick.ts'
 import { DEFAULT_SEED, runFormat, type RunFormat } from './live-emerald-practice-options.ts'
 import { gimmickFaults, gimmickShown, sceneLines } from './live-emerald-practice-verdict.ts'
 import { pickChoice, seededRandom } from './live-opponent.ts'
+import { randomBattle } from './live-random-teams.ts'
 import { PRACTICE_TEAMS } from './live-teams.ts'
 import { gimmickOf, moveKeys } from './wasm-run-choose-keys.ts'
 
@@ -94,6 +95,33 @@ describe('the gimmick that the practice runs pick', () => {
     },
     BATTLES_MS,
   )
+})
+
+// Scene: the run of a Gen 8 Random Battle presses Dynamax at the first menu (#259).
+describe('the Dynamax that the practice runs pick', () => {
+  it('takes it where the request offers it, and reads it from the keys', () => {
+    const { format, teams } = randomBattle('plain8')
+    const game = new Gen9Game(teams, format)
+    const { request } = game.live.p1
+    if (request === undefined) throw new Error('no menu')
+    expect(gimmickWish({ request, place: 0, picks: [] })).toMatchObject({ gimmick: 'max' })
+    expect(gimmickOf(moveKeys(1, 'max'))).toBe('max')
+    const act = practiceActor(DEFAULT_SEED, format)(request)
+    expect(bare(act.choice ?? '')).toMatch(/^move \d max$/)
+    game.offer('p1', bare(act.choice ?? ''))
+    game.offer('p2', 'default')
+    expect(gimmickShown('max', game.live.p1.log.split('\n'))).toBe(true)
+  })
+
+  it('is in the log as the player’s own Dynamax alone', () => {
+    expect(gimmickShown('max', ['|-start|p1a: Chansey|Dynamax'])).toBe(true)
+    expect(gimmickShown('max', ['|-start|p1a: Lapras|Dynamax|Gmax'])).toBe(true)
+    expect(gimmickShown('max', ['|-start|p2a: Lapras|Dynamax|Gmax'])).toBe(false)
+    expect(gimmickShown('max', ['|-start|p1a: Chansey|Substitute'])).toBe(false)
+    expect(gimmickFaults(['max'], new Map(), [])).toEqual([
+      'the run picked no gimmick in the game, not a Dynamax',
+    ])
+  })
 })
 
 describe('the verdict on the gimmicks', () => {

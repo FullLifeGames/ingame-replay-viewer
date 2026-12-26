@@ -93,7 +93,7 @@ const staysIn = ({ id }: Shown): boolean => !Dex.moves.get(id).selfSwitch
 const stayingPlaces = (moves: readonly Shown[]): number[] =>
   moves.flatMap((move, at) => (isUsable(move) && staysIn(move) ? [at] : []))
 
-/** A turn's wish: a Mega Evolution, a Z-Move or a Tera as soon as one is on offer, then the holder
+/** A turn's wish: a Mega Evolution, a Z-Move, a Dynamax or a Tera as soon as one is on offer, then the holder
  * of a Choice item. */
 function turnWish(
   request: Protocol.MoveRequest,
@@ -118,7 +118,7 @@ function turnWish(
   return first === undefined ? undefined : { kind: 'move', slot: first }
 }
 
-/** The turn's move with the Mega Evolution or Z-Move on offer, if any. */
+/** The turn's move with the Mega Evolution, Z-Move or Dynamax on offer, if any. */
 function gimmickTurn(request: Protocol.Request): PlayerPick | undefined {
   const pick = gimmickWish({ request, place: 0, picks: [] })
   return pick?.kind === 'move' ? pick : undefined
@@ -159,7 +159,7 @@ const benchRows = ({ side }: Protocol.MoveRequest): number[] =>
   side.pokemon.flatMap((mon, row) => (row > 0 && !mon.fainted ? [row] : []))
 
 /** The pick of the wanted kind that the request allows, if any: a move that keeps its user in,
- * with a Mega Evolution or a Z-Move where one is on offer and without Tera, or a switch. */
+ * with a Mega Evolution, a Z-Move or a Dynamax where one is on offer and without Tera, or a switch. */
 function roomWish(
   request: Protocol.Request,
   want: 'move' | 'switch',

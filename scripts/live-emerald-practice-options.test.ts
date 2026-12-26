@@ -123,4 +123,18 @@ describe('the random formats of the run through the add-on (#258)', () => {
       { doubles: true, leads: [], tera: true, gimmicks: [] },
     ])
   })
+
+  // Scene: Gen 8 has Dynamax and no Terastallization, though no clause of its rules says so (#259).
+  it('play Gen 8’s Random Battle with a Dynamax and no Terastallization', () => {
+    for (const more of ['', ' --room', ' --room --whole']) {
+      const args = `--frames out${more} --format gen8randombattle`.split(' ')
+      expect(runOptions(args).format).toBe('gen8randombattle')
+    }
+    expect(runFormat('gen8randombattle')).toEqual({
+      doubles: false,
+      leads: [],
+      tera: false,
+      gimmicks: ['max'],
+    })
+  })
 })
