@@ -252,10 +252,10 @@ function playMove(state: BattleState, op: OpOf<'move'>): void {
   if (move === MOVES.allySwitch) allySwitch(state, user)
 }
 
-/** MON: the slot holds the record from then on; an item it was given stays. */
+/** MON: the slot holds the record from then on, built anew and so with no item
+ * (Replay_CreateMonOfSlot). */
 function arrive(state: BattleState, { side, slot, mon }: OpOf<'mon'>): void {
-  const held = state.parties[side]
-  held[slot] = { ...slotOfMon(mon), item: held[slot]?.item ?? 0 }
+  state.parties[side][slot] = slotOfMon(mon)
 }
 
 type Effect<K extends Op> = (state: BattleState, op: OpOf<K>) => void
