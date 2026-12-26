@@ -78,6 +78,28 @@ describe('a forme of the battle in the check of a party (#259)', () => {
     expect(off([...lines, '|switch|p1a: Snorlax|Snorlax|1/1'], 'Aegislash-Blade')).toEqual([])
   })
 
+  // Showdown takes a Terastallized forme back at the faint, with a silent `detailschange` that
+  // names no position. The game keeps it.
+  it('stays where the request takes a Terastallized one back at its faint', () => {
+    const lines = [
+      '|switch|p1a: Morpeko|Morpeko-Hangry, L88, F, tera:Electric|154/245',
+      '|faint|p1a: Morpeko',
+    ]
+    const back = '|detailschange|p1: Morpeko|Morpeko, L88, F|[silent]'
+    const held = (log: readonly string[], game: string) => {
+      const members = [member('Morpeko', true, true)]
+      const request = { side: { pokemon: members } } as never
+      const party = partyOf('near', [{ species: 'Morpeko' }], request, log.join('\n'))
+      return compareParty('near', [read(game, 0)], party).differences
+    }
+    const other = ['near slot 1 (Morpeko): another species in the game']
+    expect(held([...lines, back], 'Morpeko-Hangry')).toEqual([])
+    expect(held([...lines, back], 'Morpeko')).toEqual(other)
+    expect(held(lines, 'Morpeko-Hangry')).toEqual(other)
+    const again = '|switch|p1a: Morpeko|Morpeko, L88, F, tera:Electric|100/245'
+    expect(held([...lines, back, again], 'Morpeko-Hangry')).toEqual(other)
+  })
+
   it('counts in a random battle too', () => {
     const members = [member('Aegislash', true)]
     const request = { side: { pokemon: members } } as never
