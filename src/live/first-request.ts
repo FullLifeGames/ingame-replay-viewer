@@ -156,7 +156,7 @@ function checked(first: LiveBattle, now: LiveBattle, { order, sendIns }: Walk): 
   if (JSON.stringify(theirs) === JSON.stringify(sendIns)) return first
   const poser = truth?.members.find(({ poses }) => poses)
   if (poser !== undefined) throw new FirstUnknownError('disguise', poser.mon.speciesForme)
-  throw new FirstUnknownError('order', 'the party')
+  throw new FirstUnknownError('party', 'the party')
 }
 
 /** The battle at its first request for a move, from `now` alone. */

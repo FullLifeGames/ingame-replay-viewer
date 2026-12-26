@@ -94,6 +94,7 @@ const FIRST_WHY: Readonly<Record<FirstUnknown, (who: string) => string>> = {
   item: (who) => `the battle's log does not show what item your ${who} held at the start`,
   copied: (who) => `your ${who} copied moves`,
   order: (who) => `the battle's log does not show when your ${who} came in`,
+  party: () => "the battle's log does not show how your party got into its order",
 }
 
 /** Why Black 2 does not come to the turn of a battle past turn 1. */

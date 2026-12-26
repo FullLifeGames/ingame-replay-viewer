@@ -86,6 +86,7 @@ describe('the status line', () => {
     ['item', "because the battle's log does not show what item your Zoroark held at the start."],
     ['copied', 'because your Zoroark copied moves.'],
     ['order', "because the battle's log does not show when your Zoroark came in."],
+    ['party', "because the battle's log does not show how your party got into its order."],
   ] as const)('says why it cannot catch up: %s', (why, words) => {
     expect(errorLine(new FirstUnknownError(why, 'Zoroark'))).toBe(
       `Black 2 cannot catch up with this battle, ${words} Go on in your Showdown tab.`,
