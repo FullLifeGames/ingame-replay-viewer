@@ -12,6 +12,7 @@ import {
   jumpRun,
   jumpSteps,
   nearClient,
+  menuActions,
   nearClientAt,
   PICTURE_SETTLE,
 } from './jump-run.ts'
@@ -302,6 +303,24 @@ describe('nearClientAt', () => {
   it('throws by name without exactly one server', () => {
     expect(() => nearClientAt(ramWith([]), numbers, 'single')).toThrow(
       'does not hold exactly one server',
+    )
+  })
+})
+
+// Scene: the entry ended at the battle's first menu, whose actions the client points at (#262).
+describe('menuActions', () => {
+  const CLIENT = MAIN_RAM_START + 0x300
+  const AT = CLIENT + memberOf(BtlClient, 'procAction').offset
+  const numbers = { skip: SKIP }
+
+  it('reads where the actions of the open menu lie', () => {
+    const read = (address: number) => (address === AT ? MAIN_RAM_START + 0x900 : 0)
+    expect(menuActions(numbers, CLIENT, read)).toBe(MAIN_RAM_START + 0x900)
+  })
+
+  it('throws by name on a client that points at no actions', () => {
+    expect(() => menuActions(numbers, CLIENT, () => 0)).toThrow(
+      'the client points at no actions at its menu',
     )
   })
 })

@@ -28,6 +28,10 @@ export const monAddressOf = (monId: number): number => MONS + monId * MON_ROOM
 export const monPointerOf = ({ pokeCon }: BattleNumbers, monId: number): number =>
   CONTAINER + offsetOf(pokeCon, 'mons', 'BtlPokeCon') + 4 * monId
 
+/** Where the near client keeps the pointer to the actions of its open menu. */
+export const procActionAt = ({ skip }: Bw2Numbers): number =>
+  CLIENT + offsetOf(skip.layouts.BtlClient, 'procAction', 'the battle')
+
 /** The words of the battle by their address. */
 export function battleWords({ battle, skip }: Bw2Numbers): [number, number][] {
   const at = (base: number, layout: StructLayout, field: string) =>

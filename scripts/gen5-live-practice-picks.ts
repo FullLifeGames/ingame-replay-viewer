@@ -50,8 +50,8 @@ export const PRACTICE_SCENES = [
   { scene: 'showdownFirst', turn: 8 },
 ] as const
 
-/** A double's first menu answered by the Showdown tab before the player: the page closes it by
- * keys, which look for a first move that the ally can do without (#199). */
+/** A double's first menu answered by the Showdown tab before the player: the page closes it
+ * (#199). */
 const FIRST_CLOSE = { scene: 'firstClose', turn: 1 } as const
 
 export type PracticeScene = (typeof PRACTICE_SCENES)[number]['scene'] | 'firstClose'

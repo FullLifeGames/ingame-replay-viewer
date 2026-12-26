@@ -109,12 +109,14 @@ describe('livePlayer at a menu', () => {
     expect(again).toContain('write menu-turn')
   })
 
-  // Scene: the Showdown tab chose turn 1 while the game's first menu stood open (D6).
-  it('closes the menu by keys and hands out nothing when the other tab chose first', async () => {
+  // Scene: both screens; the Showdown tab chose turn 1 while the game's first menu stood open.
+  it('closes the first menu by time and hands out nothing when the other tab chose first', async () => {
     const { live, plans, turn } = await atFirstMenu()
     turn('move 2')
-    expect(names(plans.at(-1))).toContain('until closed')
-    expect(names(plans.at(-1))).not.toContain('write close')
+    const close = plans.at(-1)
+    expect(names(close)).toContain('write close')
+    expect(close?.steps.some(({ kind }) => kind === 'press')).toBe(false)
+    expect(live.progress().pressing).toBeUndefined()
     expect(live.choices()).toEqual([])
   })
 

@@ -126,8 +126,8 @@ async function crashedScene(ctx: PracticeCtx, open: OpenMenu): Promise<void> {
 }
 
 /** The Showdown tab answers first while the game's menu stands open: the page closes the menu and
- * hands out nothing. At a double's first menu that is the page's close by keys, as no message has
- * told it the client's words yet. */
+ * hands out nothing. At a double's first menu too it closes by time, at the actions that the near
+ * client points at (#262). */
 async function answeredFirst(
   ctx: PracticeCtx,
   open: OpenMenu,

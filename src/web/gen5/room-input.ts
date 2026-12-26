@@ -1,7 +1,7 @@
 // What reaches Black 2 in Showdown's battle room (#257, #260). While the game's menu is out of
 // sight, because the top screen shows alone or the whole frame is away, no gamepad may reach it;
 // keys and taps stop at the `inert` place of the game (../live/room-views.ts). While the page
-// presses keys of its own, such as to close the battle's first menu, a press of the player would
+// presses keys of its own, as the direct entry does, a press of the player would
 // send the game elsewhere, so none reaches it, on a pad or in the page. The page's own keys go to
 // the game manager and pass neither.
 //

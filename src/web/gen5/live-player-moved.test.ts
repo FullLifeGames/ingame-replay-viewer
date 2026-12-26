@@ -40,7 +40,7 @@ describe('livePlayer during the entry', () => {
     turn('move 2')
     end()
     const held = names(plans.at(-1)).filter((name) => /^(write|until)/.test(name))
-    expect(held).toEqual(['write hold', 'until closed'])
+    expect(held).toEqual(['write hold', 'write close', 'until closed', 'write reopen'])
     end()
     const writes = names(plans.at(-1)).filter((name) => name.startsWith('write'))
     expect([writes[0], writes.at(-1)]).toEqual(['write b1', 'write menu-turn'])

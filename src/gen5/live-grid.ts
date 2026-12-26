@@ -1,6 +1,6 @@
 // The keys of Black 2's battle menus: the chains that open a screen or lead back from one, and the
 // walk over the two-column grid of the move buttons, the party list and a double's target plates
-// (#199). The page's first close and the run scripts press them, so each chain stands here once.
+// (#199). The run scripts press them, so each chain stands here once.
 // Plain TypeScript with imports of types only, so Node loads it as it is.
 import type { Button } from './macro.ts'
 

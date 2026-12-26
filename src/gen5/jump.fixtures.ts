@@ -25,6 +25,7 @@ export const SKIP: SkipNumbers = {
         mainModule: { offset: 0x0c, size: 8 },
         'recPlayer.skipCount': { offset: 0x5a, size: 4 },
         'recPlayer.skipTarget': { offset: 0x66, size: 4 },
+        procAction: { offset: 0x74, size: 4 },
         mainProc: { offset: 0x84, size: 8 },
       },
       upTo: 'mainProc',

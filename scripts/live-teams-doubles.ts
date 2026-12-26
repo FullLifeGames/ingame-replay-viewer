@@ -17,7 +17,7 @@ const member = (species: string, moves: readonly string[], rest: Rest): PokemonS
 
 /** The near team: Latios and Metagross lead, Zoroark waits at the back to come in as a disguise;
  * Latios and Heatran stand at level 50. Latios's first move, Helping Hand, aims at the ally
- * alone, so the page's first close must pick another move for it (#199). */
+ * alone, so the run meets a move that only the ally can take (#199). */
 export const DOUBLES_NEAR: readonly PokemonSet[] = [
   member('Latios', ['Helping Hand', 'Draco Meteor', 'Surf', 'Protect'], {
     ability: 'Levitate',

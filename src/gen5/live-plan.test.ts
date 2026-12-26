@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { REPLAY_NUMBERS } from './backend/replay.fixtures'
 import type { Bw2Numbers } from './bw2-numbers'
-import { closeRun, firstCloseRun, holdRun, PICK, pickStep, roundRun } from './live-plan'
+import { closeRun, holdRun, PICK, pickStep, roundRun } from './live-plan'
 import type { MacroStep } from './macro'
 import { MENU_NUMBERS } from './menu.fixtures'
 
@@ -43,16 +43,15 @@ describe('holdRun', () => {
     expect(pickStep(plan)).toBe(1)
   })
 
-  // Scene: turn 1 played on Showdown while the entry ran; the first menu closes by keys at once, as
-  // no message may come to close it later.
-  it('holds the server, then closes the first menu by keys when the battle moved on', () => {
-    const plan = holdRun(NUMBERS, ADAPTER, { movedOn: 'single' })
+  // Scene: turn 1 played on Showdown while the entry ran; the first menu closes by time at once,
+  // as no message may come to close it later (#262).
+  it('holds the server, then closes the first menu by time when the battle moved on', () => {
+    const plan = holdRun(NUMBERS, ADAPTER, { close: ACTIONS })
     const steps = named(plan.steps)
     expect(steps[0]).toBe('write hold')
-    expect(steps.slice(1)).toEqual(named(firstCloseRun(NUMBERS, ADAPTER).steps))
+    expect(steps.slice(1)).toEqual(named(closeRun(NUMBERS, ADAPTER, ACTIONS).steps))
+    expect(plan.steps.some(({ kind }) => kind === 'press')).toBe(false)
     expect(pickStep(plan)).toBeUndefined()
-    const double = named(holdRun(NUMBERS, ADAPTER, { movedOn: 'double' }).steps)
-    expect(double.slice(1)).toEqual(named(firstCloseRun(NUMBERS, ADAPTER, 'double').steps))
   })
 })
 
@@ -120,49 +119,5 @@ describe('closeRun', () => {
     expect(close?.kind === 'write' && close.writes[0]).toMatchObject({ address: ACTIONS - 24 })
     expect(reopen?.kind === 'write' && reopen.writes[0]).toMatchObject({ bytes: [0, 0, 0, 0] })
     expect(untilOf(plan.steps, 'closed').limit).toBeLessThan(Number.POSITIVE_INFINITY)
-  })
-})
-
-// Scene: the Showdown tab chose turn 1 while the battle's first menu stood open; the page knows
-// no cmdLimitTime yet (D6).
-describe('firstCloseRun', () => {
-  it('presses B, B, then the keys to the first move, and waits for the answer', () => {
-    const plan = firstCloseRun(NUMBERS, ADAPTER)
-    const presses = named(plan.steps).filter((step) => step.startsWith('press'))
-    expect(presses).toEqual(
-      ['B', 'B', 'X', 'Up', 'A', 'X', 'Up', 'Left', 'A'].map((key) => `press ${key}`),
-    )
-    expect(named(plan.steps).slice(-2)).toEqual(['until closed', 'mark first-closed'])
-  })
-
-  // Scene: the same in a double; the player may stand at the second Pokémon's move page.
-  it('goes back to the first Pokémon of a double, then picks a move and a target for each', () => {
-    const plan = firstCloseRun(NUMBERS, ADAPTER, 'double')
-    const presses = named(plan.steps).filter((step) => step.startsWith('press'))
-    const target = ['X', 'Up', 'Up', 'Left', 'A']
-    const each = ['X', 'Up', 'A', ...target, ...target]
-    const back = Array.from({ length: 8 }, () => 'B')
-    expect(presses).toEqual([...back, ...each, ...each].map((key) => `press ${key}`))
-    expect(named(plan.steps).slice(-2)).toEqual(['until closed', 'mark first-closed'])
-  })
-
-  // Scene: the left Pokémon's first move only the ally can take; it presses its second move and
-  // then HOME and A for the target, the right one its first move.
-  it('presses each Pokémon’s own move when the request names it', () => {
-    const first = [3, 0]
-    const plan = firstCloseRun(NUMBERS, ADAPTER, 'double', first)
-    const presses = named(plan.steps).filter((step) => step.startsWith('press'))
-    const home = ['X', 'Up', 'Up', 'Left']
-    const left = ['X', 'Up', 'A', ...home, 'Down', 'Right', 'A', ...home, 'A']
-    const right = ['X', 'Up', 'A', ...home, 'A', ...home, 'A']
-    const back = Array.from({ length: 8 }, () => 'B')
-    expect(presses).toEqual([...back, ...left, ...right].map((key) => `press ${key}`))
-  })
-
-  // Scene: one Pokémon left, so the game asks for one menu only; the chain presses once.
-  it('presses for one Pokémon alone when the request names one', () => {
-    const plan = firstCloseRun(NUMBERS, ADAPTER, 'double', [0])
-    const presses = named(plan.steps).filter((step) => step.startsWith('press'))
-    expect(presses).toHaveLength(8 + 3 + 5 + 5)
   })
 })

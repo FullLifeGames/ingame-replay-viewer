@@ -15,6 +15,7 @@ import type { Protocol } from '@pkmn/protocol'
 
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import type { LiveHook, RunReport } from '../../gen5/hook.ts'
+import { nearClientAt } from '../../gen5/jump-run.ts'
 import { liveAnswer, menuOf } from '../../gen5/live-round.ts'
 import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveChoice } from '../../live/choice.ts'
@@ -197,7 +198,7 @@ class LivePlayer {
     if (!this.begun) this.begin()
     else if (running === undefined) this.next(files)
     else if (this.atPick(renewed(running, battle)) && isOutrun(running, battle)) {
-      this.queue(this.runs.close(files.numbers, running.request))
+      this.queue(this.runs.close(files.numbers))
     }
   }
 
@@ -268,14 +269,14 @@ class LivePlayer {
   }
 
   /** The entry stands at the battle's first menu. When the battle moved on meanwhile, or the player
-   * picks outside the game, the hold closes that menu by keys at once: a close at turn 1 would hold
-   * the turn back by many seconds. */
+   * picks outside the game, the hold closes that menu at once. */
   private held(entry: Running, numbers: Bw2Numbers): void {
-    this.late.held(numbers)
+    const client = nearClientAt(this.deps.mainRam(), numbers, this.battle.style())
+    this.late.held(client)
     // The line of the start would stay over the first menu (#185).
     if (this.going === undefined) this.deps.say(LIVE_PLAYING)
     const closes = isOutrun(entry, this.battle.battle) || this.deps.picksElsewhere?.() === true
-    this.queue(this.runs.hold(numbers, entry, closes))
+    this.queue(this.runs.hold(numbers, entry, { client, closes }))
   }
 
   /** Reads the player's picks and hands out their answer, or prints why they have none and opens the

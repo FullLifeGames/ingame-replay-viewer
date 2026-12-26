@@ -6,13 +6,7 @@ import type { ViteDevServer } from 'vite'
 
 import { startGen5Server } from '../scripts/gen5-serve.ts'
 import { SENT_LINE } from '../src/web/gen5/live-words.ts'
-import {
-  MENU_BACK,
-  NEXT_BELOW,
-  OWN_BELOW,
-  TURN_BELOW,
-  WAITS_BELOW,
-} from '../src/web/gen5/room-lines.ts'
+import { NEXT_BELOW, OWN_BELOW, TURN_BELOW, WAITS_BELOW } from '../src/web/gen5/room-lines.ts'
 import { ROOM_BAR } from '../src/web/live/room-port.ts'
 import { roomWords } from '../src/web/live/room-words.ts'
 import { SAID, STATE_SAID } from '../src/web/practice/live-said.ts'
@@ -193,12 +187,9 @@ const barBeside = ({ game }: RoomPage) =>
     return classList.contains('bar-beside')
   })
 
-test('cuts none of the lines of the top screen, nor the one of a menu on its way back', async ({
-  page,
-}) => {
+test('cuts none of the lines of the top screen', async ({ page }) => {
   const room = await openRoom(page, showdown.origin)
   await startGame(room)
-  const { game } = room
   await writeList(
     room,
     Array.from({ length: 123 }, (_, line) => `|c|a|${String(line)}`),
@@ -221,13 +212,6 @@ test('cuts none of the lines of the top screen, nor the one of a menu on its way
   }
   await overScene(page, 472, 266)
   await expect.poll(() => barBeside(room)).toBe(false)
-  await game.getByRole('button', { name: 'Both screens' }).click()
-  await say(page, 'over')
-  await expect(game.locator('#room-stand')).toBeVisible()
-  for (const [width, height] of BESIDE) {
-    await overScene(page, width, height)
-    expect(await cutWith(room, '#room-where', MENU_BACK), String(width)).toBeLessThanOrEqual(0)
-  }
   expect(room.faults).toEqual([])
 })
 

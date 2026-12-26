@@ -60,9 +60,12 @@ describe('live play in a battle past turn 1', () => {
     end()
     expect(names(plans[1]).filter((name) => /^(write|until)/.test(name))).toEqual([
       'write hold',
+      'write close',
       'until closed',
+      'write reopen',
     ])
-    expect(live.progress()).toMatchObject({ phase: 'playing', going: 4, pressing: true })
+    expect(live.progress()).toMatchObject({ phase: 'playing', going: 4 })
+    expect(live.progress().pressing).toBeUndefined()
     end()
     expect(last(page)[0]).toBe('until guard')
     expect(last(page).at(-1)).toBe(`mark ${AT_TURN}`)
