@@ -1,6 +1,6 @@
 // node scripts/wasm-live.ts near|far|revive|doubles-near|doubles-far|vgc|doubles-last|natdex-near|
 // natdex-far|natdex-doubles-near|natdex-doubles-far|dynamax|random-near|random-far|
-// random-doubles-near|random-doubles-far|random-fox|random-foe-fox|random8-near|random8-far|
+// random-doubles-near|random-doubles-far|random-fox|random-foe-fox|random-forme|random8-near|random8-far|
 // random8-types|random8-fox|<seed> --out <dir>
 // [--suspend] (#194): plays a whole battle live in the WebAssembly build
 // (build/wasm/irv-emerald.js) in Node, by keys alone. The practice battle's two sample teams meet

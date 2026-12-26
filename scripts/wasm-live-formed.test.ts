@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { speciesOf } from '../src/gen3/tables/lookup'
+import { formeScenes } from './wasm-live-formed.ts'
 import { compareParty, type Member, type MonRead, partyOf } from './wasm-live-parties.ts'
 import { RandomJudge } from './wasm-live-random.ts'
 
@@ -107,5 +108,33 @@ describe('a forme of the battle in the check of a party (#259)', () => {
     const party = judge.party('near', request, [IN, BLADE].join('\n'), [])
     expect(compareParty('near', [read('Aegislash-Blade')], party).differences).toEqual([])
     expect(compareParty('near', [read('Aegislash')], party).differences).toEqual(OTHER)
+  })
+})
+
+describe('the scenes of a forme that a menu follows (#259)', () => {
+  const entry = { op: 'switchIn', side: 'near', slot: 0, hp: 1, status: 'none' } as const
+  const change = (species: number, look: 'change' | 'none' = 'change', lasting = false) =>
+    ({ op: 'formChange', side: 'near', species, look, lasting }) as const
+  const menu = { op: 'choose' } as never
+  const out = { op: 'withdraw', side: 'near' } as const
+  const faint = { op: 'faint', side: 'near' } as const
+
+  it('counts a turn back before the recall, and a faint in the forme', () => {
+    const back = [change(2), change(1, 'none'), out, menu]
+    expect(formeScenes(back)).toEqual({ formeBack: 1 })
+    expect(formeScenes([change(2), faint, menu])).toEqual({ formeFaint: 1 })
+  })
+
+  it('counts nothing that no menu follows', () => {
+    expect(formeScenes([menu, change(2), faint])).toEqual({})
+  })
+
+  it('takes a second change out of the forme, and an entry as none', () => {
+    expect(formeScenes([change(2), change(1), faint, menu])).toEqual({})
+    expect(formeScenes([change(2), out, entry, faint, menu])).toEqual({})
+  })
+
+  it('leaves out a change that draws nothing and lasts, as at a Terastallization', () => {
+    expect(formeScenes([change(2, 'none', true), out, menu])).toEqual({})
   })
 })

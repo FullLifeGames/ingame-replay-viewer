@@ -16,7 +16,7 @@ import type { Side } from '../src/script/types.ts'
 import { randomBattle, type RandomPair } from './live-random-teams.ts'
 import { dynamaxScenes } from './wasm-live-dynamax-scenes.ts'
 import type { Setup } from './wasm-live-battle.ts'
-import { formedIn } from './wasm-live-formed.ts'
+import { formedIn, formeScenes } from './wasm-live-formed.ts'
 import { gigantamaxIn, type Member, type PartyNow } from './wasm-live-parties.ts'
 import { shownIn } from './wasm-live-shown.ts'
 
@@ -71,6 +71,7 @@ export const RANDOM_SETUPS: readonly (readonly [string, Setup])[] = [
   ['random-doubles-far', double],
   ['random-fox', setup('ownZoroark', [...SINGLE, ...OWN_FOX])],
   ['random-foe-fox', foeFox()],
+  ['random-forme', setup('morpeko', [...SINGLE, ...EVERY, 'formeBack', 'formeFaint'])],
   ...GEN8,
 ]
 
@@ -180,7 +181,7 @@ export function streamScenes(instructions: readonly Instruction[]): Counts {
     fox: undefined,
     menus: 0,
   }
-  const counts: Counts = {}
+  const counts: Counts = formeScenes(instructions)
   for (const instruction of instructions) {
     for (const scene of scenesOf(instruction, walk)) counts[scene] = (counts[scene] ?? 0) + 1
     if (instruction.op === 'choose') walk.menus += 1

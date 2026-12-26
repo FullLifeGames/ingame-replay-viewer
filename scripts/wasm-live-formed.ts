@@ -6,6 +6,7 @@
 // a Terastallized one back at the faint.
 import { Dex } from '@pkmn/dex'
 
+import type { Instruction } from '../src/gen3/stream/instructions.ts'
 import type { Side } from '../src/script/types.ts'
 import type { PartyNow } from './wasm-live-parties.ts'
 
@@ -92,4 +93,50 @@ export function formedIn(log: string, side: Side): Pick<PartyNow, 'formed'> {
     forme === undefined ? [] : [[base, forme] as const],
   )
   return { formed: new Map([...field.fainted, ...out]) }
+}
+
+/** A position's part in the scenes of a forme: a change that draws takes its Pokémon into the forme
+ * and the next one, to another species, out of it, as with two formes. */
+function turn(formed: Map<string, number>, side: string, species: number): void {
+  const forme = formed.get(side)
+  if (forme === undefined) formed.set(side, species)
+  else if (forme !== species) formed.delete(side)
+}
+
+/** The scene that a change of form is, `next` being the instruction after it. */
+function changeScene(
+  { side, species, look, lasting }: Extract<Instruction, { op: 'formChange' }>,
+  next: Instruction | undefined,
+  formed: Map<string, number>,
+): string | undefined {
+  if (look !== 'none') turn(formed, side, species)
+  else if (!lasting && next?.op === 'withdraw') return 'formeBack'
+  return undefined
+}
+
+/** The scene that `one` is, if it is one of a forme. */
+function formeSceneOf(
+  one: Instruction,
+  next: Instruction | undefined,
+  formed: Map<string, number>,
+): string | undefined {
+  if (one.op === 'formChange') return changeScene(one, next, formed)
+  if (one.op === 'sendOut' || one.op === 'switchIn') formed.delete(one.side)
+  return one.op === 'faint' && formed.has(one.side) ? 'formeFaint' : undefined
+}
+
+/** The scenes of a forme that a menu follows, where the party list shows the Pokémon: one turned
+ * back as it leaves, and one that faints in its forme. */
+export function formeScenes(instructions: readonly Instruction[]): Record<string, number> {
+  const formed = new Map<string, number>()
+  const counts: Record<string, number> = {}
+  let due: string[] = []
+  instructions.forEach((one, at) => {
+    const scene = formeSceneOf(one, instructions[at + 1], formed)
+    if (scene !== undefined) due.push(scene)
+    if (one.op !== 'choose') return
+    for (const each of due) counts[each] = (counts[each] ?? 0) + 1
+    due = []
+  })
+  return counts
 }
