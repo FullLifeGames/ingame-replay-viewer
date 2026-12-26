@@ -5,6 +5,7 @@ import { LiveRefusalError, LiveStopError } from '../../gen5/backend/live-refusal
 import { GameTypeRefusal } from '../../script/errors'
 import { NO_PAGE, silentLine } from '../addon/room-frame'
 import * as said from '../gen5/live-words'
+import * as lines from '../gen5/room-lines'
 import * as note from '../gen5/room-note'
 import * as shared from '../practice/live-said'
 import { ROOM_QUERY } from './room-port'
@@ -40,6 +41,7 @@ const SENTENCES = [
   shared.SAID.won('Red'),
   ...texts(said),
   ...texts(note),
+  ...texts(lines),
   ...REFUSED.map(said.refusedLine),
   said.errorLine(new LiveRefusalError('x', { kind: 'preview' })),
   said.errorLine(new LiveStopError('x', stop)),

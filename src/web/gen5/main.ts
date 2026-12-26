@@ -191,7 +191,8 @@ const live =
     mainRam: () => ram.ram().read(MAIN_RAM_START, MAIN_RAM_SIZE),
     say,
     above: (line) => {
-      show('#above-game p', words(line))
+      if (room) room.above(line)
+      else show('#above-game p', words(line))
     },
     halt: emulator.halt,
     buildFiles,
@@ -199,6 +200,7 @@ const live =
     chose: panel.chose,
     disc: disc.read,
     words,
+    picksElsewhere: () => room?.picksElsewhere() === true,
   })
 
 window.gen5 = pageHook({

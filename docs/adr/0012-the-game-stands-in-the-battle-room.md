@@ -31,3 +31,7 @@ The add-on calls one more function of Showdown's client: it turns the client's o
 ## Note of 25.12.2026 (#248)
 
 Emerald now has a way of its own: in the frame its module runs on the page's thread, without shared memory, in a browser that can suspend a WebAssembly call (`docs/wasm-spike.md`, "Without shared memory"). The add-on offers it as "Play in Emerald". The decision above stands.
+
+## Note of 26.12.2026 (#257)
+
+Where Showdown's buttons stand below the scene, the frame now shows Black 2's top screen alone and leaves them free, and you pick on them. A button in the frame's bar shows both screens, where you pick in the game as before, side by side or one above the other. Where Showdown draws its buttons into the scene, the frame shows both. The port carries where the buttons stand and which screens the page shows, besides the relay's values. The browser keeps your choice of view and stand in the frame's `localStorage`, under `irv-room-view`, per site around the frame as it keeps the game file. The decision above stands.

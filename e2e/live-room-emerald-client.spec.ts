@@ -184,7 +184,10 @@ for (const client of ['old', 'new'] as const) {
     await leave(stack, player)
   })
 
-  test(`offers no button in a random battle of the ${client} client`, async ({ browser }) => {
+  // Battle Factory draws its teams from sets of its own, which Emerald's page does not take (#258).
+  test(`offers no button in a format Emerald does not play, ${client} client`, async ({
+    browser,
+  }) => {
     const { tabs, errors } = await onePc(stack, browser, client)
     const { red, blue } = await bothWindows(tabs)
     // The add-on adds its style where it runs: in your window, not in your friend's.
@@ -201,11 +204,11 @@ for (const client of ['old', 'new'] as const) {
     await expect.poll(addOn(red)).toBe(1)
     await expect.poll(addOn(blue)).toBe(0)
     const flow = clientFlow(client)
-    await flow.send(red, '/challenge Blue, gen9randombattle', '')
+    await flow.send(red, '/challenge Blue, gen9battlefactory', '')
     // The challenge has to arrive before the answer to it.
     await red.waitForTimeout(3000)
     await flow.send(blue, '/accept Red', '')
-    await red.waitForURL(/\/battle-gen9randombattle-\d+$/, { timeout: 90_000 })
+    await red.waitForURL(/\/battle-gen9battlefactory-\d+$/, { timeout: 90_000 })
     await expect(red.locator(flow.controls).first()).toBeVisible({ timeout: 60_000 })
     await red.waitForTimeout(3000)
     await expect(red.locator('#irv-play')).toBeHidden()

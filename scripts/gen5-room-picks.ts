@@ -4,6 +4,7 @@
 // runner. Pure.
 import type { PRNG } from '@pkmn/sim'
 
+import { NEXT_BELOW, OWN_BELOW, TURN_BELOW } from '../src/web/gen5/room-lines.ts'
 import { BLACK2 } from '../src/web/addon/room-game.ts'
 import { keptLine } from '../src/web/live/room-kept.ts'
 import { roomWords } from '../src/web/live/room-words.ts'
@@ -13,11 +14,15 @@ import type { Option, Request } from './gen5-live-practice-picks.ts'
 
 export * from './gen5-live-practice-picks.ts'
 
-/** What the room's page says of a pick on Showdown, of a pick that went out, and of the kept file. */
+/** What the room's page says of a pick on Showdown, of a pick that went out, of the kept file, and
+ * in the top screen (#257) of where to pick and of a pick made there. */
 export const ROOM_SAID = {
   own: roomWords(OWN_LINE),
   sent: roomWords(SENT_LINE),
   kept: keptLine(BLACK2.name),
+  turnBelow: TURN_BELOW,
+  nextBelow: NEXT_BELOW,
+  ownBelow: OWN_BELOW,
 } as const
 
 /** A pick of `kind` by the seed among the answers `request` takes, another than `not`; none where

@@ -52,10 +52,47 @@ describe("the report of the run in Showdown's battle room (#247)", () => {
   })
 
   it('wants only what the turns can show', () => {
-    expect(wantedChecks(5)).toEqual(Object.keys(ROOM_CHECKS))
-    expect(wantedChecks(3)).not.toContain('ownStands')
-    expect(wantedChecks(3)).toContain('keyMove')
-    expect(wantedChecks(1)).toContain('second')
-    expect(wantedChecks(1)).not.toContain('ownLine')
+    const both = (turns: number) => wantedChecks({ turns, view: 'both', format: 'gen5ou' })
+    expect(both(5)).toEqual(
+      expect.arrayContaining(['tapMove', 'ownStands', 'stressTurn', 'stands', 'secondView']),
+    )
+    expect(both(3)).not.toContain('ownStands')
+    expect(both(3)).toContain('keyMove')
+    expect(both(1)).toContain('second')
+    expect(both(1)).not.toContain('ownLine')
+    expect(both(5).filter((name) => name.startsWith('top'))).toEqual([])
+  })
+
+  it('wants the checks of the top screen, and none of the taps’ scenes there', () => {
+    const top = (turns: number) => wantedChecks({ turns, view: 'top', format: 'gen5ou' })
+    const scenes = [
+      'topPlace',
+      'topShut',
+      'topMove',
+      'topCancel',
+      'topForced',
+      'topSwitch',
+      'topStart',
+      'bothAndBack',
+      'fullScreen',
+    ]
+    expect(top(5)).toEqual(expect.arrayContaining([...scenes, 'secondView', 'second', 'close']))
+    for (const name of ['tapMove', 'ownStands', 'stressMenu', 'topDouble', 'stands']) {
+      expect(top(5)).not.toContain(name)
+    }
+    expect(top(1)).toContain('topMove')
+    for (const name of ['topShut', 'topCancel', 'topForced', 'topSwitch', 'fullScreen']) {
+      expect(top(1)).not.toContain(name)
+    }
+  })
+
+  it('wants of a double both places’ picks and one battle', () => {
+    const wanted = wantedChecks({ turns: 2, view: 'top', format: 'gen5doublesou' })
+    expect(wanted).toEqual(
+      expect.arrayContaining(['topDouble', 'topStart', 'topPlace', 'parties', 'close']),
+    )
+    for (const name of ['topMove', 'topForced', 'second', 'secondView']) {
+      expect(wanted).not.toContain(name)
+    }
   })
 })

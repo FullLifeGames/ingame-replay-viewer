@@ -39,6 +39,10 @@ const ALLOWED: Readonly<Record<string, { uses: readonly string[]; why: string }>
     why: 'the disc option, and the build files and the save that the address names',
   },
   './replay-controls.ts': { uses: ['sessionStorage'], why: 'the side the visitor chose' },
+  '../live/room-views.ts': {
+    uses: ['localStorage'],
+    why: 'the choice of view in the battle room, one key of ../live/room-memory.ts with nothing of the game file or the battle',
+  },
 }
 
 const codeOf = (source: string) => source.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ROOM_BAR } from '../live/room-port'
-import { buttonPlace, cutAbove, fitScreens, placeRoom } from './room-place'
+import { buttonPlace, cutAbove, fitScreens, fitTop, placeRoom, standFor } from './room-place'
 import type { Box, RoomView, Screens } from './room-place'
 
 const BOTH: Screens = { count: 2, width: 256, height: 192 }
@@ -132,6 +132,50 @@ describe('the screens inside the frame', () => {
 
 // Scene: Showdown's turn number stands at the scene's top left and reaches to about 200 of its 640,
 // and the foe's HP bar begins at about 320 (measured on the pictures of 24.12.2026).
+describe('where both screens stand by the player and the window', () => {
+  const stand = (width: number, height: number, chosen?: 'side' | 'stacked') =>
+    standFor({ window: { width, height }, buttons: 'under', chosen })
+
+  it.each([
+    [1920, 945, 'beside'],
+    [1536, 729, 'beside'],
+    [1280, 585, 'beside'],
+    [960, 945, 'over'],
+    [768, 729, 'over'],
+    [640, 585, 'over'],
+    // Exactly 4:3 is not wider than it.
+    [1200, 900, 'over'],
+  ])('in a window %i x %i: %s', (width, height, way) => {
+    expect(stand(width, height)).toBe(way)
+  })
+
+  it('takes the player’s own choice over the window’s shape', () => {
+    expect(stand(768, 729, 'side')).toBe('beside')
+    expect(stand(1920, 945, 'stacked')).toBe('over')
+  })
+
+  it('stays over the buttons’ place where Showdown draws them into the scene', () => {
+    for (const chosen of [undefined, 'side', 'stacked'] as const) {
+      const window = { width: 1920, height: 945 }
+      expect(standFor({ window, buttons: 'inside', chosen })).toBe('over')
+    }
+  })
+
+  it('ends the frame beside each other above a chat that begins under the scene', () => {
+    const placed = placeRoom(view(900, { under: -2 }), 'beside')
+    expect(placed?.frame).toEqual(box(0, 56, 640, 358))
+  })
+
+  it('keeps the layout that is asked for, though the other one is larger', () => {
+    const area = { width: 636, height: 800 }
+    expect(fitScreens(area, BOTH).layout).toBe('stacked')
+    expect(fitScreens(area, BOTH, 'side')).toEqual({
+      layout: 'side',
+      picture: box(0, 280.75, 636, 238.5),
+    })
+  })
+})
+
 describe('the button over the scene', () => {
   it('stands right of the turn number and leaves the foe’s HP bar free', () => {
     expect(buttonPlace(box(0, 56, 640, 360))).toEqual({ left: 200, top: 66, scale: 1 })
@@ -146,5 +190,29 @@ describe('the button over the scene', () => {
 
   it('grows no larger than at the scene’s own size', () => {
     expect(buttonPlace(box(0, 0, 1280, 720))).toEqual({ left: 400, top: 20, scale: 1 })
+  })
+})
+
+// One screen above Showdown's buttons (#257): the frame's bar goes where it costs the picture
+// least.
+describe('the top screen alone in the frame', () => {
+  const TOP: Screens = { ...BOTH, count: 1 }
+  const fit = (width: number, height: number) => fitTop({ width, height }, TOP, ROOM_BAR)
+
+  it('takes the whole height with the bar beside it on a scene of full width', () => {
+    const { bar, picture } = fit(636, 364)
+    expect(bar).toBe('beside')
+    expect(Math.floor(picture.width)).toBe(485)
+    expect(picture).toMatchObject({ left: 0, top: 0, height: 364 })
+  })
+
+  it('keeps the bar beside it on a scene that the client scaled a little', () => {
+    expect(fit(516, 288)).toEqual({ bar: 'beside', picture: box(0, 0, 384, 288) })
+  })
+
+  it('has the bar above it where the strip beside it would be too narrow for the buttons', () => {
+    const { bar, picture } = fit(396, 221)
+    expect(bar).toBe('above')
+    expect(picture).toEqual(box(80, 0, 236, 177))
   })
 })

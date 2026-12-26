@@ -1,6 +1,7 @@
 // The player's own pick among Showdown's buttons (#247), in Showdown's own client, old and new, in
 // Chromium and Firefox: a click on a move brings the line into the frame, Cancel takes it away, and
-// a pick from the page replaces it. Red plays in the window with the add-on against Blue in a second
+// a pick from the page replaces it. Over the top screen the click needs no change of view, and the
+// line is that view's own (#257). Red plays in the window with the add-on against Blue in a second
 // window, who picks nothing, so the turn stays open. A drawn picture stands for the game, which
 // hands out no pick: the page's own pick goes out through its `irvAddon`, and the line a pick of
 // Black 2 leaves is in live-player-above.test.ts.
@@ -15,9 +16,12 @@ import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
 import { packedTeams } from '../scripts/live-teams.ts'
 import { drawGame, pickFile } from './live-room-page.ts'
+import { bothScreens } from './live-room-showdown.ts'
 import { type RoomStack, startRoomStack, stopRoomStack } from './live-room-stack.ts'
 import { battle, bothWindows, onePc, SHOWDOWN_BUTTONS } from './live-room-windows.ts'
 
+const OWN_TOP = 'You picked on Showdown. Waiting for the other player.'
+const PICK = "Pick below, on Showdown's buttons."
 const OWN = 'You picked on Showdown. A pick here replaces it.'
 const SHOWDOWNS_VIEW = "Back to Showdown's view"
 const STEP = { timeout: 60_000 }
@@ -47,6 +51,7 @@ interface Scope {
     sent(): { refused?: string } | undefined
     battle(): { own?: number } | undefined
   }
+  gen5: { live: { progress: () => unknown } }
   app?: { rooms: Record<string, { request?: { rqid: number } }> }
   PS?: { rooms: Record<string, { request?: { rqid: number } }> }
 }
@@ -74,6 +79,32 @@ async function inShowdown(red: Page, game: FrameLocator, selector: string): Prom
   await red.locator('#irv-play').click()
 }
 
+/** The bar's line over the top screen, with the click on Showdown's own button and no change of view;
+ * then both screens. */
+async function overTheTop(
+  red: Page,
+  game: FrameLocator,
+  { moves, cancel }: { moves: string; cancel: string },
+): Promise<void> {
+  const line = game.locator('#above-game p')
+  // The drawn game never reaches its menu, so the page's own word for one stands in.
+  await game.locator('html').evaluate(() => {
+    const { live } = (globalThis as unknown as Scope).gen5
+    live.progress = () => ({ phase: 'menu', menu: 'turn', builds: 1 })
+  })
+  const where = game.locator('#room-where')
+  await expect(where).toHaveText(PICK, STEP)
+  await expect(game.locator('#room-lines #status')).toBeHidden()
+  await red.locator(moves).first().click(STEP)
+  await expect(line).toHaveText(OWN_TOP, STEP)
+  await expect(where).toBeHidden()
+  await red.locator(cancel).first().click(STEP)
+  await expect(line).toHaveText('', STEP)
+  await expect(where).toBeVisible()
+  await bothScreens({ game })
+  await expect(where).toHaveText('')
+}
+
 for (const client of ['old', 'new'] as const) {
   test(`says that the player picked among the ${client} client's buttons`, async ({ browser }) => {
     const { tabs, errors } = await onePc(stack, browser, client)
@@ -89,6 +120,10 @@ for (const client of ['old', 'new'] as const) {
       game.locator('html').evaluate(() => (globalThis as unknown as Scope).irvAddon.battle()?.own)
     const rqid = await requestOf(red, room)
     const { moves, cancel } = SHOWDOWN_BUTTONS[client]
+
+    await test.step('over the top screen the line follows a pick and its Cancel', async () => {
+      await overTheTop(red, game, { moves, cancel })
+    })
 
     await test.step('a click on a move brings the line into the frame', async () => {
       await expect(line).toHaveText('')

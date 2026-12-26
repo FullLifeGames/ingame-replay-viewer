@@ -34,11 +34,18 @@ export function windowSocket(client: RealClient, origin: string) {
 }
 
 /** Showdown's own buttons at an open request that take a click: every move, the move at `place` of
- * the menu from 1, every target of a double's move that stands, every Pokémon to send in, and the
- * Cancel after a pick. */
+ * the menu from 1, every target of a double's move that stands, every Pokémon to send in, the one
+ * at `place` of the request's party from 1, and the Cancel after a pick. */
 export const SHOWDOWN_BUTTONS: Record<
   RealClient,
-  { moves: string; move(place: number): string; targets: string; switches: string; cancel: string }
+  {
+    moves: string
+    move(place: number): string
+    targets: string
+    switches: string
+    switch(place: number): string
+    cancel: string
+  }
 > = {
   old: {
     moves: '.battle-controls button[name="chooseMove"]:not([disabled])',
@@ -46,6 +53,8 @@ export const SHOWDOWN_BUTTONS: Record<
     // The foe's buttons come first; a fallen Pokémon's has no tooltip.
     targets: '.battle-controls button[name="chooseMoveTarget"][data-tooltip]',
     switches: '.battle-controls button[name="chooseSwitch"]',
+    // The old client counts the party's places from 0.
+    switch: (place) => `.battle-controls button[name="chooseSwitch"][value="${String(place - 1)}"]`,
     cancel: '.battle-controls button[name="undoChoice"]',
   },
   new: {
@@ -55,6 +64,7 @@ export const SHOWDOWN_BUTTONS: Record<
     targets:
       '.battle-controls button[data-cmd^="/move "]:is([data-cmd*=" +"], [data-cmd*=" -"]):has(.picon)',
     switches: '.battle-controls .switchmenu button[data-cmd^="/switch "]:not(.disabled)',
+    switch: (place) => `.battle-controls .switchmenu button[data-cmd="/switch ${String(place)}"]`,
     cancel: '.battle-controls button[data-cmd="/cancel"]',
   },
 }
@@ -121,8 +131,14 @@ export async function bothWindows(tabs: Tabs, setSize = setViewport, at = PLAIN)
   return { start, red, blue }
 }
 
-/** Red challenges Blue with `team`, Blue accepts, and both pick their first Pokémon. */
-export async function battle(client: RealClient, red: Page, blue: Page, team: PackedTeam) {
+/** Red challenges Blue with `team`, Blue accepts, and both pick at Team Preview the members at
+ * `places` of the team, the first one by default. */
+export async function battle(
+  client: RealClient,
+  red: Page,
+  blue: Page,
+  team: PackedTeam & { readonly places?: readonly number[] | undefined },
+) {
   const flow = clientFlow(client)
   await flow.challenge(red, () => Promise.resolve(), team, 'Blue')
   const accept =
@@ -130,7 +146,7 @@ export async function battle(client: RealClient, red: Page, blue: Page, team: Pa
       ? '.pm-window-red button[name="acceptChallenge"]'
       : '#room-dm-red .challenge button[type="submit"]'
   await blue.locator(accept).first().click(STEP)
-  await leads(client, [red, blue], { format: team.format })
+  await leads(client, [red, blue], { format: team.format, places: team.places })
 }
 
 /** The new battle that `leads` goes to: its format, the room that a window may still show from the

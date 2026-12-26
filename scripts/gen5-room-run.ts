@@ -1,11 +1,18 @@
-// The real Black 2 in Showdown's battle room (#247): one browser with two windows from the start
-// page, Red with the add-on and Blue without, in Showdown's own client on the local server. Red
-// challenges Blue to Gen 5 OU, both pick a lead, Red presses "Play in Black 2" and picks the game
-// file, and the game plays in the room's frame. The scenes (gen5-room-plan.ts): a move by taps with
-// the window and the views changed around it, a pick on Showdown that a switch by taps replaces, a
-// move by the keys, a pick on Showdown that stands, and a Cancel on Showdown. Then Blue forfeits, Red
-// closes the game, and a second battle starts from the kept file. Every pick is read in the battle's
-// log in Blue's window. The report (gen5-room-report.ts) names each check; a miss gives exit 1.
+// The real Black 2 in Showdown's battle room (#247, #257): one browser with two windows from the
+// start page, Red with the add-on and Blue without, in Showdown's own client on the local server.
+// Red challenges Blue to Gen 5 OU or Gen 5 Doubles OU, both pick a lead, Red presses "Play in
+// Black 2" and picks the game file, and the game plays in the room's frame.
+//
+// With `--view top`, the default, the game shows its top screen alone and the player picks on
+// Showdown's buttons (gen5-room-top.ts). With `--view both` the run presses "Both screens" and
+// "Stacked", and plays the picks in the game (gen5-room-scenes.ts): a move by taps with the window
+// and the views changed around it, a pick on Showdown that a switch by taps replaces, a move by
+// the keys, a pick on Showdown that stands, and a Cancel on Showdown.
+//
+// Then Blue forfeits, Red closes the game, and a second battle starts from the kept file in the
+// view the first was left in; a double's run ends with the first. Every pick is read in the
+// battle's log in Blue's window. The report (gen5-room-report.ts) names each check; a miss gives
+// exit 1.
 //
 // With `--pace` it plays no scene and compares the game's pace in the frame with a tab of its own
 // (gen5-room-pace.ts). `--ratio 2` is a screen of two device pixels per CSS pixel, in Chromium.
@@ -17,8 +24,9 @@
 // ports of e2e/live-room-stack.ts. The pictures go to `--frames`, never into the tracked tree
 // (ADR 0002).
 // Usage: GEN5_DUMP=<path> [LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1700x1000x24"]
-//        node scripts/gen5-room-run.ts [--browser firefox|chromium] [--client old|new] [--turns 5]
-//        [--seed 7] [--frames <dir>] [--minutes 45] [--ratio 1] [--pace]
+//        node scripts/gen5-room-run.ts [--browser firefox|chromium] [--client old|new]
+//        [--view top|both] [--format gen5ou|gen5doublesou] [--turns 5, a double's 2] [--seed 7]
+//        [--frames <dir>] [--minutes 45] [--ratio 1] [--pace]
 import { join } from 'node:path'
 
 import { runnerImport } from 'vite'
@@ -32,6 +40,8 @@ import {
 } from '../e2e/live-room-stack.ts'
 import { battle, bothWindows, onePc } from '../e2e/live-room-windows.ts'
 import type { Tabs } from '../e2e/live-tabs.ts'
+import { DOUBLES_FORMAT } from '../src/web/practice/live-names.ts'
+import type { OpenMenu } from './gen5-live-practice-steps.ts'
 import { readNumbers } from './gen5-moment-session.ts'
 import { log, sampleLine } from './gen5-page.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
@@ -53,6 +63,8 @@ import type * as RoomPicks from './gen5-room-picks.ts'
 import { RoomReport, wantedChecks } from './gen5-room-report.ts'
 import { playScenes } from './gen5-room-scenes.ts'
 import { roomShots } from './gen5-room-shots.ts'
+import { playTop } from './gen5-room-top.ts'
+import { setView, viewFault } from './gen5-room-views.ts'
 import { PAGE_HOST } from './gen5-shot-browser.ts'
 import { checkOutside, namedDump, watchPage } from './live-room-outside.ts'
 import { watchdog } from './live-run-end.ts'
@@ -65,6 +77,29 @@ async function loaded<T>(file: string): Promise<T> {
   return (await runnerImport<T>(path, { configFile: false, logLevel: 'silent' })).module
 }
 
+/** Both screens in a wide window: beside each other by default, then "Stacked" for the scenes in
+ * the game. */
+async function bothScreens(battle: RoomBattle): Promise<void> {
+  await battle.game.locator('#room-view:has-text("Both screens")').click()
+  const side = await viewFault(battle, 'side')
+  await battle.run.shots.red('both-side-by-side')
+  await setView(battle, 'stacked')
+  const stacked = await viewFault(battle, 'stacked')
+  const faults = [side, stacked].filter(Boolean)
+  const saw = faults.join('; ') || 'beside, then stacked'
+  battle.run.report.check('stands', faults.length === 0, saw)
+}
+
+/** The scenes of the view the run plays, from the first menu on. */
+async function scenes(battle: RoomBattle, open: OpenMenu): Promise<void> {
+  if (battle.run.options.view === 'top') {
+    await playTop(battle, open)
+    return
+  }
+  await bothScreens(battle)
+  await playScenes(battle, open)
+}
+
 /** The run's scenes in the first battle, its end, and the second battle's start. */
 async function play(run: RoomRun, first: RoomBattle, team: LiveTeams.PackedTeam): Promise<void> {
   const pages = run.red.context().pages().length
@@ -74,7 +109,7 @@ async function play(run: RoomRun, first: RoomBattle, team: LiveTeams.PackedTeam)
   await run.shots.red('first-menu')
   await listen(first)
   await run.shots.both('both-windows')
-  await playScenes(first, open)
+  await scenes(first, open)
   checkLoads(first, 'after the last turn')
   const { checked, same: alike } = first.ctx.parties
   run.report.check(
@@ -82,14 +117,19 @@ async function play(run: RoomRun, first: RoomBattle, team: LiveTeams.PackedTeam)
     checked > 0 && alike === checked,
     `${String(alike)} of ${String(checked)} menus`,
   )
+  // What the second battle has to take over: not the view a browser starts with.
+  await setView(first, 'stacked')
   await endBattle(first)
-  await secondBattle(run, team, first.room)
+  if (run.options.format === DOUBLES_FORMAT) return
+  await secondBattle(run, team, { room: first.room, view: 'stacked' })
 }
 
 /** The pace comparison at the first battle's first menu. */
 async function pace(run: RoomRun, first: RoomBattle, tabs: Tabs, page: string): Promise<void> {
   const { took } = await firstMenu(first)
   run.report.check('menu', true, `${took} after the press`)
+  // The comparison's figures are of both screens.
+  await first.game.locator('#room-view:has-text("Both screens")').click()
   await comparePace(first, tabs, page)
 }
 
@@ -100,7 +140,8 @@ async function inBrowser(
   { deadline, dump }: { deadline: number; dump: string },
 ): Promise<number> {
   const module = await loaded<typeof RoomPicks>('gen5-room-picks.ts')
-  const [team] = (await loaded<typeof LiveTeams>('live-teams.ts')).packedTeams()
+  const teams = (await loaded<typeof LiveTeams>('live-teams.ts')).packedTeams()
+  const team = teams.find(({ format }) => format === options.format)
   if (team === undefined) throw new Error('gen5-room-run: no sample team')
   const report = new RoomReport(log)
   const { browser, context, setSize } = await startBrowser(options)
@@ -116,7 +157,8 @@ async function inBrowser(
       window.on('crash', () => errors.push('a window crashed'))
       await setSize(window, DESKTOP)
     }
-    await battle(options.client, red, blue, team)
+    const places = options.format === DOUBLES_FORMAT ? [0, 1] : undefined
+    await battle(options.client, red, blue, { ...team, places })
     await red.bringToFront()
     const shots = roomShots({ red, blue, setSize, folder: options.frames })
     const prng = module.practicePrng(options.seed)
@@ -145,7 +187,7 @@ async function inBrowser(
     report.note(memory.stop())
     await browser.close()
   }
-  return report.end(options.pace ? ['menu', 'errors', 'requests'] : wantedChecks(options.turns))
+  return report.end(options.pace ? ['menu', 'errors', 'requests'] : wantedChecks(options))
 }
 
 async function main(): Promise<void> {
