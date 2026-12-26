@@ -42,7 +42,7 @@ export const viewOf = ({ buttons, full, choice }: Now): ViewWord =>
 
 /** Why there is no view of the top screen where Showdown draws its buttons into the scene. */
 export const IN_SCENE_TITLE =
-  "Showdown's buttons lie in the picture here. Make the window higher first."
+  "Showdown's buttons lie in the picture here. Make the window higher, or pick a layout with controls below in Showdown's Battle options."
 
 /** What each view's button offers: the other one. */
 const OFFERS: Readonly<Record<ViewWord, string>> = { top: 'Both screens', both: 'Top screen' }

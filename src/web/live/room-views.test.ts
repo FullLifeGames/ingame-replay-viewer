@@ -166,6 +166,8 @@ describe('the button of the views', () => {
   it('is off with its reason where the buttons lie in the scene', () => {
     const { words, turned, button } = told('inside')
     expect([button.hidden, button.disabled, button.title]).toEqual([false, true, IN_SCENE_TITLE])
+    // A layout of the player's own choice keeps them there in a window of any height.
+    expect(IN_SCENE_TITLE).toMatch(/layout with controls below in Showdown's Battle options/)
     expect([turned, words()]).toEqual([[], ['both', 'auto']])
   })
 

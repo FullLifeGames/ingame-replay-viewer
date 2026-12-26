@@ -1,7 +1,8 @@
 // What the bar says in Showdown's battle room while Black 2 shows its top screen alone (#257). The
 // game's own menu lies on the screen that does not show, so the bar says where to pick: on
 // Showdown's buttons, under the picture. With both screens the game asks by itself, and the bar
-// keeps the lines that it had.
+// keeps the lines that it had, save one: while the page presses keys, such as to close the first
+// menu, the game's menu takes no press of the player, and the bar says that it comes back.
 import type { LiveProgress } from '../../gen5/hook.ts'
 import type { ViewWord } from '../live/room-port.ts'
 import { roomWords } from '../live/room-words.ts'
@@ -13,14 +14,18 @@ export const NEXT_BELOW = "Pick your next Pokémon below, on Showdown's buttons.
 /** The words of OWN_LINE in that view: no pick in the game replaces this one there. */
 export const OWN_BELOW = 'You picked on Showdown. Waiting for the other player.'
 
-/** Where the player picks now, or nothing while the status line says what goes on. `hasFile` tells
- * whether the game has its file: before that the game does not know how far the battle is. */
+export const MENU_BACK = "Black 2's menu opens again soon."
+
+/** Where the player picks now, or when the game's menu takes a press again, or nothing while the
+ * status line says what goes on. `hasFile` tells whether the game has its file: before that the
+ * game does not know how far the battle is. */
 export function pickLine(
   view: ViewWord,
-  progress: Pick<LiveProgress, 'phase' | 'menu'> | undefined,
+  progress: Pick<LiveProgress, 'phase' | 'menu' | 'pressing'> | undefined,
   hasFile: boolean,
 ): string {
-  if (view === 'both' || progress === undefined) return ''
+  if (progress === undefined) return ''
+  if (view === 'both') return progress.phase === 'playing' && progress.pressing ? MENU_BACK : ''
   if (progress.phase === 'waiting') return hasFile ? WAITS_BELOW : ''
   if (progress.phase !== 'menu') return ''
   return progress.menu === 'turn' ? TURN_BELOW : NEXT_BELOW

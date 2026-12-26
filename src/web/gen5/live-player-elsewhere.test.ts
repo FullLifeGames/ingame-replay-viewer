@@ -76,6 +76,8 @@ describe('the first menu while the player picks on Showdown', () => {
     expect(page.live.choices()).toEqual([])
     page.turn('move 2')
     expect(names(page.plans.at(-1))).toContain('write close')
+    // That close goes without a key, so the player's own presses may reach the game.
+    expect(page.live.progress().pressing).toBeUndefined()
   })
 
   it('waits for the pick as before where the player picks in the game', async () => {

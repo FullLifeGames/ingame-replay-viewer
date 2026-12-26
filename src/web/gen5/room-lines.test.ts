@@ -4,7 +4,15 @@ import { describe, expect, it } from 'vitest'
 import type { LiveProgress } from '../../gen5/hook'
 import { roomWords } from '../live/room-words'
 import { OWN_LINE, SENT_LINE } from './live-words'
-import { aboveLine, NEXT_BELOW, OWN_BELOW, pickLine, TURN_BELOW, WAITS_BELOW } from './room-lines'
+import {
+  aboveLine,
+  MENU_BACK,
+  NEXT_BELOW,
+  OWN_BELOW,
+  pickLine,
+  TURN_BELOW,
+  WAITS_BELOW,
+} from './room-lines'
 
 const at = (phase: LiveProgress['phase'], menu?: LiveProgress['menu']): LiveProgress => ({
   phase,
@@ -36,6 +44,23 @@ describe('the line that says where to pick', () => {
     for (const phase of ['waiting', 'menu'] as const) {
       expect(pickLine('both', at(phase, 'turn'), true)).toBe('')
     }
+  })
+})
+
+// Scene: the player goes to both screens while the game closes its first menu by keys, and no tap
+// and no key reaches it for some seconds.
+describe('the line for a menu that takes no press yet', () => {
+  const closing = { ...at('playing'), pressing: true }
+
+  it('says with both screens that the menu comes back', () => {
+    expect(pickLine('both', closing, true)).toBe(MENU_BACK)
+    expect(pickLine('both', at('playing'), true)).toBe('')
+    expect(pickLine('both', at('menu', 'turn'), true)).toBe('')
+  })
+
+  it('says nothing over the top screen, nor while the game still starts', () => {
+    expect(pickLine('top', closing, true)).toBe('')
+    expect(pickLine('both', { ...at('entry'), pressing: true }, true)).toBe('')
   })
 })
 
