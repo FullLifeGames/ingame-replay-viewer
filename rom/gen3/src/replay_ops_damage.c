@@ -217,6 +217,8 @@ void Replay_BeforeBattlerReload(u32 battler)
 //     gBattleMons[gBattlerAttacker].hp = 0;
 // With HP left, IsBattlerAlive holds, so a later faint on the other side would start a KO
 // animation (AnimateMonAfterKnockout) on this mon's freed sprite, which never ends.
+//
+// A disguise goes with its mon, last: a substitute's end loads the mon's sprite before the slide.
 bool32 Replay_OpFaint(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
@@ -236,6 +238,7 @@ bool32 Replay_OpFaint(const volatile u8 *operands, u32 step)
         BtlController_EmitFaintAnimation(battler, B_COMM_TO_CONTROLLER);
         break;
     default:
+        Replay_KeepIllusionOff(battler);
         return TRUE;
     }
     MarkBattlerForControllerExec(battler);

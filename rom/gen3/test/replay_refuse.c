@@ -38,8 +38,9 @@ static void ExpectVersionRefused(u32 version)
 // numbers' flag and the background (#218, #219), version 15 the one before the primal weathers and
 // ITEM_POP_UP's flush flag (#227, #228), version 16 the one before CHOOSE's revival (#231),
 // version 17 the one before CHOOSE's position in a double (#251), version 18 the one before
-// CHOOSE's gimmick (#252), as an older backend writes them.
-TEST("Replay: a stream of version 1 to 18 or 20 is refused before a battle starts")
+// CHOOSE's gimmick (#252), version 19 the one before MON, DISGUISE and SET (#258), as an older
+// backend writes them.
+TEST("Replay: a stream of version 1 to 19 or 21 is refused before a battle starts")
 {
     ExpectVersionRefused(1);
     ExpectVersionRefused(2);
@@ -59,7 +60,8 @@ TEST("Replay: a stream of version 1 to 18 or 20 is refused before a battle start
     ExpectVersionRefused(16);
     ExpectVersionRefused(17);
     ExpectVersionRefused(18);
-    ExpectVersionRefused(20);
+    ExpectVersionRefused(19);
+    ExpectVersionRefused(21);
 }
 
 TEST("Replay: a stream of no bytes is refused as empty")
@@ -148,11 +150,11 @@ TEST("Replay: instructions that lie outside the stream are refused")
     EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
 }
 
-// MAX_HP is the last op, from version 15 on (#218).
-TEST("Replay: op 0x24, the one after the last op, is refused")
+// SET is the last op, from version 20 on (#258).
+TEST("Replay: op 0x27, the one after the last op, is refused")
 {
     ReplayStream_Begin();
-    ReplayStream_Op(REPLAY_OP_MAX_HP + 1, 0, NULL);
+    ReplayStream_Op(REPLAY_OP_SET + 1, 0, NULL);
     ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
     EXPECT_EQ(Validate(), REPLAY_ERROR_OP);
 }
@@ -310,6 +312,12 @@ TEST("Replay: a shiny flag other than 0 and 1 is refused")
 {
     EXPECT_EQ(ValidateFarMon(REPLAY_MON_OFFSET_SHINY, 2), REPLAY_ERROR_TEAM);
     EXPECT_EQ(ValidateFarMon(REPLAY_MON_OFFSET_SHINY, TRUE), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: a Gigantamax flag other than 0 and 1 is refused (#258)")
+{
+    EXPECT_EQ(ValidateFarMon(REPLAY_MON_OFFSET_GIGANTAMAX, 2), REPLAY_ERROR_TEAM);
+    EXPECT_EQ(ValidateFarMon(REPLAY_MON_OFFSET_GIGANTAMAX, TRUE), REPLAY_ERROR_NONE);
 }
 
 TEST("Replay: a nickname without EOS or with a control code is refused")

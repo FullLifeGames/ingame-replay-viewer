@@ -71,17 +71,22 @@ bool32 Replay_OpDynamax(const volatile u8 *operands, u32 step)
 // DYNAMAX_END: the side's mon's Dynamax ends, as BattleScript_DynamaxEnds plays it after its
 // flushtextbox. Its party slot loses the gimmick, as UndoDynamax clears it; updatedynamax's
 // healthbox redraw (Replay_RedrawHealthbox) puts "Lv" back, and B_ANIM_FORM_CHANGE, which starts
-// with the redraw's last step, reloads the sprite with no tint (HandleSpeciesGfxDataChange).
+// with the redraw's last step, reloads the sprite with no tint (HandleSpeciesGfxDataChange), from the
+// party slot, which holds the copied mon meanwhile under a DISGUISE (Replay_LendDisguise).
 bool32 Replay_OpDynamaxEnd(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
 
     if (step == REPLAY_REDRAW_STEPS)
+    {
+        Replay_TakeDisguiseBack(battler);
         return TRUE;
+    }
     if (step == 0)
         Replay_GiveGimmick(battler, GIMMICK_NONE);
     if (!Replay_RedrawHealthbox(battler, step))
         return FALSE;
+    Replay_LendDisguise(battler);
     BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, B_ANIM_FORM_CHANGE, 0);
     MarkBattlerForControllerExec(battler);
     return FALSE;

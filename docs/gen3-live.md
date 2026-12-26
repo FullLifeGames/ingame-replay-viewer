@@ -207,7 +207,7 @@ Each run needs the module's outputs and a US Emerald dump at `IRV_BASE_ROM`. Run
 
 ### `npm run wasm:live -- near|far|revive|doubles-near|doubles-far|vgc|natdex-near|natdex-far|natdex-doubles-near|natdex-doubles-far|dynamax|<seed> --out <dir> [--suspend]`
 
-Plays a whole battle in the module in Node, by keys alone: `near`, `far`, `revive` and a bare seed in Gen 9 OU, `doubles-near` and `doubles-far` in Doubles OU, and `vgc` in VGC 2025 Reg I; the `natdex` runs in National Dex and its doubles, and `dynamax` in Gen 8 (below). Their teams meet in `@pkmn/sim`, the page's own player writes the parts and takes the picks, and the module plays. The add-on, the browser and the worker are missing. A dry run without the module comes first: it counts the menus and the module's run must give the same choices. At each menu the run reads both parties from the game and compares species, HP and status with both players' requests (the far side's HP on the log's scale of 100). At the end it compares the game's outcome with the simulator's winner.
+Plays a whole battle in the module in Node, by keys alone: `near`, `far`, `revive` and a bare seed in Gen 9 OU, `doubles-near` and `doubles-far` in Doubles OU, and `vgc` in VGC 2025 Reg I; the `natdex` runs in National Dex and its doubles, and `dynamax` in Gen 8 (below). Their teams meet in `@pkmn/sim`, the page's own player writes the parts and takes the picks, and the module plays. The add-on, the browser and the worker are missing. A dry run without the module comes first: it counts the menus and the module's run must give the same choices. At each menu the run reads both parties from the game and compares species, level, HP and status with both players' requests (the far side's HP on the log's scale of 100). At the end it compares the game's outcome with the simulator's winner.
 
 `near` and `far` are pinned seeds that the near and the far side win; each holds every scene: a move, a Tera, a switch, a forced switch, Bag, a locked move, Showdown's refusal and a winner.
 
@@ -316,7 +316,6 @@ Plays a recorded battle live, with a stand-in request at each cut (`docs/wasm-sp
 ### What the runs do not compare or cover
 
 - The status and maximum HP of fainted Pokémon, the form of one that Mega Evolved or burst, and the parties after the last menu (`wasm:live`).
-- The doubled HP of a Dynamax (`wasm:live`): the game keeps the HP numbers undoubled, so the run halves the request's.
 - The parties and the four Pokémon on the field: `wasm:live` compares both parties and the four positions at every menu, `live:emerald` compares neither.
 - The audio worklet's fetch: the browser's request list does not show a worklet's file.
 - Showdown's own refusal of a pick, which only `wasm:live` meets.

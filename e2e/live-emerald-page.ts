@@ -46,19 +46,21 @@ export function emeraldTabs() {
   })
 
   /** Alice's battle in two tabs: the Emerald page with the add-on, which joined it, and the
-   * Showdown tab that holds it. */
+   * Showdown tab that holds it. A `room` of its own, which names the battle's format, is for a
+   * test that goes no further than the join. */
   return async function opened(
     browser: Parameters<typeof openTabs>[0],
     game: Gen9Game,
     press: 'click' | 'enter' | 'none' = 'click',
+    room?: string,
   ) {
     tabs = await openTabs(browser, script, [servers.showdown, ORIGIN], {
       // The dev server's hot reload socket.
       sockets: [`ws://localhost:5178/`],
     })
     await watchStart(tabs)
-    const showdown = await showdownTab(tabs, servers.showdown)
-    const more = await feed(showdown, game)
+    const showdown = await showdownTab(tabs, servers.showdown, room)
+    const more = await feed(showdown, game, room)
     const page = await tabs.open(`${ORIGIN}${PAGE}`)
     await page.waitForFunction(() => (globalThis as unknown as AddonScope).irvAddon !== undefined)
     await expect(page.locator('#join')).toBeEnabled()

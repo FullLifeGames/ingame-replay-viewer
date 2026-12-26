@@ -62,10 +62,49 @@ struct LiveState
     MainCallback lastCallback2;
     struct ChooseMoveStruct moves;
     u8 order[3];
+    bool8 movesLent; // the party mon holds the menu's moves, and ownMoves and ownPp its own
+    u8 ownPp[MAX_MON_MOVES];
+    u16 ownMoves[MAX_MON_MOVES];
 };
 
 EWRAM_DATA struct ReplayLive gReplayLive = {0};
 static EWRAM_DATA struct LiveState sLive = {0};
+
+// The target pick reads the move under the cursor from the party mon (HandleInputChooseTarget), whose
+// own moves are SET's or none (CreateReplayMon). So the party mon has the menu's while the move menu is
+// up, and the summary behind the party list shows its own (#258). A single opens no target pick.
+static void LendMovesToPartyMon(u32 battler)
+{
+    struct Pokemon *mon = GetBattlerMon(battler);
+    u32 i;
+
+    if (!IsDoubleBattle())
+        return;
+    for (i = 0; i < MAX_MON_MOVES; i++)
+    {
+        sLive.ownMoves[i] = GetMonData(mon, MON_DATA_MOVE1 + i);
+        sLive.ownPp[i] = GetMonData(mon, MON_DATA_PP1 + i);
+        SetMonData(mon, MON_DATA_MOVE1 + i, &sLive.moves.moves[i]);
+        SetMonData(mon, MON_DATA_PP1 + i, &sLive.moves.currentPP[i]);
+    }
+    sLive.movesLent = TRUE;
+}
+
+// Called on the op's step behind each menu, whatever ended it.
+static void TakeMovesBack(u32 battler)
+{
+    struct Pokemon *mon = GetBattlerMon(battler);
+    u32 i;
+
+    if (!sLive.movesLent)
+        return;
+    for (i = 0; i < MAX_MON_MOVES; i++)
+    {
+        SetMonData(mon, MON_DATA_MOVE1 + i, &sLive.ownMoves[i]);
+        SetMonData(mon, MON_DATA_PP1 + i, &sLive.ownPp[i]);
+    }
+    sLive.movesLent = FALSE;
+}
 
 static void EmitAction(u32 battler)
 {
@@ -84,6 +123,7 @@ static void EmitMove(u32 battler)
     Replay_ShowGigantamax(battler, sLive.gigantamax);
     if (sLive.moves.moves[gMoveSelectionCursor[battler]] == MOVE_NONE)
         gMoveSelectionCursor[battler] = 0;
+    LendMovesToPartyMon(battler);
     BtlController_EmitChooseMove(battler, B_COMM_TO_CONTROLLER, IsDoubleBattle(), FALSE, &sLive.moves);
     MarkBattlerForControllerExec(battler);
 }
@@ -133,22 +173,6 @@ static void ReadMoves(u32 battler, const volatile u8 *operands)
     sLive.moves.zmove = gBattleStruct->zmove;
 }
 
-// The target pick reads the move under the cursor from the party mon (HandleInputChooseTarget), and the
-// replay's party mons hold none of their own (CreateReplayMon). A single opens no target pick.
-static void GiveMovesToPartyMon(u32 battler)
-{
-    struct Pokemon *mon = GetBattlerMon(battler);
-    u32 i;
-
-    if (!IsDoubleBattle())
-        return;
-    for (i = 0; i < REPLAY_CHOOSE_MOVE_COUNT; i++)
-    {
-        SetMonData(mon, MON_DATA_MOVE1 + i, &sLive.moves.moves[i]);
-        SetMonData(mon, MON_DATA_PP1 + i, &sLive.moves.currentPP[i]);
-    }
-}
-
 // The list shows row r with the party slot order[r]; the engine packs two rows into a byte.
 static void PackOrder(const volatile u8 *order)
 {
@@ -170,7 +194,6 @@ static void Start(u32 battler, const volatile u8 *operands)
     sLive.reviving = (operands[REPLAY_CHOOSE_OFFSET_MENU] == REPLAY_CHOOSE_MENU_REVIVE);
     sLive.lastCallback2 = gMain.callback2;
     ReadMoves(battler, operands);
-    GiveMovesToPartyMon(battler);
     PackOrder(operands + REPLAY_CHOOSE_OFFSET_ORDER);
     Replay_OfferGimmick(battler, operands, &sLive.moves);
     gReplayLive.menu++;
@@ -285,6 +308,7 @@ bool32 Replay_OpChoose(const volatile u8 *operands, u32 step)
         return FALSE;
     }
     Replay_ShowGigantamax(battler, FALSE);
+    TakeMovesBack(battler);
     if (sLive.closing)
         return End(battler, REPLAY_LIVE_END_CLOSED, 0);
     switch (sLive.phase)

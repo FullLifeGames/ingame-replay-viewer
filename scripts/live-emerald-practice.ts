@@ -14,11 +14,13 @@
 // the keys picked. A scene that did not come up is printed by name. `--turns` ends the run after
 // that many turns, to try the setup. The pictures go to --frames, out of the tracked tree
 // (ADR 0002).
-// With --room the run plays in Showdown's battle room instead (live-emerald-room.ts, #248).
+// With --room the run plays in Showdown's battle room instead (live-emerald-room.ts, #248), and
+// with --whole one battle there to its winner, both sides at random (#258): Gen 9 OU, Doubles OU,
+// Random Battle or Random Doubles.
 // Usage: npm run live:emerald -- --frames <dir> [--format gen9ou|gen9doublesou|gen9vgc2025regi|
 //        gen9championsvgc2026regmd|gen9nationaldex|gen9nationaldexdoubles]
 //        [--client old|new] [--seed <n>] [--turns <n>] [--minutes 70]
-//        [--room [--browser chromium|firefox] [--https]], without VGC 2025 Reg I
+//        [--room [--browser chromium|firefox] [--https] [--whole]], without VGC 2025 Reg I
 import type { Server } from 'node:http'
 import { mkdirSync } from 'node:fs'
 

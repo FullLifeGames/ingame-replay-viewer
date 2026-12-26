@@ -26,12 +26,35 @@ export const EMERALD_CHECKS = {
   aimed: 'in a double, an aimed move by the keys hits the foe’s side',
   tera: 'in a double, Terastallization by the keys happens at the Pokémon that picked it',
   gimmick: 'a Mega Evolution or a Z-Move by the keys stands in the server’s log',
+  request: 'at each menu of a whole battle Showdown’s request holds the party of its first one',
+  turns: 'the game made a pick in every turn of a whole battle',
+  picks: 'each pick of a whole battle stands in the server’s log as made',
+  winner: 'the page and the game name the winner of the server’s log',
 } as const
 
 export type EmeraldCheck = keyof typeof EMERALD_CHECKS
 
 /** The checks that a double's run alone makes. */
 const DOUBLE_CHECKS: ReadonlySet<EmeraldCheck> = new Set(['aimed', 'tera'])
+
+/** The checks that a whole battle's run alone makes (#258). */
+const WHOLE_ONLY: ReadonlySet<EmeraldCheck> = new Set(['request', 'turns', 'picks', 'winner'])
+
+/** The checks of a whole battle's run. */
+export const WHOLE_CHECKS: readonly EmeraldCheck[] = [
+  'menu',
+  'loads',
+  'request',
+  'turns',
+  'picks',
+  'winner',
+  'words',
+  'end',
+  'close',
+  'errors',
+  'requests',
+  'store',
+]
 
 /** What a format's battle can show: Terastallization, and the gimmicks beside it (#252). */
 export interface Offers {
@@ -45,6 +68,7 @@ export function wantedChecks(
   { tera, gimmicks }: Offers = { tera: true, gimmicks: [] },
 ): EmeraldCheck[] {
   const unwanted: ReadonlySet<EmeraldCheck> = new Set([
+    ...WHOLE_ONLY,
     ...(https ? [] : (['secure'] as const)),
     ...(doubles ? [] : DOUBLE_CHECKS),
     // A run's leads hold the Mega Stone or the Z-Crystal and take it first, so no Tera is planned.

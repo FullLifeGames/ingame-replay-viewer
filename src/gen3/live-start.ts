@@ -1,19 +1,22 @@
 // The start of a live battle in Emerald (#192, D9, D10): fixed at the player's first request for a
 // move, at turn 1, as Black 2's is (#177). The near party comes from the request, the team members
 // that came along in ascending team index (`live-slots.ts`), with the real maximum HP; the far
-// party comes from Team Preview at HP_SCALE. The tables stay as they are for the whole battle,
-// since the game holds them from the first part on.
+// party comes from Team Preview at HP_SCALE. With no Team Preview (#258) the near party takes the
+// request's rows, and the far one holds the Pokémon that are in. The tables stay as they are for
+// the whole battle, since the game holds them from the first part on.
 import type { Protocol } from '@pkmn/protocol'
 
+import { membersOf } from '../live/truth'
 import type { BattleScript } from '../script/events'
+import { firstMaxHp } from '../script/exact-hp'
 import { placeOf } from '../script/places'
-import type { Side } from '../script/types'
+import type { Side, TeamMember } from '../script/types'
 import { HP_SCALE } from '../script/hp-scale'
 import { GenerationRefusal } from './errors'
 import { PLAYED_GENS, PLAYED_GENS_TEXT } from './backend'
 import type { Fallback } from './fallbacks'
 import { startOrder } from './live-pick'
-import { broughtOf } from './live-slots'
+import { broughtOf, type NearMember, type NearStart, withMembers } from './live-slots'
 import { LiveStartError } from './live-stop'
 import { STREAM } from './stream/format'
 import type { Party, Stream, StreamMon } from './stream/instructions'
@@ -22,15 +25,9 @@ import { nameMon } from './text/names'
 import { translate } from './translate'
 
 /** What a live battle fixes at its first menu. */
-export interface LiveStart {
+export interface LiveStart extends NearStart {
   /** The header and tables of the stream, flagged live and with the player's HP numbers. */
   readonly tables: Omit<Stream, 'instructions'>
-  /** The team index at each row of the request's list: the follower's first order. */
-  readonly order: readonly number[]
-  /** The team index of each near party slot, as the game holds the party. */
-  readonly brought: readonly number[]
-  /** The real maximum HP of each near team member, by team index. */
-  readonly nearMaxHp: readonly number[]
   /** What the request's own members need that the game lacks, at line 0. */
   readonly fallbacks: readonly Fallback[]
 }
@@ -73,64 +70,98 @@ function checkStart(script: BattleScript): void {
   throw new LiveStartError(`Live play in Emerald starts at turn 1, and this battle is ${where}.`)
 }
 
-/** Where each near member stands: the request's row and the party slot, by team index. */
-interface Places {
-  readonly order: readonly number[]
-  readonly brought: readonly number[]
+type RequestMon = Protocol.Request.Pokemon
+
+/** A Pokémon of the request as a team member of the log. */
+const teamMemberOf = ({ speciesForme, name, level, shiny, gender }: RequestMon): TeamMember => ({
+  species: speciesForme,
+  name,
+  level,
+  shiny,
+  ...(gender === 'M' || gender === 'F' ? { gender } : {}),
+})
+
+/** A near party slot: the Pokémon, and its maximum HP as it came in or as the request has it. */
+type Slot = Pick<NearMember, 'mon' | 'maxHp'>
+
+/** The near party where Team Preview lists the team: the members that came along. */
+function previewed(script: BattleScript, request: Protocol.MoveRequest): Near {
+  const { near } = script.teams
+  const order = startOrder(near, request)
+  const brought = broughtOf(order)
+  const first = firstMaxHp(script).near
+  const slots = request.side.pokemon.map((mon, row) => ({
+    mon: teamMemberOf(mon),
+    maxHp: first.get(order[row] ?? -1) ?? mon.maxhp,
+  }))
+  const ofIndex = (index: number) => slots[order.indexOf(index)]
+  const nearMaxHp = near.map((_, index) => ofIndex(index)?.maxHp ?? HP_SCALE)
+  const party = brought.flatMap((index) => ofIndex(index) ?? [])
+  return { start: { order, brought, nearMaxHp }, script, party }
 }
 
-/** The near party from the request's members, each in its party slot, with the maximum HP by team
- * index. */
-function nearParty(
-  request: Protocol.MoveRequest,
-  { order, brought }: Places,
-  fallbacks: Fallback[],
-): { party: Party; maxHp: number[] } {
-  const maxHp: number[] = []
-  const party = Array.from({ length: STREAM.partySize }, (_, slot): StreamMon | null => {
-    const index = brought[slot]
-    if (index === undefined) return null
-    const member = request.side.pokemon[order.indexOf(index)]
-    if (member === undefined) return null
-    const species = speciesOf(member.speciesForme)
-    const { gender } = member
-    const named = nameMon('near', {
-      species: member.speciesForme,
-      name: member.name,
-      level: member.level,
-      shiny: member.shiny,
-      ...(gender === 'M' || gender === 'F' ? { gender } : {}),
-    })
+/** The near party where the log has shown the leads alone (#258): each member of the request, in its
+ * row. The game shows one that is in as it came in, since the log holds what changed it since. */
+function listed(script: BattleScript, request: Protocol.MoveRequest): Near {
+  const { near } = script.teams
+  const first = firstMaxHp(script).near
+  const members = membersOf(request.side.pokemon).map(({ ident, name, mon }) => {
+    const index = near.findIndex((shown) => shown.name === ident)
+    return {
+      ident,
+      mon: { ...(near[index] ?? teamMemberOf(mon)), name },
+      maxHp: first.get(index) ?? mon.maxhp,
+    }
+  })
+  const { script: whole, places } = withMembers(members, script)
+  return { start: { ...places, members }, script: whole, party: members }
+}
+
+/** The near side of a start: its places, the script with the whole party, and the party by slot. */
+interface Near {
+  readonly start: NearStart
+  readonly script: BattleScript
+  readonly party: readonly Slot[]
+}
+
+/** The near party's table; what the game lacks for a member goes into `fallbacks`. */
+function tableOf(party: readonly Slot[], fallbacks: Fallback[]): Party {
+  return Array.from({ length: STREAM.partySize }, (_, slot): StreamMon | null => {
+    const held = party[slot]
+    if (held === undefined) return null
+    const { mon, maxHp } = held
+    const species = speciesOf(mon.species)
+    const named = nameMon('near', mon)
     for (const noted of [species.fallback, named.fallback]) {
       if (noted !== undefined) fallbacks.push({ line: 0, ...noted })
     }
-    maxHp[index] = member.maxhp
+    const { level, shiny, gender } = mon
     return {
       species: species.number,
-      maxHp: member.maxhp,
-      level: member.level,
-      gender: gender === 'M' || gender === 'F' ? GENDERS[gender] : 'none',
-      shiny: member.shiny,
+      maxHp,
+      level,
+      gender: gender === undefined ? 'none' : GENDERS[gender],
+      shiny,
       nickname: named.nickname,
     }
   })
-  return { party, maxHp }
 }
 
 /**
  * The start of the battle of `script` at the player's open request for a move. Throws by name on a
  * log that is not at turn 1, on a double where a side leads a single Pokémon, on a generation the
- * backend does not play, and on a request member that the log's team lacks.
+ * backend does not play, and where the request and the log's team name
+ * different Pokémon.
  */
 export function liveStart(script: BattleScript, request: Protocol.MoveRequest): LiveStart {
   checkStart(script)
-  const order = startOrder(script.teams.near, request)
-  const brought = broughtOf(order)
+  const near = (script.preview === undefined ? listed : previewed)(script, request)
   const fallbacks: Fallback[] = []
-  const { party, maxHp } = nearParty(request, { order, brought }, fallbacks)
-  const nearMaxHp = Array.from(script.teams.near, (_, at) => maxHp.at(at) ?? HP_SCALE)
-  const { battleType, trainers, parties } = translate(script, { nearMaxHp, live: true })
+  const party = tableOf(near.party, fallbacks)
+  const { nearMaxHp } = near.start
+  const { battleType, trainers, parties } = translate(near.script, { nearMaxHp, live: true })
   return {
+    ...near.start,
     tables: {
       battleType,
       live: true,
@@ -138,9 +169,6 @@ export function liveStart(script: BattleScript, request: Protocol.MoveRequest): 
       trainers,
       parties: { near: party, far: parties.far },
     },
-    order,
-    brought,
-    nearMaxHp,
     fallbacks,
   }
 }

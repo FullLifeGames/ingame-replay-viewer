@@ -2,6 +2,7 @@ import type { PokemonSet } from '@pkmn/sim'
 import { describe, expect, it } from 'vitest'
 
 import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
+import { RANDOM_FORMATS } from '../../live/random-formats'
 import { decodeStream } from '../../gen3/stream/decode'
 import { startLive } from './emerald-start'
 import { teams } from './emerald-testing'
@@ -16,10 +17,14 @@ function started(format: string, p1: PokemonSet[] = teams().p1, choice: string |
   return game.live.p1
 }
 
-/** The status line for the refusal of `battle`. */
-function refusal(battle: ReturnType<typeof started>): string {
+/** The room of a battle of `format`, whose ID names the format. */
+const roomOf = (format: string) => `battle-${format}-12`
+const ROOM = roomOf('gen9ou')
+
+/** The status line for the refusal of `battle` in `room`. */
+function refusal(battle: ReturnType<typeof started>, room = ROOM): string {
   try {
-    startLive(battle)
+    startLive(battle, room)
   } catch (error) {
     return errorLine(error, false)
   }
@@ -28,14 +33,14 @@ function refusal(battle: ReturnType<typeof started>): string {
 
 describe('the start of a live battle in Emerald (#193)', () => {
   it('gives the first part of a Gen 9 single with Team Preview', () => {
-    const first = startLive(started('gen9ou'))
+    const first = startLive(started('gen9ou'), ROOM)
     const { instructions, live } = decodeStream(first?.stream.bytes ?? new Uint8Array())
     expect(live).toBe(true)
     expect(instructions.at(-1)?.op).toBe('choose')
   })
 
   it('gives nothing while Team Preview is open', () => {
-    expect(startLive(new Gen9Game(teams(), 'gen9ou').live.p1)).toBeUndefined()
+    expect(startLive(new Gen9Game(teams(), 'gen9ou').live.p1, ROOM)).toBeUndefined()
   })
 
   // Scene: the player joined a Gen 8 battle from the Showdown tab.
@@ -46,7 +51,7 @@ describe('the start of a live battle in Emerald (#193)', () => {
   })
 
   it('gives the first part of a double, whose menu asks the left Pokémon', () => {
-    const first = startLive(started('gen9doublescustomgame', undefined, 'team 12'))
+    const first = startLive(started('gen9doublescustomgame', undefined, 'team 12'), ROOM)
     const { battleType, instructions } = decodeStream(first?.stream.bytes ?? new Uint8Array())
     expect(battleType).toBe('double')
     expect(instructions.at(-1)).toMatchObject({ op: 'choose', position: 'near', back: false })
@@ -71,31 +76,48 @@ describe('the start of a live battle in Emerald (#193)', () => {
   })
 
   // Scene: a random battle sends the leads in at once, so the foe's team stays unknown.
-  it('refuses a battle with no Team Preview', () => {
-    const battle = started('gen9customgame@@@!Team Preview', undefined, null)
+  it.each(RANDOM_FORMATS)('gives the first part of a %s', (format) => {
+    const battle = started(format, undefined, null)
     expect(battle.log).toContain('|turn|1')
-    expect(refusal(battle)).toBe(
-      'Emerald plays live battles with Team Preview only. Play it in your Showdown tab.',
+    const first = startLive(battle, roomOf(format))
+    const { battleType, instructions } = decodeStream(first?.stream.bytes ?? new Uint8Array())
+    expect(battleType).toBe(format.includes('doubles') ? 'double' : 'single')
+    expect(instructions.at(-1)?.op).toBe('choose')
+  })
+
+  // Scene: a format with no Team Preview that live play does not hold.
+  it.each(['gen9babyrandombattle', 'gen9customgame'])('refuses %s by its words', (format) => {
+    const battle = started(
+      format === 'gen9customgame' ? `${format}@@@!Team Preview` : format,
+      undefined,
+      null,
+    )
+    expect(battle.log).toContain('|turn|1')
+    expect(refusal(battle, roomOf(format))).toBe(
+      'Emerald plays Gen 9 battles with Team Preview, Random Battles and Random Doubles. Play it in your Showdown tab.',
     )
   })
 
-  // Scene: the ability decides, whatever Pokémon has it.
+  // Scene: the ability decides, whatever Pokémon has it, and the last of the team is the disguise.
+  it.each(['Zoroark', 'Zoroark-Hisui', 'Zorua', 'Mew'])(
+    'starts with a lead %s under Illusion’s disguise (#258)',
+    (species) => {
+      const fox = { ...setOf(species, ['Splash']), ability: 'Illusion' }
+      const battle = started('gen9customgame', [fox, setOf('Mewtwo', ['Splash'])], 'team 12')
+      expect(startLive(battle, ROOM)?.stream.held).toContainEqual({
+        op: 'disguise',
+        side: 'near',
+        slot: 1,
+      })
+    },
+  )
+
+  // Scene: the player joined with the battle at turn 2, with or without a Zoroark on the bench.
   it.each([
-    ['Zoroark', 'Zoroark'],
-    ['Zoroark-Hisui', 'Zoroark'],
-    ['Zorua', 'Zorua'],
-    ['Mew', 'Mew'],
-  ])('refuses a team whose %s has Illusion', (species, name) => {
-    const fox = { ...setOf(species, ['Splash']), ability: 'Illusion' }
-    const battle = started('gen9customgame', [setOf('Mewtwo', ['Splash']), fox])
-    expect(refusal(battle)).toBe(
-      `Emerald cannot follow ${name}: Illusion hides it in the log. Play it in your Showdown tab.`,
-    )
-  })
-
-  // Scene: the player joined with the battle at turn 2.
-  it('refuses a battle past turn 1', () => {
-    const game = new Gen9Game(teams(), 'gen9ou')
+    ['', []],
+    [' with a Zoroark', [{ ...setOf('Zoroark', ['Splash']), ability: 'Illusion' }]],
+  ])('refuses a battle past turn 1%s', (_, foxes) => {
+    const game = new Gen9Game({ ...teams(), p1: [...teams().p1, ...foxes] }, 'gen9ou')
     game.choose(PREVIEW, PREVIEW)
     game.choose('move 2', 'move 1')
     expect(refusal(game.live.p1)).toBe(

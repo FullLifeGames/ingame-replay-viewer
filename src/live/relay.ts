@@ -129,6 +129,9 @@ export const WANTED_FOR = 2 * 60 * 60 * 1000
 /** A battle room's ID: `battle-<format>-<number>`, with a password part for a hidden battle. */
 export const BATTLE_ROOM = /^battle-[a-z0-9]+-\d+(?:-[a-z0-9]+)?$/
 
+/** The format's ID in a battle room's ID. */
+export const formatOfRoom = (room: string): string => room.split('-')[1] ?? ''
+
 /** The word that may follow a move and its target: Showdown takes one a part. */
 const GIMMICK = 'terastallize|mega|ultra|zmove|max'
 

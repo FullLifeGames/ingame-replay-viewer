@@ -33,6 +33,8 @@ export interface Flow {
   readonly joining: boolean
   /** How often the server said the name is taken. */
   readonly taken: number
+  /** The challenge took no team, so no Team Preview follows its battle's start. */
+  readonly random?: boolean
   /** The open request of Team Preview, until the player picks the lead. */
   readonly lead?: TeamRequest | undefined
 }
@@ -127,7 +129,12 @@ function teamRequest(lines: readonly string[]): TeamRequest | undefined {
 /** The step after the battle's start: at `/` the battle's address, after a reload the join. */
 const initStep = (flow: Flow, room: string): Step =>
   flow.room === undefined
-    ? { flow: { ...flow, room }, commands: [], address: `/${room}` }
+    ? {
+        flow: { ...flow, room },
+        commands: [],
+        address: `/${room}`,
+        ...(flow.random === true ? { note: 'joined' } : {}),
+      }
     : { flow, commands: [], note: 'joined' }
 
 /** The step after a message that may hold Team Preview's request: the lead to pick. */
@@ -157,11 +164,11 @@ export function flowOn(flow: Flow, text: string): Step {
 }
 
 /** "Find a battle": a challenge to the random player with `team`, packed, in `format` (the team's
- * own), once the server knows the name. */
+ * own), once the server knows the name. A random format's team is `null`. */
 export function findBattle(flow: Flow, team: string, format = PRACTICE_FORMAT): Step {
   if (!flow.named || flow.room !== undefined) return { flow, commands: [] }
   return {
-    flow,
+    flow: { ...flow, random: team === 'null' },
     commands: [global(`/utm ${team}`), global(`/challenge ${PRACTICE_FOE}, ${format}`)],
     note: 'challenged',
   }

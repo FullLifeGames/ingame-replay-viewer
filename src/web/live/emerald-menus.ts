@@ -4,14 +4,11 @@
 // nowhere. Each menu holds the round it asks in, with the picks of the places before it. `stepAfter`
 // turns how the player ended a standing menu into Showdown's answer, or into the next menu with the
 // line Emerald prints before it (emerald-round.ts). The player (emerald-play.ts) decides when.
-import { Dex } from '@pkmn/dex'
-
 import type { LivePart, LiveStream } from '../../gen3/live'
 import { GIMMICK_WORDS } from '../../gen3/live-gimmick'
 import { type GamePick, livePick, targetOf } from '../../gen3/live-pick'
 import type { Instruction } from '../../gen3/stream/instructions'
 import type { PlacePick } from '../../live/answer'
-import type { BattleScript } from '../../script/events'
 import type { LiveMirror } from '../wasm/live-channel'
 import { type MenuEnd, nextStep, type Round, type RoundStep } from './emerald-round'
 import { BAG_LINE, RUN_LINE } from './emerald-words'
@@ -87,23 +84,15 @@ export const asksTheSame = ({ whole }: LiveStream, next: LivePart): boolean =>
 /** The place of the side that a menu asks. */
 export const placeOf = ({ position }: Menu['choose']): number => (position === 'near' ? 0 : 1)
 
-/** The player's team as the page reads a pick from it. */
-export interface NearTeam {
-  /** The members in the order of Team Preview. */
-  readonly near: BattleScript['teams']['near']
-  /** The team index of each party slot of the game. */
-  readonly brought: readonly number[]
-}
-
-/** The game's pick as Showdown's request counts it, with the target it takes there. A target that
+/** The game's pick as Showdown's request counts it, with the target it takes there. `species` holds
+ * the base species of each party slot of the game, a disguised Pokémon's own. A target that
  * Showdown does not take stays out, and the round says why the pick has no answer. */
 function pickOf(
   { round: { request }, choose }: Menu,
   pick: GamePick,
   { gimmick, target }: LiveMirror,
-  { near, brought }: NearTeam,
+  species: readonly string[],
 ): PlacePick {
-  const species = brought.map((index) => Dex.species.get(near[index]?.species ?? '').baseSpecies)
   const asked = livePick(request, pick, { species, order: choose.order })
   if (asked.kind !== 'move' || request.requestType !== 'move') return asked
   const word = gimmick ? GIMMICK_WORDS[choose.gimmick] : undefined
@@ -117,15 +106,15 @@ function pickOf(
 }
 
 /** How the player ended `menu`, by the live block. */
-function endOf(menu: Menu, mirror: LiveMirror, team: NearTeam): MenuEnd {
+function endOf(menu: Menu, mirror: LiveMirror, species: readonly string[]): MenuEnd {
   const { end, slot } = mirror
-  if (end === 'move') return { pick: pickOf(menu, { kind: 'move', place: slot }, mirror, team) }
-  if (end === 'switch') return { pick: pickOf(menu, { kind: 'switch', slot }, mirror, team) }
+  if (end === 'move') return { pick: pickOf(menu, { kind: 'move', place: slot }, mirror, species) }
+  if (end === 'switch') return { pick: pickOf(menu, { kind: 'switch', slot }, mirror, species) }
   if (end === 'back') return { back: true }
   if (end === 'bag') return { line: BAG_LINE }
   return { line: end === 'run' ? RUN_LINE : undefined }
 }
 
-/** What follows the end of `menu`. */
-export const stepAfter = (menu: Menu, mirror: LiveMirror, team: NearTeam): RoundStep =>
-  nextStep(menu.round, placeOf(menu.choose), endOf(menu, mirror, team))
+/** What follows the end of `menu`, with the base species of each party slot (`partySpecies`). */
+export const stepAfter = (menu: Menu, mirror: LiveMirror, species: readonly string[]): RoundStep =>
+  nextStep(menu.round, placeOf(menu.choose), endOf(menu, mirror, species))

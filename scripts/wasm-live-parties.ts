@@ -3,14 +3,16 @@
 // is the foe's own, which the page never sees; the game holds that side on the log's scale of 100.
 // A party slot is the Pokémon's place in its team and never moves, while a request moves the
 // Pokémon on the field to the front, so each slot looks up its own Pokémon by species. A request
-// doubles the HP of a Dynamaxed Pokémon, and gives a fainted one its base form back; the game keeps
-// the usual HP, and the form the Pokémon took (#252).
+// gives a fainted one its base form back, and the game keeps the form the Pokémon took (#252). The
+// near side's maximum HP follows the log, also the doubled one of a Dynamax (#258). A random
+// battle's party (wasm-live-random.ts) also says what the game may hold that the request does not.
 import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
+import { benchHealed } from '../src/gen3/bench-heals-testing.ts'
 import { speciesOf } from '../src/gen3/tables/lookup.ts'
 import statuses from '../src/gen3/tables/statuses.json'
-import { HP_SCALE, scaleHp } from '../src/script/hp-scale.ts'
+import { HP_SCALE } from '../src/script/hp-scale.ts'
 import type { Side } from '../src/script/types.ts'
 import type { readMon } from '../src/web/wasm/reads.ts'
 
@@ -20,8 +22,9 @@ export type MonRead = ReturnType<typeof readMon>
 /** What the check reads of a Pokémon in a request. */
 export type Member = Pick<
   Protocol.Request.Pokemon,
-  'speciesForme' | 'hp' | 'maxhp' | 'status' | 'fainted'
->
+  'speciesForme' | 'level' | 'hp' | 'maxhp' | 'status' | 'fainted'
+> &
+  Partial<Pick<Protocol.Request.Pokemon, 'active' | 'baseAbility'>>
 
 /** A side now: the species of its team by slot, and its Pokémon in the request's order. */
 export interface PartyNow {
@@ -30,10 +33,17 @@ export interface PartyNow {
   /** The members whose forme Team Preview hid and that never came in: the game holds their base
    * species, as nobody knows more. */
   readonly hidden?: ReadonlySet<string>
-  /** The members that are Dynamaxed now, by the forme the request names. */
-  readonly maxed?: ReadonlySet<string>
   /** The base species that Mega Evolved or burst in this battle. */
   readonly changed?: ReadonlySet<string>
+  /** Without Team Preview, the first species the far side showed: each slot past `team` holds the
+   * filler, a whole copy of it, that the game shows as a ball (#258). */
+  readonly filler?: string
+  /** The base species in whose slot a disguise's numbers stand: its HP and status are left out
+   * until it is on the field again. */
+  readonly stale?: ReadonlySet<string>
+  /** Leave out what Regenerator and Natural Cure heal on the bench, which Showdown writes in no
+   * line (#261). */
+  readonly benchHeals?: boolean
 }
 
 const baseOf = (species: string): string => Dex.species.get(species).baseSpecies
@@ -61,7 +71,7 @@ export function partyOf(
     side === 'near' && members.length < species.length
       ? species.filter((name) => members.some(isOf(name)))
       : species
-  return { team: brought, members, maxed: maxedIn(request, members), changed: changedIn(log, side) }
+  return { team: brought, members, changed: changedIn(log, side) }
 }
 
 /** Who of `side` Mega Evolved or burst, by the lines of `log`. */
@@ -69,18 +79,6 @@ function changedIn(log: string, side: Side): ReadonlySet<string> {
   const player = side === 'near' ? 'p1' : 'p2'
   const line = new RegExp(`^\\|-(?:mega|burst)\\|${player}[ab]: [^|]*\\|([^|\\n]*)`, 'gm')
   return new Set([...log.matchAll(line)].map(([, species = '']) => baseOf(species)))
-}
-
-/** A Dynamaxed Pokémon's request lists Max Moves and offers no Dynamax. */
-function maxedIn(request: Protocol.Request | undefined, members: readonly Member[]) {
-  const active = request?.requestType === 'move' ? request.active : []
-  return new Set(
-    active.flatMap((shown, place) => {
-      const running = shown?.maxMoves !== undefined && shown.canDynamax !== true
-      const member = members[place]
-      return running && member !== undefined ? [member.speciesForme] : []
-    }),
-  )
 }
 
 /** The party slot in `team` of the member of this forme. */
@@ -116,20 +114,16 @@ export function farHp({ hp, maxhp }: Pick<Member, 'hp' | 'maxhp'>): number {
 const inWords = (game: string, showdown: string): string =>
   `${game} in the game, ${showdown} in Showdown’s request`
 
-/** The HP and maximum HP that the game holds for `member`: its own on the near side, halved while it
- * is Dynamaxed, and on the far side those of the log's scale. */
-function heldHp(side: Side, member: Member, maxed: boolean): [hp: number, max: number] {
-  if (side === 'far') return [farHp(member), HP_SCALE]
-  if (!maxed) return [member.hp, member.maxhp]
-  const max = member.maxhp / 2
-  return [scaleHp({ hp: member.hp, max: member.maxhp }, max), max]
-}
+/** The HP and maximum HP that the game holds for `member`: its own on the near side, and on the far
+ * side those of the log's scale. */
+const heldHp = (side: Side, member: Member): [hp: number, max: number] =>
+  side === 'far' ? [farHp(member), HP_SCALE] : [member.hp, member.maxhp]
 
 /** Each value of `mon` that differs from its member's. A fainted one has 0 HP in both, and the game
  * keeps its status, where Showdown writes none: that one is not compared. */
-function valuesOff(side: Side, mon: MonRead, member: Member, maxed: boolean): string[] {
+function valuesOff(side: Side, mon: MonRead, member: Member): string[] {
   if (member.fainted) return mon.hp === 0 ? [] : [`HP ${inWords(String(mon.hp), '0')}`]
-  const [hp, max] = heldHp(side, member, maxed)
+  const [hp, max] = heldHp(side, member)
   const off: string[] = []
   if (mon.hp !== hp) off.push(`HP ${inWords(String(mon.hp), String(hp))}`)
   if (mon.maxHp !== max) off.push(`max HP ${inWords(String(mon.maxHp), String(max))}`)
@@ -145,6 +139,9 @@ export interface PartyReport {
   readonly compared: number
   /** The fainted Pokémon, whose status was not compared. */
   readonly faintedStatuses: number
+  /** The members left out for a heal on the bench, and for a disguise's numbers in their slot. */
+  readonly benchHeals?: number
+  readonly stale?: number
 }
 
 /** The foe's members of `log` whose forme Team Preview hid and that never came in. */
@@ -158,10 +155,19 @@ export function hiddenIn(log: string, team: readonly string[]): ReadonlySet<stri
   )
 }
 
+/** The level that differs from the member's. It is compared wherever the numbers are left out too:
+ * no heal and no disguise changes it. */
+function levelOff(mon: MonRead, { level }: Member): string[] {
+  return mon.level === level ? [] : [`level ${inWords(String(mon.level), String(level))}`]
+}
+
+/** Full HP on the log's scale and no status, as a foe's slot stands before its Pokémon is in. */
+const isWhole = ({ hp, maxHp, status }: MonRead): boolean =>
+  hp === HP_SCALE && maxHp === HP_SCALE && status === 0
+
 /** A Pokémon the foe left at home, as the game holds it: as Team Preview showed it, at full HP. */
 function homeOff(mon: MonRead, species: number): string[] {
-  const whole = mon.hp === HP_SCALE && mon.maxHp === HP_SCALE && mon.status === 0
-  if (mon.species === species && whole) return []
+  if (mon.species === species && isWhole(mon)) return []
   return ['not brought, but not whole in the game']
 }
 
@@ -172,13 +178,35 @@ function formsHeld({ speciesForme, fainted }: Member, changed?: ReadonlySet<stri
   return took ? formsOf(speciesForme) : [speciesForme]
 }
 
+/** Why a slot's values were not compared. */
+type Left = 'benchHeals' | 'stale'
+
+interface SlotFound {
+  readonly off: string[]
+  readonly member?: Member | undefined
+  readonly compared: boolean
+  readonly left?: Left
+}
+
+/** Whether a heal on the bench explains what the game holds for `member`. */
+function healed(side: Side, mon: MonRead, member: Member): boolean {
+  if (member.fainted) return false
+  const [hp, maxHp] = heldHp(side, member)
+  const wanted = { hp, maxHp, status: member.status ?? 'none' }
+  const held = { hp: mon.hp, maxHp: mon.maxHp, status: statusIn(mon.status) }
+  return benchHealed(member.baseAbility ?? '', held, wanted, side === 'far')
+}
+
+/** Why the values of `member` are left out, where the battle allows that. */
+function leftOut(side: Side, mon: MonRead, member: Member, party: PartyNow): Left | undefined {
+  if (member.active === true) return undefined
+  if (party.stale?.has(baseOf(member.speciesForme)) === true) return 'stale'
+  return party.benchHeals === true && healed(side, mon, member) ? 'benchHeals' : undefined
+}
+
 /** One slot's Pokémon against the request: what differs, and whether it was compared. */
-function slotOff(
-  side: Side,
-  mon: MonRead,
-  name: string,
-  { team, members, hidden, maxed, changed }: PartyNow,
-): { off: string[]; member: Member | undefined; compared: boolean } {
+function slotOff(side: Side, mon: MonRead, name: string, party: PartyNow): SlotFound {
+  const { team, members, hidden, changed } = party
   const member = members.find(isOf(name))
   const known = (forme: string) => speciesOf(hidden?.has(name) ? baseOf(name) : forme).number
   if (member === undefined) {
@@ -191,26 +219,43 @@ function slotOff(
   if (!forms.some((forme) => mon.species === known(forme))) {
     return { off: ['another species in the game'], member, compared: false }
   }
-  const off = valuesOff(side, mon, member, maxed?.has(member.speciesForme) === true)
-  return { off, member, compared: true }
+  const level = levelOff(mon, member)
+  const left = leftOut(side, mon, member, party)
+  if (left !== undefined) return { off: level, member, compared: false, left }
+  return { off: [...valuesOff(side, mon, member), ...level], member, compared: true }
+}
+
+/** A slot past the team's Pokémon: empty, or, where the far side fills up with its first one, that
+ * filler whole. Another species there reached the game before the log showed it. */
+function pastTeam(mon: MonRead, { filler, members }: PartyNow): SlotFound {
+  if (filler === undefined) {
+    const off = mon.species === 0 ? [] : ['a Pokémon in the game, none in the team']
+    return { off, compared: false }
+  }
+  if (!formsOf(filler).some((forme) => mon.species === speciesOf(forme).number)) {
+    const early = members.find((each) => speciesOf(each.speciesForme).number === mon.species)
+    const who = early?.speciesForme ?? `species ${String(mon.species)}`
+    return { off: [`${who} in the game before the log showed it`], compared: false }
+  }
+  const level = members.find(isOf(filler))?.level ?? mon.level
+  const whole = isWhole(mon) && mon.level === level
+  return { off: whole ? [] : [`the filler ${filler} is not whole`], compared: whole }
 }
 
 /** The party of `side` as the game holds it, by slot, against Showdown's request. */
 export function compareParty(side: Side, game: readonly MonRead[], party: PartyNow): PartyReport {
   const differences: string[] = []
-  let compared = 0
-  let faintedStatuses = 0
+  const counted = { compared: 0, faintedStatuses: 0 }
+  const left: Partial<Record<Left, number>> = {}
   game.forEach((mon, slot) => {
     const name = party.team[slot]
-    const where = `${side} slot ${String(slot + 1)}`
-    if (name === undefined) {
-      if (mon.species !== 0) differences.push(`${where}: a Pokémon in the game, none in the team`)
-      return
-    }
-    const found = slotOff(side, mon, name, party)
-    differences.push(...found.off.map((what) => `${where} (${name}): ${what}`))
-    if (found.compared) compared += 1
-    if (found.compared && found.member?.fainted === true) faintedStatuses += 1
+    const found = name === undefined ? pastTeam(mon, party) : slotOff(side, mon, name, party)
+    const who = name === undefined ? '' : ` (${name})`
+    differences.push(...found.off.map((what) => `${side} slot ${String(slot + 1)}${who}: ${what}`))
+    if (found.left !== undefined) left[found.left] = (left[found.left] ?? 0) + 1
+    if (!found.compared) return
+    counted.compared += 1
+    if (found.member?.fainted === true) counted.faintedStatuses += 1
   })
-  return { differences, compared, faintedStatuses }
+  return { differences, ...counted, ...left }
 }

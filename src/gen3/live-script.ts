@@ -1,0 +1,96 @@
+// The battle script of a running battle as Emerald's live play takes it (#258). Showdown's log names
+// the Pokémon that shows: to its owner too, a Zoroark goes by the name of the member it copies. So
+// the log goes into the script by the real names of the player's own side (../live/truth.ts, as for
+// Black 2), and `poses` holds who shows in place of whom. Two kinds of battle need that: one with
+// no Team Preview, whose members the backend finds by those names, and one where a member of the
+// player's party has Illusion. In every other battle the log's own names tell each member already.
+import type { LiveBattle } from '../live/battle'
+import { trueLog } from '../live/true-log'
+import { type Member, type Truth, truthAfter, truthOf } from '../live/truth'
+import { buildBattleScript } from '../script/build'
+import type { BattleScript } from '../script/events'
+import type { TeamMember } from '../script/types'
+import { startOrder } from './live-pick'
+
+/** A battle script with the disguises of the player's own side. */
+export interface PosedScript extends BattleScript {
+  /** By the log line of an entry of the player's that Illusion disguises: the row of the member it
+   * shows in the first request's list. */
+  readonly poses?: ReadonlyMap<number, number>
+}
+
+/** The details of a send-in's line without the Tera Type. */
+const detailsIn = (line: string | undefined): string =>
+  (line?.split('|')[3] ?? '').replace(/, tera:\w+/, '')
+
+/** The member that goes by `name` in the log; of two alike the one with the details of `line`. */
+function copiedBy(members: readonly Member[], name: string, line: string | undefined): number {
+  const alike = members.flatMap((member, row) => (member.name === name ? [row] : []))
+  const exact = alike.find((row) => members[row]?.details === detailsIn(line))
+  return exact ?? alike[0] ?? -1
+}
+
+/** The near team of a battle with Team Preview by the names of the log. The preview lists species,
+ * and a disguise can show a member's name before that one comes in. */
+function namedTeam({ teams: { near } }: BattleScript, members: readonly Member[]): TeamMember[] {
+  const names = new Map(members.map(({ ident, name }) => [ident, name]))
+  const order = startOrder(near, { side: { pokemon: members.map(({ mon }) => mon) } })
+  return near.map((mon, index) => {
+    const name = names.get(mon.name) ?? members[order.indexOf(index)]?.name ?? mon.name
+    return { ...mon, name }
+  })
+}
+
+/** `script`, built from the log by the real names, in the words of `log` as Showdown wrote it. */
+function posed(
+  script: BattleScript,
+  log: string,
+  { members, poses }: { members: readonly Member[]; poses: ReadonlyMap<number, string> },
+): PosedScript {
+  const lines = log.split('\n')
+  // Without Team Preview the backend finds each member by its ident, and names it itself.
+  const near = script.preview === undefined ? script.teams.near : namedTeam(script, members)
+  return {
+    ...script,
+    teams: { ...script.teams, near },
+    dropped: script.dropped.map((line) => ({ ...line, text: lines[line.line] ?? line.text })),
+    poses: new Map([...poses].map(([at, name]) => [at, copiedBy(members, name, lines[at])])),
+  }
+}
+
+/** Follows a battle message by message, and gives its script as the backend takes it. */
+export class LiveScripts {
+  private truth: Truth | undefined
+  /** The log's own names do for this battle; undefined before the first request for a move. */
+  private plain: boolean | undefined
+  private built: { readonly log: string; readonly script: PosedScript } | undefined
+
+  /**
+   * The script of `battle`, from the first request for a move on; the same object while the log is
+   * the same. Nothing before that request, and nothing while the log leaves more than one answer to
+   * who came in: the next request names it. Throws by name as the truth and the script do.
+   */
+  at(battle: LiveBattle): PosedScript | undefined {
+    if (this.plain === undefined) {
+      if (battle.request?.requestType !== 'move') return undefined
+      const truth = truthOf(battle)
+      this.plain = /^\|teampreview/m.test(battle.log) && truth.members.every(({ poses }) => !poses)
+      if (!this.plain) this.truth = truth
+    } else if (this.truth !== undefined) {
+      const truth = truthAfter(this.truth, battle)
+      if (truth === undefined) return undefined
+      this.truth = truth
+    }
+    if (this.built?.log !== battle.log) {
+      this.built = { log: battle.log, script: this.scriptOf(battle) }
+    }
+    return this.built.script
+  }
+
+  private scriptOf({ log, player }: LiveBattle): PosedScript {
+    const { truth } = this
+    if (truth === undefined) return buildBattleScript(log, player)
+    const { log: named, poses } = trueLog(truth, log)
+    return posed(buildBattleScript(named, player), log, { members: truth.members, poses })
+  }
+}

@@ -1,6 +1,7 @@
 // Emerald's menus without the page, for the specs of the gimmicks (#252): the CHOOSE that a request
 // opens, and what follows the player's end of it. The page plays Gen 9 alone, so a Dynamax reaches
 // its menus through here.
+import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 import type { PokemonSet } from '@pkmn/sim'
 
@@ -27,11 +28,9 @@ export function menuOf(
     round: { request, log: '', picks },
     spent: false,
   }
-  const near = team.map(({ species }) => ({ species }))
-  const party = { near, brought: team.map((_, slot) => slot) }
+  const held = team.map(({ species }) => Dex.species.get(species).baseSpecies)
   return {
     choose,
-    ends: (ended: Ended): RoundStep =>
-      stepAfter(menu, ended as LiveMirror, party as unknown as Parameters<typeof stepAfter>[2]),
+    ends: (ended: Ended): RoundStep => stepAfter(menu, ended as LiveMirror, held),
   }
 }

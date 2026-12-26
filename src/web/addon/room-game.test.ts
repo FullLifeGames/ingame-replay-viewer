@@ -1,6 +1,7 @@
 import { Dex } from '@pkmn/sim'
 import { describe, expect, it } from 'vitest'
 
+import { RANDOM_FORMATS } from '../../live/random-formats'
 import { EMERALD_LIVE_PATH, LIVE_PAGE_PATH } from '../practice/live-names'
 import { needsLine, roomGame } from './room-game'
 
@@ -14,6 +15,10 @@ const plays = (format: (typeof GEN9)[number]) =>
   Dex.formats.getRuleTable(format).has('teampreview') &&
   (format.gameType === 'singles' || format.gameType === 'doubles') &&
   format.team !== 'randomCC'
+
+/** Emerald plays the random formats of its list without Team Preview too (#258). */
+const emeraldPlays = (format: (typeof GEN9)[number]) =>
+  plays(format) || (RANDOM_FORMATS as readonly string[]).includes(format.id)
 
 describe('which game a battle room gets', () => {
   it('gives Black 2 to a Gen 5 battle, a hidden one too', () => {
@@ -45,12 +50,18 @@ describe('which game a battle room gets', () => {
   })
 
   it('offers it for every Gen 9 format of the simulator that the page plays, and no other', () => {
-    expect(GEN9.filter(plays).length).toBeGreaterThan(30)
-    expect(GEN9.filter((format) => !plays(format)).length).toBeGreaterThan(1)
+    expect(GEN9.filter(emeraldPlays).length).toBeGreaterThan(30)
+    expect(GEN9.filter((format) => !emeraldPlays(format)).length).toBeGreaterThan(1)
     const wrong = GEN9.filter(
-      (format) => (roomGame(`battle-${format.id}-1`)?.name === 'Emerald') !== plays(format),
+      (format) => (roomGame(`battle-${format.id}-1`)?.name === 'Emerald') !== emeraldPlays(format),
     ).map(({ id }) => id)
     expect(wrong).toEqual([])
+  })
+
+  // Scene: Random Battles and Random Doubles send the leads in at once (#258).
+  it.each(RANDOM_FORMATS)('gives the random format %s the Emerald button', (format) => {
+    expect(roomGame(`battle-${format}-12`)?.name).toBe('Emerald')
+    expect(roomGame(`battle-${format}-12-k2j4h5pw`)?.name).toBe('Emerald')
   })
 
   // The simulator lists no Champions format, so these are IDs of the pinned server's
@@ -83,7 +94,9 @@ describe('which game a battle room gets', () => {
     'gen9brokencup',
     'gen9superstaffbrosultimate',
     'gen9chatbats',
-    'gen9randomdoublesbattle',
+    'gen9babyrandombattle',
+    'gen9freeforallrandombattle',
+    'gen9monotyperandombattle',
     'gen9hackmonscup',
     'gen9challengecup1v1',
     'gen9freeforall',
@@ -124,7 +137,7 @@ describe('which game a battle room gets', () => {
     ['a rotation battle', 'battle-gen5rotationou-12'],
     ['a free-for-all', 'battle-gen5freeforall-12'],
     ['a multi battle', 'battle-gen5multibattle-12'],
-    ['a Gen 9 random battle', 'battle-gen9randombattle-12'],
+    ['a Gen 8 random battle', 'battle-gen8randombattle-12'],
     ['a Gen 8 battle', 'battle-gen8ou-12'],
     ['a chat room', 'lobby'],
     ['a room that only reads like a battle', 'view-battle-gen5ou-12'],
