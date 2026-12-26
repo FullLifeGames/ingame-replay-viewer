@@ -139,7 +139,7 @@ The frames the game's script still runs between a pop-up and the next thing it s
 _Avoid_: pop-up delay
 
 **Catch-up**:
-What opens a battle at a turn, played out of sight and without sound before that turn starts. In Emerald it is instructions, and a jump to a turn swaps everything before the turn for them. In Black 2 it is the game's server commands that change the battle's state before the turn, with the displays still standing there, played under the game's own skip of recorded battles (`docs/jump.md`). Live play uses Black 2's for a battle past turn 1, from the first menu to the newest turn (#260).
+What opens a battle at a turn, played out of sight and without sound before that turn starts. In Emerald it is instructions, and a jump to a turn swaps everything before the turn for them. In Black 2 it is the game's server commands that change the battle's state before the turn, with the displays still standing there, played under the game's own skip of recorded battles (`docs/jump.md`). Live play uses both for a battle past turn 1 (#260): in Emerald as a jump does, in Black 2 from the first menu to the newest turn.
 _Avoid_: replay prefix, fast-forward; the fallback is another thing
 
 **Lasting form change**:
@@ -357,7 +357,7 @@ Our live page inside the battle room, in the Showdown tab, over the scene. Black
 _Avoid_: overlay, embed, widget
 
 **First request**:
-The player's request at turn 1, the first one that asks for a move. Live play in Black 2 takes the start of the whole battle from it. After a reload of the Showdown tab the frame in the battle room has the one it kept, or the page builds it from the log (`src/web/live/first-kept.ts`, `src/live/first-request.ts`).
+The player's request at turn 1, the first one that asks for a move. Live play takes the start of the whole battle from it. After a reload of the Showdown tab the frame in the battle room has the one it kept, or the page builds it from the log (`src/web/live/first-kept.ts`, `src/live/first-request.ts`).
 _Avoid_: opening request
 
 **Late tab**:

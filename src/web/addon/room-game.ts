@@ -7,8 +7,8 @@
 // battles get none, and neither do triples, rotation battles, free-for-alls and multi battles. The
 // spec holds this rule against the simulator's formats. The format's ID alone decides: a new format
 // that the patterns here do not know can get a button, and the page then refuses it by name. A page
-// refuses from the battle itself too: Emerald's a turn past the first (Black 2 goes to the newest
-// turn, #260), and Black 2's a move Gen 5 lacks or a team that no IVs, EVs and nature give.
+// refuses from the battle itself too: Black 2's a move Gen 5 lacks or a team that no IVs, EVs and
+// nature give, and both a battle past turn 1 whose first request nobody can tell (#260).
 
 import { playsRandom } from '../../live/random-formats'
 import { BATTLE_ROOM, formatOfRoom } from '../../live/relay'
