@@ -11,8 +11,10 @@
 // Random Battles and Random Doubles (#258), `near` and `far` by the winner: in `random-fox` the
 // near side's own Zoroark hides, is hit out of its disguise and faints, and in `random-foe-fox` the
 // foe's Zoroark does. wasm-live-random.test.ts pins them. `random8-*` are Gen 8 Random Battles
-// (#259), which share out the scenes of Dynamax: wasm-live-random8.test.ts pins them. `late` and
-// `late8` start at a turn past the first (#260), and wasm-live-late.test.ts pins them.
+// (#259), which share out the scenes of Dynamax: wasm-live-random8.test.ts pins them. `random-forme`
+// is a Gen 9 Random Battle of a Morpeko (#259), which leaves in its Hangry forme and faints in it:
+// wasm-live-forme.test.ts pins it. `late` and `late8` start at a turn past the first (#260), and
+// wasm-live-late.test.ts pins them.
 export const LIVE_SEEDS = {
   near: 86,
   far: 35,
@@ -36,6 +38,7 @@ export const LIVE_SEEDS = {
   'random8-far': 480,
   'random8-types': 6,
   'random8-fox': 43,
+  'random-forme': 91,
   late: 5,
   late8: 3,
 } as const

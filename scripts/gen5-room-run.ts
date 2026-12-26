@@ -165,7 +165,9 @@ async function inBrowser(
       window.on('crash', () => errors.push('a window crashed'))
       await setSize(window, DESKTOP)
     }
-    const places = options.format === DOUBLES_FORMAT ? [0, 1] : undefined
+    // The doubles team holds a Zoroark, and Showdown's clients ask a team with Illusion for the
+    // order of all six.
+    const places = options.format === DOUBLES_FORMAT ? [0, 1, 2, 3, 4, 5] : undefined
     await battle(options.client, red, blue, { ...team, places })
     await red.bringToFront()
     const shots = roomShots({ red, blue, setSize, folder: options.frames })

@@ -19,6 +19,7 @@ import statuses from '../src/gen3/tables/statuses.json'
 import { HP_SCALE } from '../src/script/hp-scale.ts'
 import type { Side } from '../src/script/types.ts'
 import type { readMon } from '../src/web/wasm/reads.ts'
+import { formedIn } from './wasm-live-formed.ts'
 import { type Shown, shownIn } from './wasm-live-shown.ts'
 
 /** A Pokémon as the module's host reads it. */
@@ -42,6 +43,9 @@ export interface PartyNow {
   readonly changed?: ReadonlySet<string>
   /** The base species that stand under their Gigantamax now: the game holds their form (#259). */
   readonly gigantamax?: ReadonlySet<string>
+  /** By base species, the forme of the battle that the game holds it in: the log's last
+   * (wasm-live-formed.ts, #259). */
+  readonly formed?: ReadonlyMap<string, string>
   /** Without Team Preview, the first species the far side showed: each slot past `team` holds the
    * filler, a whole copy of it, that the game shows as a ball (#258). */
   readonly filler?: string
@@ -80,7 +84,8 @@ export function partyOf(
       : species
   const shown = side === 'far' ? { shown: shownIn(log) } : {}
   const changed = changedIn(log, side)
-  return { team: brought, members, changed, ...shown, ...gigantamaxIn(log, side) }
+  const onField = { ...gigantamaxIn(log, side), ...formedIn(log, side) }
+  return { team: brought, members, changed, ...shown, ...onField }
 }
 
 /** Who of `side` Mega Evolved or burst, by the lines of `log`. */
@@ -156,13 +161,18 @@ const REQUEST = 'in Showdown’s request'
 const inWords = (game: string, showdown: string, told = REQUEST): string =>
   `${game} in the game, ${showdown} ${told}`
 
-/** What a member's values are compared with: its request, and for a foe on the bench the HP and
- * status that the log last showed. A foe it showed fainted is judged as a fainted one, though its
- * request does not say so: a disguise fell under its name, with a line that ends the disguise or
- * none, and the game keeps its status. */
+/** A foe with Illusion that the request shows fainted on the field and the log does not: it fell
+ * under another name, and its own slot keeps what the log last showed of it. */
+const fellUnderName = ({ fainted, baseAbility }: Member, seen: Shown | undefined): boolean =>
+  fainted === true && baseAbility === 'illusion' && seen !== undefined && seen.status !== 'fnt'
+
+/** What a member's values are compared with: its request, and for a foe on the bench, or one that
+ * fell under another name, the HP and status that the log last showed. A foe it showed fainted is
+ * judged as a fainted one, though its request does not say so: a disguise fell under its name, with
+ * a line that ends the disguise or none, and the game keeps its status. */
 function measureOf(side: Side, member: Member, { shown }: PartyNow): [Member, string] {
-  const benched = side === 'far' && member.active !== true
-  const seen = benched ? shown?.get(baseOf(member.speciesForme)) : undefined
+  const last = side === 'far' ? shown?.get(baseOf(member.speciesForme)) : undefined
+  const seen = member.active !== true || fellUnderName(member, last) ? last : undefined
   if (seen === undefined) return [member, REQUEST]
   const status = seen.status as NonNullable<Member['status']>
   const fainted = seen.status === 'fnt'
@@ -233,16 +243,19 @@ function formsHeld({ speciesForme, fainted }: Member, changed?: ReadonlySet<stri
 }
 
 /** Whether the game holds a species that it may hold for `member`: under a Gigantamax the form
- * alone, where the game has one. `known` gives the number of a form's name. */
+ * alone, where the game has one, and in a forme of the battle that forme alone. `known` gives the
+ * number of a form's name. */
 function fits(
   mon: MonRead,
   member: Member,
-  { changed, gigantamax }: PartyNow,
+  { changed, gigantamax, formed }: PartyNow,
   known: (forme: string) => number,
 ): boolean {
   const { speciesForme } = member
   const form = gigantamax?.has(baseOf(speciesForme)) ? gigantamaxFormOf(speciesForme) : undefined
   if (form !== undefined) return mon.species === form
+  const forme = formed?.get(baseOf(speciesForme))
+  if (forme !== undefined) return mon.species === known(forme)
   return formsHeld(member, changed).some((forme) => mon.species === known(forme))
 }
 

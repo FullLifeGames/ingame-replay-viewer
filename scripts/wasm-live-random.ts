@@ -16,6 +16,7 @@ import type { Side } from '../src/script/types.ts'
 import { randomBattle, type RandomPair } from './live-random-teams.ts'
 import { dynamaxScenes } from './wasm-live-dynamax-scenes.ts'
 import type { Setup } from './wasm-live-battle.ts'
+import { formedIn, formeScenes } from './wasm-live-formed.ts'
 import { gigantamaxIn, type Member, type PartyNow } from './wasm-live-parties.ts'
 import { shownIn } from './wasm-live-shown.ts'
 
@@ -78,6 +79,7 @@ export const RANDOM_SETUPS: readonly (readonly [string, Setup])[] = [
   ['random-doubles-far', double],
   ['random-fox', setup('ownZoroark', [...SINGLE, ...OWN_FOX])],
   ['random-foe-fox', foeFox()],
+  ['random-forme', setup('morpeko', [...SINGLE, ...EVERY, 'formeBack', 'formeFaint'])],
   ...GEN8,
   ...LATE,
 ]
@@ -120,8 +122,8 @@ export class RandomJudge {
 
   party(side: Side, request: Protocol.Request | undefined, log: string, poses: Poses): PartyNow {
     const members: readonly Member[] = request?.side?.pokemon ?? []
-    const gmax = gigantamaxIn(log, side)
-    if (side === 'near') return { team: this.near, members, ...gmax }
+    const onField = { ...gigantamaxIn(log, side), ...formedIn(log, side) }
+    if (side === 'near') return { team: this.near, members, ...onField }
     const team = arrivedIn(log)
     const [filler = ''] = team
     // Under a disguise the slot of the Pokémon it shows as holds Zoroark's numbers. Zoroark's own
@@ -137,7 +139,7 @@ export class RandomJudge {
       poses[place] === undefined ? [] : [{ ...member, active: false }],
     )
     const all = [...shown, ...behind]
-    return { team, members: all, filler, stale: this.stale, shown: shownIn(log), ...gmax }
+    return { team, members: all, filler, stale: this.stale, shown: shownIn(log), ...onField }
   }
 }
 
@@ -188,7 +190,7 @@ export function streamScenes(instructions: readonly Instruction[]): Counts {
     fox: undefined,
     menus: 0,
   }
-  const counts: Counts = {}
+  const counts: Counts = formeScenes(instructions)
   for (const instruction of instructions) {
     for (const scene of scenesOf(instruction, walk)) counts[scene] = (counts[scene] ?? 0) + 1
     if (instruction.op === 'choose') walk.menus += 1

@@ -3,7 +3,8 @@
 // event an ability causes), flushtextbox, the change with `B_ANIM_FORM_CHANGE` (FORM_CHANGE), then
 // "X transformed!". The weather's end turns Castform back with the same scene and its base
 // species. Showdown logs no change back when Castform leaves the field; the ROM's switch-in takes
-// the species of the team table again. A change by another cause plays the same scene and names
+// the species of the team table again, and live play turns the party's Pokémon back as it leaves
+// (`formeOver`). A change by another cause plays the same scene and names
 // the fallback. A lasting change (#171) plays its ability's scene instead (`lasting-forms.ts`), and
 // the Tera formes' change stands between the two Tera lines (#203, `form-scenes.ts`).
 //
@@ -24,7 +25,7 @@
 import { Dex, toID } from '@pkmn/dex'
 
 import { formByCauseDetail } from '../../script/details'
-import type { Effect, PokemonRef } from '../../script/types'
+import type { Effect, PlacedRef, PokemonRef } from '../../script/types'
 import { teraTypeGap } from '../fallbacks'
 import { speciesOf, typeOf } from '../tables/lookup'
 import { formChanged, megaEvolving, terastallizing } from '../text/phrases-effects'
@@ -85,13 +86,66 @@ function hungerOf(who: PokemonRef, { script, at }: Context): EventOf<'formChange
     : undefined
 }
 
-/** Keeps the forme that Hunger Switch gave `who`, unless it is its own or a copy's. */
+/** Whether a Terastallization keeps `change`: Hunger Switch's forme, unless it is its own or a
+ * copy's. */
+const staysAtTera = ({ who, species }: EventOf<'formChange'>, ctx: Context) =>
+  Dex.species.get(species).battleOnly === ctx.revealed(who).species
+
+/** Keeps the forme that Hunger Switch gave `who`. */
 function keepHangry({ who, line }: EventOf<'terastallize'>, ctx: Context): void {
   const change = hungerOf(who, ctx)
+  if (change !== undefined && staysAtTera(change, ctx)) {
+    changeLook({ ...change, line }, 'none', ctx)
+  }
+}
+
+/** The last change of the form of `who` since it came in, and whether a Terastallization came
+ * after it. */
+function lastChange(who: PokemonRef, { script, at }: Context) {
+  let tera = false
+  for (const event of script.events.slice(0, at).toReversed()) {
+    if (event.kind === 'switchIn' && sameMon(event.who, who)) return undefined
+    if (event.kind === 'formChange' && sameMon(event.who, who)) return { change: event, tera }
+    tera ||= event.kind === 'terastallize' && sameMon(event.who, who)
+  }
+  return undefined
+}
+
+/** The change of a forme of the battle that `who` stands in: its last one since it came in, unless
+ * that one lasts or its Terastallization kept it. */
+function formeOfBattle(who: PokemonRef, ctx: Context): EventOf<'formChange'> | undefined {
+  const last = lastChange(who, ctx)
+  if (last === undefined || last.change.lasting === true) return undefined
+  const { change, tera } = last
+  const hunger = toID(change.cause?.name ?? '') === HUNGER_SWITCH
+  return tera && hunger && staysAtTera(change, ctx) ? undefined : change
+}
+
+/** The species `who` has off the field: its last lasting forme, or its own. */
+function speciesOffField(who: PokemonRef, ctx: Context): string {
+  const { script, at } = ctx
+  const lasting = script.events
+    .slice(0, at)
+    .findLast(
+      (event) => event.kind === 'formChange' && event.lasting === true && sameMon(event.who, who),
+    )
+  return lasting?.kind === 'formChange' ? lasting.species : ctx.revealed(who).species
+}
+
+/**
+ * In live play, as `who` leaves the field: a forme of the battle ends with no line, and the party
+ * list shows the Pokémon at the next menu (#259). So its party's Pokémon turns back, which draws
+ * nothing. The game does the same by itself (FORM_CHANGE_BATTLE_SWITCH_OUT). A replay opens no party
+ * list and keeps its bytes.
+ */
+export function formeOver(who: PlacedRef, line: number, ctx: Context): void {
+  if (ctx.options.live !== true) return
+  const change = formeOfBattle(who, ctx)
   if (change === undefined) return
-  const base = Dex.species.get(change.species).battleOnly
-  if (base !== ctx.revealed(who).species) return
-  changeLook({ ...change, line }, 'none', ctx)
+  const species = speciesOf(speciesOffField(who, ctx)).number
+  if (species === speciesOf(change.species).number) return
+  const side = ctx.positionOf(who)
+  ctx.emit(line, { op: 'formChange', side, species, look: 'none', lasting: false })
 }
 
 export function terastallize(event: EventOf<'terastallize'>, ctx: Context): void {

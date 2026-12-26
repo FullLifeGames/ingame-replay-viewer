@@ -6,7 +6,8 @@
 // puts the real Pokémon in place without a word; the `-end` after it says the game's line. Neutralizing
 // Gas's end comes after the withdraw and before the faint (`gas.ts`); a Dynamax's end comes after
 // "come back!", before the withdraw, and before the faint (`dynamax.ts`). A primal weather's end
-// comes after the withdraw (`primal-weather.ts`).
+// comes after the withdraw (`primal-weather.ts`). In live play a forme of the battle turns back
+// right before the withdraw (`forms.ts`); a faint keeps it, as its cry is that of the party's species.
 import { fainted } from '../text/phrases'
 import { draggedOut, sentOut, withdrawn } from '../text/phrases-field'
 import type { PokemonRef } from '../../script/types'
@@ -14,6 +15,7 @@ import type { Context, EventOf } from './context'
 import { exitedBefore } from './ability-scripts'
 import { dynamaxOverOnFaint, dynamaxOverOnSwitch } from './dynamax'
 import { pursuedBefore, takeDown } from './effects'
+import { formeOver } from './forms'
 import { gasOverOnFaint, gasOverOnSwitch } from './gas'
 import { afterFaint } from './hits'
 import { ejectedBefore } from './items'
@@ -68,6 +70,7 @@ function withdraw({ replaces, dragged, cause, line }: SwitchInEvent, ctx: Contex
     ctx.print(line, withdrawn(ctx.mon(replaces), ctx.player(replaces.side).text))
   }
   dynamaxOverOnSwitch(replaces, ctx)
+  formeOver(replaces, line, ctx)
   ctx.emit(line, { op: 'withdraw', side })
   gasOverOnSwitch(replaces, ctx)
   primalOverOnSwitch(ctx)
