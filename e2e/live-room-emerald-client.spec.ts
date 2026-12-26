@@ -203,7 +203,8 @@ for (const client of ['old', 'new'] as const) {
     })
   }
 
-  // Battle Factory draws its teams from sets of its own, which Emerald's page does not take (#258).
+  // Hackmons Cup draws teams that may hold one species twice, and Emerald's page does not play it
+  // (../src/web/addon/room-game.ts). Battle Factory has Team Preview and gets the button.
   test(`offers no button in a format Emerald does not play, ${client} client`, async ({
     browser,
   }) => {
@@ -223,11 +224,11 @@ for (const client of ['old', 'new'] as const) {
     await expect.poll(addOn(red)).toBe(1)
     await expect.poll(addOn(blue)).toBe(0)
     const flow = clientFlow(client)
-    await flow.send(red, '/challenge Blue, gen9battlefactory', '')
+    await flow.send(red, '/challenge Blue, gen9hackmonscup', '')
     // The challenge has to arrive before the answer to it.
     await red.waitForTimeout(3000)
     await flow.send(blue, '/accept Red', '')
-    await red.waitForURL(/\/battle-gen9battlefactory-\d+$/, { timeout: 90_000 })
+    await red.waitForURL(/\/battle-gen9hackmonscup-\d+$/, { timeout: 90_000 })
     await expect(red.locator(flow.controls).first()).toBeVisible({ timeout: 60_000 })
     await red.waitForTimeout(3000)
     await expect(red.locator('#irv-play')).toBeHidden()
