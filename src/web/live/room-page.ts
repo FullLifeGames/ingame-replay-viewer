@@ -2,17 +2,19 @@
 // gives that as a `GameInRoom`. The add-on hands the page a port (room-port.ts), and the page makes
 // `window.irvAddon` from it, so the rest of the page joins and plays as in a tab of its own. It
 // shows a bar and the game alone (room-html.ts, room.css): the live lines, the way back to
-// Showdown's view, the list of what the game does not show (room-list.ts), the sound and full
-// screen (room-bar.ts). A game of two screens can show its top one alone there (room-views.ts). It
-// tells the add-on when its game waits for the battle (room-waits.ts). The browser keeps the picked
-// game file for the next battle (room-kept.ts). It may keep no Web Locks, no `crypto.subtle` and no
-// wake lock here: a frame in a page over plain http is no secure context. Nothing in this module
-// needs one.
+// Showdown's view, or the close once nothing is left to play, the list of what the game does not
+// show (room-list.ts), the sound and full screen (room-bar.ts). A game of two screens can show its
+// top one alone there (room-views.ts). It tells the add-on when its game waits for the battle
+// (room-waits.ts). The browser keeps the picked game file for the next battle (room-kept.ts). It may
+// keep no Web Locks, no `crypto.subtle` and no wake lock here: a frame in a page over plain http is
+// no secure context. Nothing in this module needs one.
 //
 // The page itself holds #stage with the list #beside in it, the file input #dump and the line
 // #status.
 import './room.css'
 
+import { hasEnded } from '../../live/battle.ts'
+import { RELAY_KEYS, storedBattle } from '../../live/relay.ts'
 import { addonOf } from '../addon/page.ts'
 import { type Port, portStore, type PortStore } from '../addon/port-store.ts'
 import { indexedBox, keptFile } from '../kept-file.ts'
@@ -254,6 +256,12 @@ function bar(game: GameInRoom, silence: RoomSilence) {
   return { panels, sound, back: wayBack(keys) }
 }
 
+/** Whether the battle's log holds its end, by the tab's store. */
+function battleEnded(store: PortStore): boolean {
+  const battle = storedBattle(store.get(RELAY_KEYS.battle))
+  return hasEnded((battle?.messages ?? []).join('\n'))
+}
+
 /** Sets the page of `game` up for Showdown's battle room; undefined in a tab of its own. */
 export function roomPage(game: GameInRoom): Room | undefined {
   if (!isRoomFrame(window)) return undefined
@@ -268,7 +276,8 @@ export function roomPage(game: GameInRoom): Room | undefined {
   const waits = waitWord(() => game.started())
   const file = gameFile(game, panels, waits.asks)
   const seen = (found: Found) => {
-    back.over(found.over)
+    // A game that never started ends with its battle; one that plays ends it in its own time.
+    back.over(found.over || (!game.started() && battleEnded(store)))
     file.look(found.over)
     waits.look(found)
   }
