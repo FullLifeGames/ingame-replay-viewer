@@ -168,6 +168,41 @@ describe('waitMenu with a page that stopped', () => {
   })
 })
 
+// Scene: the run picked on Showdown's buttons in the battle room, and the game's menu stays open until
+// the turn comes (#260). The wait for the next menu passes over the one that is answered.
+describe('waitMenu after a pick on Showdown', () => {
+  const menuCtx = () => {
+    const battle = {
+      update: () => ({ request: { rqid: state.progress.rqid } }),
+      ended: () => false,
+      turn: () => 1,
+    }
+    const module = {
+      storedMessages: () => [],
+      PracticeBattle: { ready: () => battle },
+      menuOf: () => 'turn',
+    }
+    return { ...fakeCtx(), module, tabs: {} } as unknown as PracticeCtx
+  }
+
+  it('waits for the menu of another request', async () => {
+    state.progress = { phase: 'menu', rqid: 4 }
+    const ctx = menuCtx()
+    const looks = { round: vi.fn(() => Promise.resolve()), menu: () => undefined }
+    looks.round.mockImplementation(() => {
+      if (looks.round.mock.calls.length === 3) state.progress = { phase: 'menu', rqid: 6 }
+      return Promise.resolve()
+    })
+    const next = await waitMenu(Object.assign(ctx, { watch: looks }), 4)
+    expect(next).toMatchObject({ rqid: 6 })
+  })
+
+  it('takes an open menu where no request is answered', async () => {
+    state.progress = { phase: 'menu', rqid: 4 }
+    expect(await waitMenu(menuCtx())).toMatchObject({ rqid: 4 })
+  })
+})
+
 // Scene: the emulator stands paused while the page still shows the menu the run waits to leave.
 describe('leftMenu with a still emulator', () => {
   it('stops with the reason of the stall watch', async () => {

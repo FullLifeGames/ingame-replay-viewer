@@ -8,6 +8,7 @@ import type { Page } from '@playwright/test'
 import type { PRNG } from '@pkmn/sim'
 
 import type { Tabs } from '../e2e/live-tabs.ts'
+import type { LiveProgress } from '../src/gen5/hook.ts'
 import { PAGE_BACK_KEYS } from '../src/gen5/live-grid.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import type { Menu } from '../src/gen5/menu.ts'
@@ -149,12 +150,20 @@ function openOf(ctx: GameCtx, request: Picks.Request, rqid: number): OpenMenu | 
   return { request, rqid, menu, name: `t${String(turn)}-${menu}-r${String(rqid)}` }
 }
 
-/** The menu the page stands at, when it is the one the stored request opens. */
-async function menuNow(ctx: GameCtx): Promise<OpenMenu | 'stopped' | 'ended' | undefined> {
+/** Whether the page stands at the menu of the request `rqid`, and the run has not answered it. */
+const standsAt = (now: LiveProgress | undefined, rqid: number, answered: number | undefined) =>
+  now?.phase === 'menu' && now.rqid === rqid && rqid !== answered
+
+/** The menu the page stands at, when it is the one the stored request opens and not that of the
+ * request `answered`. */
+async function menuNow(
+  ctx: GameCtx,
+  answered: number | undefined,
+): Promise<OpenMenu | 'stopped' | 'ended' | undefined> {
   const now = await livePage(ctx.p).progress()
   if (now?.phase === 'stopped' || now?.phase === 'ended') return now.phase
   const request = stored(ctx)?.request
-  if (now?.phase !== 'menu' || request === undefined || now.rqid !== request.rqid) return undefined
+  if (request === undefined || !standsAt(now, request.rqid, answered)) return undefined
   return openOf(ctx, request, request.rqid)
 }
 
@@ -169,15 +178,16 @@ async function lookUnlessStopped(ctx: GameCtx, watch: ReturnType<typeof stallWat
 }
 
 /** Waits for the game's next menu, then the frames it takes to draw; `end` once the battle ended.
- * Throws when the page stopped, the menu took MENU_WAIT_MS or past the deadline, or the
- * frames stood still (stallWatch). */
-export async function waitMenu(ctx: GameCtx): Promise<OpenMenu | 'end'> {
+ * A pick on Showdown's buttons leaves the menu of its request open until the turn comes, so the wait
+ * passes over the one of `answered`. Throws when the page stopped, the menu took MENU_WAIT_MS or
+ * past the deadline, or the frames stood still (stallWatch). */
+export async function waitMenu(ctx: GameCtx, answered?: number): Promise<OpenMenu | 'end'> {
   const until = Math.min(ctx.deadline, Date.now() + MENU_WAIT_MS)
   const watch = stallWatch(ctx.p)
   for (;;) {
     await lookUnlessStopped(ctx, watch)
     await looked(ctx)
-    const open = await menuNow(ctx)
+    const open = await menuNow(ctx, answered)
     // The page lets the battle go at its end, and the store empties: the page's word counts too.
     if (open === 'ended' || ctx.battle?.ended() === true) return 'end'
     if (open !== undefined && open !== 'stopped') {

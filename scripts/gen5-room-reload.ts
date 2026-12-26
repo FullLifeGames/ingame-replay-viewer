@@ -11,6 +11,7 @@ import { livePage } from './gen5-live-page.ts'
 import { type OpenMenu, pickIn } from './gen5-live-practice-steps.ts'
 import { pause } from './gen5-live-waits.ts'
 import {
+  type Before,
   checkLoads,
   listen,
   nextMenu,
@@ -68,7 +69,7 @@ async function toTurn(battle: RoomBattle, first: OpenMenu, turn: number): Promis
       await movesOnShowdown(battle, open)
       await blueMoves(battle)
     } else await sendOnShowdown(battle, open)
-    open = await nextMenu(battle, open.name)
+    open = await nextMenu(battle, open)
   }
   return open
 }
@@ -204,13 +205,13 @@ async function catchUp(battle: RoomBattle, open: OpenMenu, turn: number): Promis
 
 /** The game's next menu of a turn; a Pokémon it asks for on the way is picked in the game, or on
  * Showdown's buttons in the top screen. */
-async function turnMenu(battle: RoomBattle, after: string, view: View): Promise<OpenMenu> {
+async function turnMenu(battle: RoomBattle, after: Before, view: View): Promise<OpenMenu> {
   const { run, ctx } = battle
   let open = await nextMenu(battle, after)
   while (open.menu !== 'turn') {
     if (view === 'top') await sendOnShowdown(battle, open)
     else await pickIn(ctx, open, run.module.practicePick(open.request, run.prng))
-    open = await nextMenu(battle, open.name)
+    open = await nextMenu(battle, open)
   }
   return open
 }
@@ -247,21 +248,22 @@ async function pickInTop(battle: RoomBattle, open: OpenMenu): Promise<void> {
   if (more !== 0) run.report.check('reloadTop', false, `the game handed out ${String(more)} picks`)
 }
 
-/** The two menus after the catch-up, a pick in each view, and the turn after the last one. */
-async function afterTheTurn(battle: RoomBattle): Promise<void> {
+/** The two menus after the catch-up, a pick in each view, and the turn after the last one. The
+ * request of `rqid` got its pick on the way. */
+async function afterTheTurn(battle: RoomBattle, { rqid }: OpenMenu): Promise<void> {
   const { run, ctx } = battle
-  const first = await turnMenu(battle, 'the catch-up', 'top')
+  const first = await turnMenu(battle, { name: 'the catch-up', rqid }, 'top')
   await run.shots.red('menu-after-1')
   await inView(battle, 'stacked')
   await pickInGame(battle, first)
-  const second = await turnMenu(battle, first.name, 'stacked')
+  const second = await turnMenu(battle, first, 'stacked')
   await run.shots.red('menu-after-2')
   const { checked, same } = ctx.parties
   const saw = `${String(same)} of ${String(checked)} menus`
   run.report.check('reloadParties', checked >= 2 && same === checked, saw)
   await inView(battle, 'top')
   await pickInTop(battle, second)
-  await turnMenu(battle, second.name, 'top')
+  await turnMenu(battle, second, 'top')
 }
 
 /** The run's part from the first menu `open` of the battle `first` on, with the reload at the
@@ -274,7 +276,7 @@ export async function playReload(first: RoomBattle, open: OpenMenu, turn: number
   checkLoads(first, 'before the reload')
   const after = await reload(first, reached)
   await catchUp(after, at, reached)
-  await afterTheTurn(after)
+  await afterTheTurn(after, at)
   run.report.check('turns', true, `the last turn took ${seconds(after.turn.from)}`)
   checkLoads(after, 'after the last turn')
   const checked = first.ctx.parties.checked + after.ctx.parties.checked

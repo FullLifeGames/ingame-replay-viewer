@@ -218,22 +218,25 @@ export async function listen(
   run.report.check(name, ok, `running after ${sound.by}; ${line}`)
 }
 
+/** What a menu comes after: its name, and the ID of the request that the run answered there. */
+export type Before = Pick<OpenMenu, 'name'> & Partial<Pick<OpenMenu, 'rqid'>>
+
 /** Waits for the game's next menu, with both parties read there; throws at the battle's end. */
-async function menuWithin({ ctx, run }: RoomBattle, ms: number, after: string): Promise<OpenMenu> {
-  const open = await within(waitMenu(ctx), ms, `the wait for the menu after ${after}`)
-  if (open === 'end')
-    throw new Error(`the battle ended after ${after}, before the run's scenes did`)
+async function menuWithin({ ctx, run }: RoomBattle, ms: number, after: Before): Promise<OpenMenu> {
+  const { name, rqid } = after
+  const open = await within(waitMenu(ctx, rqid), ms, `the wait for the menu after ${name}`)
+  if (open === 'end') throw new Error(`the battle ended after ${name}, before the run's scenes did`)
   await checkBoxes(run.red, run.report.misses, open.name)
   await checkParties(ctx, open.name)
   return open
 }
 
-export const nextMenu = (battle: RoomBattle, after: string): Promise<OpenMenu> =>
+export const nextMenu = (battle: RoomBattle, after: Before): Promise<OpenMenu> =>
   menuWithin(battle, TURN_MS, after)
 
 /** The first menu of the battle, and how long it took from the press. */
 export async function firstMenu(battle: RoomBattle): Promise<{ open: OpenMenu; took: string }> {
-  const open = await menuWithin(battle, FIRST_MENU_MS, 'the press')
+  const open = await menuWithin(battle, FIRST_MENU_MS, { name: 'the press' })
   return { open, took: seconds(battle.pressed) }
 }
 
