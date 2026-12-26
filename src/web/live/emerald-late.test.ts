@@ -135,18 +135,31 @@ describe('a reload of the Showdown tab in turn 3 (#260)', () => {
   })
 
   it.each(['the game file came', 'before the game file'])(
-    'says that the battle is over once it stands there, when it ended after %s',
+    'says at once that the battle is over, also on the way, when it ended after %s',
     (when) => {
-      const { live, game, turn, said } = reloaded(
+      const { live, game, turn, said, rqid } = reloaded(
         played([LEAD, PASS], {
           p1: [setOf('Mewtwo', ['Psystrike', 'Splash']), setOf('Snorlax', ['Splash'])],
           p2: [setOf('Gengar', ['Splash'], 1)],
         }),
       )
-      if (when === 'the game file came') live.picked(game.channel)
+      const asked = Number(rqid())
+      if (when === 'the game file came') {
+        live.picked(game.channel)
+        live.own(asked)
+        expect(said.at(-1)).toBe(OWN_WAITS)
+      }
       turn('move 1', 'move 1')
       if (when !== 'the game file came') live.picked(game.channel)
       live.tick()
+      expect(live.progress()).toEqual({ phase: 'playing', going: 2 })
+      expect(said.at(-1)).toBe(EMERALD.ended)
+      // No line of a pick comes back over the end.
+      live.own(asked)
+      live.undone(asked)
+      live.own(undefined)
+      live.undone(undefined)
+      expect(said.at(-1)).toBe(EMERALD.ended)
       game.arrives()
       live.tick()
       expect(said.at(-1)).toBe(EMERALD.ended)
