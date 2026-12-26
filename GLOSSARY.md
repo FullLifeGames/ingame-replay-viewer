@@ -349,8 +349,12 @@ The part of Showdown's page that holds one battle: the scene, the buttons under 
 _Avoid_: battle page, battle tab
 
 **Frame**:
-Our live page inside the battle room, in the Showdown tab, over the scene. Black 2's two screens also take the place of Showdown's buttons from turn 1 on (`src/web/addon/room-*.ts`, ADR 0012). It talks with the tab over a message port in place of the script manager's storage. Its page keeps the picked game file in the browser for the next battle, one file for each game.
+Our live page inside the battle room, in the Showdown tab, over the scene. Black 2 shows its top screen there and leaves Showdown's buttons free, or both screens, by the room view (`src/web/addon/room-*.ts`, ADR 0012). It talks with the tab over a message port in place of the script manager's storage. Its page keeps the picked game file in the browser for the next battle, one file for each game.
 _Avoid_: overlay, embed, widget
+
+**Room view**:
+What Black 2 shows in the frame: its top screen alone over the scene, where you pick on Showdown's buttons, or both screens, where you pick in the game. Both screens stand side by side over the scene or one above the other down to the room's foot. The browser keeps the choice (`src/web/live/room-views.ts`, `room-memory.ts`).
+_Avoid_: layout, display mode
 
 **Relay**:
 The four values the add-on keeps in the script manager's storage, through which the Showdown tab and the live page talk (`src/live/relay.ts`): the page's join, the battle's messages from the tab's last join on with the tab's state, the page's choice, and the tab's answer to it. Of two Showdown tabs of one battle, only the tab that received the last join writes the battle and answers the choices. When that tab closes or leaves the battle, a tab still in it takes over.
