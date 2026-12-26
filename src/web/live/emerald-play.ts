@@ -19,6 +19,7 @@ import { partySpecies } from '../../gen3/live-pick'
 import { LiveScripts, type PosedScript } from '../../gen3/live-script'
 import { type LiveBattle, NO_BATTLE, receive } from '../../live/battle'
 import type { LiveChoice } from '../../live/choice'
+import { isLate } from '../../live/first-request'
 import { ownStands } from '../../live/own-pick'
 import { gen3Rows } from '../gen3-rows'
 import type { NotShownRow } from '../not-shown-list'
@@ -27,51 +28,14 @@ import { endedIn } from '../practice/live-state'
 import type { LiveMirror } from '../wasm/live-channel'
 import { menuLines } from './emerald-menu-line'
 import { asksTheSame, EmeraldMenus, type Menu, placeOf, stepAfter } from './emerald-menus'
+import { type GameChannel, GameParts } from './emerald-parts'
 import { type Round, roundAt } from './emerald-round'
-import { type Starter, startLive } from './emerald-start'
+import { LateStart } from './emerald-late'
+import type { EmeraldDeps, EmeraldProgress, Reopening } from './emerald-page'
+import { startLive } from './emerald-start'
 import { StatusLine } from './emerald-status'
 import { addonLine, EMERALD, errorLine, UNREAD } from './emerald-words'
-import type { Words } from './room-words'
-
-/** The game as the player needs it; its module is ready, and it runs from `start` on. */
-export interface GameChannel {
-  /** Starts the game with the stream's first part, header and tables first. */
-  start(stream: Uint8Array): void
-  /** Appends the instructions of one more part. Throws when the replay slot has no room. */
-  append(part: Uint8Array): void
-  /** Asks the game to close its open menu `menu`. */
-  close(menu: number): void
-  /** The live block after the last frame. */
-  mirror(): LiveMirror
-  /** Whether the game played the END: the stream's last instruction. */
-  finished(): boolean
-}
-
-export interface EmeraldDeps extends Starter {
-  /** Writes the page's status line. */
-  readonly say: (line: string) => void
-  /** Takes each choice as the player makes it, for the add-on. */
-  readonly chose: (choice: LiveChoice) => void
-  /** Takes what the battle does not show so far, with each part the game gets (#231). */
-  readonly notShown: (rows: readonly NotShownRow[]) => void
-  /** The words of where the page stands, for a line that Emerald prints; as it stands without. */
-  readonly words?: Words | undefined
-}
-
-/** Where live play stands: before the game starts, playing a part, a menu open for the request
- * `rqid`, the END appended, or a stop with its sentence. */
-type EmeraldProgress =
-  | { readonly phase: 'waiting' | 'playing' | 'ended' }
-  | { readonly phase: 'menu'; readonly menu: number; readonly rqid: number }
-  | { readonly phase: 'stopped'; readonly stopped: string }
-
-/** A menu to open: the next one of its round, or one again after `line`, which says why. */
-interface Reopening {
-  readonly line?: string | undefined
-  readonly round: Round
-  /** The refused request that Showdown sends anew: the menu waits while it is the open one. */
-  readonly awaiting?: number | undefined
-}
+import { keepFirst } from './first-kept'
 
 /** A refusal after which Showdown sends its request anew, such as a switch out of a trap that the
  * first request only hinted at. */
@@ -85,12 +49,10 @@ class EmeraldPlayer {
   private stopped: string | undefined
   private stream: LiveStream | undefined
   private readonly scripts = new LiveScripts()
+  private readonly lateStart: LateStart
   /** The battle's script, or none while the log leaves open who came in. */
   private script: PosedScript | undefined
-  private game: GameChannel | undefined
-  private started = false
-  /** The parts the game does not hold yet, the first one with the stream's header and tables. */
-  private readonly waiting: Uint8Array[] = []
+  private readonly parts = new GameParts()
   private readonly menus = new EmeraldMenus()
   /** What the game does not show of the lines its newest part holds. */
   private rows: readonly NotShownRow[] = []
@@ -107,6 +69,7 @@ class EmeraldPlayer {
   constructor(deps: EmeraldDeps) {
     this.deps = deps
     this.status = new StatusLine(deps.say)
+    this.lateStart = new LateStart(deps, this.scripts)
   }
 
   receive(room: string, text: string): void {
@@ -115,12 +78,17 @@ class EmeraldPlayer {
     // The battle keeps an error for the page to show; a new one is this message's own.
     const asked = this.battle.request?.rqid
     if (!this.read(text)) return
+    this.keep()
     const { error, request } = this.battle
     if (error !== undefined) this.refused(showdownLine(error), asked, error.startsWith(ASKS_ANEW))
     // The server sends its request again, as after a reload of the Showdown tab.
     if (this.late && /^\|request\|/m.test(text)) this.handed = undefined
     // The text of a refusal may bring the next request as well.
     if (error === undefined || request?.rqid !== asked) this.follow()
+  }
+
+  private keep(): void {
+    if (this.deps.kept) keepFirst(this.deps.kept, this.room, this.battle)
   }
 
   /** Reads a message of the server into the battle; one that the page cannot read stops the play. */
@@ -146,6 +114,7 @@ class EmeraldPlayer {
     this.room = room
     if (this.stopped !== undefined) return
     this.battle = battle
+    this.keep()
     if (this.late) this.handed = undefined
     // The refusal was the old tab's, and no new request may follow it here.
     if (this.reopening !== undefined) this.reopening = { ...this.reopening, awaiting: undefined }
@@ -153,18 +122,17 @@ class EmeraldPlayer {
   }
 
   picked(game: GameChannel): void {
-    if (this.started) return
-    this.game = game
+    if (this.parts.started) return
+    this.parts.game = game
     this.status.forget()
-    this.guarded(() => {
-      this.launch()
-    })
+    this.guarded(this.launch.bind(this))
   }
 
   /** Takes the player's pick or closes a menu the battle left behind, then opens a menu again
    * where one is due. A refusal waits for this, or for the new request that Showdown sends. */
   tick(): void {
-    if (this.stopped === undefined) this.status.opens(this.owned())
+    if (this.stopped === undefined && this.parts.going === undefined)
+      this.status.opens(this.owned())
     this.guarded(() => {
       this.watch()
     })
@@ -190,7 +158,7 @@ class EmeraldPlayer {
   /** The request that a pick on Showdown answers, or none; the open menu stays as it is. */
   own(request: number | undefined): void {
     this.ownRqid = request
-    if (!this.started || this.stopped !== undefined) return
+    if (!this.parts.started || this.stopped !== undefined) return
     this.status.own(this.owned())
   }
 
@@ -206,16 +174,17 @@ class EmeraldPlayer {
 
   progress(): EmeraldProgress {
     if (this.stopped !== undefined) return { phase: 'stopped', stopped: this.stopped }
-    if (!this.started) return { phase: 'waiting' }
+    if (!this.parts.started) return { phase: 'waiting' }
     // The game is over when it played the END, or stopped on a part it refused: the END comes
     // long after its part is appended, and a refused part may come before it.
-    if (this.game?.finished() === true) return { phase: 'ended' }
-    const mirror = this.game?.mirror()
+    if (this.parts.game?.finished() === true) return { phase: 'ended' }
+    const mirror = this.parts.game?.mirror()
     const menu = mirror?.state === 'open' ? this.standing(mirror.menu) : undefined
     if (menu !== undefined) {
       return { phase: 'menu', menu: this.menus.count, rqid: menu.round.request.rqid }
     }
-    return { phase: 'playing' }
+    const { going } = this.parts
+    return { phase: 'playing', ...(going !== undefined && { going }) }
   }
 
   /** `run`, or the stop with its sentence when it throws. */
@@ -223,7 +192,7 @@ class EmeraldPlayer {
     try {
       run()
     } catch (error) {
-      this.stopped = errorLine(error, this.started)
+      this.stopped = errorLine(error, this.parts.started)
       this.status.say(this.stopped)
     }
   }
@@ -236,19 +205,38 @@ class EmeraldPlayer {
     this.reopening = undefined
     if (this.stopped === undefined) {
       this.guarded(() => {
-        this.script = this.scripts.at(this.battle)
-        const round = roundAt(this.battle, reopening?.round ?? this.menus.unspent?.round)
-        const part = this.due(
-          round,
-          reopening?.round.log === round?.log ? reopening?.line : undefined,
-        )
-        if (part !== undefined) this.take(part, round)
-        if (!this.started) this.launch()
+        if (!this.parts.started && isLate(this.battle)) this.startLate()
+        else this.go(reopening)
       })
     }
     this.guarded(() => {
       this.watch()
     })
+  }
+
+  /** Takes the part the battle asks for now, and starts the game once it can. */
+  private go(reopening: Reopening | undefined): void {
+    this.script = this.scripts.at(this.battle)
+    const round = roundAt(this.battle, reopening?.round ?? this.menus.unspent?.round)
+    const part = this.due(round, reopening?.round.log === round?.log ? reopening?.line : undefined)
+    if (part !== undefined) this.take(part, round)
+    if (!this.parts.started) this.launch()
+  }
+
+  /** Before the game started in a battle past turn 1: one part to its newest turn, in place of the
+   * parts so far. */
+  private startLate(): void {
+    const { battle, room } = this
+    const late = this.lateStart.part({ battle, room })
+    if (late !== undefined) {
+      const { part, script } = late
+      this.script = script
+      this.stream = undefined
+      this.menus.forget()
+      this.parts.goesTo(part)
+      this.take(part, roundAt(battle, undefined))
+    }
+    this.launch()
   }
 
   /** The part the battle asks for: its start, its next menu, a menu again after `why`, or its end. */
@@ -278,16 +266,19 @@ class EmeraldPlayer {
     const { stream } = this
     if (round !== undefined && this.renewed(part, round)) return
     this.stream = part.stream
-    this.rows = this.rowsOf(part)
+    this.lateStart.heard(part.stream)
+    this.rows = gen3Rows(this.battle.log, this.script?.dropped ?? [], part.fallbacks)
     const own = part.stream.whole.at(-1)
     if (own?.op === 'choose' && round !== undefined) this.menus.add(own, round)
     const bytes = stream === undefined ? part.stream.bytes : part.part
-    this.waiting.push(bytes)
-    if (this.started) this.hand(part.stream.ended ? EMERALD.ended : EMERALD.playing)
+    this.parts.add(bytes)
+    if (this.parts.started) this.hand(this.playingLine())
   }
 
-  private rowsOf({ fallbacks }: LivePart): NotShownRow[] {
-    return gen3Rows(this.battle.log, this.script?.dropped ?? [], fallbacks)
+  /** The line while the game plays the stream so far, with `plays` for a turn in sight. */
+  private playingLine(plays: string = EMERALD.playing): string {
+    if (this.parts.going !== undefined) return EMERALD.catchingUp
+    return this.stream?.ended === true ? EMERALD.ended : plays
   }
 
   /** Whether the last menu serves the request of `round` as well: Showdown sends a new request for a
@@ -300,7 +291,7 @@ class EmeraldPlayer {
 
   /** Writes the waiting parts into the running game, and the list of what they do not show. */
   private hand(line: string): void {
-    for (const part of this.waiting.splice(0)) this.game?.append(part)
+    this.parts.hand()
     this.deps.notShown(this.rows)
     this.status.tell(line, this.owned())
   }
@@ -308,17 +299,14 @@ class EmeraldPlayer {
   /** Starts the game once the first part and the dump's module are there, and says what is missing
    * before. */
   private launch(): void {
-    const { game } = this
     if (this.stopped !== undefined) return
-    const [first] = this.waiting
-    if (first === undefined) this.status.say(EMERALD.waiting)
-    else if (game === undefined) this.status.say(EMERALD.noDump)
-    else {
-      this.waiting.shift()
-      game.start(first)
-      this.started = true
-      this.hand(this.stream?.ended === true ? EMERALD.ended : EMERALD.starting)
+    const { missing } = this.parts
+    if (missing !== undefined) {
+      this.status.say(missing === 'part' ? EMERALD.waiting : EMERALD.noDump)
+      return
     }
+    this.parts.start()
+    this.hand(this.playingLine(EMERALD.starting))
   }
 
   private standing(number: number): Menu | undefined {
@@ -327,8 +315,8 @@ class EmeraldPlayer {
   }
 
   private watch(): void {
-    const { game } = this
-    if (game === undefined || !this.started) return
+    const { game, started } = this.parts
+    if (game === undefined || !started) return
     const mirror = game.mirror()
     if (mirror.state === 'idle') return
     const menu = this.standing(mirror.menu)

@@ -16,10 +16,10 @@ import {
 import type { Sound } from '../wasm/audio-opener'
 import { RunFailure } from '../wasm/failures'
 import { memoryOf, wayHere } from '../wasm/module-way'
-import { readStatus } from '../wasm/protocol'
+import { readOpening, readStatus } from '../wasm/protocol'
 import type { Outcome } from '../wasm/reads'
 import { type Built, type Run, startRun, stopRun, watchRun } from '../wasm/run'
-import type { GameChannel } from './emerald-play'
+import type { GameChannel } from './emerald-parts'
 import { EMERALD } from './emerald-words'
 import { gameOver } from './game-over'
 
@@ -47,12 +47,13 @@ export function runChannel({ built, sound, failed }: RunChannelDeps) {
   let run: Run | undefined
   let refused = false
   const channel: GameChannel = {
-    start: (stream) => {
+    start: (stream, opening) => {
       // The buffer exists before the run does, since the player appends again at once.
       live = createLiveShared(liveRoom(built.slot, stream), memoryOf(wayHere()))
-      run = startRun(built, { id: 'live', stream, live }, '1x', sound())
+      run = startRun(built, { id: 'live', stream, live, opening }, '1x', sound())
       watchRun(run, failed)
     },
+    opening: () => run !== undefined && readOpening(run.control) > 0,
     append: (part) => {
       if (live !== undefined) appendPart(live, part)
     },

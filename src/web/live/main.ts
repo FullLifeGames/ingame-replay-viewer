@@ -20,6 +20,7 @@ import { runChannel } from './run-channel'
 import { newSession, type Session } from './emerald-session'
 import { type EmeraldView, findEmeraldView } from './emerald-view'
 import { EMERALD } from './emerald-words'
+import { firstKept } from './first-kept'
 import { joinGame, type JoinedGame } from './join'
 import { keyHolder } from './keys'
 import { type OverLine, overLine } from './over-line'
@@ -57,6 +58,7 @@ function newState(page: Page): State {
 function begin({ view, words, room }: Page, state: Held): Session {
   return newSession({
     words,
+    kept: room && firstKept(() => sessionStorage),
     say: view.status,
     chose: (choice) => state.joined?.chose(choice),
     notShown: view.notShown,

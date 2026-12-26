@@ -3,7 +3,7 @@
 // Emerald does not hold. A format on the list of random formats plays (src/live/random-formats.ts,
 // #258, #259). Of the others it refuses a battle of another generation than Gen 9, and one without
 // Team Preview. The battle script refuses a game type but singles and doubles. `beginLive` refuses a
-// log past turn 1 and a double in which a side leads one Pokémon. A player may bring part of the
+// double in which a side leads one Pokémon. A player may bring part of the
 // team: the party holds the brought Pokémon alone.
 import { beginLive, type LivePart } from '../../gen3/live'
 import { LiveScripts } from '../../gen3/live-script'
@@ -36,6 +36,12 @@ function refusalOf({ gen, preview }: BattleScript, room: string): EmeraldRefusal
   return preview === undefined ? { kind: 'preview' } : undefined
 }
 
+/** Throws by name where Emerald does not play the battle of `script` in `room` live. */
+export function checkPlays(script: BattleScript, room: string): void {
+  const refusal = refusalOf(script, room)
+  if (refusal !== undefined) throw new EmeraldRefusalError(refusal)
+}
+
 export interface Starter {
   /** A start without the page's refusals, for the module's runs of other generations (#252). */
   readonly start?: (battle: LiveBattle, room: string) => LivePart | undefined
@@ -47,7 +53,6 @@ export function startLive(battle: LiveBattle, room: string): LivePart | undefine
   const { request } = battle
   const script = new LiveScripts().at(battle)
   if (request?.requestType !== 'move' || script === undefined) return undefined
-  const refusal = refusalOf(script, room)
-  if (refusal !== undefined) throw new EmeraldRefusalError(refusal)
+  checkPlays(script, room)
   return beginLive(script, request)
 }

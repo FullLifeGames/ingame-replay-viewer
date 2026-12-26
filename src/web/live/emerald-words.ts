@@ -1,10 +1,12 @@
 // Every sentence of live play in Emerald (#193) that the shared words in
 // src/web/practice/live-said.ts lack: the page's status line, and the lines of ours that Emerald
 // prints in its text box before a menu opens again.
+import { FirstUnknownError } from '../../live/first-unknown'
 import { GameTypeRefusal } from '../../script/errors'
 import { LATE_LINE, LIVE_ENDED, LIVE_WAITING, SAID } from '../practice/live-said'
 import { type EmeraldRefusal, EmeraldRefusalError, LIVE_GEN } from './emerald-start'
 import { KEY_TABLE } from './keys'
+import { catchingUpLine, lateLine } from './late-words'
 
 /** The status line while live play goes on. */
 export const EMERALD = {
@@ -13,8 +15,9 @@ export const EMERALD = {
     'Your dump is US Emerald, and the page built the game from it. ' +
     'Press Join my battle once your battle is under way in your Showdown tab.',
   waiting: LIVE_WAITING,
-  noDump: 'Your battle is at turn 1. Pick your Emerald dump to play it here.',
+  noDump: 'Your battle is ready. Pick your Emerald dump to play it here.',
   starting: 'Your battle is ready. Starting Emerald.',
+  catchingUp: catchingUpLine('Emerald'),
   playing: 'Emerald plays your battle.',
   late: LATE_LINE,
   revive: 'Pick the Pokémon to revive in the game.',
@@ -52,6 +55,7 @@ const sentenceOf = (message: string): string =>
  * battle already. */
 export function errorLine(error: unknown, started: boolean): string {
   if (error instanceof EmeraldRefusalError) return refusedLine(error.refusal)
+  if (error instanceof FirstUnknownError) return lateLine('Emerald', error)
   if (error instanceof GameTypeRefusal) {
     return `Emerald plays single and double battles live, and this one is of the type ${error.gameType}. ${PLAY_THERE}`
   }

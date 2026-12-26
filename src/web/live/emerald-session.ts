@@ -5,13 +5,16 @@ import type { RunFailure } from '../wasm/failures'
 import type { LiveParties } from '../wasm/live-channel'
 import type { Outcome } from '../wasm/reads'
 import type { Built, Run } from '../wasm/run'
-import { type EmeraldDeps, emeraldPlayer, type GameChannel } from './emerald-play'
+import type { GameChannel } from './emerald-parts'
+import type { EmeraldDeps } from './emerald-page'
+import { emeraldPlayer } from './emerald-play'
 
 export interface SessionDeps {
   readonly say: (line: string) => void
   readonly chose: EmeraldDeps['chose']
   readonly notShown: EmeraldDeps['notShown']
   readonly words?: EmeraldDeps['words']
+  readonly kept?: EmeraldDeps['kept']
   /** Starts the game's channel for `built`; a failed run calls `failed`. run-channel.ts does it. */
   readonly open: (built: Built, failed: (failure: RunFailure) => void) => RunHandle
   /** Shows a run's failure. */
@@ -56,6 +59,7 @@ export function newSession(deps: SessionDeps): Session {
       if (!failed) deps.notShown(rows)
     },
     words: deps.words,
+    kept: deps.kept,
   })
   let channel: RunHandle | undefined
   return {

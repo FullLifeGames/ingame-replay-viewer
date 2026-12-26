@@ -157,6 +157,7 @@ export class LiveDuel {
     const started: Uint8Array[] = []
     this.player.picked({
       start: (stream) => started.push(stream),
+      opening: () => false,
       append: (part) => this.parts.push(part),
       close: (menu) => (this.closing = menu),
       mirror: () => this.mirror,

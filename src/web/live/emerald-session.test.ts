@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
 import { RunFailure } from '../wasm/failures'
 import type { Built, Run } from '../wasm/run'
-import type { GameChannel } from './emerald-play'
+import type { GameChannel } from './emerald-parts'
 import { newSession, type RunHandle } from './emerald-session'
 import { ROOM, teams } from './emerald-testing'
 
@@ -20,6 +20,7 @@ function sessionAt(turn1 = true, p2 = teams().p2) {
   let over = false
   const channel: GameChannel = {
     start: () => undefined,
+    opening: () => false,
     append: () => undefined,
     close: () => undefined,
     mirror: () => ({ menu: 0, state: 'idle', end: 'none', slot: 0, gimmick: false, target: 0 }),

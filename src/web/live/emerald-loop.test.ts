@@ -4,12 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { readFrame } from '../wasm/frame-swap'
 import type { TickClock } from '../wasm/clock'
-import { grant, holdKeys, readStatus } from '../wasm/protocol'
+import { grant, holdKeys, readOpening, readStatus } from '../wasm/protocol'
 import type { Run } from '../wasm/run'
 import { drawLoop, SILENT_MS, TIMER_MS } from './emerald-loop'
 import type { KeyHolder } from './keys'
 
-vi.mock('../wasm/protocol', () => ({ grant: vi.fn(), holdKeys: vi.fn(), readStatus: vi.fn() }))
+vi.mock('../wasm/protocol', () => ({
+  grant: vi.fn(),
+  holdKeys: vi.fn(),
+  readOpening: vi.fn(),
+  readStatus: vi.fn(),
+}))
 vi.mock('../wasm/frame-swap', () => ({ readFrame: vi.fn() }))
 
 let frames: ((now: number) => void)[]
@@ -51,11 +56,28 @@ function loop(run?: Run, keepsOn = false) {
 const running = () => {
   const [allowed, resume] = [vi.fn<TickClock['allowed']>(() => 9), vi.fn()]
   const clock = { allowed, resume }
-  const run = { control: new Int32Array(1), frames: {}, clock } as unknown as Run
+  const run = { control: new Int32Array(1), frames: {}, clock, opening: 0 } as unknown as Run
   return { run, allowed, resume }
 }
 
 describe('the frame loop (#230)', () => {
+  // Scene: the game goes to the turn of a battle past turn 1 (#260).
+  it('grants and draws nothing until the opening is over, and then counts from there', () => {
+    const { run, resume } = running()
+    Object.assign(run, { opening: 12, pressedAt: 50 })
+    vi.mocked(readOpening).mockReturnValue(12)
+    const { frame, tick, putImageData } = loop(run)
+    frame(100)
+    expect(grant).not.toHaveBeenCalled()
+    expect(putImageData).not.toHaveBeenCalled()
+    expect(tick).toHaveBeenCalledTimes(1)
+    vi.mocked(readOpening).mockReturnValue(0)
+    frame(200)
+    expect(resume).toHaveBeenCalledWith(200)
+    expect(grant).toHaveBeenCalledTimes(1)
+    expect(putImageData).toHaveBeenCalledTimes(1)
+  })
+
   it('grants the run its frames, writes the keys, draws and ticks', () => {
     const { run, allowed } = running()
     const { frame, tick, putImageData } = loop(run)

@@ -11,8 +11,9 @@ import { decodeText, encodeText } from '../../gen3/text/charset'
 import type { LiveChoice } from '../../live/choice'
 import type { NotShownRow } from '../not-shown-list'
 import type { LiveMirror } from '../wasm/live-channel'
-import { emeraldPlayer, type GameChannel } from './emerald-play'
-import type { Starter } from './emerald-start'
+import type { GameChannel } from './emerald-parts'
+import type { EmeraldDeps } from './emerald-page'
+import { emeraldPlayer } from './emerald-play'
 import type { Words } from './room-words'
 
 const IDLE: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, gimmick: false, target: 0 }
@@ -36,11 +37,17 @@ function fakeGame() {
     parts.push(instructions.slice(held))
     held = instructions.length
   }
+  /** Whether the game still plays its opening, and how long that is. */
+  let hidden = false
+  let opening = 0
   const channel: GameChannel = {
-    start: (stream) => {
+    start: (stream, count = 0) => {
       asked.push('start')
+      opening = count
+      hidden = count > 0
       take(stream)
     },
+    opening: () => hidden,
     append: (part) => {
       asked.push('append')
       take(part)
@@ -57,6 +64,12 @@ function fakeGame() {
     asked,
     /** The op names of the last part. */
     lastOps: () => parts.at(-1)?.map(({ op }) => op) ?? [],
+    /** How many instructions the game plays out of sight. */
+    opening: () => opening,
+    /** The game stands at the turn it went to. */
+    arrives: () => {
+      hidden = false
+    },
     /** The game played the END. */
     finishes: () => {
       over = true
@@ -81,11 +94,11 @@ export const teams = () => ({
 export const ROOM = 'battle-gen9ou-1'
 
 /** The live player with the battle that feeds it and a game that is not ready yet, with the words of
- * where the page stands, a start of its own or a room of its own, which names the format. */
+ * where the page stands, a start or a tab's store of its own, or a room, which names the format. */
 export function emeraldPage(
   battle = new Gen9Game(teams(), 'gen9ou'),
   words?: Words,
-  start?: Starter['start'],
+  own: Pick<EmeraldDeps, 'start' | 'kept'> = {},
   room = ROOM,
 ) {
   const said: string[] = []
@@ -103,7 +116,7 @@ export function emeraldPage(
       listed.push(rows)
     },
     words,
-    ...(start === undefined ? {} : { start }),
+    ...own,
   })
   const game = fakeGame()
   let fed = 0

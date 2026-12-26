@@ -1,7 +1,7 @@
 // The status line of Emerald's live play (#193, #247): which line stands, the one that stands under
 // the line of a pick on Showdown, and the one of the open menu, which goes with that menu. The
 // player (emerald-play.ts) decides what to say.
-import { OWN_LINE, SENT_LINE } from '../practice/live-said'
+import { OWN_LINE, OWN_WAITS, SENT_LINE } from '../practice/live-said'
 import { EMERALD } from './emerald-words'
 
 export class StatusLine {
@@ -27,21 +27,28 @@ export class StatusLine {
     this.line = undefined
   }
 
+  /** The line of a pick on Showdown. A game that catches up has no menu, so no pick there replaces
+   * it. */
+  private get ownLine(): string {
+    return this.under === EMERALD.catchingUp ? OWN_WAITS : OWN_LINE
+  }
+
   /** Writes `line`, or the line of a pick on Showdown over it while one is `owned`. */
   tell(line: string, owned: boolean): void {
     this.under = line
-    this.say(owned ? OWN_LINE : line)
+    this.say(owned ? this.ownLine : line)
   }
 
   /** Puts the line of a pick on Showdown over the one that stands, or takes it away. */
   own(owned: boolean): void {
-    if (owned) this.say(OWN_LINE)
-    else if (this.line === OWN_LINE) this.say(this.under)
+    if (owned) this.say(this.ownLine)
+    else if (this.line === this.ownLine) this.say(this.under)
   }
 
-  /** The game shows its opening, so the line of its start goes. */
+  /** The game shows its opening, or the turn it went to, so the line of its start goes. */
   opens(owned: boolean): void {
-    if (this.under === EMERALD.starting) this.tell(EMERALD.playing, owned)
+    if (this.under !== EMERALD.starting && this.under !== EMERALD.catchingUp) return
+    this.tell(EMERALD.playing, owned)
   }
 
   /** A menu opened, with a line of its own or none. */

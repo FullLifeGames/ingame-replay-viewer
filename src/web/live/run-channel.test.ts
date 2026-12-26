@@ -6,7 +6,7 @@ import type { SlotDescription } from '../../patch/slot'
 import { RunFailure } from '../wasm/failures'
 import type { GameModule } from '../wasm/game'
 import { readLiveLayout } from '../wasm/live'
-import { createShared, writeStatus } from '../wasm/protocol'
+import { createShared, writeOpening, writeStatus } from '../wasm/protocol'
 import { liveSide, partsWritten } from '../wasm/live-channel'
 import { readReadIds } from '../wasm/reads'
 import { type Built, type Picked, type Run, startRun, stopRun, watchRun } from '../wasm/run'
@@ -70,6 +70,18 @@ describe('the channel of an Emerald run', () => {
     channel.start(STREAM)
     expect([...partsWritten(picked().live)]).toEqual([])
     expect(stopRun).not.toHaveBeenCalled()
+  })
+
+  // Scene: a battle past turn 1, which the game goes to out of sight (#260).
+  it('hands the run its opening, and says while the game plays it', () => {
+    const { channel } = opened()
+    expect(channel.opening()).toBe(false)
+    channel.start(STREAM, 12)
+    expect(picked().opening).toBe(12)
+    writeOpening(RUN.control, 12)
+    expect(channel.opening()).toBe(true)
+    writeOpening(RUN.control, 0)
+    expect(channel.opening()).toBe(false)
   })
 
   it('says that the game finished once the run reports it', () => {

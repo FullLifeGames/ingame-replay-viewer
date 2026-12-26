@@ -108,7 +108,7 @@ test('refuses a Baby Random Battle by the formats it plays', async ({ browser })
 test('asks for the dump when a battle at turn 1 starts before it', async ({ browser }) => {
   const page = await joined(browser, battle('gen9ou'))
   await expect(page.locator('#status')).toHaveText(
-    'Your battle is at turn 1. Pick your Emerald dump to play it here.',
+    'Your battle is ready. Pick your Emerald dump to play it here.',
     { timeout: 20_000 },
   )
 })

@@ -125,17 +125,4 @@ describe('the start of a live battle in Emerald (#193)', () => {
       })
     },
   )
-
-  // Scene: the player joined with the battle at turn 2, with or without a Zoroark on the bench.
-  it.each([
-    ['', []],
-    [' with a Zoroark', [{ ...setOf('Zoroark', ['Splash']), ability: 'Illusion' }]],
-  ])('refuses a battle past turn 1%s', (_, foxes) => {
-    const game = new Gen9Game({ ...teams(), p1: [...teams().p1, ...foxes] }, 'gen9ou')
-    game.choose(PREVIEW, PREVIEW)
-    game.choose('move 2', 'move 1')
-    expect(refusal(game.live.p1)).toBe(
-      'Emerald cannot play this battle. Live play in Emerald starts at turn 1, and this battle is at turn 2. Finish it in your Showdown tab.',
-    )
-  })
 })

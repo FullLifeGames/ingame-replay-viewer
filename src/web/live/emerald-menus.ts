@@ -22,7 +22,7 @@ export interface Menu {
 }
 
 export class EmeraldMenus {
-  private readonly menus: Menu[] = []
+  private menus: Menu[] = []
   /** The last menu the page saw open, and the last one it asked to close. */
   private seen = 0
   private closing = 0
@@ -34,6 +34,11 @@ export class EmeraldMenus {
 
   add(choose: Menu['choose'], round: Round): void {
     this.menus.push({ choose, round, spent: false })
+  }
+
+  /** Another stream takes the place of the one so far, before the game started. */
+  forget(): void {
+    this.menus = []
   }
 
   /** The last menu, while the player has not answered in it and the page has not closed it. */

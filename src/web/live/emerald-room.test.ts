@@ -127,6 +127,20 @@ describe('Emerald in the battle room (#248)', () => {
     expect(canvas.style.opacity).toBe('')
   })
 
+  // Scene: the player reloaded Showdown's tab in turn 8 (#260).
+  it('names the turn it goes to in the game’s place until the game stands there', async () => {
+    const { canvas, now, starts, note } = inFrame()
+    starts()
+    now.progress = { phase: 'playing', going: 8 }
+    await looks()
+    expect(note()).toEqual(['busy', 'Going to turn 8'])
+    expect(canvas.style.opacity).toBe('0')
+    now.progress = { phase: 'playing' }
+    await looks()
+    expect(note()?.[0]).not.toBe('busy')
+    expect(canvas.style.opacity).toBe('')
+  })
+
   // Scene: a browser that cannot suspend the module. The add-on waits ten seconds for the port.
   it('takes the port without a way to play, says why and offers to close', async () => {
     const { page, room, note } = inFrame({ plays: false })
