@@ -216,8 +216,12 @@ export const disguiseDetail = (): string => 'the game shows the disguise to the 
 
 /** The player's own Zoroark, `name`, as Black 2 shows it at a send-in where its rule for Illusion
  * parts from Showdown's: as `shows`, or undisguised where the game finds nobody to pose as. */
-export const ownDisguiseDetail = (name: string, shows: string | undefined, log: string): string =>
-  `the game shows ${name} ${shows === undefined ? 'undisguised' : `as ${shows}`}, where Showdown shows ${log}`
+export const ownDisguiseDetail = (name: string, shows: string | undefined, log: string): string => {
+  const game = shows === undefined ? 'undisguised' : `as ${shows}`
+  // A Zoroark nicknamed like the member it copies poses by its own name.
+  const showdown = log === name ? 'the Pokémon of that name' : log
+  return `the game shows ${name} ${game}, where Showdown shows ${showdown}`
+}
 
 /** The end of a disguise of the player's own Zoroark that the game never put on. */
 export const disguiseOverDetail = (name: string): string =>

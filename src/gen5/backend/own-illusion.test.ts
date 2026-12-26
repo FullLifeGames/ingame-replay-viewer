@@ -135,6 +135,51 @@ describe('a Zoroark of the player’s that Black 2 shows undisguised', () => {
   })
 })
 
+// Scene (#261): the player's Zoroark has the name of the member it copies, so the log names no one
+// else at its send-in, and only the species on that line tells that it poses.
+describe.each([
+  {
+    scene: 'that leads in disguise',
+    copied: 'Dragonite',
+    party: (zoroark: PokemonSet) => [zoroark, splash('Skarmory'), splash('Dragonite')],
+    turns: [['move 1', 'move 1']] as [string, string][],
+  },
+  {
+    scene: 'that Black 2 shows undisguised',
+    copied: 'Starmie',
+    party: (zoroark: PokemonSet) => [splash('Starmie'), splash('Skarmory'), zoroark],
+    turns: [
+      ['switch 3', 'move 2'],
+      ['move 1', 'move 1'],
+    ] as [string, string][],
+  },
+])('a Zoroark named like the member it copies, $scene', ({ copied, party, turns }) => {
+  const own = played(party(ZOROARK), [HITTER], ...turns)
+  const named = played(party({ ...ZOROARK, name: copied }), [HITTER], ...turns)
+  const told = ({ rows }: ReturnType<typeof played>) => rows.map(({ kind }) => kind)
+  const ordered = ({ commands }: ReturnType<typeof played>) =>
+    commands.map(({ command, args }) => `${command} ${args.join()}`)
+
+  it('has the rows and the order of pictures of one with its own name', () => {
+    expect(told(named)).toEqual(told(own))
+    expect(ordered(named)).toEqual(ordered(own))
+    expect(named.disguises).toEqual(own.disguises)
+  })
+})
+
+// Scene: the row of the send-in names Zoroark by the name it shares with Starmie.
+it('says which Pokémon Showdown shows where Zoroark has its name', () => {
+  const zoroark = { ...ZOROARK, name: 'Starmie' }
+  const { rows } = played(
+    [splash('Starmie'), splash('Skarmory'), zoroark],
+    [HITTER],
+    ['switch 3', 'move 2'],
+  )
+  expect(rows.map(({ detail }) => detail)).toEqual([
+    'the game shows Starmie undisguised, where Showdown shows the Pokémon of that name',
+  ])
+})
+
 // Scene: it comes back after the break, and the game's command before the send-in disguises it
 // again.
 it('disguises the player’s Zoroark again at its next send-in', () => {
