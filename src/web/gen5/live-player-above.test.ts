@@ -249,7 +249,7 @@ describe('livePlayer after a Cancel on Showdown', () => {
     const queued = page.plans.length
     page.live.undone(open(page))
     expect(page.line()).toBe(UNDONE_LINE)
-    expect(UNDONE_LINE).toBe("You took your pick back. Pick again on Showdown's buttons.")
+    expect(UNDONE_LINE).toBe('You took your pick back. Pick again in your Showdown tab.')
     expect(page.plans).toHaveLength(queued)
   })
 
