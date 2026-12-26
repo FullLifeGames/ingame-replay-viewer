@@ -9,7 +9,7 @@ import { applyEdits, EDITS, editClient, literalText, replaceSites } from './live
 import { invented, LINK, PLAY, siteOf } from './live-client-edits-sample.ts'
 
 describe('the edit list', () => {
-  it('runs E1 to E9 in order, each on files of the client', () => {
+  it('runs E1 to E11 in order, each on files of the client', () => {
     expect(EDITS.map(({ id }) => id)).toEqual([
       'E1',
       'E1b',
@@ -22,6 +22,8 @@ describe('the edit list', () => {
       'E8',
       'E8b',
       'E9',
+      'E10',
+      'E11',
     ])
     for (const rule of EDITS) {
       expect(Object.keys(rule.files).length).toBeGreaterThan(0)
@@ -130,6 +132,47 @@ describe('the edit list', () => {
       ) as string
     expect(dialled('https', 8450)).toBe('https://name.example:8450/showdown')
     expect(dialled('http', 5189)).toBe('http://name.example:5189/showdown')
+  })
+
+  // The fallback of the new client, without its worker, read a port set under https alone (#260).
+  it("has the new client's fallback dial the server's port over http too", () => {
+    const fallback = [
+      "const port = server.protocol === 'https' ? `:${server.port}` : `:${server.httpport!}`;",
+      'const url = `${server.protocol}://${server.host}${port}/showdown`;',
+    ].join('\n')
+    const e10 = EDITS.find(({ id }) => id === 'E10')
+    expect(e10?.files).toEqual({ [`${PLAY}/src/client-connection.ts`]: 1 })
+    if (e10 === undefined) return
+    const dialled = (code: string, server: object) =>
+      runInNewContext(
+        `var server = ${JSON.stringify({ host: 'name.example', ...server })};
+        ${code.replace('!', '')}
+        url`,
+      ) as string
+    const plain = { protocol: 'http', port: 5189 }
+    expect(dialled(fallback, plain)).toBe('http://name.example:undefined/showdown')
+    const edited = replaceSites(e10, fallback).text
+    expect(dialled(edited, plain)).toBe('http://name.example:5189/showdown')
+    expect(dialled(edited, { protocol: 'https', port: 8450, httpport: 8450 })).toBe(
+      'https://name.example:8450/showdown',
+    )
+  })
+
+  // The old client skips SockJS for `localhost` and dialled without TLS from an https page (#260).
+  it("has the old client's socket to localhost take the page's scheme", () => {
+    const socket = "var url = 'ws://' + Config.server.host + ':' + port + '/websocket';"
+    const e11 = EDITS.find(({ id }) => id === 'E11')
+    expect(e11?.files).toEqual({ [`${PLAY}/src/oldclient/client.js`]: 1 })
+    if (e11 === undefined) return
+    const dialled = (protocol: string) =>
+      runInNewContext(
+        `var location = ${JSON.stringify({ protocol })}, port = 8450;
+        var Config = { server: { host: 'localhost' } };
+        ${replaceSites(e11, socket).text}
+        url`,
+      ) as string
+    expect(dialled('https:')).toBe('wss://localhost:8450/websocket')
+    expect(dialled('http:')).toBe('ws://localhost:8450/websocket')
   })
 
   it('throws naming the rule and the file on a count off by one', () => {

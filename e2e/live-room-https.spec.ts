@@ -3,7 +3,9 @@
 // before our page server. The start page over https hands out the add-on from the https page server,
 // your window logs in and dials `wss`, your friend's window stays on plain http, "Play in Black 2"
 // frames our https page, and one turn picked with Showdown's own buttons reaches both logs. No game
-// runs, so the run needs no dump. A failure says what stood in the windows instead.
+// runs, so the run needs no dump. A failure says what stood in the windows instead. Two more runs
+// (#260): the old client at `localhost`, which dials a socket of its own there, and the new client
+// without its worker, whose connection then dials from the page, over https and over http.
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -31,6 +33,7 @@ import {
   named,
   onePc,
   SHOWDOWN_BUTTONS,
+  type Windows,
   windowSocket,
 } from './live-room-windows.ts'
 import { socketAllowed, type Tabs } from './live-tabs.ts'
@@ -40,6 +43,19 @@ const TLS = { page: 5194, client: 5195 }
 const PAGE = `https://127.0.0.1:${String(TLS.page)}`
 /** Your window over https; your friend's stays on the client server's plain port. */
 const AT = { you: `https://127.0.0.1:${String(TLS.client)}`, friend: FRIEND }
+/** The same under the name `localhost`, as the start page then links your friend's window. */
+const LOCAL = {
+  you: `https://localhost:${String(TLS.client)}`,
+  friend: `http://localhost:${String(PORTS.friend)}`,
+}
+/** Takes the worker of the new client away, so its connection dials from the page. */
+const NO_WORKER = `if (window === window.top) {
+  window.Worker = class {
+    constructor() {
+      throw new Error('no worker in this run')
+    }
+  }
+}`
 const ADDON_URL = `${PAGE}${LIVE_PAGE_PATH}${ADDON_SCRIPT}`
 const STEP = { timeout: 60_000 }
 
@@ -57,7 +73,7 @@ let proxy: HttpsProxy
 
 test.beforeAll(async () => {
   test.setTimeout(300_000)
-  stack = await startRoomStack({ also: [PAGE], alsoClient: [AT.you] })
+  stack = await startRoomStack({ also: [PAGE], alsoClient: [AT.you, LOCAL.you] })
   proxy = await startHttpsProxy([
     { port: TLS.page, target: PORTS.page },
     { port: TLS.client, target: PORTS.client },
@@ -70,11 +86,11 @@ test.afterAll(async () => {
 })
 
 /** The add-on as the player gets it: by the link of the start page over https. */
-async function addonFromStartPage(browser: Browser): Promise<string> {
+async function addonFromStartPage(browser: Browser, at: Windows): Promise<string> {
   const context = await browser.newContext({ ignoreHTTPSErrors: true })
   try {
     const page = await context.newPage()
-    await page.goto(`${AT.you}/start`)
+    await page.goto(`${at.you}/start`)
     const link = page.getByRole('link', { name: 'the add-on' })
     await expect(link, "the start page's link to the add-on").toHaveAttribute('href', ADDON_URL)
     const answer = await context.request.get(ADDON_URL)
@@ -137,12 +153,12 @@ async function telling(tabs: Tabs, seen: readonly string[], steps: () => Promise
 }
 
 /** Your window over https with its socket, and your friend's over http. */
-async function theWindows(tabs: Tabs, client: RealClient) {
+async function theWindows(tabs: Tabs, client: RealClient, at: Windows) {
   const before = proxy.upgrades.length
-  const { red, blue } = await bothWindows(tabs, undefined, AT)
+  const { red, blue } = await bothWindows(tabs, undefined, at)
   await test.step('your window came over https and your friend’s over http, both named', async () => {
-    expect(red.url(), 'your window').toBe(`${AT.you}/`)
-    expect(blue.url(), 'your friend’s window').toBe(`${AT.friend}/`)
+    expect(red.url(), 'your window').toBe(`${at.you}/`)
+    expect(blue.url(), 'your friend’s window').toBe(`${at.friend}/`)
     await named(red, 'Red')
     await named(blue, 'Blue')
   })
@@ -153,7 +169,7 @@ async function theWindows(tabs: Tabs, client: RealClient) {
         .slice(before)
         .filter(({ port }) => port === TLS.client)
         .map(({ host, url }) => `wss://${String(host)}${url.split('?')[0] ?? ''}`)
-    const wanted = windowSocket(client, AT.you)
+    const wanted = windowSocket(client, at.you)
     await expect
       .poll(() => taken().filter((url) => socketAllowed([wanted], url)).length, {
         message: `a socket ${String(wanted)}, among ${JSON.stringify(proxy.upgrades)}`,
@@ -212,30 +228,47 @@ async function theTurn(client: RealClient, red: Page, blue: Page) {
   })
 }
 
+/** One turn over https with our page framed; `worker` false takes the new client's worker away. */
+async function playsOverHttps(
+  browser: Browser,
+  { client, at, worker }: { client: RealClient; at: Windows; worker: boolean },
+) {
+  const script = await addonFromStartPage(browser, at)
+  expect(script, 'the add-on matches your window over https').toContain(`${at.you}/*`)
+  expect(script, 'the add-on knows our https page').toContain(`${PAGE}${LIVE_PAGE_PATH}`)
+  const pc = { page: PAGE, script, at }
+  const { tabs, errors } = await onePc(pc, browser, client, { ignoreHTTPSErrors: true })
+  if (!worker) await tabs.context.addInitScript(NO_WORKER)
+  const seen = record(tabs.context)
+  const [team] = packedTeams()
+  if (team === undefined) throw new Error('no sample team')
+
+  await telling(tabs, seen, async () => {
+    const { red, blue } = await theWindows(tabs, client, at)
+    await test.step('the battle starts', async () => {
+      await battle(client, red, blue, team)
+    })
+    await theFrame(red)
+    await theTurn(client, red, blue)
+    expect(unexpectedRefusals(stack.live.showdown.refused())).toEqual([])
+    expect(tabs.aborted, 'requests and sockets off the list').toEqual([])
+    expect([...tabs.errors, ...errors], 'errors of the pages').toEqual([])
+  })
+  await tabs.context.close()
+}
+
 for (const client of ['old', 'new'] as const) {
   test(`plays a turn of the ${client} client over https with our page framed`, async ({
     browser,
   }) => {
-    const script = await addonFromStartPage(browser)
-    expect(script, 'the add-on matches your window over https').toContain(`${AT.you}/*`)
-    expect(script, 'the add-on knows our https page').toContain(`${PAGE}${LIVE_PAGE_PATH}`)
-    const pc = { page: PAGE, script, at: AT }
-    const { tabs, errors } = await onePc(pc, browser, client, { ignoreHTTPSErrors: true })
-    const seen = record(tabs.context)
-    const [team] = packedTeams()
-    if (team === undefined) throw new Error('no sample team')
-
-    await telling(tabs, seen, async () => {
-      const { red, blue } = await theWindows(tabs, client)
-      await test.step('the battle starts', async () => {
-        await battle(client, red, blue, team)
-      })
-      await theFrame(red)
-      await theTurn(client, red, blue)
-      expect(unexpectedRefusals(stack.live.showdown.refused())).toEqual([])
-      expect(tabs.aborted, 'requests and sockets off the list').toEqual([])
-      expect([...tabs.errors, ...errors], 'errors of the pages').toEqual([])
-    })
-    await tabs.context.close()
+    await playsOverHttps(browser, { client, at: AT, worker: true })
   })
 }
+
+test('plays a turn of the old client over https at localhost', async ({ browser }) => {
+  await playsOverHttps(browser, { client: 'old', at: LOCAL, worker: true })
+})
+
+test('plays a turn of the new client without its worker', async ({ browser }) => {
+  await playsOverHttps(browser, { client: 'new', at: AT, worker: false })
+})

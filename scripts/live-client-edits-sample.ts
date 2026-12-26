@@ -29,6 +29,14 @@ const PLAIN_SITES: Readonly<Record<string, [string, string]>> = {
     "p = i.protocol; q = serverInfo.protocol === 'https' ? '' : `:${serverInfo.port}`;",
     'p = i.protocol; q = `:${serverInfo.port}`;',
   ],
+  E10: [
+    "p = server.protocol === 'https' ? `:${server.port}` : `:${server.httpport!}`;",
+    'p = `:${server.port}`;',
+  ],
+  E11: [
+    "var url = 'ws://' + Config.server.host + ':' + port;",
+    "var url = location.protocol.replace('http', 'ws') + '//' + Config.server.host + ':' + port;",
+  ],
   E7: [
     'if (!res) {\n\tPS.user.initializing = false;\n\treturn;\n}',
     'if (!res) {\n\tPS.user.initializing = false; PS.user.update(null);\n\treturn;\n}',
