@@ -2,8 +2,8 @@
 // game. The top screen shows alone over Showdown's scene, with the bar beside it where there is
 // room, or both screens show, stacked or beside each other, by the player's choice, else whichever
 // is larger (../live/room-views.ts, ../addon/room-place.ts, #257). The screens show whole at every
-// size of the frame. While the top screen shows alone, or while the page presses keys, the player's
-// own presses reach no game (room-input.ts). A frame in a page over plain http is no secure
+// size of the frame. While the top screen shows alone, the frame is out of sight or the page presses
+// keys, the player's own presses reach no game (room-input.ts). A frame in a page over plain http is no secure
 // context, and nothing in this module needs one.
 import './in-room.css'
 
@@ -14,7 +14,7 @@ import { ROOM_BAR, type ViewWord } from '../live/room-port.ts'
 import { roomWords } from '../live/room-words.ts'
 import { element } from '../practice/elements.ts'
 import { isBlack2 } from './dump-header.ts'
-import { gameSound } from './jump-sound.ts'
+import type { GameSound } from './jump-sound.ts'
 import { roomInput } from './room-input.ts'
 import { aboveLine, pickLine } from './room-lines.ts'
 import { isOver, type Look, roomNote } from './room-note.ts'
@@ -131,8 +131,10 @@ function roomLines(viewNow: () => ViewWord) {
   }
   const look = () => {
     const hasFile = ['room-pick', 'room-reading'].every((id) => box(id).hidden !== false)
-    write(where, pickLine(viewNow(), window.gen5.live?.progress(), hasFile))
-    write(box('above-game').querySelector('p'), aboveLine(above, viewNow()))
+    const progress = window.gen5.live?.progress()
+    const catchesUp = progress?.going !== undefined
+    write(where, pickLine(viewNow(), progress, hasFile))
+    write(box('above-game').querySelector('p'), aboveLine(above, viewNow(), catchesUp))
   }
   return {
     look,
@@ -164,14 +166,15 @@ const inputTo = (hidden: () => boolean) =>
     window,
   })
 
-/** Sets the page up for Showdown's battle room; undefined in a tab of its own. */
-export function inRoom(): Black2Room | undefined {
+/** Sets the page up for Showdown's battle room; undefined in a tab of its own. `sound` is the game's
+ * for the room's own silence, beside the cover's. */
+export function inRoom(sound: GameSound): Black2Room | undefined {
   let shown: Shown = { view: 'both', asked: undefined }
+  let away = false
   const viewNow = () => shown.view
-  const hidden = () => viewNow() === 'top'
   const lines = roomLines(viewNow)
   const { look, wake } = watchGame()
-  const input = inputTo(hidden)
+  const input = inputTo(() => away || viewNow() === 'top')
   const room = roomPage({
     name: BLACK2.name,
     keptAs: 'black2',
@@ -181,8 +184,13 @@ export function inRoom(): Black2Room | undefined {
     lines: ['link', 'above-game'],
     passes: isBlack2,
     started: () => window.gen5.started(),
+    takes: () => ['entry', 'playing', 'menu'].includes(window.gen5.live?.progress().phase ?? ''),
+    stands: () => window.gen5.started() && window.gen5.live?.progress().going === undefined,
     focus: () => window.EJS_emulator?.elements?.parent.focus(),
-    sound: gameSound(() => window.EJS_emulator),
+    away: (on) => {
+      away = on
+    },
+    sound,
     fit: () => fitGame(() => shown),
     views: {
       place: box('game'),
@@ -203,5 +211,5 @@ export function inRoom(): Black2Room | undefined {
   })
   if (room === undefined) return undefined
   lines.enter()
-  return { ...room, above: lines.above, picksElsewhere: hidden }
+  return { ...room, above: lines.above, picksElsewhere: () => viewNow() === 'top' }
 }

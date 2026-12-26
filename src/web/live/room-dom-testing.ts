@@ -144,10 +144,14 @@ function addonPort() {
     start: () => undefined,
     close: () => undefined,
   }
-  const say = (room: string) => {
-    for (const listener of listeners) listener({ data: { room } })
+  /** A message of the add-on, such as an entry of its store. */
+  const tell = (data: unknown) => {
+    for (const listener of listeners) listener({ data })
   }
-  return { port, heard, say }
+  const say = (room: string) => {
+    tell({ room })
+  }
+  return { port, heard, say, tell }
 }
 
 /** Puts a page with `own` elements beside those each game's page has into the globals; `framed`
@@ -207,10 +211,10 @@ export function fakePage(framed: boolean, own: readonly string[]) {
     keepsFocus,
     /** The add-on hands the page its port. */
     connect: () => {
-      const { port, heard, say } = addonPort()
+      const { port, heard, say, tell } = addonPort()
       const message = { source: win.parent, data: 'irv-room-port', ports: [port] }
       win.dispatchEvent(Object.assign(new Event('message'), message))
-      return { heard, say }
+      return { heard, say, tell }
     },
   }
 }

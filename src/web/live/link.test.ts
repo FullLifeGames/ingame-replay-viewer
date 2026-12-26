@@ -226,3 +226,23 @@ describe('the link between the relay and the game', () => {
     expect(linked).toEqual({ link, feed: [], apart: true })
   })
 })
+
+// Scene: the player makes the battle private, which gives its room another ID, and public again.
+describe('a battle whose room got another ID (#260)', () => {
+  it('goes on with no rejoin, there and back', () => {
+    const game = battle()
+    const sent = () => [...game.messages.p1]
+    let { link } = linkOn(NO_LINK, value(sent()))
+    for (const room of [`${ROOM}-abc123pw`, ROOM]) {
+      expect(linkOn(link, value(sent(), room))).toMatchObject({ feed: [] })
+      const before = game.messages.p1.length
+      play(game, 1)
+      const linked = linkOn(link, value(sent(), room))
+      expect(linked.apart).toBeUndefined()
+      expect(linked.rejoin).toBeUndefined()
+      expect(linked.feed).toEqual(game.messages.p1.slice(before))
+      expect(linked.link.room).toBe(room)
+      link = linked.link
+    }
+  })
+})

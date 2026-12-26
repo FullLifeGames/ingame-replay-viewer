@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { RELAY_KEYS, RELAY_VERSION } from '../../live/relay'
-import { REJOIN_MS } from './room-view'
+import { REJOIN_MS } from './room-wait'
 import { battle, COLUMN, playing, SCENE, tab } from './room-view-testing'
 import type { Tab } from './room-view-testing'
 import { OTHER, ROOM } from './testing'
@@ -12,7 +12,7 @@ describe('the button over the scene', () => {
     see(ROOM)
     expect(page.button).toBeUndefined()
     follow(battle(0))
-    expect(page.button).toMatchObject({ text: 'Play in Black 2', left: 200, top: 66, scale: 1 })
+    expect(page.button).toMatchObject({ text: 'Play in Black 2', left: 110, top: 112, scale: 1 })
     follow(battle(1))
     expect(page.button?.text).toBe('Play in Black 2')
     follow(battle(2))
@@ -83,7 +83,7 @@ describe('the press', () => {
     follow(battle())
     see(ROOM)
     press()
-    page.focus = ROOM
+    Object.assign(page, { focus: ROOM, typing: true })
     look()
     frames[0]?.heard.answered()
     look()

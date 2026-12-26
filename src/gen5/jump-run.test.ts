@@ -7,6 +7,7 @@ import { BATTLE } from './battle-mons.fixtures.ts'
 import type { FieldLayout } from './bw2-numbers.ts'
 import { SKIP } from './jump.fixtures.ts'
 import {
+  arriveRun,
   AT_TURN,
   jumpRun,
   jumpSteps,
@@ -207,6 +208,28 @@ describe('jumpRun', () => {
     const start = { adapter: ADAPTER, client: CLIENT, side: 'p2' } as const
     const { plan } = jumpRun(replay, { turns: [1, 1, 1], turn: 1 }, numbers, start)
     expect(plan.from).toBe(`${HP_BEFORE}:p2`)
+  })
+
+  // Scene: a live battle (#260): the client stands where the close of the first menu left it, with
+  // no kept state, and the page plays the rest of the turn itself.
+  it('brings a live battle to the turn from the next frame on, with nothing after it', () => {
+    const jump = { blocks: [block('j1')], from: 2 }
+    const plan = arriveRun(numbers, jump, { adapter: ADAPTER, client: CLIENT })
+    expect(plan).toMatchObject({ startFrame: 0, watch: [], stateMarks: [] })
+    expect(plan.from).toBeUndefined()
+    const run = played(plan.steps)
+    expect(run.failed).toBeUndefined()
+    expect(kept(run.marks)).toEqual(['j1-answered', 'handoff-answered', AT_TURN])
+    expect(run.writes.map(({ skips }) => skips)).toEqual([true, false])
+    expect(run.words(PROC)).toBe(SKIP.procs.normal.call)
+  })
+
+  it('fails a live battle at the guard where the client runs another procedure', () => {
+    const jump = { blocks: [block('j1')], from: 2 }
+    const plan = arriveRun(numbers, jump, { adapter: ADAPTER, client: CLIENT })
+    const run = played(plan.steps, SKIP.procs.skip.call)
+    expect(run.failed).toMatch(/guard/)
+    expect(run.writes).toEqual([])
   })
 
   it('refuses a replay of another pin', () => {

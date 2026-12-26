@@ -6,7 +6,7 @@ import { gen5Move } from '../../gen5/backend/names'
 import { roundRun } from '../../gen5/live-plan'
 import { enteringPage, liveNumbers, livePage } from './live-testing'
 import { roomWords } from '../live/room-words'
-import { LATE_LINE, LIVE_ENDED, OWN_LINE, SENT_LINE } from './live-words'
+import { LATE_LINE, LIVE_ENDED, OWN_LINE, SENT_LINE, UNDONE_LINE } from './live-words'
 
 vi.mock('../../gen5/live-plan', async (original) => {
   const plan = await original<{ roundRun: typeof roundRun }>()
@@ -230,5 +230,59 @@ describe('livePlayer after a pick on Showdown', () => {
     page.live.own(undefined)
     expect(stopped).toBeDefined()
     expect(page.line()).toBe(stopped)
+  })
+})
+
+// Scene: Black 2 sent the pick, and the player presses Cancel on Showdown (#260).
+describe('livePlayer after a Cancel on Showdown', () => {
+  const open = (page: Awaited<ReturnType<typeof atFirstMenu>>) => page.game.live.p1.request?.rqid
+  async function cancelled() {
+    const page = await afterPick()
+    page.live.answered(1)
+    page.live.undone(open(page))
+    return page
+  }
+
+  it('says where to pick again, and leaves the menu closed', async () => {
+    const page = await afterPick()
+    page.live.answered(1)
+    const queued = page.plans.length
+    page.live.undone(open(page))
+    expect(page.line()).toBe(UNDONE_LINE)
+    expect(UNDONE_LINE).toBe("You took your pick back. Pick again on Showdown's buttons.")
+    expect(page.plans).toHaveLength(queued)
+  })
+
+  it('says that the pick is sent again once Showdown refused the Cancel or got a new pick', async () => {
+    const page = await cancelled()
+    page.live.undone(undefined)
+    expect(page.line()).toBe(SENT_LINE)
+  })
+
+  it('goes with the turn', async () => {
+    const page = await cancelled()
+    page.turn('move 2')
+    expect(page.line()).toBe('')
+  })
+
+  it('says nothing where the game handed out no pick: its menu is still open', async () => {
+    const page = await atFirstMenu()
+    page.live.own(open(page))
+    page.live.own(undefined)
+    page.live.undone(open(page))
+    expect(page.line()).toBe('')
+    expect(page.live.progress().phase).toBe('menu')
+  })
+
+  it('opens the menu when Showdown asks anew for the same turn', async () => {
+    const page = await cancelled()
+    const { request } = page.game.live.p1
+    if (request === undefined) throw new Error('no open request')
+    const again = { ...request, rqid: request.rqid + 1 }
+    page.live.receive(ROOM_ID, `|request|${JSON.stringify(again)}`)
+    page.live.undone(undefined)
+    page.atPick()
+    expect(page.line()).toBe('')
+    expect(page.live.progress()).toMatchObject({ phase: 'menu', menu: 'turn' })
   })
 })

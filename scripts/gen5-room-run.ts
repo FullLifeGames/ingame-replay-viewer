@@ -14,6 +14,9 @@
 // battle's log in Blue's window. The report (gen5-room-report.ts) names each check; a miss gives
 // exit 1.
 //
+// With `--reload <turn>` it plays up to that turn's menu, reloads Red's Showdown tab and presses the
+// button again (#260, gen5-room-reload.ts), in place of the scenes and the second battle.
+//
 // With `--pace` it plays no scene and compares the game's pace in the frame with a tab of its own
 // (gen5-room-pace.ts). `--ratio 2` is a screen of two device pixels per CSS pixel, in Chromium.
 //
@@ -26,7 +29,7 @@
 // Usage: GEN5_DUMP=<path> [LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1700x1000x24"]
 //        node scripts/gen5-room-run.ts [--browser firefox|chromium] [--client old|new]
 //        [--view top|both] [--format gen5ou|gen5doublesou] [--turns 5, a double's 2] [--seed 7]
-//        [--frames <dir>] [--minutes 45] [--ratio 1] [--pace]
+//        [--frames <dir>] [--minutes 45] [--ratio 1] [--pace] [--reload <turn>]
 import { join } from 'node:path'
 
 import { runnerImport } from 'vite'
@@ -59,6 +62,7 @@ import { endBattle, secondBattle } from './gen5-room-end.ts'
 import { watchMemory } from './live-room-memory.ts'
 import { roomOptions, type RoomOptions } from './gen5-room-options.ts'
 import { comparePace } from './gen5-room-pace.ts'
+import { playReload } from './gen5-room-reload.ts'
 import type * as RoomPicks from './gen5-room-picks.ts'
 import { RoomReport, wantedChecks } from './gen5-room-report.ts'
 import { playScenes } from './gen5-room-scenes.ts'
@@ -108,6 +112,10 @@ async function play(run: RoomRun, first: RoomBattle, team: LiveTeams.PackedTeam)
   run.report.check('menu', same, `${took} after the press${same ? '' : ', with another tab open'}`)
   await run.shots.red('first-menu')
   await listen(first)
+  if (run.options.reload !== undefined) {
+    await playReload(first, open, run.options.reload)
+    return
+  }
   await run.shots.both('both-windows')
   await scenes(first, open)
   checkLoads(first, 'after the last turn')

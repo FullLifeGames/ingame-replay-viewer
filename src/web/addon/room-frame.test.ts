@@ -100,6 +100,7 @@ function opened({ page }: { page: string | undefined } = { page: PAGE }) {
     waits: vi.fn(),
     view: vi.fn(),
     stand: vi.fn(),
+    silent: vi.fn(),
   }
   const store = portStore('showdown')
   const parts = { document: document as unknown as Document, page, store }
@@ -263,5 +264,19 @@ describe('the sentence in the place of a page that is not there', () => {
     expect(words()).toEqual([NO_PAGE, "Back to Showdown's view"])
     click("Back to Showdown's view")
     expect(heard.closed).toHaveBeenCalledOnce()
+  })
+})
+
+describe('the add-on’s word of a frame that will not speak', () => {
+  it('comes once the page stayed silent for its time', () => {
+    const { heard } = opened()
+    expect(heard.silent).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(PORT_MS)
+    expect(heard.silent).toHaveBeenCalledOnce()
+  })
+
+  it('stands on a frame without a page that the browser would load', () => {
+    expect(opened({ page: undefined }).frame.pageless).toBe(true)
+    expect(opened().frame.pageless).toBe(false)
   })
 })

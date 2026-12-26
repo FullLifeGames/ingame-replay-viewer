@@ -199,6 +199,7 @@ const PICTURE_COVER = `(async () => {
   const over = cover(coverView({
     emulator: () => ({ gameManager }),
     picture: () => Promise.resolve(png),
+    sound: { hush() {}, restore() {} },
     capped: () => true,
   }))
   await over.draw('Going to turn 4')

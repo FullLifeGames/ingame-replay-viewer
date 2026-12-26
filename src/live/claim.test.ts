@@ -155,3 +155,24 @@ describe('the claim on the battle', () => {
     expect(mayAnswerLeft(stored(ROOM, 'closed', later), ROOM, 'first', PRESS)).toBe(true)
   })
 })
+
+// Scene: the player makes the battle private in the middle of it, which gives its room another ID.
+describe('the claim on a battle whose room got another ID (#260)', () => {
+  const HIDDEN = `${ROOM}-abc123pw`
+  const value = stored(ROOM, 'playing', first)
+
+  it('stays with the tab and its press, also past two hours', () => {
+    expect(may(value, tab(HIDDEN, first))).toBe(true)
+    expect(may(value, tab(HIDDEN, { ...first, tab: 'other', joined: NOW - 1 }))).toBe(false)
+    const wanted = { version: RELAY_VERSION, at: PRESS }
+    expect(pressFor(wanted, value, HIDDEN, NOW + 3 * 60 * 60 * 1000)).toBe(PRESS)
+  })
+
+  it('waits for the holder, answers and joins again as before', () => {
+    const locked = stored(ROOM, 'playing', { ...first, locked: true })
+    expect(holderOf(locked, tab(HIDDEN, later).relay)).toBe('first')
+    expect(mayAnswerLeft(value, HIDDEN, 'first', PRESS)).toBe(true)
+    expect(mayRejoin(value, tab(HIDDEN, later).relay, PRESS)).toBe(true)
+    expect(mayRejoin(value, tab(OTHER, later).relay, PRESS)).toBe(false)
+  })
+})

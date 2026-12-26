@@ -108,8 +108,9 @@ describe('the add-on’s script', () => {
       /@pkmn[/\\](?:dex|client)|src[/\\]script[/\\]drops/.test(id),
     )
     expect(heavy).toEqual([])
-    // 32 KB on 05.12.2026, 76 KB with the battle room's view on 24.12.2026 (#247), and room to grow.
-    expect(bundle.code.length).toBeLessThan(96_000)
+    // 32 KB on 05.12.2026, 76 KB with the battle room's view on 24.12.2026 (#247), 97 KB
+    // with the late button and a Cancel on 26.12.2026 (#260), and room to grow.
+    expect(bundle.code.length).toBeLessThan(112_000)
   })
 
   it('names no network, no cookie and no site storage', () => {

@@ -4,11 +4,58 @@
 // it running. Until our page took its port (room-link.ts) the box holds a sentence in the frame's
 // place, so the player sees neither a half-loaded page nor the browser's error page.
 
-import { handPort, SHOWDOWNS_VIEW } from '../live/room-port'
+import {
+  handPort,
+  SHOWDOWNS_VIEW,
+  type StandWord,
+  type ToPage,
+  type ViewWord,
+} from '../live/room-port'
 import type { PortStore } from './port-store'
 import { frameLink } from './room-link'
 import type { FrameLink } from './room-link'
-import type { FrameHeard, FramePlace, ViewFrame } from './room-view'
+import type { Box } from './room-place'
+
+export interface FramePlace {
+  readonly frame: Box
+  /** The height at its top that lies above the room, out of sight. */
+  readonly cut: number
+}
+
+/** What a frame tells. */
+export interface FrameHeard {
+  /** The page took its port, at each load. */
+  readonly answered: () => void
+  /** The page said nothing for its time, and the frame says so. */
+  readonly silent: () => void
+  /** The player pressed "Back to Showdown's view" in the page. */
+  readonly back: () => void
+  /** The player closes the game in the page, or goes back from a page that did not answer: the
+   * frame goes. */
+  readonly closed: () => void
+  /** The page's game waits for the battle to begin, or no longer does; neither is known of a page
+   * that just loaded. */
+  readonly waits: (on: boolean | undefined) => void
+  /** The page says which of the game's screens it shows. */
+  readonly view: (view: ViewWord) => void
+  /** The page says where the player wants both screens. */
+  readonly stand: (word: StandWord) => void
+}
+
+/** The frame with our live page (room-frame.ts). */
+export interface ViewFrame {
+  /** There is no page that the browser would load, so the frame holds a sentence alone. */
+  readonly pageless?: boolean | undefined
+  /** Puts the frame there, or hides it. */
+  place(at: FramePlace | undefined): void
+  say(word: ToPage): void
+  focused(): boolean
+  focus(): void
+  blur(): void
+  /** The line around the frame: the game has the keys. */
+  line(on: boolean): void
+  remove(): void
+}
 
 /** What the page in the frame may use: its sound, full screen, a gamepad and a screen that stays on. */
 const ALLOW = 'autoplay; fullscreen; gamepad; screen-wake-lock'
@@ -96,6 +143,7 @@ function pageFrame(
       silent: () => {
         conceal()
         words.say(silentLine(game, page), start)
+        heard.silent()
       },
       back: heard.back,
       closed: heard.closed,
@@ -141,6 +189,7 @@ export function roomFrame(parts: FrameParts, game: string, heard: FrameHeard): V
   document.body.append(box)
   let last: string | undefined
   return {
+    pageless: frame === undefined,
     place: (at) => {
       const next = JSON.stringify(at)
       if (next === last) return

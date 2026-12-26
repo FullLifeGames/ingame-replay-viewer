@@ -29,8 +29,11 @@ type PcStack = Pick<RoomStack, 'page' | 'script'> & { readonly at?: Windows }
 
 /** The socket `client` opens from a window at `origin`. */
 export function windowSocket(client: RealClient, origin: string) {
-  const { protocol, host } = new URL(origin)
-  return socketOf(client, host, protocol === 'https:' ? 'wss' : 'ws')
+  const { protocol, host, hostname } = new URL(origin)
+  const scheme = protocol === 'https:' ? 'wss' : 'ws'
+  // The old client leaves SockJS out for `localhost` and dials the plain socket (#260).
+  if (client === 'old' && hostname === 'localhost') return `${scheme}://${host}/showdown/websocket`
+  return socketOf(client, host, scheme)
 }
 
 /** Showdown's own buttons at an open request that take a click: every move, the move at `place` of

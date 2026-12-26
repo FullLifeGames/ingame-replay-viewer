@@ -25,7 +25,7 @@ import {
   status,
   watchKeys,
 } from './live-room-emerald-page.ts'
-import { type RoomPage, words } from './live-room-parent.ts'
+import { frameWord, pressed, type RoomPage } from './live-room-parent.ts'
 import { missingForModule } from './wasm-hook.ts'
 
 test.skip(() => missingForModule().length > 0, 'no dump or build outputs')
@@ -81,10 +81,11 @@ test('shows the picture at twice its size in the frame, and larger in full scree
   const room = await openEmerald(page, showdown.origin)
   await startEmerald(room)
   const frame = await placeEmerald(page)
-  expect([frame.width, frame.height]).toEqual([640, 368])
+  // The stand-in's frame has no border, so below the bar twice still fits.
+  expect([frame.width, frame.height]).toEqual([640, 367])
   await expect.poll(async () => (await picture(room)).canvas.width).toBe(480)
   const { canvas } = await picture(room)
-  expect(canvas).toEqual({ x: frame.left + 80, y: frame.top + 46, width: 480, height: 320 })
+  expect(canvas).toEqual({ x: frame.left + 80, y: frame.top + 45, width: 480, height: 320 })
 
   await room.game.getByRole('button', { name: 'Full screen', exact: true }).click()
   await expect.poll(async () => (await picture(room)).canvas.width).toBeGreaterThan(480)
@@ -244,8 +245,10 @@ test('closes the game after a failed build, and keeps the file', async ({ page, 
   expect(sentence).not.toMatch(/\btab\b|Reload|Join my battle/)
   // The file passed its check, so the browser keeps it.
   await kept(room)
+  // The stop brings a cleared frame back.
+  await expect.poll(() => frameWord(page)).toBe('show')
   await game.getByRole('button', { name: 'Close the game' }).click()
-  await expect.poll(() => words(page)).toEqual(['close'])
+  await expect.poll(() => pressed(page)).toEqual(['close'])
 
   await page.unroute(patch)
   await nextBattle(room)

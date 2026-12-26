@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { gameSound, type SoundGame } from '../gen5/jump-sound'
+import { gameSound, sharedSound, type SoundGame } from '../gen5/jump-sound'
 import { roomSilence } from './room-silence'
 
 /** A game with one sound source at half volume, and the room's rule over it. */
@@ -8,10 +8,10 @@ function room() {
   const gain = { value: 0.5 }
   const sources: Record<string, { gain: { gain: { value: number } } }> = { 1: { gain: { gain } } }
   const game: SoundGame = { gameManager: { Module: { AL: { currentCtx: { sources } } } } }
-  const sound = gameSound(() => game)
+  const soundFor = sharedSound(gameSound(() => game))
   // The cover of a jump or a catch-up hushes the same game on its own (cover.ts).
-  const cover = gameSound(() => game)
-  return { gain, sources, cover, silence: roomSilence(sound) }
+  const cover = soundFor()
+  return { gain, sources, cover, silence: roomSilence(soundFor()) }
 }
 
 describe('the game’s sound in the battle room', () => {
@@ -80,6 +80,28 @@ describe('the game’s sound in the battle room', () => {
     silence.look()
     expect(gain.value).toBe(0)
     silence.toggle()
+    expect(gain.value).toBe(0.5)
+  })
+
+  // Scene: the player turns the sound off and on again while the game goes to its turn (#260).
+  it('leaves the game silent under the cover when the player turns the sound on', () => {
+    const { gain, cover, silence } = room()
+    cover.hush()
+    silence.toggle()
+    silence.toggle()
+    expect(gain.value).toBe(0)
+    cover.restore()
+    expect(gain.value).toBe(0.5)
+  })
+
+  // Scene: the frame comes back into sight while the cover still lies over the game.
+  it('stays off when the cover goes before the frame is back', () => {
+    const { gain, cover, silence } = room()
+    silence.away(true)
+    cover.hush()
+    cover.restore()
+    expect(gain.value).toBe(0)
+    silence.away(false)
     expect(gain.value).toBe(0.5)
   })
 

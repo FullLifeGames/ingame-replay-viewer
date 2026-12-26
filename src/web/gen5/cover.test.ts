@@ -109,6 +109,18 @@ describe('cover', () => {
     expect(only(at.log)).toEqual([`show plain: ${WORDS}`, 'show words: Going to turn 3'])
   })
 
+  // Scene: live play covers the boot, whose picture would be a white screen (#260).
+  it('comes up plain when a plain one was asked for before the game ran', () => {
+    const at = page()
+    at.game.runs = false
+    at.cover.blank(WORDS)
+    expect(at.log).toEqual([])
+    at.game.runs = true
+    at.cover.started()
+    expect(only(at.log)).toEqual([`show plain: ${WORDS}`])
+    expect(at.pictures).toEqual([])
+  })
+
   // The emulator's loading bar, and an error of its start, stay in sight.
   it('lies over the game only once the game runs', async () => {
     const at = page()

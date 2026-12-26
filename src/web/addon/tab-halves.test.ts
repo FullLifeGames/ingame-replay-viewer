@@ -120,9 +120,9 @@ describe.each(ORDERS)('two halves in one tab, %s hooked first', (first) => {
       const tabs = oneTab(first)
       tabs[pressed].join()
       tabs.receive(...RACED, ...LEFT)
-      expect(tabs.room.followed()).toEqual({ room: ROOM, turn: 0, ended: false })
+      expect(tabs.room.followed()).toEqual({ room: ROOM, turn: 0, ended: false, late: true })
       tabs.receive(inRoom(JOIN), inRoom(MOVE))
-      expect(tabs.room.followed()).toEqual({ room: ROOM, turn: 1, ended: false })
+      expect(tabs.room.followed()).toEqual({ room: ROOM, turn: 1, ended: false, late: false })
       expect(tabs.sent()).toEqual(AGAIN)
       expect(tabs[pressed].battle()?.messages).toEqual([JOIN, MOVE])
     },

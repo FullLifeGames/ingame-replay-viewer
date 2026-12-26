@@ -16,7 +16,7 @@ import { refusedLine } from '../src/web/gen5/live-words.ts'
 import { NO_WEBGL, START_SOUND } from '../src/web/gen5/room-note.ts'
 import { roomWords } from '../src/web/live/room-words.ts'
 import { SAID } from '../src/web/practice/live-said.ts'
-import { battleTo, GEN5, joinedNow } from './live-gen5-tabs.ts'
+import { battleTo, GEN5, otherGen } from './live-gen5-tabs.ts'
 import {
   cutOff,
   fake,
@@ -29,7 +29,7 @@ import {
   startGame,
   startShowdownPage,
 } from './live-room-page.ts'
-import { loads, PLAIN_HOST, say, values, words } from './live-room-parent.ts'
+import { frameWord, loads, PLAIN_HOST, pressed, say, values } from './live-room-parent.ts'
 
 const FRAMES = process.env.LIVE_ROOM_FRAMES
 
@@ -168,10 +168,7 @@ test("goes back to Showdown's view and stays silent until it shows again", async
   room = await openRoom(page, showdown.origin)
   await startGame(room)
   await room.game.getByRole('button', { name: "Back to Showdown's view" }).click()
-  // On a slow machine the page also says that its game waits for turn 1, and that it no longer does.
-  const pressed = async () =>
-    (await words(page)).filter((word) => word !== 'waiting' && word !== 'show')
-  await expect.poll(pressed).toEqual(['back'])
+  await expect.poll(() => pressed(page)).toEqual(['back'])
   const gain = async () => (await fake(room)).gain
   await say(page, 'hidden')
   await expect.poll(gain).toBe(0)
@@ -235,16 +232,21 @@ test('names WebGL when the browser has none', async ({ page }) => {
   const sentence = await sentenceOf(room, battleTo(1).messages)
   await expect(sentence).toHaveText(NO_WEBGL, { timeout: 30_000 })
   await expect(room.game.locator('#status')).toBeHidden()
+  // EmulatorJS keeps its Settings button at a failed start; the room shows the sentence alone.
+  await expect(room.game.locator('.ejs_menu_bar button')).toHaveCount(1)
+  await expect(room.game.getByRole('button', { name: 'Settings' })).toBeHidden()
 })
 
 test("shows a stop's whole sentence in the game's place", async ({ page }) => {
   room = await openRoom(page, showdown.origin)
-  const sentence = await sentenceOf(room, joinedNow(battleTo(3).game))
-  await expect(sentence).toHaveText(roomWords(refusedLine({ kind: 'turn', turn: 3 })))
+  const sentence = await sentenceOf(room, otherGen())
+  await expect(sentence).toHaveText(roomWords(refusedLine({ kind: 'gen', gen: 4 })))
   await expect(room.game.locator('#above-game')).toBeHidden()
+  // A stop brings a cleared frame back.
+  await expect.poll(() => frameWord(page)).toBe('show')
   // The game is over for good, so the way back reads as the close.
   await room.game.getByRole('button', { name: 'Close the game' }).click()
-  await expect.poll(() => words(page)).toEqual(['close'])
+  await expect.poll(() => pressed(page)).toEqual(['close'])
 })
 
 // Full screen changes the top screen alone into both, and the core asks to leave it then (#257).

@@ -157,7 +157,7 @@ function hook(half: Half, win: ShowdownWindow): boolean {
     client,
     () => followedOf(half.relay)?.room,
     (word) => {
-      const said = isByAddon(client) ? 'undone' : word
+      const said = isByAddon(client) ? 'replaced' : word
       change(half, ownPicked(half.relay, said, isOffline(client)))
     },
   )

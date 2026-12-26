@@ -5,6 +5,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
 import { pickDump } from './gen5-fake-core.ts'
+import { noCover } from './live-room-page.ts'
 import {
   battleTo,
   closeLiveStack,
@@ -149,6 +150,7 @@ test('keeps the bar from a click on the lower screen in live play', async ({ bro
   const { script, servers } = stack
   tabs = await openTabs(browser, script, [servers.showdown, GEN5], { sockets: [VITE_SOCKET] })
   await holdCore(tabs.context)
+  await noCover(tabs.context)
   const showdown = await showdownTab(tabs, stack)
   await receive(showdown, battleTo(1).messages)
   const page = await gen5Tab(tabs)

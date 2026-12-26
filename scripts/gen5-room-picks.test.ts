@@ -33,6 +33,7 @@ describe("the picks of the run in Showdown's battle room (#247)", () => {
       turnBelow: "Pick below, on Showdown's buttons.",
       nextBelow: "Pick your next Pokémon below, on Showdown's buttons.",
       ownBelow: 'You picked on Showdown. Waiting for the other player.',
+      catching: "Black 2 is catching up. Pick on Showdown's buttons meanwhile.",
     })
   })
 })

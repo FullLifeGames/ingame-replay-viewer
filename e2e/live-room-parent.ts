@@ -11,6 +11,7 @@ import { expect, type FrameLocator, type Page } from '@playwright/test'
 import type { BattleValue } from '../src/live/relay.ts'
 import { RELAY_KEYS, RELAY_VERSION } from '../src/live/relay.ts'
 import { type Box, placeRoom, type Screens } from '../src/web/addon/room-place.ts'
+import { reachOf } from '../src/web/addon/room-stand.ts'
 import { handPort, ROOM_BAR, type TO_PAGE } from '../src/web/live/room-port.ts'
 
 /** A name that both browsers resolve to this machine and that is no secure context over http. */
@@ -147,6 +148,7 @@ export async function placeIn(
     bar: ROOM_BAR,
     begun,
     screens,
+    under: reachOf(screens, { scene: SCENE }),
   })
   if (placed === undefined) throw new Error('the frame hides')
   await page.locator('iframe').evaluate((frame, { left, top, width, height: high }) => {
@@ -177,6 +179,15 @@ export const values = (page: Page) =>
 
 export const words = (page: Page) =>
   page.evaluate(() => (globalThis as unknown as RoomScope).room.words)
+
+/** A word on whether the frame may be cleared; every other word is a press of the player's. */
+const onFrame = (word: string): boolean => word === 'waiting' || word === 'show'
+
+/** The player's presses that reached the page of Showdown. */
+export const pressed = async (page: Page) => (await words(page)).filter((word) => !onFrame(word))
+
+/** The latest word on the frame: `show` brings a cleared frame back. */
+export const frameWord = async (page: Page) => (await words(page)).filter(onFrame).at(-1)
 
 export const loads = (page: Page) =>
   page.evaluate(() => (globalThis as unknown as RoomScope).room.loads)

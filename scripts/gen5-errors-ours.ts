@@ -159,8 +159,6 @@ export const OUR_PARTS: OurParts = {
       "backend/live-party.ts moveOf { kind: 'move', id }",
       'backend/live-refusal.ts module message',
       "backend/live-replay.ts liveStart { kind: 'gen', gen }",
-      "backend/live-replay.ts liveStart { kind: 'turn', turn }",
-      'backend/live-replay.ts liveStart String(turn)',
       "backend/live-spread.ts noSpread { kind: 'spread', who, ...(type && { hiddenPower: type }) }",
       "backend/live-spread.ts noSpread { kind: 'spread', who, stat: { name, value, level } }",
     ],

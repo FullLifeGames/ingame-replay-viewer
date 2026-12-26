@@ -64,6 +64,22 @@ describe('the line for a menu that takes no press yet', () => {
   })
 })
 
+// Scene: the player reloaded Showdown at turn 8 and pressed the button again (#260).
+describe('the lines while the game goes to the turn of a late battle', () => {
+  it('sends the player to Showdown’s buttons in both views, through each run on the way', () => {
+    const words = "Black 2 is catching up. Pick on Showdown's buttons meanwhile."
+    for (const phase of ['entry', 'playing'] as const) {
+      for (const view of ['top', 'both'] as const) {
+        expect(pickLine(view, { ...at(phase), pressing: true, going: 8 }, true)).toBe(words)
+      }
+    }
+  })
+
+  it('offers no pick in the game over one on Showdown', () => {
+    expect(aboveLine(OWN_LINE, 'both', true)).toBe(OWN_BELOW)
+  })
+})
+
 describe('the line above the game', () => {
   // With both screens a pick in the game replaces the one on Showdown. The top screen takes none.
   it('says for a pick on Showdown what the player can do in each view', () => {

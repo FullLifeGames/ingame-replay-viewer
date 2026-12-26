@@ -80,14 +80,14 @@ export type Screens = 1 | 2 | 'top' | 'side'
 
 /** How far a frame reaches under the scene, of `full` width or not. */
 function underScene(screens: Screens, full: boolean, flush = false): number {
-  if ((screens === 'top' || screens === 'side') && flush) return -2
-  if (!full || screens === 2 || screens === 'side') return 0
-  return screens === 1 ? 8 : 7
+  if (screens === 2) return 0
+  if (flush) return -2
+  return full && screens !== 'side' ? 7 : 0
 }
 
 /** Where the frame stands wrong, or none: it stands on the scene, else, for a game of two screens
- * after the lead, down to the room's foot. A game of one screen reaches 8 px under a scene of full
- * width, above Showdown's buttons, and Black 2's top screen alone as far as they leave it (#257). */
+ * after the lead, down to the room's foot. A game of one screen, as Black 2's top screen alone, reaches
+ * as far under the scene as Showdown's buttons leave it (#257, #260). */
 export function frameFault(now: Seen, begun: boolean, screens: Screens = 2) {
   const { scene, room, frame, window } = now
   if (scene === undefined || room === undefined || frame === undefined) return 'out of sight'

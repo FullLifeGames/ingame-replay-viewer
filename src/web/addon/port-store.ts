@@ -29,6 +29,8 @@ export interface Port {
 export interface PortStore extends Store {
   /** Mirrors the store over `port`, in place of the port before, which it closes. */
   connect(port: Port): void
+  /** Closes the port and takes nothing more from it, also what already lies in it. */
+  disconnect(): void
 }
 
 type Listener = (value: unknown, remote: boolean) => void
@@ -81,8 +83,15 @@ function receive(tab: Tab, message: unknown): void {
   }
 }
 
-function connect(tab: Tab, port: Port): void {
+/** Ends the port, if there is one. */
+function disconnect(tab: Tab): void {
   tab.drop?.()
+  tab.drop = undefined
+  tab.port = undefined
+}
+
+function connect(tab: Tab, port: Port): void {
+  disconnect(tab)
   const listener = ({ data }: { readonly data: unknown }) => {
     receive(tab, data)
   }
@@ -120,6 +129,9 @@ export function portStore(end: End): PortStore {
     },
     connect: (port) => {
       connect(tab, port)
+    },
+    disconnect: () => {
+      disconnect(tab)
     },
   }
 }

@@ -34,6 +34,13 @@ describe("the options of the run in Showdown's battle room (#247)", () => {
     })
   })
 
+  // Scene: the plan's runs with a reload of Showdown's tab (#260).
+  it('takes the turn of a reload', () => {
+    expect(roomOptions(['--reload', '4']).reload).toBe(4)
+    expect(roomOptions(['--format', 'gen5doublesou', '--reload', '3']).reload).toBe(3)
+    expect(roomOptions([]).reload).toBeUndefined()
+  })
+
   // Scene: the plan's third run, a double in the top screen with two turns by Showdown's buttons.
   it('plays two turns of a double by default', () => {
     expect(roomOptions(['--format', 'gen5doublesou'])).toMatchObject({
@@ -53,6 +60,11 @@ describe("the options of the run in Showdown's battle room (#247)", () => {
     [['--view', 'side'], '--view takes top or both, not "side"'],
     [['--format', 'gen9ou'], '--format takes gen5ou or gen5doublesou, not "gen9ou"'],
     [['--view', 'both', '--format', 'gen5doublesou'], '--view both plays a single alone'],
+    [['--reload', '1'], '--reload takes a turn from 2, not "1"'],
+    [['--reload', 'x'], '--reload takes a whole number from 1, not "x"'],
+    [['--reload', '4', '--view', 'both'], '--reload plays its own picks, without --view'],
+    [['--reload', '4', '--turns', '3'], '--reload plays its own picks, without --turns'],
+    [['--reload', '4', '--pace'], '--reload plays its own picks, without --pace'],
   ])('refuses %j', (args, message) => {
     expect(() => roomOptions(args)).toThrow(message)
   })

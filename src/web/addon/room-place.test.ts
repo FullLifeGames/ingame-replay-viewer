@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import { ROOM_BAR } from '../live/room-port'
-import { buttonPlace, cutAbove, fitScreens, fitTop, placeRoom, standFor } from './room-place'
+import {
+  buttonPlace,
+  cutAbove,
+  fitScreens,
+  fitTop,
+  placeRoom,
+  SENTENCE,
+  standFor,
+} from './room-place'
 import type { Box, RoomView, Screens } from './room-place'
 
 const BOTH: Screens = { count: 2, width: 256, height: 192 }
@@ -65,21 +73,18 @@ describe('where the frame stands', () => {
     expect(placeRoom(view(900, { scene, room }))?.frame).toEqual(box(12, 90, 480, 700))
   })
 
-  // Showdown's controls stand 10 px under the scene (old client's `client.css`, new client's
-  // `panel-battle.tsx`). The frame may take 8 of them: 368 px, less the border of 2 px on each side
-  // (room-css.ts) and the bar of 44 px, leave 320 px, twice the GBA's 160 lines.
-  it('reaches 8 px under a scene of full width for one screen, and no more once begun', () => {
+  // How far a frame of one screen reaches under the scene is room-stand.ts's to say.
+  it('reaches as far under the scene as it is told for one screen, and no more once begun', () => {
     for (const begun of [false, true]) {
-      const placed = placeRoom(view(900, { screens: ONE, bar: ROOM_BAR, begun }))
-      expect(placed?.frame).toEqual(box(0, 56, 640, 368))
-      expect((placed?.frame.height ?? 0) - 2 * 2 - ROOM_BAR).toBe(2 * ONE.height)
+      const placed = placeRoom(view(900, { screens: ONE, bar: ROOM_BAR, begun, under: 7 }))
+      expect(placed?.frame).toEqual(box(0, 56, 640, 367))
     }
   })
 
-  it('keeps the foot of a smaller scene for one screen, and the window’s foot', () => {
+  it('keeps the foot of a scene for one screen that is told nothing, and the window’s foot', () => {
     const scene = box(12, 90, 480, 270)
     expect(placeRoom(view(900, { scene, screens: ONE }))?.frame).toEqual(scene)
-    expect(placeRoom(view(420, { screens: ONE }))?.frame).toEqual(box(0, 56, 640, 364))
+    expect(placeRoom(view(420, { screens: ONE, under: 7 }))?.frame).toEqual(box(0, 56, 640, 364))
   })
 
   it.each([
@@ -130,7 +135,7 @@ describe('the screens inside the frame', () => {
   })
 })
 
-// Scene: Showdown's turn number stands at the scene's top left and reaches to about 200 of its 640,
+// Scene: Showdown's turn number stands at the scene's top left and reaches to about 216 of its 640,
 // and the foe's HP bar begins at about 320 (measured on the pictures of 24.12.2026).
 describe('where both screens stand by the player and the window', () => {
   const stand = (width: number, height: number, chosen?: 'side' | 'stacked') =>
@@ -177,19 +182,46 @@ describe('where both screens stand by the player and the window', () => {
 })
 
 describe('the button over the scene', () => {
-  it('stands right of the turn number and leaves the foe’s HP bar free', () => {
-    expect(buttonPlace(box(0, 56, 640, 360))).toEqual({ left: 200, top: 66, scale: 1 })
+  // Showdown's marks in its scene at its own size (battle-animations.ts at the client's pin,
+  // `recalculatePos`, and battle.css). A foe's HP bar writes its percent 32 px left of the bar. In a
+  // double the second foe's bar begins at 293, and at 268 where its sprite is a pixelated one. The
+  // player's own bars begin at a top of 120.
+  const MARKS = {
+    'the turn number, at three digits': box(110, 10, 106, 26),
+    'the foe’s HP bar in a single': box(318, 24, 194, 46),
+    'the first foe’s HP bar in a double': box(336, 24, 194, 46),
+    'the second foe’s HP bar in a double': box(236, 0, 194, 48),
+    'the player’s HP bar in a single': box(130, 120, 162, 46),
+    'the player’s first HP bar in a double': box(103, 120, 162, 46),
+    'the player’s second HP bar in a double': box(215, 142, 162, 46),
+  }
+
+  const crosses = (one: Box, other: Box) =>
+    one.left < other.left + other.width &&
+    other.left < one.left + one.width &&
+    one.top < other.top + other.height &&
+    other.top < one.top + one.height
+
+  it.each(Object.entries(MARKS))('leaves %s free, the longest sentence too', (_, mark) => {
+    const { left, top } = buttonPlace(box(0, 0, 640, 360))
+    expect(crosses(box(left, top, SENTENCE.width, 3 * SENTENCE.line + SENTENCE.frame), mark)).toBe(
+      false,
+    )
+  })
+
+  it('stands under the turn number', () => {
+    expect(buttonPlace(box(0, 56, 640, 360))).toEqual({ left: 110, top: 112, scale: 1 })
   })
 
   it.each([
-    [480, { left: 162, top: 97.5, scale: 0.75 }],
-    [320, { left: 112, top: 95, scale: 0.5 }],
+    [480, { left: 94.5, top: 132, scale: 0.75 }],
+    [320, { left: 67, top: 118, scale: 0.5 }],
   ])('moves and shrinks with a scene %i px wide', (width, place) => {
     expect(buttonPlace(box(12, 90, width, (width * 9) / 16))).toEqual(place)
   })
 
   it('grows no larger than at the scene’s own size', () => {
-    expect(buttonPlace(box(0, 0, 1280, 720))).toEqual({ left: 400, top: 20, scale: 1 })
+    expect(buttonPlace(box(0, 0, 1280, 720))).toEqual({ left: 220, top: 112, scale: 1 })
   })
 })
 

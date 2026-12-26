@@ -5,12 +5,13 @@
 // beside it the few words of this module, in a shape that the store leaves out.
 //
 // The add-on says `shown` when the frame comes into sight and `hidden` when it goes, and `focus`
-// when the game shall take the keys. The page says `back` when the player presses "Back to
+// when the game shall take the keys. It says `ended` once the battle has its win or tie, for a page
+// that has not joined it (#260). The page says `back` when the player presses "Back to
 // Showdown's view", and `close` when the player presses "Close the game", which stands there once
-// the game played the battle to its end or stopped. It says `waiting` while its game has the file
-// and only the battle's start is missing, and `show` once that ends (room-waits.ts). For a game of
-// two screens (#257) the add-on says where Showdown's own buttons stand, `under` the scene or
-// `inside` it, and the page says which screens it shows, `top` or `both` (room-views.ts). It says
+// the game played the battle to its end or stopped. From the port's arrival on it says `waiting`
+// while it has nothing for the player to do or read, and `show` once it has (room-waits.ts). For a
+// game of two screens (#257) the add-on says where Showdown's own buttons stand, `under` the scene
+// or `inside` it, and the page says which screens it shows, `top` or `both` (room-views.ts). It says
 // too where the player wants both to stand, `side` by side or `stacked`, or `auto` for no choice,
 // and the add-on answers with where they stand: `beside` each other on the scene, or `over` the
 // buttons' place. An add-on that never says it knows nothing of the choice. Each end
@@ -64,7 +65,7 @@ export const isStandWord = among(STAND_WORDS)
 export const isStand = among(STANDS)
 
 /** What the add-on says to the page. */
-export const TO_PAGE = ['shown', 'hidden', 'focus', ...BUTTONS, ...STANDS] as const
+export const TO_PAGE = ['shown', 'hidden', 'focus', 'ended', ...BUTTONS, ...STANDS] as const
 
 export type ToPage = (typeof TO_PAGE)[number]
 

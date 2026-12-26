@@ -11,7 +11,13 @@
 // presses. Pure: no DOM and no storage.
 import { type LiveBattle, NO_BATTLE, receive } from '../../live/battle.ts'
 import type { Claim } from '../../live/claim.ts'
-import { type BattleValue, goesOn, type SentValue, tailAfter } from '../../live/relay.ts'
+import {
+  type BattleValue,
+  goesOn,
+  sameBattle,
+  type SentValue,
+  tailAfter,
+} from '../../live/relay.ts'
 
 /** One press of the game as the add-on took it, and what became of it. */
 interface Press {
@@ -147,11 +153,13 @@ const claimMoved = ({ claim: last }: LiveLink, claim: Claim | undefined): boolea
 const tookOver = ({ claim: last }: LiveLink, claim: Claim | undefined): boolean =>
   last !== undefined && claim !== undefined && claim.tab !== last.tab && claim.joined <= last.joined
 
-/** What the page does with a value of `irv-battle`: feed, rejoin, or nothing. */
+/** What the page does with a value of `irv-battle`: feed, rejoin, or nothing. A battle that became
+ * private or public goes on under its room's new ID (#260). */
 export function linkOn(link: LiveLink, value: BattleValue | undefined): Linked {
   const room = value?.room
   if (value === undefined || room === undefined) return { link, feed: [] }
-  if (link.room !== undefined && room !== link.room) return { link, feed: [], apart: true }
+  if (link.room !== undefined && !sameBattle(room, link.room))
+    return { link, feed: [], apart: true }
   const { messages, claim } = value
   const reload = link.behind || claimMoved(link, claim) || !goesOnList(link, messages)
   const linked = reload

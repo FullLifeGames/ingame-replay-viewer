@@ -4,9 +4,10 @@
 // teams, and load its pictures, styles and scripts from Showdown's site; the rules point all of it
 // at the server that serves the client, add a link to the licences page to both footers, let the
 // new client's top bar offer a name when the login knows nobody, and post the typed name with
-// the login (E8, E8b), and keep the server's port in the new client's worker over https (E9). Each
-// rule counts its sites
-// per file at the pin and throws on another count, so a change upstream stops the fetch by name.
+// the login (E8, E8b), keep the server's port in the new client's worker over https (E9) and in its
+// fallback without the worker over http (E10), and give the old client's socket to `localhost` the
+// page's scheme (E11). Each rule counts its sites per file at the pin and throws on another count,
+// so a change upstream stops the fetch by name.
 // The rules quote short names and signatures of the client, no more.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -151,6 +152,22 @@ export const EDITS: readonly EditRule[] = [
     files: { [`${SRC}/client-connection-worker.ts`]: 1 },
     find: literal("serverInfo.protocol === 'https' ? '' : "),
     put: '',
+  },
+  {
+    id: 'E10',
+    words:
+      "The new client's connection without its worker dials the server's port over http too, not one that is set over https alone",
+    files: { [`${SRC}/client-connection.ts`]: 1 },
+    find: literal("server.protocol === 'https' ? `:${server.port}` : `:${server.httpport!}`"),
+    put: '`:${server.port}`',
+  },
+  {
+    id: 'E11',
+    words:
+      "The old client's socket to localhost takes the page's scheme, so an https page dials wss",
+    files: { [`${SRC}/oldclient/client.js`]: 1 },
+    find: literal("var url = 'ws://' + Config.server.host"),
+    put: "var url = location.protocol.replace('http', 'ws') + '//' + Config.server.host",
   },
 ]
 

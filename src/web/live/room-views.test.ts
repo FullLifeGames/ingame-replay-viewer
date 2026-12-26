@@ -19,6 +19,7 @@ function memory(first?: string) {
 }
 
 let store = memory()
+const WAIT_WORDS = ['waiting', 'show']
 
 vi.mock('../kept-file.ts', () => ({
   indexedBox: () => undefined,
@@ -61,7 +62,13 @@ function tin({ views = true, browser = (): unknown => vi.stubGlobal('localStorag
   }
   roomPage(game)
   const { heard, say } = page.connect()
-  const words = () => heard.flatMap((each) => (isRecord(each) && each.room ? [each.room] : []))
+  /** The page's words on its screens; those on its wait are room-waits.ts's. */
+  const words = () =>
+    heard.flatMap((each) =>
+      isRecord(each) && typeof each.room === 'string' && !WAIT_WORDS.includes(each.room)
+        ? [each.room]
+        : [],
+    )
   return { page, turned, laid, focus, words, say }
 }
 

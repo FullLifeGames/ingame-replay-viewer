@@ -34,7 +34,16 @@ export interface FakeGame {
   fails?: boolean
   /** EmulatorJS still loads: it reports no start until the frame's `fake.start()`. */
   loads?: boolean
+  /** The page's own cover lies over the game and silences it: this game never reaches the mark at
+   * which the cover goes, so it stays (#260). */
+  covered?: boolean
 }
+
+/** A cover that never comes, in place of the page's own. */
+const NO_COVER = `
+const none = () => {}
+export const cover = () => ({ draw: async () => {}, blank: none, lift: none, resume: none, started: none })
+`
 
 /** The game in EmulatorJS's place, as its loader starts it. The canvas fills its box and shows the
  * picture whole in it, as the core does. */
@@ -92,6 +101,8 @@ window.EJS_emulator = {
   gameManager: {
     getFrameNum: () => fake.frame,
     simulateInput() {},
+    setFastForwardRatio() {},
+    toggleFastForward() {},
     setVariable(option, value) {
       fake.sets.push([option, value])
       draw(value)
@@ -105,21 +116,50 @@ window.EJS_emulator = {
 }
 fake.start = () => { box.append(canvas); window.EJS_onGameStart() }
 if (!options.fails && !options.loads) fake.start()
+// EmulatorJS's bar at a failed start: every button gone but Settings.
+if (options.fails) {
+  const menu = document.createElement('div')
+  menu.className = 'ejs_menu_bar'
+  const settings = document.createElement('button')
+  settings.textContent = 'Settings'
+  menu.append(settings)
+  box.append(menu)
+}
 `
 
 /** Runs in each document before its own scripts. */
 function installFake(options: FakeGame): void {
   const scope = globalThis as unknown as {
     fakeGame: FakeGame
+    document: {
+      addEventListener(type: 'DOMContentLoaded', then: () => void): void
+      querySelector(selector: string): { style: { visibility: string } } | null
+    }
     HTMLCanvasElement: { prototype: { getContext: (this: unknown, type: string) => unknown } }
   }
   scope.fakeGame = options
+  // The built page has no module to replace, so there the cover comes and only its look goes.
+  if (options.covered !== true) {
+    scope.document.addEventListener('DOMContentLoaded', () => {
+      const cover = scope.document.querySelector('#cover')
+      if (cover !== null) cover.style.visibility = 'hidden'
+    })
+  }
   if (options.fails !== true) return
   const { prototype } = scope.HTMLCanvasElement
   const own = prototype.getContext
   prototype.getContext = function (type: string) {
     return type.startsWith('webgl') ? null : own.call(this, type)
   }
+}
+
+/** A cover that never comes, on the dev server. The page's own goes at the game's `park` mark,
+ * which the core's frames bring, and no core runs under a stand-in. */
+export async function noCover(target: Page | BrowserContext): Promise<void> {
+  await target.route(
+    ({ pathname }) => pathname === '/cover.ts',
+    (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: NO_COVER }),
+  )
 }
 
 /** Puts the drawn game in EmulatorJS's place for every document that `target` opens. */
@@ -131,6 +171,7 @@ export async function drawGame(target: Page | BrowserContext, options: FakeGame 
       body: LOADER,
     }),
   )
+  if (options.covered !== true) await noCover(target)
   await target.addInitScript(installFake, options)
 }
 

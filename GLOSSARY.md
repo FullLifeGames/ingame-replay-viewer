@@ -139,7 +139,7 @@ The frames the game's script still runs between a pop-up and the next thing it s
 _Avoid_: pop-up delay
 
 **Catch-up**:
-What opens a battle at a turn, played out of sight and without sound before that turn starts. In Emerald it is instructions, and a jump to a turn swaps everything before the turn for them. In Black 2 it is the game's server commands that change the battle's state before the turn, with the displays still standing there, played under the game's own skip of recorded battles (`docs/jump.md`).
+What opens a battle at a turn, played out of sight and without sound before that turn starts. In Emerald it is instructions, and a jump to a turn swaps everything before the turn for them. In Black 2 it is the game's server commands that change the battle's state before the turn, with the displays still standing there, played under the game's own skip of recorded battles (`docs/jump.md`). Live play uses Black 2's for a battle past turn 1, from the first menu to the newest turn (#260).
 _Avoid_: replay prefix, fast-forward; the fallback is another thing
 
 **Lasting form change**:
@@ -352,6 +352,14 @@ _Avoid_: battle page, battle tab
 Our live page inside the battle room, in the Showdown tab, over the scene. Black 2 shows its top screen there and leaves Showdown's buttons free, or both screens, by the room view (`src/web/addon/room-*.ts`, ADR 0012). It talks with the tab over a message port in place of the script manager's storage. Its page keeps the picked game file in the browser for the next battle, one file for each game.
 _Avoid_: overlay, embed, widget
 
+**First request**:
+The player's request at turn 1, the first one that asks for a move. Live play in Black 2 takes the start of the whole battle from it. After a reload of the Showdown tab the frame in the battle room has the one it kept, or the page builds it from the log (`src/web/live/first-kept.ts`, `src/live/first-request.ts`).
+_Avoid_: opening request
+
+**Late tab**:
+A Showdown tab that came to a battle after turn 1, as after a reload, or that does not know the turn. The button stays in its battle room until the battle ends (`Followed.late`).
+_Avoid_: rejoined tab, stale tab
+
 **Room view**:
 What Black 2 shows in the frame: its top screen alone over the scene, where you pick on Showdown's buttons, or both screens, where you pick in the game. Both screens stand side by side over the scene or one above the other down to the room's foot. The browser keeps the choice (`src/web/live/room-views.ts`, `room-memory.ts`).
 _Avoid_: layout, display mode
@@ -415,7 +423,7 @@ A state of the emulator that the Gen 5 page holds in its memory, with a copy of 
 _Avoid_: savestate (those are files), checkpoint
 
 **Cover**:
-The picture, or the plain box with the turn, that lies over the Gen 5 game while a jump is on its way, without sound and without the speed cap (`src/web/gen5/cover.ts`).
+The picture, or the plain box with the turn, that lies over the Gen 5 game while a jump is on its way, without sound and without the speed cap (`src/web/gen5/cover.ts`). Live play lays the plain box over the boot, and over the way to the turn of a battle past turn 1.
 _Avoid_: overlay, loading screen
 
 **Sealed Pokémon**:

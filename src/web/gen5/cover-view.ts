@@ -2,22 +2,22 @@
 // its own pause, and the browser's clock and frames. cover.ts holds the rules; no Node spec has a
 // DOM to run this in.
 import type { CoverPage } from './cover.ts'
-import { gameSound } from './jump-sound.ts'
+import type { GameSound } from './jump-sound.ts'
 import { setSpeed } from './jump-speed.ts'
 import type { Emulator } from './page-hook.ts'
 
 export interface CoverViewParts {
   emulator: () => Emulator | undefined
   picture: () => Promise<Uint8Array>
+  sound: GameSound
   /** Whether the box "Run without the speed cap" leaves the cap on. */
   capped: () => boolean
 }
 
-export function coverView({ emulator, picture, capped }: CoverViewParts): CoverPage {
+export function coverView({ emulator, picture, sound, capped }: CoverViewParts): CoverPage {
   const over = document.querySelector<HTMLElement>('#cover')
   const said = document.querySelector<HTMLElement>('#cover-words')
   const game = document.querySelector<HTMLElement>('#game')
-  const sound = gameSound(emulator)
   let url: string | undefined
   const clear = () => {
     if (url !== undefined) URL.revokeObjectURL(url)
