@@ -1,7 +1,7 @@
 #ifndef GUARD_REPLAY_STREAM_H
 #define GUARD_REPLAY_STREAM_H
 
-// The instruction stream, version 19: the Gen 3 game backend writes it into the replay slot's
+// The instruction stream, version 20: the Gen 3 game backend writes it into the replay slot's
 // stream (replay_slot.h) and the ROM interpreter plays it. src/gen3/stream/format.ts holds the same
 // numbers; its spec checks that both files define the same REPLAY_* names with the same values.
 // Keep each value a plain number.
@@ -25,8 +25,8 @@
 // 5. TOGETHER plays the next ops at the same time (#160): two or more, all HIT or all HP, each at a
 //    position of its own.
 // 6. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE,
-//    PRINT_WAIT, TERRAIN, and STATUS, ITEM and MAX_HP, which name a party slot (Heal Bell reaches
-//    the whole party, and a benched mon comes back with another maximum).
+//    PRINT_WAIT, TERRAIN, and STATUS, ITEM, MAX_HP and SET, which name a party slot (Heal Bell
+//    reaches the whole party, and a benched mon comes back with another maximum).
 //    An op from 0x20 on is free by rule (#146): the masks hold a bit for ops below 32 alone.
 // 7. PRINT_WAIT stands right before a PRINT (#146).
 // 8. CHOOSE (#191) opens its menu for the battler of a near position (#251), the right one in a
@@ -34,9 +34,13 @@
 //    needs it out (U-turn, before its WITHDRAW) or gone by WITHDRAW or FAINT.
 // 9. A replay holds one END, last. A live stream (#192) grows by parts, and the instructions it
 //    holds end with CHOOSE or with its one END, as each part the page appends does. So every op
-//    but END has an op after it, which PRINT, TOGETHER and rule 7 read.
+//    but END has an op after it, which PRINT, TOGETHER and rules 7 and 11 read.
+// 10. MON (#258) comes in a live stream alone, for a party slot that no SEND_OUT, SWITCH_IN or
+//    ILLUSION_OFF has named yet. From there on an operand may name its slot, as one that holds a mon.
+// 11. DISGUISE (#258) stands right before the SEND_OUT or the SWITCH_IN of its position, a near one,
+//    and names another party slot than that entry.
 
-#define REPLAY_STREAM_VERSION        19
+#define REPLAY_STREAM_VERSION        20
 #define REPLAY_STREAM_HEADER_SIZE    0x14
 #define REPLAY_STREAM_SIDE_COUNT     2
 #define REPLAY_STREAM_PARTY_SIZE     6
@@ -72,7 +76,8 @@
 #define REPLAY_TRAINER_OFFSET_REVEALED    23
 
 // A mon of a party table, indexed by side and party slot. A slot whose species is 0 is empty,
-// whatever its other bytes (Replay_HoldsMon); the backend writes an empty slot as all zero.
+// whatever its other bytes (Replay_HoldsMon); the backend writes an empty slot as all zero. MON
+// (#258) fills one while a live battle plays, with the same record.
 #define REPLAY_MON_SIZE                 24
 #define REPLAY_MON_NICKNAME_LENGTH      13
 #define REPLAY_MON_OFFSET_SPECIES       0
@@ -82,14 +87,15 @@
 #define REPLAY_MON_OFFSET_SHINY         6
 #define REPLAY_MON_OFFSET_RESERVED      7
 #define REPLAY_MON_OFFSET_NICKNAME      8
-#define REPLAY_MON_OFFSET_RESERVED_TAIL 21
+#define REPLAY_MON_OFFSET_GIGANTAMAX    21
+#define REPLAY_MON_OFFSET_RESERVED_TAIL 22
 
 // The lowest max HP a mon may not have: the expansion's INSTANT_HP_BAR_DROP
 // (battle_controllers.h), which the health bar reads as "empty the bar at once".
 #define REPLAY_MON_MAX_HP_LIMIT 0x7FFF
 
 // An instruction: u8 op, u8 size, then size bytes of operands. In the operands, side is a
-// battler's position (REPLAY_POSITION_*; a single has the two left ones alone), slot an index in
+// battler's position (REPLAY_POSITION_*; a single has the two left ones alone) but in MON and SET, slot an index in
 // the party of that position's side, and HP is on the battle log's scale (maxHp of its mon, or the last MAX_HP of its slot).
 #define REPLAY_INSTRUCTION_HEADER_SIZE 2
 
@@ -129,6 +135,9 @@
 #define REPLAY_OP_TERRAIN        0x21 // terrain u8 (REPLAY_TERRAIN_*): the terrain whose background the game keeps and fades to
 #define REPLAY_OP_CHOOSE         0x22 // menu u8 (REPLAY_CHOOSE_MENU_*), four moves, gimmick u8 (REPLAY_GIMMICK_*), trapped u8, order of six u8, position u8, taken u8, back u8, gimmickValue u16, gigantamax u8: a near battler's menu opens for the player (REPLAY_CHOOSE_OFFSET_*)
 #define REPLAY_OP_MAX_HP         0x23 // side u8, slot u8, maxHp u16 (1 to REPLAY_MON_MAX_HP_LIMIT - 1), hp u16: the party slot's new max HP and its HP, at most that; draws nothing, the op after it does
+#define REPLAY_OP_MON            0x24 // side u8 (REPLAY_SIDE_*), slot u8, a mon's record of REPLAY_MON_SIZE bytes (REPLAY_MON_OP_OFFSET_*): the mon of a party slot that has not been on the field, in place of the table's; draws nothing
+#define REPLAY_OP_DISGUISE       0x25 // side u8, slot u8: the mon that the next op brings to this near position looks as the party mon in slot, the game's own Illusion, until ILLUSION_OFF or until it leaves
+#define REPLAY_OP_SET            0x26 // side u8 (REPLAY_SIDE_*), slot u8, atk, def, spe, spa, spd u16 each, four moves (REPLAY_SET_OFFSET_*): what a party mon's summary shows; draws nothing
 
 // The size byte of each op but PRINT.
 #define REPLAY_OP_END_SIZE            1
@@ -166,6 +175,9 @@
 #define REPLAY_OP_TERRAIN_SIZE        1
 #define REPLAY_OP_CHOOSE_SIZE         31
 #define REPLAY_OP_MAX_HP_SIZE         6
+#define REPLAY_OP_MON_SIZE            26
+#define REPLAY_OP_DISGUISE_SIZE       2
+#define REPLAY_OP_SET_SIZE            28
 
 // PRINT's size byte: one glyph and EOS at least.
 #define REPLAY_PRINT_MIN_SIZE 2
@@ -210,6 +222,18 @@
 #define REPLAY_CHOOSE_OFFSET_BACK      27
 #define REPLAY_CHOOSE_OFFSET_GIMMICK_VALUE 28
 #define REPLAY_CHOOSE_OFFSET_GIGANTAMAX    30
+
+// MON's operands (#258): a side, not a position, a party slot and a record as in the party tables.
+#define REPLAY_MON_OP_OFFSET_SIDE 0
+#define REPLAY_MON_OP_OFFSET_SLOT 1
+#define REPLAY_MON_OP_OFFSET_MON  2
+
+// SET's operands (#258): a side, not a position, a party slot, the five stats in the order of
+// REPLAY_STAT_*, u16 each, and four move places as CHOOSE's, which may all be empty.
+#define REPLAY_SET_OFFSET_SIDE  0
+#define REPLAY_SET_OFFSET_SLOT  1
+#define REPLAY_SET_OFFSET_STATS 2
+#define REPLAY_SET_OFFSET_MOVES 12
 
 // CHOOSE's gimmicks, numbered as the expansion's GIMMICK_* (replay_live_gimmick.c checks it).
 #define REPLAY_GIMMICK_NONE        0
@@ -417,6 +441,7 @@ struct ReplayMon
     u8 shiny;
     u8 reserved;
     u8 nickname[REPLAY_MON_NICKNAME_LENGTH]; // POKEMON_NAME_LENGTH glyphs and EOS, padded with EOS
+    u8 gigantamax; // a flag
     u8 reservedTail[REPLAY_MON_SIZE - REPLAY_MON_OFFSET_RESERVED_TAIL];
 };
 
@@ -453,6 +478,7 @@ STATIC_ASSERT(offsetof(struct ReplayMon, gender) == REPLAY_MON_OFFSET_GENDER, Re
 STATIC_ASSERT(offsetof(struct ReplayMon, shiny) == REPLAY_MON_OFFSET_SHINY, ReplayMonShinyOffset);
 STATIC_ASSERT(offsetof(struct ReplayMon, reserved) == REPLAY_MON_OFFSET_RESERVED, ReplayMonReservedOffset);
 STATIC_ASSERT(offsetof(struct ReplayMon, nickname) == REPLAY_MON_OFFSET_NICKNAME, ReplayMonNicknameOffset);
+STATIC_ASSERT(offsetof(struct ReplayMon, gigantamax) == REPLAY_MON_OFFSET_GIGANTAMAX, ReplayMonGigantamaxOffset);
 STATIC_ASSERT(offsetof(struct ReplayMon, reservedTail) == REPLAY_MON_OFFSET_RESERVED_TAIL, ReplayMonReservedTailOffset);
 STATIC_ASSERT(sizeof(struct ReplayMon) == REPLAY_MON_SIZE, ReplayMonSize);
 STATIC_ASSERT(REPLAY_MON_NICKNAME_LENGTH == POKEMON_NAME_LENGTH + 1, ReplayMonNicknameLength);
@@ -480,5 +506,16 @@ STATIC_ASSERT(REPLAY_CHOOSE_OFFSET_GIMMICK_VALUE + 2 == REPLAY_CHOOSE_OFFSET_GIG
 STATIC_ASSERT(REPLAY_CHOOSE_OFFSET_GIGANTAMAX + 1 == REPLAY_OP_CHOOSE_SIZE, ReplayOpChooseSize);
 STATIC_ASSERT(REPLAY_CHOOSE_TAKEN_NONE == PARTY_SIZE, ReplayChooseTakenNone);
 STATIC_ASSERT(REPLAY_CHOOSE_MOVE_COUNT == MAX_MON_MOVES, ReplayChooseMoveCount);
+
+// MON's and SET's operands follow one another with no gap.
+STATIC_ASSERT(0 == REPLAY_MON_OP_OFFSET_SIDE, ReplayMonOpOffsetSide);
+STATIC_ASSERT(REPLAY_MON_OP_OFFSET_SIDE + 1 == REPLAY_MON_OP_OFFSET_SLOT, ReplayMonOpOffsetSlot);
+STATIC_ASSERT(REPLAY_MON_OP_OFFSET_SLOT + 1 == REPLAY_MON_OP_OFFSET_MON, ReplayMonOpOffsetMon);
+STATIC_ASSERT(REPLAY_MON_OP_OFFSET_MON + REPLAY_MON_SIZE == REPLAY_OP_MON_SIZE, ReplayOpMonSize);
+STATIC_ASSERT(0 == REPLAY_SET_OFFSET_SIDE, ReplaySetOffsetSide);
+STATIC_ASSERT(REPLAY_SET_OFFSET_SIDE + 1 == REPLAY_SET_OFFSET_SLOT, ReplaySetOffsetSlot);
+STATIC_ASSERT(REPLAY_SET_OFFSET_SLOT + 1 == REPLAY_SET_OFFSET_STATS, ReplaySetOffsetStats);
+STATIC_ASSERT(REPLAY_SET_OFFSET_STATS + 5 * 2 == REPLAY_SET_OFFSET_MOVES, ReplaySetOffsetMoves);
+STATIC_ASSERT(REPLAY_SET_OFFSET_MOVES + REPLAY_CHOOSE_MOVE_COUNT * REPLAY_CHOOSE_MOVE_SIZE == REPLAY_OP_SET_SIZE, ReplayOpSetSize);
 
 #endif // GUARD_REPLAY_STREAM_H

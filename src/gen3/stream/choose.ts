@@ -5,16 +5,9 @@
 import { Gen3Error } from '../errors'
 import counts from '../tables/counts.json'
 import { fieldBytes, type Kind, readField } from './fields'
-import {
-  CHOOSE,
-  CHOOSE_MOVE_OFFSET,
-  CHOOSE_OFFSET,
-  GIMMICK,
-  OP_SIZE,
-  POSITION,
-  STREAM,
-} from './format'
-import { below, TYPE_KIND } from './instructions'
+import { CHOOSE, CHOOSE_OFFSET, GIMMICK, OP_SIZE, POSITION, STREAM } from './format'
+import { TYPE_KIND } from './instructions'
+import { type MovePlace, movesBytes, readMoves } from './moves'
 
 /** A turn's menu without a gimmick, and every list. */
 export const NO_GIMMICK = { gimmick: 'none', gimmickValue: 0, gigantamax: false } as const
@@ -31,12 +24,7 @@ const MENU = {
   revive: CHOOSE.menuRevive,
 } as const
 
-/** A move place: a move of the expansion and its PP, or move 0 (MOVE_NONE) with none. */
-export interface ChooseMove {
-  readonly move: number
-  readonly pp: number
-  readonly maxPp: number
-}
+export type ChooseMove = MovePlace
 
 export interface ChooseOperands {
   /** `turn` opens the action menu first, `switch` the party list at once, and
@@ -76,34 +64,12 @@ const FIELDS: readonly Field[] = [
   ['gigantamax', 'bool', CHOOSE_OFFSET.gigantamax],
 ]
 
-/** A move place's fields, each at its offset inside the place. */
-const PLACE: readonly Field[] = [
-  ['move', below(counts.MOVES_COUNT_ALL), CHOOSE_MOVE_OFFSET.move],
-  ['pp', 'u8', CHOOSE_MOVE_OFFSET.pp],
-  ['maxPp', 'u8', CHOOSE_MOVE_OFFSET.maxPp],
-]
-
-const placeAt = (place: number) => CHOOSE_OFFSET.moves + place * CHOOSE.moveSize
-
-/** A place's field in a refusal: `choose move 2` for the second move, `choose move 2 pp`. */
-const placeLabel = (place: number, name: string) =>
-  `choose move ${String(place + 1)}${name === 'move' ? '' : ` ${name}`}`
-
 export function chooseBytes(choose: ChooseOperands): number[] {
   const bytes = new Uint8Array(OP_SIZE.choose)
   const values = choose as unknown as Readonly<Record<string, unknown>>
   for (const [name, kind, at] of FIELDS)
     bytes.set(fieldBytes(kind, values[name], `choose ${name}`), at)
-  if (choose.moves.length !== CHOOSE.moveCount) {
-    const count = String(choose.moves.length)
-    throw new Gen3Error(`choose has ${count} move places, not ${String(CHOOSE.moveCount)}`)
-  }
-  choose.moves.forEach((move, place) => {
-    const fields = move as unknown as Readonly<Record<string, unknown>>
-    for (const [name, kind, at] of PLACE) {
-      bytes.set(fieldBytes(kind, fields[name], placeLabel(place, name)), placeAt(place) + at)
-    }
-  })
+  bytes.set(movesBytes(choose.moves, 'choose'), CHOOSE_OFFSET.moves)
   checkChoose(choose)
   bytes.set(choose.order, CHOOSE_OFFSET.order)
   return [...bytes]
@@ -114,13 +80,7 @@ export function readChoose(operands: Uint8Array): ChooseOperands {
   const values: Record<string, unknown> = {}
   for (const [name, kind, at] of FIELDS)
     values[name] = readField(kind, operands, at, `choose ${name}`)
-  const moves = Array.from({ length: CHOOSE.moveCount }, (_, place) => {
-    const move: Record<string, unknown> = {}
-    for (const [name, kind, at] of PLACE) {
-      move[name] = readField(kind, operands, placeAt(place) + at, placeLabel(place, name))
-    }
-    return move as unknown as ChooseMove
-  })
+  const moves = readMoves(operands.subarray(CHOOSE_OFFSET.moves), 'choose')
   const rows = operands.subarray(CHOOSE_OFFSET.order, CHOOSE_OFFSET.order + STREAM.partySize)
   const choose = { ...values, moves, order: [...rows] } as unknown as ChooseOperands
   checkChoose(choose)
@@ -145,8 +105,7 @@ function checkGimmick({ menu, gimmick, gimmickValue, gigantamax }: ChooseOperand
   throw new Gen3Error(`choose gimmickValue ${value} does not fit ${gimmick}, which takes ${takes}`)
 }
 
-// What the field ranges leave to check: the gimmick, the way back, the order, the PP and the empty
-// places.
+// What the field ranges leave to check: the gimmick, the way back and the order.
 function checkChoose(choose: ChooseOperands): void {
   const { menu, moves, order, position, back } = choose
   checkGimmick(choose)
@@ -161,13 +120,5 @@ function checkChoose(choose: ChooseOperands): void {
   ) {
     throw new Gen3Error(`choose order ${order.join(', ')} is no order of the six party slots`)
   }
-  moves.forEach(({ move, pp, maxPp }, place) => {
-    const label = `choose move ${String(place + 1)}`
-    if (pp > maxPp) throw new Gen3Error(`${label} has ${String(pp)} PP, above its ${String(maxPp)}`)
-    if (move === 0 && maxPp !== 0) throw new Gen3Error(`${label} is empty and has PP`)
-    if (move !== 0 && moves[place - 1]?.move === 0) {
-      throw new Gen3Error(`${label} follows an empty place`)
-    }
-  })
   if (menu === 'turn' && moves[0]?.move === 0) throw new Gen3Error('choose menu turn has no move')
 }

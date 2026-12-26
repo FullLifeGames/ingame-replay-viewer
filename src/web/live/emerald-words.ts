@@ -33,9 +33,7 @@ function refusedLine(refusal: EmeraldRefusal): string {
     case 'gen':
       return `Emerald plays Gen ${String(LIVE_GEN)} battles live, and this one is Gen ${String(refusal.gen)}. ${PLAY_THERE}`
     case 'preview':
-      return `Emerald plays live battles with Team Preview only. ${PLAY_THERE}`
-    case 'illusion':
-      return `Emerald cannot follow ${refusal.name}: Illusion hides it in the log. ${PLAY_THERE}`
+      return `Emerald plays Gen ${String(LIVE_GEN)} battles with Team Preview, Random Battles and Random Doubles. ${PLAY_THERE}`
   }
 }
 

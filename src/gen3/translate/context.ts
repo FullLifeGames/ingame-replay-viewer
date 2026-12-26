@@ -11,7 +11,7 @@ import { splitForPrint } from '../text/charset'
 import { type Mon, type NamedMon, nameMon } from '../text/names'
 import type { Said } from '../text/phrases'
 import { Active, namedPosition } from './active'
-import { HeldHp } from './held-hp'
+import { HeldHp, type TranslateOptions } from './held-hp'
 import { type LineWait, printWaitOf } from './line-wait'
 import type { SpreadHit, Spreads } from './spread-order'
 
@@ -106,17 +106,6 @@ export interface Player {
   readonly avatar: string | undefined
 }
 
-/** How a translation differs for a live battle (#192). */
-export interface TranslateOptions {
-  /**
-   * The real maximum HP of each near team member by team index: the near side's HP then plays on
-   * it and the foe's on `HP_SCALE`, as in Black 2 (#177).
-   */
-  readonly nearMaxHp?: readonly number[]
-  /** The battle goes on: a log with no result ends the translation where it is, with no END. */
-  readonly live?: boolean
-}
-
 export class Context {
   readonly instructions: Placed[] = []
   private sink: Placed[] = this.instructions
@@ -156,6 +145,8 @@ export class Context {
   spread: Spread | undefined
   /** The Pokémon that are out. */
   readonly active = new Active()
+  /** The near Pokémon that came in under a disguise, each with the member it shows as (#258). */
+  private readonly disguises = new Map<number, number>()
   private readonly named: Readonly<Record<Side, readonly NamedMon[]>>
 
   readonly script: BattleScript
@@ -172,7 +163,7 @@ export class Context {
     this.script = script
     this.spreads = spreads
     this.options = options
-    this.held = new HeldHp(script, options.live === true || options.nearMaxHp !== undefined)
+    this.held = new HeldHp(script, options)
     const nameTeam = (side: Side) =>
       script.teams[side].map((member, index) => {
         const named = nameMon(side, member)
@@ -216,13 +207,12 @@ export class Context {
     if (fallback !== undefined) this.fallbacks.push({ line, ...fallback })
   }
 
-  /** The HP a team member plays on: a live battle's for a near one, else what the ROM holds. */
+  /** The HP a team member plays on: the maximum that the ROM holds of it now. */
   hpScale(ref: PlacedRef): number {
-    const live = ref.side === 'near' ? this.options.nearMaxHp?.[ref.index] : undefined
-    return live ?? this.held.numbersAt(this.slotPositionOf(ref), ref.index).maxHp
+    return this.held.numbersAt(this.slotPositionOf(ref), ref.index).maxHp
   }
 
-  /** The team member as names and the party table show it. */
+  /** The team member as the party table shows it. */
   member(ref: PokemonRef): NamedMon {
     const named = this.named[ref.side][ref.index]
     if (named === undefined)
@@ -230,8 +220,16 @@ export class Context {
     return named
   }
 
+  /** The name of a Pokémon in a text; one under a disguise of the player's goes by the one it
+   * shows as. */
   mon(ref: PokemonRef): Mon {
-    return this.member(ref).mon
+    return this.member({ side: ref.side, index: this.posesAs(ref) ?? ref.index }).mon
+  }
+
+  /** The team index of the member that `ref` shows as while it stands under a disguise. */
+  posesAs(ref: PokemonRef): number | undefined {
+    const stands = ref.side === 'near' && this.active.find(ref) !== undefined
+    return stands ? this.disguises.get(ref.index) : undefined
   }
 
   /** The team member as the log reveals it: its species by the log's name, its shininess. */
@@ -248,10 +246,17 @@ export class Context {
     return player
   }
 
-  /** `ref` comes in at its position; one that is out twice is listed (#160, D7). */
+  /** `ref` comes in at its position by `line`, or stands there as itself where a disguise ends; one
+   * that is out twice is listed (#160, D7). */
   enter(ref: PlacedRef, line: number): void {
     this.active.enter(ref)
+    if (ref.side === 'near') this.disguise(ref.index, this.options.poses?.get(line))
     if (this.active.isTwice(ref)) this.note(line, sharedSlotGap(this.revealed(ref).name))
+  }
+
+  private disguise(index: number, copied: number | undefined): void {
+    if (copied === undefined) this.disguises.delete(index)
+    else this.disguises.set(index, copied)
   }
 
   /** Where `ref` stands, which must be out: an op that names a battler names its position. */

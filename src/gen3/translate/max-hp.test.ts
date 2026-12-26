@@ -237,18 +237,13 @@ describe('what keeps its maximum', () => {
   })
 })
 
-// The game holds a live battle's instructions already, so nothing may look ahead to a later line.
+// A live battle's far side plays on 100, as its start fixed it; near-hp.test.ts has the near side.
 describe('a live battle', () => {
-  it('writes no MAX_HP and leaves the numbers to its start, whatever the log carries', () => {
+  it('writes no MAX_HP with no near maxima, whatever the log carries', () => {
     const log = ['|gen|8', ...HEAD, ...SINGLE, ...DYNAMAX, '|-damage|p1a: Cradily|291/582', '']
-    const script = buildBattleScript(log.join('\n'))
-    const { instructions, parties, hpNumbers } = translate(script, { nearMaxHp: [291], live: true })
-    const hps = instructions.flatMap(({ instruction }) =>
-      instruction.op === 'hp' ? [instruction.hp] : [],
-    )
+    const { instructions, parties } = translate(buildBattleScript(log.join('\n')), { live: true })
 
     expect(instructions.map(({ instruction }) => instruction.op)).not.toContain('maxHp')
-    expect([hpNumbers, parties.far[0]?.maxHp]).toEqual([undefined, 100])
-    expect(hps).toEqual([291, 146])
+    expect([parties.near[0]?.maxHp, parties.far[0]?.maxHp]).toEqual([100, 100])
   })
 })

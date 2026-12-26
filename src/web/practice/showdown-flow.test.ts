@@ -54,6 +54,16 @@ const last = (steps: readonly Step[]): Step => {
 }
 
 describe('the stand-in’s practice battle', () => {
+  // Scene: a Random Battle has no Team Preview, so its start is the last step at `/` (#258).
+  it('says that you are in a Random Battle as it starts', () => {
+    const [, ready] = run(startFlow('/', NAME), CHALLSTR, NAMED)
+    if (ready === undefined) throw new Error('no step')
+    const found = findBattle(ready.flow, 'null', 'gen9randombattle')
+    expect(sent(found)).toEqual(['|/utm null', `|/challenge ${PRACTICE_FOE}, gen9randombattle`])
+    const started = flowOn(found.flow, INIT)
+    expect([started.address, started.note, sent(started)]).toEqual([`/${ROOM}`, 'joined', []])
+  })
+
   it('challenges with the chosen team in Gen 5 OU', () => {
     const [named, ready] = run(startFlow('/', NAME), CHALLSTR, NAMED)
     expect(named && sent(named)).toEqual([`|/trn ${NAME},0,`])
@@ -83,6 +93,8 @@ describe('the stand-in’s practice battle', () => {
       'gen9championsvgc2026regmd',
       'gen9nationaldex',
       'gen9nationaldexdoubles',
+      'gen9randombattle',
+      'gen9randomdoublesbattle',
     ])
     const found = findBattle(ready.flow, PACKED, 'gen9ou')
     expect(sent(found)).toEqual([`|/utm ${PACKED}`, `|/challenge ${PRACTICE_FOE}, gen9ou`])

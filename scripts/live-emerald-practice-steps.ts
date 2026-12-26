@@ -251,7 +251,7 @@ async function openBoth(run: Run, tabs: Tabs, showdown: ShowdownTab, requests: R
 function doubleRun({ format, seed, picks }: Run): DoubleRun | undefined {
   const { doubles, leads } = runFormat(format)
   if (!doubles) return undefined
-  const act = picks.doubleActor(picks.speciesIn(format), seed)
+  const act = picks.doubleActorOf(format, seed)
   return { act, brought: leads.length > 2 ? leads.length : undefined }
 }
 

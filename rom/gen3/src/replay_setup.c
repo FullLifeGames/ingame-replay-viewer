@@ -117,7 +117,7 @@ static u32 DrawPersonality(rng_value_t *rng, u32 species, u32 gender)
     return personality;
 }
 
-// A mon of a team table: species, level, gender and shininess, the nickname, and HP on the battle
+// A mon of a record, the table's or a MON's: species, level, gender and shininess, the nickname, and HP on the battle
 // log's scale. Only the gender comes from the stream; the rest of the personality comes from the
 // replay's generator.
 static void CreateReplayMon(struct Pokemon *mon, const volatile u8 *entry, rng_value_t *rng)
@@ -136,12 +136,22 @@ static void CreateReplayMon(struct Pokemon *mon, const volatile u8 *entry, rng_v
     SetMonData(mon, MON_DATA_HP, &hp);
 }
 
+// A MON's mon (#258). Its personality comes from a generator of the slot's own, seeded past the
+// replay's: the part that holds the MON may come on any frame, and the ROM and the module agree.
+void Replay_CreateMonOfSlot(struct Pokemon *mon, const volatile u8 *record, u32 side, u32 slot)
+{
+    rng_value_t rng = LocalRandomSeed(REPLAY_PERSONALITY_SEED + 1 + side * PARTY_SIZE + slot);
+
+    CreateReplayMon(mon, record, &rng);
+}
+
 // The unrevealed team members of a side (#21): the mons of its team size that the battle log never
 // names. The intro's ball display reads each party slot, and a slot of SPECIES_NONE shows as an
 // empty circle (DoBattleIntro, BATTLE_INTRO_STATE_DRAW_PARTY_SUMMARY, in battle_main.c). Each
 // empty slot up to the team size, at most PARTY_SIZE, gets a copy of the side's first revealed
 // mon, with full HP and no status, so it shows as a ball. It never reaches the field:
-// Replay_Validate refuses a slot operand whose stream slot holds no mon.
+// Replay_Validate refuses a slot operand whose slot holds no mon of the table or of a MON, which
+// takes the copy's place.
 static void FillUnrevealedTeamMembers(struct Pokemon *party, const volatile u8 *stream, u32 side, rng_value_t *rng)
 {
     u32 slot, mons = 0;
@@ -166,10 +176,11 @@ static void FillUnrevealedTeamMembers(struct Pokemon *party, const volatile u8 *
     }
 }
 
-// A live stream's far table holds every mon of Team Preview, and the battle may bring fewer of them:
-// four of six, or one. The party keeps them all, as any of them may come, so the row of balls would
-// show too many. The intro alone shows the row (SWITCH_IN plays no battle script), with every mon at
-// full HP, so the balls past the team size go from the last slot on. A replay's row stays as it is.
+// With Team Preview, a live stream's far table holds every mon of it, and the battle may bring fewer
+// of them: four of six, or one. The party keeps them all, as any of them may come, so the row of balls
+// would show too many. The intro alone shows the row (SWITCH_IN plays no battle script), with every
+// mon at full HP, so the balls past the team size go from the last slot on. A replay's row stays as
+// it is.
 void Replay_LimitPartySummaries(const volatile u8 *stream)
 {
     u32 side, slot, balls, teamSize;

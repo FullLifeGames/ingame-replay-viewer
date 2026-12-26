@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PRACTICE_FOE } from '../src/web/practice/live-names'
 import { battleRoom, clientFlow, teamKey } from './gen5-live-practice-client'
 import { NEW_CLIENT_COOKIE } from './live-client-config'
-import { packedTeams } from './live-teams'
+import { packedTeams, randomTeam } from './live-teams'
 
 vi.mock('./gen5-page.ts', () => ({ log: () => undefined }))
 
@@ -170,5 +170,18 @@ describe('the format of the team', () => {
     expect(acts).toContain('type #room-formatdropdown input[name="search"] = gen9ou')
     expect(acts).toContain('click #room-formatdropdown button.option[value="[Gen 9] OU"]')
     expect(acts).toContain(`wait ${form} button[name="team"][value="${teamKey(gen9)}"]`)
+  })
+})
+
+// Scene: a Random Battle has no team to pick; both clients show "Random team" (#258), the button
+// with the value `random` (client-mainmenu.js and panel-teamdropdown.tsx at the pin).
+describe('a challenge in a random format', () => {
+  it.each(['old', 'new'] as const)('waits for the %s client’s random team', async (client) => {
+    vi.stubGlobal('BattleFormats', { gen9randombattle: { name: '[Gen 9] Random Battle' } })
+    const { tab, acts } = recordingTab()
+    await clientFlow(client).challenge(tab, () => Promise.resolve(), randomTeam('gen9randombattle'))
+    expect(acts.filter((each) => each.includes('button[name="team"]'))).toEqual([
+      expect.stringContaining('button[name="team"][value="random"]') as unknown,
+    ])
   })
 })

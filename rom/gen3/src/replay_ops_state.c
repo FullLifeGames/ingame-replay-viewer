@@ -326,7 +326,8 @@ bool32 Replay_OpFormChange(const volatile u8 *operands, u32 step)
 // (ApplyBattlerVisualsForTeraAnim) and B_ANIM_TERA_ACTIVATE. Behind a substitute both animations
 // play nothing, as in the game (TryHandleLaunchBattleTableAnimation). TERA_CHARGE shows the
 // healthboxes at its end and ApplyBattlerVisualsForTeraAnim redraws the mon's, so the ROM hides that
-// box for the frame of the redraw, as Replay_RedrawHealthbox does (#228).
+// box for the frame of the redraw, as Replay_RedrawHealthbox does (#228). TERA_ACTIVATE draws the
+// party mon again, so a DISGUISE's slot holds the copied mon while it plays (Replay_LendDisguise).
 bool32 Replay_OpTera(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
@@ -352,10 +353,12 @@ bool32 Replay_OpTera(const volatile u8 *operands, u32 step)
 #ifndef IRV_WASM
         ShowHealthboxAfterRedraw(battler);
 #endif
+        Replay_LendDisguise(battler);
         BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, B_ANIM_TERA_ACTIVATE, 0);
         MarkBattlerForControllerExec(battler);
         return FALSE;
     default:
+        Replay_TakeDisguiseBack(battler);
         return TRUE;
     }
 }

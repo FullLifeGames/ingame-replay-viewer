@@ -24,6 +24,7 @@ import {
   type Clicked,
   type TurnsWay,
 } from './live-emerald-room-turns.ts'
+import { byOf } from './live-emerald-room-whole.ts'
 import { waitFor } from './live-room-game.ts'
 import type { MenuKeys } from './wasm-run-choose-keys.ts'
 import { type By, type Made, madeOf, marksOf, shownIn } from './live-room-log.ts'
@@ -34,12 +35,6 @@ const TURN_SHOT_MS = 6_000
 const DRAW_MS = 1_000
 const SIDE = ['left', 'right'] as const
 
-/** Whose lines show the pick at `place`. */
-function byOf(request: Protocol.Request, place: number, { kind }: Made): By {
-  if (kind === 'switch') return { side: `p1${place === 0 ? 'a' : 'b'}` }
-  return { side: 'p1', name: request.side?.pokemon[place]?.name }
-}
-
 /** The status line names the Pokémon that the game asks. */
 async function asksFor({ game }: Battle, name: string): Promise<void> {
   await waitFor(`the line that asks for ${name}`, async () =>
@@ -48,7 +43,11 @@ async function asksFor({ game }: Battle, name: string): Promise<void> {
 }
 
 /** The menu for the other Pokémon of the request, with nothing sent yet. */
-async function secondMenu(battle: Battle, { rqid }: PageMenu, before: number): Promise<PageMenu> {
+export async function secondMenu(
+  battle: Battle,
+  { rqid }: PageMenu,
+  before: number,
+): Promise<PageMenu> {
   const next = await nextMenu(battle)
   const sent = (await look(battle.keys)).choices.length
   if (next !== 'ended' && next.rqid === rqid && sent === before) return next
@@ -70,12 +69,13 @@ interface Sent {
 /** The keys of each menu of one request, and the one choice that goes out. */
 async function makeRound(battle: Battle, menu: PageMenu, want: RoomWant): Promise<Sent> {
   const { run, friend } = battle
-  const round = new run.picks.DoubleRound(run.picks.speciesIn(run.options.format))
+  let round: InstanceType<typeof run.picks.DoubleRound> | undefined
   const from = (await friend.log()).length
   const keys = new Map<number, MenuKeys>()
   let current = menu
   for (;;) {
     const { request, turn, log: lines } = await requestAt(battle, current)
+    round ??= new run.picks.DoubleRound(battle.party(request))
     const at = round.open(request, lines)
     await asksFor(battle, run.picks.nameAt(at))
     const act = run.picks.roomDoubleAct(at, want, run.random)

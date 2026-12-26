@@ -107,9 +107,12 @@ static const struct ReplayOpFormat sOpFormats[] =
     [REPLAY_OP_TERRAIN]        = { REPLAY_OP_TERRAIN_SIZE,        { OPERAND_TERRAIN } },
     [REPLAY_OP_CHOOSE]         = { REPLAY_OP_CHOOSE_SIZE }, // ValidateChoose checks its operands
     [REPLAY_OP_MAX_HP]         = { REPLAY_OP_MAX_HP_SIZE,         { OPERAND_POSITION, OPERAND_SLOT, OPERAND_MAX_HP, OPERAND_U16 } },
+    [REPLAY_OP_MON]            = { REPLAY_OP_MON_SIZE }, // ValidateMon checks its operands
+    [REPLAY_OP_DISGUISE]       = { REPLAY_OP_DISGUISE_SIZE,       { OPERAND_POSITION, OPERAND_SLOT } },
+    [REPLAY_OP_SET]            = { REPLAY_OP_SET_SIZE }, // ValidateSet checks its operands
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sOpFormats) == REPLAY_OP_MAX_HP + 1, ReplayOpFormatsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sOpFormats) == REPLAY_OP_SET + 1, ReplayOpFormatsCoverTheFormat);
 
 // The values each kind allows. The stream's own enums are numbered without gaps. A type is one of
 // the game's, TYPE_MYSTERY and TYPE_STELLAR included.
@@ -205,7 +208,7 @@ static enum ReplayError ValidateHeader(const volatile u8 *stream, u32 length)
 STATIC_ASSERT(REPLAY_MON_MAX_HP_LIMIT == INSTANT_HP_BAR_DROP, ReplayMonMaxHpLimitIsInstantHpBarDrop);
 
 // A mon the game can make: a species of the expansion, a level, a max HP below
-// REPLAY_MON_MAX_HP_LIMIT, and gender, shininess and nickname inside the format.
+// REPLAY_MON_MAX_HP_LIMIT, and gender, shininess, nickname and Gigantamax flag inside the format.
 static bool32 IsMon(const volatile u8 *mon)
 {
     return Replay_ReadU16(mon + REPLAY_MON_OFFSET_SPECIES) < NUM_SPECIES
@@ -215,6 +218,7 @@ static bool32 IsMon(const volatile u8 *mon)
         && mon[REPLAY_MON_OFFSET_LEVEL] <= MAX_LEVEL
         && mon[REPLAY_MON_OFFSET_GENDER] <= REPLAY_GENDER_NONE
         && mon[REPLAY_MON_OFFSET_SHINY] <= TRUE
+        && mon[REPLAY_MON_OFFSET_GIGANTAMAX] <= TRUE
         && IsName(mon + REPLAY_MON_OFFSET_NICKNAME, REPLAY_MON_NICKNAME_LENGTH);
 }
 
@@ -230,9 +234,10 @@ static bool32 IsTrainerPicOfSide(u32 pic, u32 side)
     return gTrainerPicInfo[pic].frontPic != NULL;
 }
 
-static enum ReplayError ValidateTeams(const volatile u8 *stream)
+// The party slots the tables fill are the first ones the facts hold; MON adds more.
+static enum ReplayError ValidateTeams(const volatile u8 *stream, struct ReplayStreamFacts *facts)
 {
-    u32 side, slot, mons;
+    u32 side, slot;
 
     for (side = 0; side < REPLAY_STREAM_SIDE_COUNT; side++)
     {
@@ -240,15 +245,15 @@ static enum ReplayError ValidateTeams(const volatile u8 *stream)
             return REPLAY_ERROR_TEAM;
         if (!IsTrainerPicOfSide(Replay_ReadU16(Replay_GetTrainer(stream, side) + REPLAY_TRAINER_OFFSET_TRAINER_PIC), side))
             return REPLAY_ERROR_TEAM;
-        for (mons = 0, slot = 0; slot < REPLAY_STREAM_PARTY_SIZE; slot++)
+        for (slot = 0; slot < REPLAY_STREAM_PARTY_SIZE; slot++)
         {
             if (!Replay_HoldsMon(stream, side, slot))
                 continue;
             if (!IsMon(Replay_GetMon(stream, side, slot)))
                 return REPLAY_ERROR_TEAM;
-            mons++;
+            facts->held[side] |= 1u << slot;
         }
-        if (mons == 0)
+        if (facts->held[side] == 0)
             return REPLAY_ERROR_TEAM;
     }
     return REPLAY_ERROR_NONE;
@@ -265,7 +270,13 @@ static bool32 NamesPosition(u32 kind)
     return kind == OPERAND_POSITION || kind == OPERAND_TARGET;
 }
 
-static enum ReplayError ValidateOperands(const volatile u8 *stream, const volatile u8 *operands, const u8 *kinds)
+// A party slot that holds a mon where the instruction stands: the table's, or that of a MON before it.
+static bool32 HoldsMon(const struct ReplayStreamFacts *facts, u32 side, u32 slot)
+{
+    return (facts->held[side] >> slot) & 1;
+}
+
+static enum ReplayError ValidateOperands(const volatile u8 *stream, const volatile u8 *operands, const u8 *kinds, const struct ReplayStreamFacts *facts)
 {
     u32 i, value, side = REPLAY_SIDE_NEAR;
 
@@ -280,7 +291,7 @@ static enum ReplayError ValidateOperands(const volatile u8 *stream, const volati
             return REPLAY_ERROR_OPERAND;
         if (NamesPosition(kinds[i]))
             side = value & BIT_SIDE;
-        if (kinds[i] == OPERAND_SLOT && !Replay_HoldsMon(stream, side, value))
+        if (kinds[i] == OPERAND_SLOT && !HoldsMon(facts, side, value))
             return REPLAY_ERROR_OPERAND;
         operands += range->width;
     }
@@ -346,16 +357,34 @@ static bool32 HasChooseGimmick(const volatile u8 *operands)
     }
 }
 
-// CHOOSE's operands (#191), which hold more than MAX_OPERANDS fields: a menu kind, four move
-// places, the gimmick (HasChooseGimmick), the trapped flag, an order of the six party slots, and the
-// place that is asked (HasChoosePlace). A move place holds a move with pp at most maxPp, or MOVE_NONE
-// with no PP; no move follows an empty place, and a turn's menu holds a move.
-static enum ReplayError ValidateChoose(const volatile u8 *stream, const volatile u8 *operands)
+// Four move places, as CHOOSE and SET hold them. A place holds a move with pp at most maxPp, or
+// MOVE_NONE with no PP, and no move follows an empty place.
+static bool32 AreMovePlaces(const volatile u8 *places)
 {
     const volatile u8 *place;
-    u32 i, move, slot, slots = 0;
-    u32 menu = operands[REPLAY_CHOOSE_OFFSET_MENU];
     bool32 empty = FALSE;
+    u32 i, move;
+
+    for (i = 0; i < REPLAY_CHOOSE_MOVE_COUNT; i++)
+    {
+        place = places + i * REPLAY_CHOOSE_MOVE_SIZE;
+        move = Replay_ReadU16(place + REPLAY_CHOOSE_MOVE_OFFSET_MOVE);
+        if (move > sOperandRanges[OPERAND_MOVE].max || place[REPLAY_CHOOSE_MOVE_OFFSET_PP] > place[REPLAY_CHOOSE_MOVE_OFFSET_MAX_PP])
+            return FALSE;
+        if ((move == MOVE_NONE && place[REPLAY_CHOOSE_MOVE_OFFSET_MAX_PP] != 0) || (move != MOVE_NONE && empty))
+            return FALSE;
+        empty = (move == MOVE_NONE);
+    }
+    return TRUE;
+}
+
+// CHOOSE's operands (#191), which hold more than MAX_OPERANDS fields: a menu kind, four move
+// places (AreMovePlaces), the gimmick (HasChooseGimmick), the trapped flag, an order of the six party
+// slots, and the place that is asked (HasChoosePlace). A turn's menu holds a move.
+static enum ReplayError ValidateChoose(const volatile u8 *stream, const volatile u8 *operands)
+{
+    u32 i, slot, slots = 0;
+    u32 menu = operands[REPLAY_CHOOSE_OFFSET_MENU];
 
     if (!HasChoosePlace(stream, operands))
         return REPLAY_ERROR_OPERAND;
@@ -363,16 +392,8 @@ static enum ReplayError ValidateChoose(const volatile u8 *stream, const volatile
         return REPLAY_ERROR_OPERAND;
     if (!HasChooseGimmick(operands))
         return REPLAY_ERROR_OPERAND;
-    for (i = 0; i < REPLAY_CHOOSE_MOVE_COUNT; i++)
-    {
-        place = operands + REPLAY_CHOOSE_OFFSET_MOVES + i * REPLAY_CHOOSE_MOVE_SIZE;
-        move = Replay_ReadU16(place + REPLAY_CHOOSE_MOVE_OFFSET_MOVE);
-        if (move > sOperandRanges[OPERAND_MOVE].max || place[REPLAY_CHOOSE_MOVE_OFFSET_PP] > place[REPLAY_CHOOSE_MOVE_OFFSET_MAX_PP])
-            return REPLAY_ERROR_OPERAND;
-        if ((move == MOVE_NONE && place[REPLAY_CHOOSE_MOVE_OFFSET_MAX_PP] != 0) || (move != MOVE_NONE && empty))
-            return REPLAY_ERROR_OPERAND;
-        empty = (move == MOVE_NONE);
-    }
+    if (!AreMovePlaces(operands + REPLAY_CHOOSE_OFFSET_MOVES))
+        return REPLAY_ERROR_OPERAND;
     if (menu == REPLAY_CHOOSE_MENU_TURN && Replay_ReadU16(operands + REPLAY_CHOOSE_OFFSET_MOVES) == MOVE_NONE)
         return REPLAY_ERROR_OPERAND;
     for (i = 0; i < REPLAY_STREAM_PARTY_SIZE; i++)
@@ -385,12 +406,43 @@ static enum ReplayError ValidateChoose(const volatile u8 *stream, const volatile
     return REPLAY_ERROR_NONE;
 }
 
-// One instruction at instructions[at]: an op of the format, its size byte, its operands, and its
-// end inside the span.
-static enum ReplayError ValidateInstruction(const volatile u8 *stream, const volatile u8 *instructions, u32 length, u32 at)
+// The side and the party slot that MON and SET start with.
+static bool32 IsPartySlot(u32 side, u32 slot)
 {
+    return side < REPLAY_STREAM_SIDE_COUNT && slot < REPLAY_STREAM_PARTY_SIZE;
+}
+
+// MON's operands (#258): a party slot, which may be empty before, and the record of a mon. From here
+// on the slot holds one.
+static enum ReplayError ValidateMon(const volatile u8 *operands, struct ReplayStreamFacts *facts)
+{
+    u32 side = operands[REPLAY_MON_OP_OFFSET_SIDE];
+    u32 slot = operands[REPLAY_MON_OP_OFFSET_SLOT];
+    const volatile u8 *mon = operands + REPLAY_MON_OP_OFFSET_MON;
+
+    if (!IsPartySlot(side, slot) || !IsMon(mon) || Replay_ReadU16(mon + REPLAY_MON_OFFSET_SPECIES) == SPECIES_NONE)
+        return REPLAY_ERROR_OPERAND;
+    facts->held[side] |= 1u << slot;
+    return REPLAY_ERROR_NONE;
+}
+
+// SET's operands (#258): a party slot that holds a mon, five stats of any value, and move places.
+static enum ReplayError ValidateSet(const volatile u8 *operands, const struct ReplayStreamFacts *facts)
+{
+    u32 side = operands[REPLAY_SET_OFFSET_SIDE];
+    u32 slot = operands[REPLAY_SET_OFFSET_SLOT];
+
+    if (!IsPartySlot(side, slot) || !HoldsMon(facts, side, slot) || !AreMovePlaces(operands + REPLAY_SET_OFFSET_MOVES))
+        return REPLAY_ERROR_OPERAND;
+    return REPLAY_ERROR_NONE;
+}
+
+// One instruction at instructions[at]: an op of the format, its size byte, its operands, and its
+// end inside the span. A MON adds its slot to the facts.
+static enum ReplayError ValidateInstruction(const volatile u8 *stream, const volatile u8 *instructions, u32 length, u32 at, struct ReplayStreamFacts *facts)
+{
+    const volatile u8 *operands = instructions + at + REPLAY_INSTRUCTION_HEADER_SIZE;
     const struct ReplayOpFormat *format;
-    enum ReplayError error;
     u32 op, size;
 
     if (length - at < REPLAY_INSTRUCTION_HEADER_SIZE)
@@ -403,14 +455,20 @@ static enum ReplayError ValidateInstruction(const volatile u8 *stream, const vol
         return REPLAY_ERROR_OP;
     format = &sOpFormats[op];
     if (format->size == SIZE_VARIABLE)
-        error = ValidatePrint(instructions + at + REPLAY_INSTRUCTION_HEADER_SIZE, size);
-    else if (size != format->size)
-        error = REPLAY_ERROR_SIZE;
-    else if (op == REPLAY_OP_CHOOSE)
-        error = ValidateChoose(stream, instructions + at + REPLAY_INSTRUCTION_HEADER_SIZE);
-    else
-        error = ValidateOperands(stream, instructions + at + REPLAY_INSTRUCTION_HEADER_SIZE, format->operands);
-    return error;
+        return ValidatePrint(operands, size);
+    if (size != format->size)
+        return REPLAY_ERROR_SIZE;
+    switch (op)
+    {
+    case REPLAY_OP_CHOOSE:
+        return ValidateChoose(stream, operands);
+    case REPLAY_OP_MON:
+        return ValidateMon(operands, facts);
+    case REPLAY_OP_SET:
+        return ValidateSet(operands, facts);
+    default:
+        return ValidateOperands(stream, operands, format->operands, facts);
+    }
 }
 
 static const volatile u8 *GetInstructions(const volatile u8 *stream)
@@ -430,7 +488,7 @@ static enum ReplayError ValidateInstructions(const volatile u8 *stream, u32 from
     {
         if (facts->ended)
             return REPLAY_ERROR_NO_END;
-        error = ValidateInstruction(stream, instructions, to, at);
+        error = ValidateInstruction(stream, instructions, to, at, facts);
         if (error != REPLAY_ERROR_NONE)
             return error;
         last = instructions[at];
@@ -562,23 +620,62 @@ static enum ReplayError ValidateChooseOrder(const u8 *presence, const volatile u
     return REPLAY_ERROR_ORDER;
 }
 
-// One instruction at byte at of the instructions, under the order rules.
-static enum ReplayError ValidateOrderOf(u8 *presence, const volatile u8 *instruction, u32 at, bool32 introduced)
+// Rule 10 (#258): MON fills a party slot of a live stream that nothing on the field came from yet.
+static enum ReplayError ValidateMonOrder(const struct ReplayStreamFacts *facts, const volatile u8 *operands, bool32 live)
 {
+    u32 shown = facts->shown[operands[REPLAY_MON_OP_OFFSET_SIDE]];
+
+    if (!live || IsInMask(shown, operands[REPLAY_MON_OP_OFFSET_SLOT]))
+        return REPLAY_ERROR_ORDER;
+    return REPLAY_ERROR_NONE;
+}
+
+// Rule 11 (#258): DISGUISE is for the entry right after it, of its near position and of another slot.
+// Rule 9 puts an instruction after it.
+static enum ReplayError ValidateDisguise(const volatile u8 *operands)
+{
+    const volatile u8 *next = operands + REPLAY_OP_DISGUISE_SIZE;
+    const volatile u8 *entry = next + REPLAY_INSTRUCTION_HEADER_SIZE;
+
+    if ((operands[0] & BIT_SIDE) != REPLAY_SIDE_NEAR)
+        return REPLAY_ERROR_ORDER;
+    if (next[0] != REPLAY_OP_SEND_OUT && next[0] != REPLAY_OP_SWITCH_IN)
+        return REPLAY_ERROR_ORDER;
+    // The position and the slot are the first operands of DISGUISE, SEND_OUT and SWITCH_IN.
+    return (entry[0] == operands[0] && entry[1] != operands[1]) ? REPLAY_ERROR_NONE : REPLAY_ERROR_ORDER;
+}
+
+// The party slots that came to the field, for rule 10: the position and the slot are the first
+// operands of each op that brings one.
+static void NoteShown(struct ReplayStreamFacts *facts, u32 op, const volatile u8 *operands)
+{
+    if (op == REPLAY_OP_SEND_OUT || op == REPLAY_OP_SWITCH_IN || op == REPLAY_OP_ILLUSION_OFF)
+        facts->shown[operands[0] & BIT_SIDE] |= 1u << operands[1];
+}
+
+// One instruction at byte at of the instructions, under the order rules.
+static enum ReplayError ValidateOrderOf(struct ReplayStreamFacts *facts, const volatile u8 *instruction, u32 at, bool32 live)
+{
+    u8 *presence = facts->presence;
     u32 op = instruction[0];
     const volatile u8 *operands = instruction + REPLAY_INSTRUCTION_HEADER_SIZE;
 
     if (op == REPLAY_OP_INTRO)
         return (at == 0) ? REPLAY_ERROR_NONE : REPLAY_ERROR_ORDER;
-    if (op == REPLAY_OP_SEND_OUT && !introduced)
+    if (op == REPLAY_OP_SEND_OUT && !facts->introduced)
         return REPLAY_ERROR_ORDER;
     if (op == REPLAY_OP_TOGETHER)
         return ValidateTogether(instruction);
     if (op == REPLAY_OP_CHOOSE)
         return ValidateChooseOrder(presence, operands);
+    if (op == REPLAY_OP_MON)
+        return ValidateMonOrder(facts, operands, live);
+    if (op == REPLAY_OP_DISGUISE)
+        return ValidateDisguise(operands);
     // Rule 7. Rule 9 puts an instruction after every PRINT_WAIT.
     if (op == REPLAY_OP_PRINT_WAIT)
         return (operands[REPLAY_OP_PRINT_WAIT_SIZE] == REPLAY_OP_PRINT) ? REPLAY_ERROR_NONE : REPLAY_ERROR_ORDER;
+    NoteShown(facts, op, operands);
     // The position is the first operand of SEND_OUT and SWITCH_IN.
     if (op == REPLAY_OP_SEND_OUT || op == REPLAY_OP_SWITCH_IN)
         return ValidateEntry(presence, op, operands[0]);
@@ -588,20 +685,23 @@ static enum ReplayError ValidateOrderOf(u8 *presence, const volatile u8 *instruc
 }
 
 STATIC_ASSERT(sizeof(((struct ReplayStreamFacts *)NULL)->presence) == MAX_BATTLERS_COUNT, ReplayStreamFactsHoldEachPosition);
+STATIC_ASSERT(sizeof(((struct ReplayStreamFacts *)NULL)->held) == REPLAY_STREAM_SIDE_COUNT, ReplayStreamFactsHoldEachSide);
+STATIC_ASSERT(sizeof(((struct ReplayStreamFacts *)NULL)->shown) == REPLAY_STREAM_SIDE_COUNT, ReplayStreamFactsShowEachSide);
 
 // The second pass, over instructions the first pass let through: each one keeps the order rules
-// of replay_stream.h, from the presence the instructions before them left. The presence after the
+// of replay_stream.h, from the facts the instructions before them left. The presence after the
 // pass gives the positions whose battler is out after the last instruction, at END once it came.
 static enum ReplayError ValidateOrder(const volatile u8 *stream, u32 from, u32 to, struct ReplayStreamFacts *facts)
 {
     const volatile u8 *instructions = GetInstructions(stream);
     enum ReplayError error = REPLAY_ERROR_NONE;
+    bool32 live = Replay_IsLive(stream);
     u32 at, position;
 
     if (from == 0)
         facts->introduced = (instructions[0] == REPLAY_OP_INTRO);
     for (at = from; at < to && error == REPLAY_ERROR_NONE; at += REPLAY_INSTRUCTION_HEADER_SIZE + instructions[at + 1])
-        error = ValidateOrderOf(facts->presence, instructions + at, at, facts->introduced);
+        error = ValidateOrderOf(facts, instructions + at, at, live);
     facts->positionsOutAtEnd = 0;
     for (position = 0; position < ARRAY_COUNT(facts->presence); position++)
     {
@@ -626,7 +726,7 @@ enum ReplayError Replay_ValidateStream(const volatile u8 *stream, u32 length, st
 
     memset(facts, 0, sizeof(*facts));
     if (error == REPLAY_ERROR_NONE)
-        error = ValidateTeams(stream);
+        error = ValidateTeams(stream, facts);
     if (error != REPLAY_ERROR_NONE)
         return error;
     // A single lacks its right positions; a double's have had no battler out yet.

@@ -75,16 +75,20 @@ void ReplayStream_Trainer(u32 side, const u8 *name, u32 trainerPic)
     trainer[REPLAY_TRAINER_OFFSET_REVEALED] = 1;
 }
 
-void ReplayStream_Mon(u32 side, u32 slot, u32 species, u32 maxHp)
+// A mon's record at byte at of the stream: level 100, male, not shiny, named as its species.
+static void WriteRecord(u32 at, u32 species, u32 maxHp)
 {
-    u32 at = ReplayStream_MonOffset(side, slot);
-
     ReplayStream_SetU16(at + REPLAY_MON_OFFSET_SPECIES, species);
     ReplayStream_SetU16(at + REPLAY_MON_OFFSET_MAX_HP, maxHp);
     sStream[at + REPLAY_MON_OFFSET_LEVEL] = MAX_LEVEL;
     sStream[at + REPLAY_MON_OFFSET_GENDER] = REPLAY_GENDER_MALE;
     sStream[at + REPLAY_MON_OFFSET_SHINY] = FALSE;
     WriteName(&sStream[at + REPLAY_MON_OFFSET_NICKNAME], GetSpeciesName(species), REPLAY_MON_NICKNAME_LENGTH);
+}
+
+void ReplayStream_Mon(u32 side, u32 slot, u32 species, u32 maxHp)
+{
+    WriteRecord(ReplayStream_MonOffset(side, slot), species, maxHp);
 }
 
 void ReplayStream_Begin(void)
@@ -372,6 +376,53 @@ void ReplayStream_IllusionOff(u32 side, u32 slot)
     ReplayStream_Op(REPLAY_OP_ILLUSION_OFF, REPLAY_OP_ILLUSION_OFF_SIZE, operands);
 }
 
+u32 ReplayStream_MonOp(u32 side, u32 slot, u32 species, u32 maxHp)
+{
+    const u8 operands[REPLAY_OP_MON_SIZE] = { side, slot };
+    u32 record = sStreamLength + REPLAY_INSTRUCTION_HEADER_SIZE + REPLAY_MON_OP_OFFSET_MON;
+
+    ReplayStream_Op(REPLAY_OP_MON, REPLAY_OP_MON_SIZE, operands);
+    WriteRecord(record, species, maxHp);
+    return record;
+}
+
+void ReplayStream_Disguise(u32 side, u32 slot)
+{
+    const u8 operands[REPLAY_OP_DISGUISE_SIZE] = { side, slot };
+    ReplayStream_Op(REPLAY_OP_DISGUISE, REPLAY_OP_DISGUISE_SIZE, operands);
+}
+
+static void WriteMovePlaces(u8 *places, const struct ReplayStreamChooseMove *moves)
+{
+    u8 *place;
+    u32 i;
+
+    for (i = 0; i < REPLAY_CHOOSE_MOVE_COUNT; i++)
+    {
+        place = &places[i * REPLAY_CHOOSE_MOVE_SIZE];
+        place[REPLAY_CHOOSE_MOVE_OFFSET_MOVE] = moves[i].move;
+        place[REPLAY_CHOOSE_MOVE_OFFSET_MOVE + 1] = moves[i].move >> 8;
+        place[REPLAY_CHOOSE_MOVE_OFFSET_PP] = moves[i].pp;
+        place[REPLAY_CHOOSE_MOVE_OFFSET_MAX_PP] = moves[i].maxPp;
+    }
+}
+
+void ReplayStream_Set(u32 side, u32 slot, const struct ReplayStreamSet *set)
+{
+    u8 operands[REPLAY_OP_SET_SIZE];
+    u32 i;
+
+    operands[REPLAY_SET_OFFSET_SIDE] = side;
+    operands[REPLAY_SET_OFFSET_SLOT] = slot;
+    for (i = 0; i < ARRAY_COUNT(set->stats); i++)
+    {
+        operands[REPLAY_SET_OFFSET_STATS + 2 * i] = set->stats[i];
+        operands[REPLAY_SET_OFFSET_STATS + 2 * i + 1] = set->stats[i] >> 8;
+    }
+    WriteMovePlaces(&operands[REPLAY_SET_OFFSET_MOVES], set->moves);
+    ReplayStream_Op(REPLAY_OP_SET, REPLAY_OP_SET_SIZE, operands);
+}
+
 void ReplayStream_Pause(u32 wait, u32 lead)
 {
     const u8 operands[REPLAY_OP_PAUSE_SIZE] = { wait, lead };
@@ -405,18 +456,9 @@ void ReplayStream_MoveType(u32 type)
 void ReplayStream_Choose(u32 position, const struct ReplayStreamChoose *choose)
 {
     u8 operands[REPLAY_OP_CHOOSE_SIZE];
-    u8 *place;
-    u32 i;
 
     operands[REPLAY_CHOOSE_OFFSET_MENU] = choose->menu;
-    for (i = 0; i < REPLAY_CHOOSE_MOVE_COUNT; i++)
-    {
-        place = &operands[REPLAY_CHOOSE_OFFSET_MOVES + i * REPLAY_CHOOSE_MOVE_SIZE];
-        place[REPLAY_CHOOSE_MOVE_OFFSET_MOVE] = choose->moves[i].move;
-        place[REPLAY_CHOOSE_MOVE_OFFSET_MOVE + 1] = choose->moves[i].move >> 8;
-        place[REPLAY_CHOOSE_MOVE_OFFSET_PP] = choose->moves[i].pp;
-        place[REPLAY_CHOOSE_MOVE_OFFSET_MAX_PP] = choose->moves[i].maxPp;
-    }
+    WriteMovePlaces(&operands[REPLAY_CHOOSE_OFFSET_MOVES], choose->moves);
     operands[REPLAY_CHOOSE_OFFSET_GIMMICK] = choose->gimmick;
     operands[REPLAY_CHOOSE_OFFSET_TRAPPED] = choose->trapped;
     memcpy(&operands[REPLAY_CHOOSE_OFFSET_ORDER], choose->order, REPLAY_STREAM_PARTY_SIZE);

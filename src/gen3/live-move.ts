@@ -8,7 +8,11 @@ import { type Found, moveOf } from './tables/lookup'
 
 const POWER = / ?\d+$/
 
+/** A move name or ID of a request without the power at its end. */
+export const requestNameOf = (name: string): string =>
+  Dex.moves.get(name).exists ? name : name.replace(POWER, '')
+
 /** The expansion's move for a move name or ID of a request. */
 export function requestMoveOf(name: string): Found {
-  return moveOf(Dex.moves.get(name).exists ? name : name.replace(POWER, ''))
+  return moveOf(requestNameOf(name))
 }

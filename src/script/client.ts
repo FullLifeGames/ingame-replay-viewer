@@ -41,9 +41,13 @@ export function shownSpeciesOf(pokemon: Pokemon): string {
   return species
 }
 
-/** Name and details of an entry without the Tera Type, which a disguise can carry too. */
+/**
+ * Name and details of an entry without the Tera Type, which a disguise can carry too, and without
+ * the place: @pkmn/client writes one into the entry of a Morpeko that Terastallizes, with the forme
+ * it then keeps (`p1a: ` for `p1: `), and would not find the entry when it comes back (#258).
+ */
 const identityOf = ({ searchid }: Pick<Details, 'searchid'>): string =>
-  searchid.replace(/, tera:\w+/, '')
+  searchid.replace(/, tera:\w+/, '').replace(/^(p\d)[a-z]:/, '$1:')
 
 /**
  * A Pokémon that takes its own entry of Team Preview while another entry that has appeared shows

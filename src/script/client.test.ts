@@ -123,6 +123,60 @@ it('keeps the index of a team member whose disguise terastallized', () => {
   expect(bobs(script)).toEqual(['Terrakion', 'Toxicroak'])
 })
 
+// Scene (#258): Morpeko turns Hangry and Terastallizes, which keeps the forme for good. No line
+// says so: its next switch line names the forme that only battle brings.
+describe('a Morpeko that terastallized while Hangry', () => {
+  const comesBack = (place: string) => [
+    `|switch|${place}: Morpeko|Morpeko, L88, F|100/100`,
+    `|-formechange|${place}: Morpeko|Morpeko-Hangry||[from] ability: Hunger Switch`,
+    `|-terastallize|${place}: Morpeko|Electric`,
+    `|switch|${place}: Skarmory|Skarmory, M|100/100`,
+    `|switch|${place}: Morpeko|Morpeko-Hangry, L88, F, tera:Electric|100/100`,
+  ]
+  const back = { kind: 'switchIn', who: { index: 0 } }
+
+  it.each(['near', 'far'] as const)('comes back as the same team member (%s)', (side) => {
+    const [place, foe] = side === 'near' ? ['p1a', 'p2a'] : ['p2a', 'p1a']
+    const script = build('|gen|9', '|start', FOE.replace('p1a', foe), ...comesBack(place))
+
+    expect(script.teams[side].map(({ species }) => species)).toEqual(['Morpeko', 'Skarmory'])
+    expect(script.events.at(-1)).toMatchObject(back)
+  })
+
+  it('keeps its entry of Team Preview', () => {
+    const team = preview('Skarmory, M', 'Morpeko, L88, F')
+    const script = build('|gen|9', CLAUSE, ...team, '|start', FOE, ...comesBack('p2a'))
+
+    expect(bobs(script)).toEqual(['Skarmory', 'Morpeko'])
+    expect(script.events.at(-1)).toMatchObject({ who: { index: 1 } })
+  })
+
+  // Scene: it faints, which turns it back, and Revival Blessing brings it in once more.
+  it('stays the same one after it fainted', () => {
+    const script = build(
+      ...['|gen|9', '|start', FOE, ...comesBack('p2a'), '|faint|p2a: Morpeko'],
+      '|detailschange|p2: Morpeko|Morpeko, L88, F|[silent]',
+      '|switch|p2a: Skarmory|Skarmory, M|100/100',
+      '|-heal|p2: Morpeko|50/100|[from] move: Revival Blessing',
+      '|switch|p2a: Morpeko|Morpeko, L88, F|50/100',
+    )
+
+    expect(bobs(script)).toEqual(['Morpeko', 'Skarmory'])
+    expect(script.events.at(-1)).toMatchObject(back)
+  })
+
+  it('comes back in its own forme as well', () => {
+    const [enters = '', , ...others] = comesBack('p2a')
+    const lines = [enters, ...others.map((line) => line.replace('Morpeko-Hangry', 'Morpeko'))]
+    expect(bobs(build('|gen|9', '|start', FOE, ...lines))).toEqual(['Morpeko', 'Skarmory'])
+  })
+
+  it('is another Pokémon where the level differs', () => {
+    const lines = comesBack('p2a').with(4, '|switch|p2a: Morpeko|Morpeko-Hangry, L90, F|100/100')
+    expect(bobs(build('|gen|9', '|start', FOE, ...lines))).toHaveLength(3)
+  })
+})
+
 // Scene: two Blissey alike; the first one fainted, so the second one is another Pokémon.
 it('tells two Pokémon with the same name apart without the Species Clause', () => {
   const script = build(

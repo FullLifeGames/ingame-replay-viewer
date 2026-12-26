@@ -195,6 +195,18 @@ export function roomDoubleAct(at: Place, want: RoomWant, random: () => number): 
   return actOf(at, tera ? { ...pick, gimmick: 'terastallize' } : pick)
 }
 
+/** How often a random move of the right Pokémon or the left one takes the Tera on offer. */
+const TERA_SHARE = 0.15
+
+/** The act of the menu `at` with any pick it can make, by `random`, for a whole battle (#258). */
+export function randomDoubleAct(at: Place, random: () => number): MenuAct {
+  const list = openPicks(at)
+  const pick = list[Math.floor(random() * list.length)]
+  if (pick === undefined) throw new Error('the menu has no pick')
+  const offered = at.choose().gimmick === 'tera' && pick.kind === 'move' && random() < TERA_SHARE
+  return actOf(at, offered ? { ...pick, gimmick: 'terastallize' } : pick)
+}
+
 /** The places of a double that the request asks about, the left one first. */
 export function askedPlaces(request: Protocol.Request): number[] {
   const places: number[] = []

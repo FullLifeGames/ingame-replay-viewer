@@ -67,27 +67,32 @@ function windows({ own, friend }: StartPageLinks): string {
 const BLACK2_ALONE = {
   games: 'Black 2',
   format: 'Choose the format [Gen 5] OU and one of your teams',
+  random: '',
+  lead: 'In both windows, click the Pokémon that leads.',
   button: '“Play in Black 2” stands',
 }
 const BOTH_GAMES = {
   games: 'Black 2 or in Emerald',
   format:
     'Choose the format [Gen 5] OU for Black 2 or [Gen 9] OU for Emerald, and one of your teams',
+  random:
+    ' For Emerald you can also choose [Gen 9] Random Battle or [Gen 9] Random Doubles Battle, which need no team.',
+  lead: 'With a team, click in both windows the Pokémon that leads. A Random Battle has no lead to pick.',
   button: '“Play in Black 2” or “Play in Emerald” stands',
 }
 
 /** The steps, in the words of the buttons of Showdown's clients at the pin. */
 function steps({ addon, emerald }: StartPageLinks): string {
   const [you, friend] = [SEAT_NAMES.own, SEAT_NAMES.friend]
-  const { format, button } = emerald ? BOTH_GAMES : BLACK2_ALONE
+  const { format, random, lead, button } = emerald ? BOTH_GAMES : BLACK2_ALONE
   return `<h2>Then</h2>
 <ol>
 <li>Once on this browser, install <a href="${escapeHtml(addon)}">the add-on</a> with a userscript manager such as Violentmonkey, then reload your window. Your friend’s window plays on Showdown as always.</li>
 <li>Open both windows with the two links above.</li>
 <li>In your window, press “Find a user” and type ${friend}, or the name your friend’s window shows. Press “Open” (in the new client, “Look up”), then “Challenge”.</li>
-<li>${format}, and press “Challenge”.</li>
+<li>${format}, and press “Challenge”.${random}</li>
 <li>In your friend’s window, press “Accept”. It shows a challenge of ${you}.</li>
-<li>In both windows, click the Pokémon that leads. ${button} over the scene in your window.</li>
+<li>${lead} ${button} over the scene in your window.</li>
 </ol>`
 }
 

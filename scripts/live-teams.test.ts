@@ -5,9 +5,15 @@ import { describe, expect, it } from 'vitest'
 import { ILLUSION } from '../src/gen5/backend/ruled-set.ts'
 import { Gen9Game } from '../src/gen3/live-sim-testing.ts'
 import { LIVE_TEAMS, LiveGame, setOf } from '../src/gen5/backend/live-testing.ts'
-import { FORMAT_LABELS, PRACTICE_FORMAT, PRACTICE_FORMATS } from '../src/web/practice/live-names.ts'
+import { playsRandom, RANDOM_FORMATS } from '../src/live/random-formats.ts'
+import {
+  FORMAT_LABELS,
+  PRACTICE_FORMAT,
+  PRACTICE_FORMATS,
+  PRACTICE_RANDOM_FORMATS,
+} from '../src/web/practice/live-names.ts'
 import { GEN9_TEAM_A, GEN9_TEAM_REVIVAL } from './live-teams-gen9.ts'
-import { foeTeam, packedTeams, PRACTICE_TEAMS } from './live-teams.ts'
+import { foeTeam, offeredTeams, packedTeams, PRACTICE_TEAMS, randomTeam } from './live-teams.ts'
 
 /** What a packed set must keep, as IDs: the pack writes IDs, and the unpack keeps them. */
 const idsOf = (set: PokemonSet) => ({
@@ -135,6 +141,23 @@ describe('the practice battle’s sample teams', () => {
     expect(foe()).toBe(teams[5]?.team)
     expect(foe(4)).toBe(teams[5]?.team)
     expect(foe(5)).toBe(teams[4]?.team)
+  })
+
+  // Scene: a Random Battle takes no team, so Showdown draws both (#258, D12).
+  it('takes no team into a random format of the list', () => {
+    const teams = packedTeams()
+    for (const format of RANDOM_FORMATS) expect(foeTeam(teams, format)?.team).toBe('null')
+    expect(foeTeam(teams, 'gen9babyrandombattle')).toBeUndefined()
+  })
+
+  it('offers the stand-in its two random formats behind the sample teams', () => {
+    expect(PRACTICE_RANDOM_FORMATS).toEqual(['gen9randombattle', 'gen9randomdoublesbattle'])
+    expect(PRACTICE_RANDOM_FORMATS.every(playsRandom)).toBe(true)
+    expect(offeredTeams()).toEqual([...packedTeams(), ...PRACTICE_RANDOM_FORMATS.map(randomTeam)])
+    for (const format of PRACTICE_RANDOM_FORMATS) {
+      expect(PRACTICE_FORMATS).toContain(format)
+      expect(FORMAT_LABELS[format]).toMatch(/^Gen 9 Random /)
+    }
   })
 
   it('names each team by its first two members', () => {

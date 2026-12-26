@@ -4,8 +4,10 @@ import { describe, expect, it } from 'vitest'
 import { Gen9Game } from '../src/gen3/live-sim-testing.ts'
 import { RELAY_KEYS, RELAY_VERSION } from '../src/live/relay.ts'
 import {
+  doubleActorOf,
   foeTeamOf,
   hasEnded,
+  partyOf,
   practiceActor,
   roomAct,
   runRandom,
@@ -16,7 +18,7 @@ import {
 import { DEFAULT_SEED } from './live-emerald-practice-options.ts'
 import { pickChoice, seededRandom } from './live-opponent.ts'
 import { GEN9_TEAM_A, GEN9_TEAM_B } from './live-teams-gen9.ts'
-import { packedTeams } from './live-teams.ts'
+import { packedTeams, randomTeam } from './live-teams.ts'
 
 /** Twelve whole battles take about 5 s on a free machine, and more beside other specs. */
 const BATTLES_MS = 60_000
@@ -163,5 +165,79 @@ describe('the near side’s act in the battle room (#248)', () => {
     const { kind, choice } = roomAct(atTurnOne(), 'switch', seededRandom(1))
     expect(kind).toBe('switch')
     expect(choice).toMatch(/^switch [2-6](\||$)/)
+  })
+})
+
+// Scene: a Random Battle shows no team before the first turn (#258): the party's slots are the rows
+// of the first request. The sample teams stand in for the server's drawn ones.
+describe('the near side of a Random Battle (#258)', () => {
+  const started = () => {
+    const teams = { p1: [...GEN9_TEAM_A], p2: [...GEN9_TEAM_B] }
+    return new Gen9Game(teams, 'gen9randombattle', '1,2,3,4')
+  }
+  const species = GEN9_TEAM_A.map((set) => set.species)
+
+  it('takes no team into the battle, on either side', () => {
+    expect(teamOf('gen9randombattle')).toEqual(randomTeam('gen9randombattle'))
+    expect(foeTeamOf('gen9randomdoublesbattle')).toEqual(randomTeam('gen9randomdoublesbattle'))
+  })
+
+  it('keeps the slots of the first request after a switch has moved the rows', () => {
+    const game = started()
+    const party = partyOf('gen9randombattle')
+    const first = game.live.p1.request
+    if (first === undefined) throw new Error('no request at turn 1')
+    expect(party(first)).toEqual(species)
+    game.choose('switch 3', 'move 1')
+    const next = game.live.p1.request
+    if (next === undefined) throw new Error('no request after the switch')
+    expect(next.side?.pokemon[0]?.speciesForme).toBe(species[2])
+    expect(party(next)).toEqual(species)
+    // The row the game's list shows first holds slot 2, and the choice names the row.
+    const { keys, choice, kind } = roomAct(next, 'switch', seededRandom(1), party(next))
+    expect(kind).toBe('switch')
+    const row = Number(/^switch (\d)/.exec(choice ?? '')?.[1]) - 1
+    const sent = next.side?.pokemon[row]?.speciesForme
+    expect(species[keys.want.slot]).toBe(sent)
+  })
+
+  it('leaves a sample team’s slots in Team Preview’s order', () => {
+    const party = partyOf('gen9ou')
+    const request = started().live.p1.request
+    if (request === undefined) throw new Error('no request at turn 1')
+    expect(party(request)).toEqual(speciesIn('gen9ou'))
+  })
+
+  it('asks each Pokémon of a random double at the first menu', () => {
+    const teams = { p1: [...GEN9_TEAM_A], p2: [...GEN9_TEAM_B] }
+    const game = new Gen9Game(teams, 'gen9randomdoublesbattle', '1,2,3,4')
+    const actor = doubleActorOf('gen9randomdoublesbattle', DEFAULT_SEED)
+    const { request, log } = game.live.p1
+    if (request === undefined) throw new Error('no request at turn 1')
+    const first = actor(request, log)
+    expect([first.place, first.name]).toEqual([0, request.side?.pokemon[0]?.name])
+    // The next menu is the second Pokémon's, unless the first one's was the Bag or a locked move.
+    const second = actor(request, log)
+    expect([second.place, second.name]).toEqual([1, request.side?.pokemon[1]?.name])
+    expect(game.offer('p1', bare(second.choice ?? '')), second.choice).toBe(true)
+  })
+
+  it('picks for a whole battle of turns, each taken by the simulator', () => {
+    const game = started()
+    const foe = seededRandom(2)
+    const actor = practiceActor(DEFAULT_SEED, 'gen9randombattle')
+    let sent = 0
+    while (game.winner === undefined && sent < 12) {
+      const { request } = game.live.p1
+      if (game.waitsFor('p1') && request !== undefined) {
+        const { choice } = actor(request)
+        if (choice !== undefined) {
+          expect(game.offer('p1', bare(choice)), choice).toBe(true)
+          sent += 1
+        }
+      }
+      foeAnswers(game, foe)
+    }
+    expect(sent).toBeGreaterThan(5)
   })
 })

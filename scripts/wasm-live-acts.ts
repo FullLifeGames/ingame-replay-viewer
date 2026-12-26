@@ -70,17 +70,31 @@ export class NearActor {
   private allowed(request: Protocol.Request): NearAct {
     const pick: Wished | undefined = this.wish(request) ?? allowedPick(request, this.random)
     if (pick === undefined) throw new Error(`no pick for the request ${JSON.stringify(request)}`)
-    if (pick.kind !== 'move') return this.switchTo(request, pick)
-    const { slot, gimmick, out } = pick
-    const keys = moveKeys(slot, gimmick, undefined, out)
-    return { kind: 'move', keys, ...(out === undefined ? {} : { out: true }) }
+    return actOfPick(request, pick, this.team)
   }
+}
 
-  private switchTo(request: Protocol.Request, { slot: row }: PlayerPick): NearAct {
-    const slot = startOrder(this.team, request)[row]
-    if (slot === undefined) throw new Error(`the request has no row ${String(row)}`)
-    if (asksRevival(request)) return { kind: 'revive', keys: reviveKeys({ row, slot }) }
-    const fromTurn = request.requestType === 'move'
-    return { kind: fromTurn ? 'switch' : 'forced', keys: switchKeys({ row, slot, fromTurn }) }
-  }
+/** The menu's keys that make `pick`: a move with its gimmick, or a member by its row in the request
+ * and its slot in `team`. */
+export function actOfPick(
+  request: Protocol.Request,
+  pick: Wished,
+  team: readonly { readonly species: string }[],
+): NearAct {
+  if (pick.kind !== 'move') return switchTo(request, pick, team)
+  const { slot, gimmick, out } = pick
+  const keys = moveKeys(slot, gimmick, undefined, out)
+  return { kind: 'move', keys, ...(out === undefined ? {} : { out: true }) }
+}
+
+function switchTo(
+  request: Protocol.Request,
+  { slot: row }: PlayerPick,
+  team: readonly { readonly species: string }[],
+): NearAct {
+  const slot = startOrder(team, request)[row]
+  if (slot === undefined) throw new Error(`the request has no row ${String(row)}`)
+  if (asksRevival(request)) return { kind: 'revive', keys: reviveKeys({ row, slot }) }
+  const fromTurn = request.requestType === 'move'
+  return { kind: fromTurn ? 'switch' : 'forced', keys: switchKeys({ row, slot, fromTurn }) }
 }

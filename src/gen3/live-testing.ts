@@ -3,16 +3,14 @@
 // player 1 is the near side. A move request stands at each `|turn|`, a request for a switch where
 // the next part starts with the near side's switch, and a wait otherwise. A member's moves are those
 // the log shows it use up to the end of the next part, as Showdown's request names every move;
-// Tera is offered on the turn the next part shows the active mon Terastallize.
+// Tera is offered on the turn the next part shows the active mon Terastallize. The HP stand on the
+// log's scale, since the near side follows the log's maximum (#258).
 import { Protocol } from '@pkmn/protocol'
 
 import { followOrder } from '../live/party'
 import type { BattleScript } from '../script/events'
+import { HP_SCALE } from '../script/hp-scale'
 import type { TeamMember } from '../script/types'
-
-/** Every Pokémon has this many HP in the stand-in's request, so the real scale differs from the
- * log's 100. */
-const STAND_IN_HP = 300
 
 const toId = (name: string): string => name.toLowerCase().replaceAll(/[^a-z0-9]/g, '')
 
@@ -35,7 +33,7 @@ function memberOf(log: string, member: TeamMember, active: boolean) {
   return {
     ident: `p1: ${member.name}`,
     details: detailsOf(member),
-    condition: `${String(STAND_IN_HP)}/${String(STAND_IN_HP)}`,
+    condition: `${String(HP_SCALE)}/${String(HP_SCALE)}`,
     active,
     stats: { atk: 100, def: 100, spa: 100, spd: 100, spe: 100 },
     moves: (moves.length === 0 ? ['Splash'] : moves).map(toId),

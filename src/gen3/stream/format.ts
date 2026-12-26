@@ -1,4 +1,4 @@
-// The instruction stream, version 19 (plan §2): the numbers both sides of the seam share. The C
+// The instruction stream, version 20 (plan §2): the numbers both sides of the seam share. The C
 // side is rom/gen3/include/replay_stream.h; format.test.ts holds the two equal, name by name
 // (`OP.sendOut` is REPLAY_OP_SEND_OUT). The stream is little-endian; it starts with its version.
 //
@@ -27,13 +27,21 @@
 // 9. A replay holds one END, last. A live stream (#192) grows by parts, and the instructions it
 //    holds end with CHOOSE or with its one END, as each part the page appends does (live.ts). So
 //    every op but END has an op after it, which PRINT, TOGETHER and rule 7 read.
+// 10. MON (#258) is for a live stream alone. It names a party slot that no SEND_OUT, SWITCH_IN or
+//    ILLUSION_OFF has brought to the field yet.
+// 11. DISGUISE (#258) stands right before the SEND_OUT or SWITCH_IN of its near position, and names
+//    another slot than that op does: the Pokémon that comes in shows the one in DISGUISE's slot.
+//
+// Every operand that names a party slot names one that holds a Pokémon: the table's, or that of a
+// MON before it.
+
 import type { BoostID, StatusName } from '@pkmn/data'
 
 import type { Side } from '../../script/types'
 
 /** The stream header's values and where the team tables and the instructions start. */
 export const STREAM = {
-  version: 19,
+  version: 20,
   headerSize: 0x14,
   sideCount: 2,
   partySize: 6,
@@ -76,16 +84,18 @@ export const MON_OFFSET = {
   shiny: 6,
   reserved: 7,
   nickname: 8,
-  reservedTail: 21,
+  gigantamax: 21,
+  reservedTail: 22,
 } as const
 
-/** What a later part of a live stream corrects in a far party slot (#251, #252), since Team Preview
- * hid it: the page writes both into the slot's record of the table. */
-export interface MonFix {
-  readonly slot: number
-  readonly species: number
-  readonly shiny: boolean
-}
+/** Byte offsets of MON's operands (#258): the party it fills, then a party table's record. */
+export const MON_OP_OFFSET = { side: 0, slot: 1, mon: 2 } as const
+
+/**
+ * Byte offsets of SET's operands (#258): the party slot, five stats of 16 bits in the order of the
+ * expansion's `enum Stat` after HP, then four move places as CHOOSE's.
+ */
+export const SET_OFFSET = { side: 0, slot: 1, stats: 2, moves: 12 } as const
 
 /** Where a side's trainer sits in the stream. */
 export function trainerOffset(side: Side): number {
@@ -137,6 +147,9 @@ export const OP = {
   terrain: 0x21,
   choose: 0x22,
   maxHp: 0x23,
+  mon: 0x24,
+  disguise: 0x25,
+  set: 0x26,
 } as const
 
 export type Op = keyof typeof OP
@@ -178,6 +191,9 @@ export const OP_SIZE = {
   terrain: 1,
   choose: 31,
   maxHp: 6,
+  mon: 26,
+  disguise: 2,
+  set: 28,
 } as const satisfies Record<Exclude<Op, 'print'>, number>
 
 /** PRINT's operand: its text in the game's charset and EOS, one glyph at least. */

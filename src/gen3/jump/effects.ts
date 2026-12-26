@@ -12,6 +12,7 @@ import {
   placeAt,
   type PlaceState,
   slotAt,
+  slotOfMon,
   type Taken,
 } from './battle-state'
 
@@ -251,6 +252,12 @@ function playMove(state: BattleState, op: OpOf<'move'>): void {
   if (move === MOVES.allySwitch) allySwitch(state, user)
 }
 
+/** MON: the slot holds the record from then on, built anew and so with no item
+ * (Replay_CreateMonOfSlot). */
+function arrive(state: BattleState, { side, slot, mon }: OpOf<'mon'>): void {
+  state.parties[side][slot] = slotOfMon(mon)
+}
+
 type Effect<K extends Op> = (state: BattleState, op: OpOf<K>) => void
 
 export const EFFECTS: { readonly [K in Op]: Effect<K> } = {
@@ -310,4 +317,9 @@ export const EFFECTS: { readonly [K in Op]: Effect<K> } = {
   /** A live stream's menu; the answer comes back as ops of its own. */
   choose: leavesNothing,
   maxHp: setMaxHp,
+  mon: arrive,
+  /** It changes what the next entry's picture shows, in a live stream alone, which no jump opens. */
+  disguise: leavesNothing,
+  /** Stats and moves, which the model does not keep: the ops of a battle move none of them. */
+  set: leavesNothing,
 }

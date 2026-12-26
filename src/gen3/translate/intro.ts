@@ -70,14 +70,10 @@ function sendOutLeads(side: Side, leads: readonly SwitchInEvent[], ctx: Context)
   const [left, right] = leads.toSorted((a, b) => leftFirst(a) - leftFirst(b))
   if (left === undefined) return
   const trainer = ctx.player(side).text
+  const entering = right === undefined ? [left] : [right, left]
+  for (const { who, line } of entering) ctx.enter(who, line)
   ctx.print(left.line, sentOut(ctx.mon(left.who), trainer, right && ctx.mon(right.who)))
-  if (right !== undefined) sendOut(right, ctx)
-  sendOut(left, ctx)
+  for (const lead of entering) bringIn('sendOut', lead, ctx)
 }
 
 const leftFirst = ({ who }: SwitchInEvent) => (who.position === 'right' ? 1 : 0)
-
-function sendOut(event: SwitchInEvent, ctx: Context): void {
-  ctx.enter(event.who, event.line)
-  bringIn('sendOut', event, ctx)
-}

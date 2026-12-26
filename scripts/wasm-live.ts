@@ -1,5 +1,6 @@
 // node scripts/wasm-live.ts near|far|revive|doubles-near|doubles-far|vgc|natdex-near|natdex-far|
-// natdex-doubles-near|natdex-doubles-far|dynamax|<seed> --out <dir>
+// natdex-doubles-near|natdex-doubles-far|dynamax|random-near|random-far|random-doubles-near|
+// random-doubles-far|random-fox|random-foe-fox|<seed> --out <dir>
 // [--suspend] (#194): plays a whole battle live in the WebAssembly build
 // (build/wasm/irv-emerald.js) in Node, by keys alone. The practice battle's two sample teams meet
 // in @pkmn/sim, and the page's own player writes the parts and takes the picks
@@ -10,7 +11,8 @@
 // and `doubles-far` are whole Doubles OU battles, and `vgc` a VGC 2025 Reg I battle that brings
 // four of six (#251, wasm-live-double-setups.ts).
 // The `natdex` runs are National Dex battles with Mega Evolution, Z-Moves and Ultra Burst, and
-// `dynamax` is a Gen 8 battle with a Gigantamax (#252, wasm-live-gimmick-setups.ts).
+// `dynamax` is a Gen 8 battle with a Gigantamax (#252, wasm-live-gimmick-setups.ts). The `random`
+// runs are Gen 9 Random Battles without Team Preview (#258, wasm-live-random.ts).
 // A dry run without the module comes first: it counts the menus, which bound the frames, and the
 // module's run must give the same choices. At each menu the run compares both parties of the game
 // with Showdown's requests, and at the END the game's outcome with the simulator's winner. It

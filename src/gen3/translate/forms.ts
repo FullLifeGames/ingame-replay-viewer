@@ -11,7 +11,9 @@
 // storing energy!", TERA with the game's number of the type, which plays the two animations and
 // leaves the tint and the type's mark, then "X terastallized into the T type!". The charge plays
 // right after the first line (PRINT_WAIT none, #146). A type the game lacks keeps both lines at
-// PRINT's own wait and names a mechanic fallback.
+// PRINT's own wait and names a mechanic fallback. A Hangry Morpeko keeps its forme from then on
+// (#258), and no line of Showdown says so: a lasting FORM_CHANGE into the forme it has, which draws
+// nothing, tells the ROM's party slot before TERA, so each later entry shows it.
 //
 // A Mega Evolution (#125, #126) plays `BattleScript_MegaEvolution`: flushtextbox, "X's stone is
 // reacting to P's Mega Ring!", MEGA_EVOLVE, then "X has Mega Evolved into Mega S!". Rayquaza takes
@@ -68,6 +70,30 @@ function playTeraForme(who: PokemonRef, ctx: Context): void {
   changeLook(next, 'none', ctx)
 }
 
+const HUNGER_SWITCH = 'hungerswitch'
+
+/** The last change by Hunger Switch of `who` since it came in. */
+function hungerOf(who: PokemonRef, { script, at }: Context): EventOf<'formChange'> | undefined {
+  const last = script.events
+    .slice(0, at)
+    .findLast(
+      (event) =>
+        (event.kind === 'switchIn' || event.kind === 'formChange') && sameMon(event.who, who),
+    )
+  return last?.kind === 'formChange' && toID(last.cause?.name ?? '') === HUNGER_SWITCH
+    ? last
+    : undefined
+}
+
+/** Keeps the forme that Hunger Switch gave `who`, unless it is its own or a copy's. */
+function keepHangry({ who, line }: EventOf<'terastallize'>, ctx: Context): void {
+  const change = hungerOf(who, ctx)
+  if (change === undefined) return
+  const base = Dex.species.get(change.species).battleOnly
+  if (base !== ctx.revealed(who).species) return
+  changeLook({ ...change, line }, 'none', ctx)
+}
+
 export function terastallize(event: EventOf<'terastallize'>, ctx: Context): void {
   const { who, line, type } = event
   const [storing, into] = terastallizing(ctx.mon(who), type)
@@ -75,6 +101,7 @@ export function terastallize(event: EventOf<'terastallize'>, ctx: Context): void
   ctx.emit(line, { op: 'flushTextBox' })
   ctx.print(line, storing, teraType === undefined ? undefined : LINE_WAITS.teraStoring)
   playTeraForme(who, ctx)
+  keepHangry(event, ctx)
   if (teraType === undefined) ctx.note(line, teraTypeGap(type))
   else ctx.emit(line, { op: 'tera', side: ctx.positionOf(who), teraType })
   ctx.print(line, into)

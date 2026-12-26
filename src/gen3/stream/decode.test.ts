@@ -43,7 +43,7 @@ function patched(instructions: readonly Instruction[], at: number, values: reado
 
 describe('decodeStream', () => {
   it('reads back one instruction of each op and full team tables (F5)', () => {
-    const stream = streamOf(EACH_OP)
+    const stream = { ...streamOf(EACH_OP), live: true }
     expect(decodeStream(encodeStream(stream))).toEqual(stream)
     const rise = streamWithLeads([
       { op: 'stat', side: 'near', stat: 'spe', stages: 6, arrows: 'one' },
@@ -59,10 +59,10 @@ describe('decodeStream', () => {
     expect(decodeStream(slot.subarray(8, 8 + bytes.length))).toEqual(streamOf([END]))
   })
 
-  it('refuses versions 1 to 18 and 20 (F7)', () => {
-    for (const version of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20]) {
+  it('refuses versions 1 to 19 and 21 (F7)', () => {
+    for (const version of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21]) {
       expect(patched([END], 0, [version])).toThrow(
-        `stream version ${String(version)} is unknown; this reads version 19`,
+        `stream version ${String(version)} is unknown; this reads version 20`,
       )
     }
   })
@@ -116,9 +116,9 @@ describe('decodeStream', () => {
     expect(patched([turn, END], at, [1])).toThrow(Gen3Error)
   })
 
-  // MAX_HP is the last op, from version 15 on (#218); ILLUSION_OFF fills 0x1f (#146, D9).
+  // SET is the last op, from version 20 on (#258); ILLUSION_OFF fills 0x1f (#146, D9).
   it('refuses an unknown op: the one after the last op', () => {
-    expect(patched([END], STREAM.tablesEnd, [0x24])).toThrow(/op 36/)
+    expect(patched([END], STREAM.tablesEnd, [0x27])).toThrow(/op 39/)
   })
 
   it('holds one instruction of each op in EACH_OP', () => {
@@ -145,7 +145,7 @@ describe('decodeStream', () => {
     }
   })
 
-  it('refuses a header whose sizes or offsets are not those of version 19', () => {
+  it('refuses a header whose sizes or offsets are not those of version 20', () => {
     const cases: [number, number][] = [
       [STREAM_OFFSET.headerSize, 0x20],
       [STREAM_OFFSET.trainerSize, 25],
