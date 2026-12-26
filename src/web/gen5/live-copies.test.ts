@@ -176,6 +176,23 @@ describe('the menu after Transform and Mimic', () => {
     expect(battle.shown()[3]).toMatchObject({ pp: 4, maxPp: 5 })
     expect(battle.pick('Outrage').choice).toBe('move 1')
   })
+
+  // Scene: Showdown takes the PP of Outrage once, on its first turn.
+  it('takes no PP for the turns that the lock plays by itself', () => {
+    const battle = new CopyBattle({ p1: [DITTO, MEW], p2: FOES }, NUMBERS)
+    battle.shown()
+    battle.turn('move 4', 'move 1')
+    const locked = () => {
+      const { request } = battle.follow.battle
+      return request?.requestType === 'move' && request.active[0]?.moves.length === 1
+    }
+    let turns = 0
+    for (; locked() && turns < 3; turns += 1) {
+      expect(battle.shown()[3]).toMatchObject({ pp: 4, maxPp: 5 })
+      battle.turn('move 1', 'move 1')
+    }
+    expect(turns).toBeGreaterThan(1)
+  })
 })
 
 // Scene: in a double Mew stands on the left and Ditto on the right, and each copies a foe.

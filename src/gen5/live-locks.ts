@@ -17,7 +17,7 @@ import type { Protocol } from '@pkmn/protocol'
 
 import type { ScriptEvent } from '../script/events.ts'
 import { battleConstant, conditionOp } from './backend/effect-scene.ts'
-import { gen5, gen5Move } from './backend/names.ts'
+import { gen5, gen5Move, isLockedTurn } from './backend/names.ts'
 import type { ReplayNumbers } from './backend/replay.ts'
 import { barsMove, copiedSince, selectedSince } from './backend/used-moves.ts'
 import { isStruggle } from './live-moves.ts'
@@ -55,11 +55,12 @@ function numbersOf(moves: readonly { readonly move: string }[]): number[] {
 export const selectedMoves = (events: readonly ScriptEvent[], index: number): number[] =>
   numbersOf(selectedSince({ events, at: events.length }, { side: 'near', index }))
 
-/** The numbers of the copied moves that the player's Pokémon `index` selected since it turned into
- * another one; undefined where it holds its own moves. */
+/** The numbers of the copied moves that the player's Pokémon `index` paid PP for since it turned
+ * into another one, once for each use; undefined where it holds its own moves. The turns that a lock
+ * plays by itself take none. */
 export function copiedMoves(events: readonly ScriptEvent[], index: number): number[] | undefined {
   const moves = copiedSince({ events, at: events.length }, { side: 'near', index })
-  return moves && numbersOf(moves)
+  return moves && numbersOf(moves.filter((move) => !isLockedTurn(move)))
 }
 
 /** The move of the player's Pokémon `index` that has no PP where the request lists Struggle alone:
