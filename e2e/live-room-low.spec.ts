@@ -15,6 +15,7 @@ import { pickFile } from './live-room-page.ts'
 import { seen } from './live-room-seen.ts'
 import {
   atPreview,
+  battleInScene,
   button,
   drawInScene,
   forfeit,
@@ -22,6 +23,7 @@ import {
   nextPreview,
   onScene,
   pickLeadInScene,
+  pickMoveInScene,
   playTo,
   setLayout,
 } from './live-room-showdown.ts'
@@ -128,23 +130,21 @@ test('never lays the frame over the lead with a kept file', async ({ browser }) 
 test('leaves the move buttons free while the game goes to a later turn', async ({ browser }) => {
   const [way] = IN_SCENE
   const player = await atPreview(browser, stack, 'new')
-  const { s, tabs, room, game } = player
+  const { s, tabs, game } = player
   await player.pickLead()
   await playTo(player, '|turn|2')
   await tabs.reload(s)
   await expect(button(player)).toHaveText('Play in Black 2', { timeout: 60_000 })
   await s.setViewportSize(way.size)
   await setLayout(player, way.layout)
-  const move = s.locator(`#room-${room} .overlay-controls button.movebutton:not(.disabled)`).first()
-  await expect(move).toBeVisible({ timeout: 60_000 })
+  await expect(battleInScene(player)).toBeVisible({ timeout: 60_000 })
   await button(player).click()
   await expect(game.locator('#room-pick')).toBeVisible({ timeout: 60_000 })
   await pickFile(player.inFrame)
   await expect(game.locator('#room-where')).toHaveText(roomWords(CATCHING_UP), { timeout: 60_000 })
   await expect.poll(async () => (await seen(player)).frame).toBeUndefined()
   await expect(button(player)).toHaveText('Back to Black 2')
-  // A click that anything of ours lay over would wait here.
-  await move.click({ timeout: 10_000 })
+  await pickMoveInScene(player)
   await setLayout(player, null)
   await forfeit(player)
   expect(unexpectedRefusals(stack.live.showdown.refused())).toEqual([])

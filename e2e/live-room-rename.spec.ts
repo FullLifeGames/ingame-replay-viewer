@@ -17,9 +17,11 @@ import { pickFile } from './live-room-page.ts'
 import { seen } from './live-room-seen.ts'
 import {
   atPreview,
+  battleInScene,
   button,
   forfeit,
   IN_SCENE,
+  pickMoveInScene,
   playTo,
   type RoomPlayer,
   setLayout,
@@ -118,8 +120,7 @@ test('leaves the move buttons in the scene free at a later turn', async ({ brows
   await expect(s.locator(`#room-${room} .battle-controls button`).first()).toBeVisible(STEP)
   await s.setViewportSize(way.size)
   await setLayout(player, way.layout)
-  const move = s.locator(`#room-${room} .overlay-controls button.movebutton:not(.disabled)`).first()
-  await expect(move).toBeVisible(STEP)
+  await expect(battleInScene(player)).toBeVisible(STEP)
 
   let answer: () => void = () => undefined
   const held = new Promise<void>((resolve) => {
@@ -132,8 +133,7 @@ test('leaves the move buttons in the scene free at a later turn', async ({ brows
   await button(player).click()
   await expect(button(player)).toHaveText('Back to Black 2')
   expect((await seen(player)).frame).toBeUndefined()
-  // A click that anything of ours lay over would wait here.
-  await move.click({ timeout: 10_000 })
+  await pickMoveInScene(player)
   answer()
   await expect(player.game.locator('#room-pick')).toBeVisible(STEP)
   await expect.poll(async () => (await seen(player)).frame).toBeDefined()
