@@ -8,10 +8,20 @@ import type { LiveStream } from '../../gen3/live'
 import { type LatePart, lateLive } from '../../gen3/live-late'
 import type { LiveScripts, PosedScript } from '../../gen3/live-script'
 import type { LiveBattle } from '../../live/battle'
-import { firstBattle, headOf } from '../../live/first-request'
+import { firstBattle, headOf, isLate } from '../../live/first-request'
 import { buildBattleScript } from '../../script/build'
 import { checkPlays, type Starter, startLive } from './emerald-start'
+import { EMERALD } from './emerald-words'
 import type { FirstKept } from './first-kept'
+
+/** The line while the game lacks its first part or the dump's module, as `missing` says; `game`
+ * whether it has the module. In a battle past turn 1 the player can give the file alone, and a
+ * request for the other player brings no part. */
+export function missingLine(battle: LiveBattle, missing: 'part' | 'game', game: boolean): string {
+  const late = isLate(battle)
+  if (missing === 'game' || (late && !game)) return EMERALD.noDump
+  return late && battle.request?.requestType === 'wait' ? EMERALD.waitsLate : EMERALD.waiting
+}
 
 /** A battle as it came late, in its room. */
 export interface Late {

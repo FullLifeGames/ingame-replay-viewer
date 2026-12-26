@@ -134,6 +134,25 @@ describe('a reload of the Showdown tab in turn 3 (#260)', () => {
     expect(game.lastOps().at(-1)).toBe('end')
   })
 
+  it.each(['the game file came', 'before the game file'])(
+    'says that the battle is over once it stands there, when it ended after %s',
+    (when) => {
+      const { live, game, turn, said } = reloaded(
+        played([LEAD, PASS], {
+          p1: [setOf('Mewtwo', ['Psystrike', 'Splash']), setOf('Snorlax', ['Splash'])],
+          p2: [setOf('Gengar', ['Splash'], 1)],
+        }),
+      )
+      if (when === 'the game file came') live.picked(game.channel)
+      turn('move 1', 'move 1')
+      if (when !== 'the game file came') live.picked(game.channel)
+      live.tick()
+      game.arrives()
+      live.tick()
+      expect(said.at(-1)).toBe(EMERALD.ended)
+    },
+  )
+
   // On the way the game has no menu, so no pick there replaces the one on Showdown.
   it('says that a pick on Showdown stands, in the words of its place', () => {
     const { live, game, rqid, said } = inTurn3()
@@ -191,24 +210,22 @@ describe('where a late page stands (#260)', () => {
     expect(live.progress()).toEqual({ phase: 'playing' })
   })
 
-  it('waits while the foe decides', () => {
-    const sets = {
-      p1: [setOf('Gengar', ['Shadow Ball', 'Splash'])],
-      p2: [setOf('Mewtwo', ['Splash'], 1), setOf('Snorlax', ['Splash'])],
-    }
-    const { live, game, turn, news, battle } = reloaded(
-      played(
-        [
-          ['team 1', 'team 12'],
-          ['move 2', 'move 1'],
-          ['move 1', 'move 1'],
-        ],
-        sets,
-      ),
+  /** A page that reloaded while the foe picks the Pokémon to send in. */
+  const foeDecides = () =>
+    reloaded(
+      played([['team 1', 'team 12'], PASS, ['move 1', 'move 1']], {
+        p1: [setOf('Gengar', ['Shadow Ball', 'Splash'])],
+        p2: [setOf('Mewtwo', ['Splash'], 1), setOf('Snorlax', ['Splash'])],
+      }),
     )
+
+  it('waits while the foe decides', () => {
+    const { live, game, turn, news, battle, said } = foeDecides()
+    expect(said.at(-1)).toBe(EMERALD.noDump)
     live.picked(game.channel)
     expect(game.asked).toEqual([])
     expect(live.progress()).toEqual({ phase: 'waiting' })
+    expect(said.at(-1)).toBe('Waiting for the other player. Emerald catches up at your next pick.')
     battle.offer('p2', 'switch 2')
     news()
     expect(live.progress()).toEqual({ phase: 'playing', going: 3 })

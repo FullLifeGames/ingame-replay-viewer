@@ -63,10 +63,11 @@ export class StatusLine {
     } else if (!undone && this.line === UNDONE_LINE) this.say(this.beforeUndone ?? this.under)
   }
 
-  /** The game shows its opening, or the turn it went to, so the line of its start goes. */
-  opens(owned: boolean): void {
+  /** The game shows its opening, or the turn it went to, so the line of its start gives way to
+   * `line`, which says whether the battle is over by now. */
+  opens(line: string, owned: boolean): void {
     if (this.under !== EMERALD.starting && this.under !== EMERALD.catchingUp) return
-    this.tell(EMERALD.playing, owned)
+    this.tell(line, owned)
   }
 
   /** A menu opened, with a line of its own or none. */

@@ -6,7 +6,7 @@ import { GameTypeRefusal } from '../../script/errors'
 import { LATE_LINE, LIVE_ENDED, LIVE_WAITING, SAID } from '../practice/live-said'
 import { type EmeraldRefusal, EmeraldRefusalError, LIVE_GEN } from './emerald-start'
 import { KEY_TABLE } from './keys'
-import { catchingUpLine, lateLine } from './late-words'
+import { catchingUpLine, lateLine, waitsLine } from './late-words'
 
 /** The status line while live play goes on. */
 export const EMERALD = {
@@ -18,6 +18,7 @@ export const EMERALD = {
   noDump: 'Your battle is ready. Pick your Emerald dump to play it here.',
   starting: 'Your battle is ready. Starting Emerald.',
   catchingUp: catchingUpLine('Emerald'),
+  waitsLate: waitsLine('Emerald'),
   playing: 'Emerald plays your battle.',
   late: LATE_LINE,
   revive: 'Pick the Pokémon to revive in the game.',

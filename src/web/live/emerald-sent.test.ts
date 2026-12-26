@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { OWN_LINE, SAID, SENT_LINE, UNDONE_LINE } from '../practice/live-said'
 import { atFirstMenu, emeraldPage, ROOM } from './emerald-testing'
 import { EMERALD } from './emerald-words'
+import { fakeTab } from './join-testing'
 
 const open = (page: ReturnType<typeof atFirstMenu>) => Number(page.rqid())
 
@@ -167,4 +168,29 @@ describe('the line after a Cancel on Showdown', () => {
     page.live.undone(open(page) + 1)
     expect(page.said).not.toContain(UNDONE_LINE)
   })
+})
+
+it('keeps the line after a Cancel while the Showdown tab cannot say so (#260)', () => {
+  const page = emeraldPage()
+  page.live.picked(page.game.channel)
+  const tab = fakeTab(page.live, ROOM)
+  page.battle.choose('team 123', 'team 1')
+  const messages = page.battle.messages.p1
+  tab.write({ messages })
+  page.opens(1)
+  page.picks('move', 1)
+  const [choice] = page.chosen
+  if (choice === undefined) throw new Error('no pick')
+  tab.sends(choice)
+  const undone = Number(page.rqid())
+  tab.write({ messages, undone })
+  expect(page.said.at(-1)).toBe(UNDONE_LINE)
+  tab.write({ messages, state: 'closed' })
+  expect(page.said.at(-1)).toBe(UNDONE_LINE)
+  // Another tab of the battle takes over, which heard no Cancel.
+  const claim = { tab: 'second', joined: 1, press: 1 }
+  tab.write({ messages, state: 'playing', claim })
+  expect(page.said.at(-1)).toBe(UNDONE_LINE)
+  tab.write({ messages, claim, own: undone })
+  expect(page.said.at(-1)).toBe(SENT_LINE)
 })

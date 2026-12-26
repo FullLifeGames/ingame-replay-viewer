@@ -4,11 +4,18 @@
 // takes it off.
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import { entryRun } from '../../gen5/replay-run.ts'
+import { isLate } from '../../live/first-request.ts'
 import type { RoutineBuild } from '../../gen5/routine-order.ts'
 import type { DiscChoice } from './disc-option.ts'
 import type { LiveFollow } from './live-follow.ts'
 import type { Running } from './live-progress.ts'
-import { LIVE_LOADING, LIVE_STARTING, LIVE_WAITING, loadFailedLine } from './live-words.ts'
+import {
+  LATE_NO_DUMP,
+  LIVE_LOADING,
+  LIVE_STARTING,
+  LIVE_WAITING,
+  loadFailedLine,
+} from './live-words.ts'
 
 export interface Files {
   numbers: Bw2Numbers
@@ -26,6 +33,8 @@ export class LiveLoad {
   files: Files | undefined
   private refusal: string | undefined
   private launch: (() => void) | undefined
+  /** The battle is past turn 1, so the file is all that the game waits for. */
+  private late = false
   private readonly deps: LoadDeps
 
   constructor(deps: LoadDeps) {
@@ -58,11 +67,19 @@ export class LiveLoad {
   /** The entry's run, once the dump is picked and `follow` holds a battle that is ready. */
   entry(follow: LiveFollow): Running | undefined {
     const { files, launch } = this
-    const { replay, first } = follow
+    const { replay, first, battle } = follow
+    this.heard(isLate(battle))
     if (files === undefined || replay === undefined || launch === undefined) return undefined
     const { plan } = entryRun(replay, files.numbers, files.routine, { disc: this.deps.disc() })
     // Its first menu asks the battle's first request, however far the battle is by now.
     return { kind: 'entry', plan, log: '', ...first }
+  }
+
+  /** Says it as a battle turns out to be past turn 1 while the file is missing. */
+  private heard(late: boolean): void {
+    if (late === this.late) return
+    this.late = late
+    if (this.launch === undefined) this.deps.say(this.line())
   }
 
   /** Says that Black 2 starts, and starts the emulator. */
@@ -72,6 +89,8 @@ export class LiveLoad {
   }
 
   private line(): string {
-    return this.refusal ?? (this.files === undefined ? LIVE_LOADING : LIVE_WAITING)
+    if (this.refusal !== undefined) return this.refusal
+    if (this.files === undefined) return LIVE_LOADING
+    return this.late && this.launch === undefined ? LATE_NO_DUMP : LIVE_WAITING
   }
 }

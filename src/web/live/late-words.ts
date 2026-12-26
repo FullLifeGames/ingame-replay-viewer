@@ -6,6 +6,11 @@ import type { FirstUnknown, FirstUnknownError } from '../../live/first-unknown.t
 export const catchingUpLine = (game: string) =>
   `${game} is catching up. Pick in your Showdown tab meanwhile.`
 
+/** The status line while a battle past turn 1 asks the other player alone, before `game` can go to
+ * its turn: the player's party comes with their own next request. */
+export const waitsLine = (game: string) =>
+  `Waiting for the other player. ${game} catches up at your next pick.`
+
 /** What hides the battle's first request, by the Pokémon `who` of the player's. */
 const FIRST_WHY: Readonly<Record<FirstUnknown, (who: string) => string>> = {
   disguise: (who) => `your ${who}'s disguise hides who came in`,

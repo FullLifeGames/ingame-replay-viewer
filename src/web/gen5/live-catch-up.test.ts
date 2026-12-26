@@ -186,6 +186,25 @@ describe('live play whose game file comes turns later', () => {
   })
 })
 
+// Scene: the tab reloads while the foe picks the Pokémon to send in, and no game file is picked.
+describe('live play that comes late without the game file', () => {
+  it('asks for the file, and then catches up', async () => {
+    const page = livePage(NUMBERS, ROOM_ID, ADDRESSES)
+    const { game, live, said } = page
+    for (const player of ['p1', 'p2'] as const) game.battle.choose(player, 'team 1')
+    game.battle.sendUpdates()
+    turn(game)
+    while (game.live.p1.request?.requestType === 'move') turn(game, 'move 1', 'move 2')
+    expect(game.live.p1.request?.requestType).toBe('wait')
+    await live.load()
+    live.rejoin(ROOM_ID, game.live.p1)
+    expect(said.at(-1)).toBe('Your battle is ready. Pick your Black 2 dump to play it here.')
+    live.picked(() => undefined)
+    expect(live.progress().phase).toBe('entry')
+    expect(said.at(-1)).toBe(CATCHING_UP)
+  })
+})
+
 describe('live play in a battle at turn 1 or before', () => {
   // Scene: the tab reloads at turn 1's open menu.
   it('starts as it does without a reload, under a cover for the boot alone', async () => {

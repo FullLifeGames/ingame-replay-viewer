@@ -30,7 +30,7 @@ import { menuLines } from './emerald-menu-line'
 import { asksTheSame, EmeraldMenus, type Menu, placeOf, stepAfter } from './emerald-menus'
 import { type GameChannel, GameParts } from './emerald-parts'
 import { type Round, roundAt } from './emerald-round'
-import { LateStart } from './emerald-late'
+import { LateStart, missingLine } from './emerald-late'
 import type { EmeraldDeps, EmeraldProgress, Reopening } from './emerald-page'
 import { startLive } from './emerald-start'
 import { StatusLine } from './emerald-status'
@@ -132,7 +132,7 @@ class EmeraldPlayer {
    * where one is due. A refusal waits for this, or for the new request that Showdown sends. */
   tick(): void {
     if (this.stopped === undefined && this.parts.going === undefined)
-      this.status.opens(this.owned())
+      this.status.opens(this.playingLine(), this.owned())
     this.guarded(() => {
       this.watch()
     })
@@ -300,7 +300,7 @@ class EmeraldPlayer {
     if (this.stopped !== undefined) return
     const { missing } = this.parts
     if (missing !== undefined) {
-      this.status.say(missing === 'part' ? EMERALD.waiting : EMERALD.noDump)
+      this.status.say(missingLine(this.battle, missing, this.parts.game !== undefined))
       return
     }
     this.parts.start()
