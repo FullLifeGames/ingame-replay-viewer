@@ -167,7 +167,7 @@ An instruction stream whose header carries the live flag, for live play in Emera
 _Avoid_: growing replay, open stream
 
 **CHOOSE**:
-The instruction that opens one near Pokémon's own menus for the player: a turn's action menu with its move menu and party list, the party list alone after a faint, or Revival Blessing's list of the fainted (#231). It carries the moves with their PP, the gimmick on offer with its Tera type or Z-Crystal, and the list's row order from the request (#191, #252). In a double each asked place gets its own, the left one first, and it also names that place, the party slot the other one took and whether Z may go back to the left one (#251).
+The instruction that opens one near Pokémon's own menus for the player: a turn's action menu with its move menu and party list, the party list alone after a faint, or Revival Blessing's list of the fainted (#231). It carries the moves with their PP, the gimmick on offer with its Tera type or Z-Crystal, and the list's row order from the request (#191, #252). In a double each asked place gets its own, the left one first, and it also names that place, the party slot the other one took and whether Z may go back (#251). In the right one's first menu Z goes back to the left one. In the left one's list after two faints with one Pokémon left, Z leaves that place empty (#261).
 _Avoid_: prompt op, menu op
 
 **Gimmick**:
@@ -175,7 +175,7 @@ What a turn can switch on beside its move: Mega Evolution, Ultra Burst, a Z-Move
 _Avoid_: mechanic, power
 
 **Live block**:
-The twelve bytes in the game's memory (`gReplayLive`, three of them free) where CHOOSE keeps the state of the last menu and the player's pick: a move's place with or without the gimmick and the position it aims at, a party slot, Bag, Run, a closed menu or the way back to the left Pokémon. The page reads the pick there.
+The twelve bytes in the game's memory (`gReplayLive`, three of them free) where CHOOSE keeps the state of the last menu and the player's pick: a move's place with or without the gimmick and the position it aims at, a party slot, Bag, Run, a closed menu or a way back: to the left Pokémon, or out of the left place's list, which leaves that place empty. The page reads the pick there.
 _Avoid_: result buffer, mailbox
 
 **Close word**:

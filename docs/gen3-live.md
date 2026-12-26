@@ -106,7 +106,7 @@ Emerald asks your left Pokémon first and then your right one, as the game does 
 - **Switching.** The game's party list refuses the Pokémon your left one already picked, with its own line. Press X or Z to close the line and pick another.
 - **Going back.** Z in the right Pokémon's action menu returns to the left one and drops its pick, with the kind it took. The page offers no way back when the left one has no menu.
 - **Who is not asked.** A place whose Pokémon fainted with nothing left to send in gets no menu, and neither does a Tatsugiri inside Dondozo. The page passes for it.
-- **Forced switches.** After one faint, or a U-turn, the party list opens for that place alone. After two faints the game opens a list for the left place and then one for the right, and Z in the second goes back to the first. With one Pokémon left, the left place takes it. The status line says "Pick who comes in for X."
+- **Forced switches.** After one faint, or a U-turn, the party list opens for that place alone. After two faints the game opens a list for the left place and then one for the right, and Z in the second goes back to the first. The status line says "Pick who comes in for X." With one Pokémon left for two empty places, you choose its place. The list for the left one has a way back, and the status line says "Pick who comes in on the left. Z leaves the left place empty." X sends the Pokémon in on the left. Z leaves that place empty and opens the list for the right one, where Z leads back to the left.
 
 A line that refuses one pick, such as the Bag or a locked move, opens that menu again and keeps the pick before it. When Showdown refuses the whole answer, the page prints its reason and asks both again, with both offers back. If the request closes while a menu is open, as after the other player's forfeit or the clock, the menu closes and the page drops the kept pick. A rejoin asks both again.
 
@@ -148,13 +148,13 @@ At `127.0.0.1` the page is a secure context and Emerald has its sound. At anothe
 Gen 9 singles and doubles with Team Preview, also where you bring part of the team, Champions and National Dex among them, and the Random Battles above:
 
 - The Team Preview picks in the Showdown tab, and the turn-1 start.
-- Moves, Mega Evolution, Z-Moves, Ultra Burst and Terastallization (Start in the move menu), switches, and the forced switch after a faint, where the game's party list opens at once with no way back (a double's second list has one).
+- Moves, Mega Evolution, Z-Moves, Ultra Burst and Terastallization (Start in the move menu), switches, and the forced switch after a faint, where the game's party list opens at once with no way back. In a double the second list has one, and so has the left list when one Pokémon is left for two places.
 - Refused picks with their line, as above.
 - In a double, each of your Pokémon gets its own menu ("How a double plays").
 - A foe's forme that Team Preview hides, such as Urshifu's, shows as it comes in, and so do a shiny foe that Team Preview showed plain and a foe's nickname. The page sends the Pokémon ahead of the part that brings it in; one that the game has already shown keeps what it had.
 - Illusion in your own team. A Zoroark or Zorua plays under the game's own Illusion: the picture, the name and the lines are those of the Pokémon it copies, while the moves, the HP and the party list are Zoroark's.
 - A benched Pokémon that heals with no log line (Regenerator, Natural Cure). Ahead of each menu the page writes its HP and status from Showdown's request, so the party list shows them.
-- Where the battle brings part of a team, the foe's row of balls at the intro shows as many as come.
+- Where the battle brings part of a team, each side's row of balls at the intro shows as many as come, in live play and in a replay.
 - Revival Blessing: after the turn's lines the game's own list for reviving opens, and the page says "Pick the Pokémon to revive in the game." A on a fainted Pokémon picks it. B does nothing there, and neither does A on a Pokémon that has not fainted.
 - National Dex's Return and Frustration, and Eevee's Extreme Evoboost, which also plays in a replay.
 - A recharge turn: Emerald says that the Pokémon must recharge and opens the menu, and any move passes the turn.
@@ -179,6 +179,7 @@ These stop or limit the battle later:
 - **A fainted Mega.** A Pokémon that fainted as a Mega or after its Ultra Burst keeps that form in the party list, while Showdown names its base form.
 - **More than four moves** (custom games). Emerald shows the first four and says so; you pick the others in your Showdown tab.
 - **Under a disguise** the level in your Pokémon's box is Zoroark's, while Showdown prints the copied one's. The cry at a faint is Zoroark's too, and the page does not handle a change of form while the disguise stands.
+- **A foe's Zoroark in a custom game with mixed levels** that leads under a disguise leaves the Pokémon it copied at Zoroark's level in its box for the rest of a live battle.
 - **A Morpeko** that Terastallized in its Hangry forme, fainted and came back by Revival Blessing shows the wrong picture.
 - **The summary's nature and ability** lines are the game's own, not Showdown's.
 - **Any other failed run** (the module's memory, a build that does not match, a game file that does not load, the worker) shows a sentence, such as "The game stopped during this battle. Report it with the link below.", and opens Join my battle again.
@@ -235,9 +236,9 @@ The page needs a secure context with isolation. `http://127.0.0.1` has both. Any
 
 Each run needs the module's outputs and a US Emerald dump at `IRV_BASE_ROM`. Run one at a time; each takes 1 to 3 GB. Frames go to a folder outside the tree.
 
-### `npm run wasm:live -- near|far|revive|doubles-near|doubles-far|vgc|natdex-near|natdex-far|natdex-doubles-near|natdex-doubles-far|dynamax|random-near|random-far|random-doubles-near|random-doubles-far|random-fox|random-foe-fox|random8-near|random8-far|random8-types|random8-fox|<seed> --out <dir> [--suspend]`
+### `npm run wasm:live -- near|far|revive|doubles-near|doubles-far|vgc|doubles-last|natdex-near|natdex-far|natdex-doubles-near|natdex-doubles-far|dynamax|random-near|random-far|random-doubles-near|random-doubles-far|random-fox|random-foe-fox|random8-near|random8-far|random8-types|random8-fox|<seed> --out <dir> [--suspend]`
 
-Plays a whole battle in the module in Node, by keys alone: `near`, `far`, `revive` and a bare seed in Gen 9 OU, `doubles-near` and `doubles-far` in Doubles OU, and `vgc` in VGC 2025 Reg I; the `natdex` runs in National Dex and its doubles, `dynamax` in Gen 8 (below) the `random` runs in Gen 9's Random Battles and the `random8` runs in Gen 8's. Their teams meet in `@pkmn/sim`, the page's own player writes the parts and takes the picks, and the module plays. The add-on, the browser and the worker are missing. A dry run without the module comes first: it counts the menus and the module's run must give the same choices. At each menu the run reads both parties from the game and compares species, level, HP and status with both players' requests (the far side's HP on the log's scale of 100). All seventeen setups passed on the build that brought stream version 20 (#258). At the end it compares the game's outcome with the simulator's winner.
+Plays a whole battle in the module in Node, by keys alone: `near`, `far`, `revive` and a bare seed in Gen 9 OU, `doubles-near`, `doubles-far` and `doubles-last` in Doubles OU, and `vgc` in VGC 2025 Reg I; the `natdex` runs in National Dex and its doubles, `dynamax` in Gen 8 (below) the `random` runs in Gen 9's Random Battles and the `random8` runs in Gen 8's. Their teams meet in `@pkmn/sim`, the page's own player writes the parts and takes the picks, and the module plays. The add-on, the browser and the worker are missing. A dry run without the module comes first: it counts the menus and the module's run must give the same choices. At each menu the run reads both parties from the game and compares species, level, HP and status with both players' requests (the far side's HP on the log's scale of 100). A foe on the bench is the exception: Showdown writes no line for a heal there, so the run compares its HP and status with what the log last showed. A foe that the log showed fainted and whose request says otherwise fell as another Pokémon's disguise: the run wants 0 HP in the game and skips the status, as for any fainted one. All seventeen setups passed on the build that brought stream version 20 (#258). At the end it compares the game's outcome with the simulator's winner.
 
 `near` and `far` are pinned seeds that the near and the far side win; each holds every scene: a move, a Tera, a switch, a forced switch, Bag, a locked move, Showdown's refusal and a winner.
 
@@ -246,15 +247,16 @@ Plays a whole battle in the module in Node, by keys alone: `near`, `far`, `reviv
 | 86   | near   | 41    | 34    | 492              | 61,097       | 148 s |
 | 35   | far    | 33    | 24    | 396              | 40,602       | 94 s  |
 
-The three runs of a double (`scripts/wasm-live-seeds.ts`):
+The four runs of a double (`scripts/wasm-live-seeds.ts`):
 
 | Run            | Seed | Winner | Turns | Menus |
 | -------------- | ---- | ------ | ----- | ----- |
 | `doubles-near` | 10   | near   | 21    | 52    |
 | `doubles-far`  | 34   | far    | 17    | 41    |
 | `vgc`          | 118  | near   | 11    | 26    |
+| `doubles-last` | 99   | far    | 17    | 40    |
 
-The dry run gives these figures, and `scripts/wasm-live-doubles.test.ts` pins them. `vgc` brings four of six and leaves the player's first member at home, so the party slots differ from the team's indexes, and the foe's Urshifu, whose forme Team Preview hides, comes in after the leads. A double's run must hold eleven scenes: a move aimed at a foe and one at the ally, a spread move, a switch at each place, one forced switch and two at once, Z back to the first Pokémon, Tera at the right place, the Bag and a locked move. It compares both parties at each menu as a single's run does, and the foe's Pokémon that stayed home must stand whole as Team Preview showed them. It also compares which party slot stands at each of the four positions.
+The dry run gives these figures, and `scripts/wasm-live-doubles.test.ts` pins them. `vgc` brings four of six and leaves the player's first member at home, so the party slots differ from the team's indexes, and the foe's Urshifu, whose forme Team Preview hides, comes in after the leads. `doubles-near`, `doubles-far` and `vgc` must each hold eleven scenes: a move aimed at a foe and one at the ally, a spread move, a switch at each place, one forced switch and two at once, Z back to the first Pokémon, Tera at the right place, the Bag and a locked move. `doubles-last` must hold two of its own, both at turn 12: with one Pokémon left for two places, Z leaves the left list, and the Pokémon goes in on the right. Each of the four compares both parties at each menu as a single's run does, and the foe's Pokémon that stayed home must stand whole as Team Preview showed them. It also compares which party slot stands at each of the four positions.
 
 `revive` plays seed 133 with a Pawmot in the near team in Clodsire's place: Pawmot uses Revival Blessing, the keys pick a fainted Pokémon from the game's list for reviving, and the run fails when no revival came up. It holds the scenes of the other two as well, in 42 menus and 32 turns.
 
@@ -278,7 +280,7 @@ Seed 86 played 32 moves, 2 switches and 4 forced switches, one Tera, Bag, a lock
 
 It fails by name on another pick than expected, a wrong species, HP or status, an outcome that differs from the simulator's winner, a menu that does not end within 600 frames of its last key, 3,600 frames with no new op while no menu is open, no END within 4,000 frames and 2,000 more per menu, a refused part, a child that prints no line for 180 seconds, and a scene its battle did not hold, whatever the seed.
 
-It does not compare the status and maximum HP of fainted Pokémon (the game keeps a status word at 0 HP where Showdown says `fnt`), the form of one that fainted after a Mega Evolution or an Ultra Burst, and the parties after the last menu (the requests close with the win). It prints what it left out.
+It does not compare the status and maximum HP of fainted Pokémon (the game keeps a status word at 0 HP where Showdown says `fnt`), the form of one that fainted after a Mega Evolution or an Ultra Burst, and the parties after the last menu (the requests close with the win). It prints what it left out. It compares a benched foe with the log, not with the foe's request.
 
 `--suspend` plays the same battle without shared memory, as a frame in another site's page does (`docs/wasm-spike.md`, "Without shared memory").
 
@@ -352,7 +354,9 @@ Plays a recorded battle live, with a stand-in request at each cut (`docs/wasm-sp
 ### What the runs do not compare or cover
 
 - The status and maximum HP of fainted Pokémon, the form of one that Mega Evolved or burst, and the parties after the last menu (`wasm:live`).
-- The parties and the four Pokémon on the field: `wasm:live` compares both parties and the four positions at every menu, `live:emerald` compares neither.
+- A foe's heal on the bench, which no log line tells: the runs hold the game to what the log last showed.
+- The source of your benched Pokémon's HP and status: the page corrects them from the request before the module's judge reads the game, so the judge cannot tell that correction from the translation's own values. The specs of `src/gen3/` check each correction in their pinned battles.
+- The parties and the four Pokémon on the field: `wasm:live` compares both parties and the four positions at every menu. `live:emerald --room --whole` compares both parties at every menu and no positions, and the other runs of `live:emerald` compare neither.
 - The audio worklet's fetch: the browser's request list does not show a worklet's file.
 - Showdown's own refusal of a pick, which only `wasm:live` meets.
 - The silent sound above, which the run exempts.
@@ -374,6 +378,6 @@ The first two runs of `live:emerald` were made before the stop on a refused part
 
 With `--room --whole` the run plays one battle to its end, both sides picking at random: yours by the game's keys, your friend's by commands of its own window. Nobody forfeits. It takes Gen 9 OU, Doubles OU and the random formats, on either client, and has 150 minutes by default. It fails when the server's log names no winner, when the page's line or the game's outcome names another, and on a pick the log shows otherwise.
 
-It reads no party from the game. It holds each menu's request against the party the game got at the start and each pick against Showdown's log; the module's runs compare the game's own parties. A switch under a disguise names the copied Pokémon in the log, so no line can show that pick. The run counts such picks and fails when more than half are of that kind. In Gen 8 your keys switch Dynamax on with the first move pick that has it on offer. The run fails when the game picked no Dynamax, or when the log of that turn lacks the one it picked.
+At each menu, both of a double's, the page reads both parties from the game in the frame in which the menu opens and hands them out as `irvEmeraldLive.parties()`: species, level, HP, maximum HP and status by party slot (#261). The run compares your side with the menu's request, the bench included, and the foe's side with your friend's latest request, its bench with the log, by the rule of `wasm:live`. It fails on a difference and on a menu it did not compare, and the report's check `parties` counts the menus and the Pokémon. It also holds each menu's request against the party the game got at the start, and each pick against Showdown's log. A switch under a disguise names the copied Pokémon in the log, so no line can show that pick. The run counts such picks and fails when more than half are of that kind. In Gen 8 your keys switch Dynamax on with the first move pick that has it on offer. The run fails when the game picked no Dynamax, or when the log of that turn lacks the one it picked.
 
-The first whole Random Battle in the room, in Firefox with the old client, took 36 turns and 39 menus, with 22.8 s from the press to the first menu and a median of 26.5 s a turn. The browser held at most 1,700 MB.
+The first whole Random Battle in the room, before the run compared the game's parties, in Firefox with the old client, took 36 turns and 39 menus, with 22.8 s from the press to the first menu and a median of 26.5 s a turn. The browser held at most 1,700 MB.
