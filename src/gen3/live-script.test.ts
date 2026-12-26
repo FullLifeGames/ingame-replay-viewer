@@ -79,4 +79,13 @@ describe('the script of a live battle (#258)', () => {
     expect([...(script?.poses?.values() ?? [])]).toEqual([2])
     expect(namesOf(script)).toEqual(['Zoroark', 'Scizor', 'Scizor'])
   })
+
+  // Scene (#261): Zoroark is nicknamed "Scizor", so both go by one name in the log.
+  it.each([80, 50])('gives the copied row where Zoroark has its name, of level %i', (level) => {
+    const named = { ...zoroark(MOVES), name: 'Scizor' }
+    const p1 = [named, ...team('Snorlax'), setOf('Scizor', MOVES, level)]
+    const { live } = battleOf(p1, 'gen9customgame', 'team 123')
+    const script = new LiveScripts().at(live.p1)
+    expect([...(script?.poses?.values() ?? [])]).toEqual([2])
+  })
 })

@@ -5,7 +5,7 @@
 // no Team Preview, whose members the backend finds by those names, and one where a member of the
 // player's party has Illusion. In every other battle the log's own names tell each member already.
 import type { LiveBattle } from '../live/battle'
-import { trueLog } from '../live/true-log'
+import { speciesIn, trueLog } from '../live/true-log'
 import { type Member, type Truth, truthAfter, truthOf } from '../live/truth'
 import { buildBattleScript } from '../script/build'
 import type { BattleScript } from '../script/events'
@@ -23,11 +23,18 @@ export interface PosedScript extends BattleScript {
 const detailsIn = (line: string | undefined): string =>
   (line?.split('|')[3] ?? '').replace(/, tera:\w+/, '')
 
-/** The member that goes by `name` in the log; of two alike the one with the details of `line`. */
+/** The row of the member that goes by `name` in the log. Of two alike it takes the one with the
+ * details of `line`, else its species, which a Zoroark of the same name lacks, else the one
+ * without Illusion. */
 function copiedBy(members: readonly Member[], name: string, line: string | undefined): number {
-  const alike = members.flatMap((member, row) => (member.name === name ? [row] : []))
-  const exact = alike.find((row) => members[row]?.details === detailsIn(line))
-  return exact ?? alike[0] ?? -1
+  const details = detailsIn(line)
+  const alike = members.filter((member) => member.name === name)
+  const copied =
+    alike.find((member) => member.details === details) ??
+    alike.find((member) => speciesIn(member.details) === speciesIn(details)) ??
+    alike.find((member) => !member.poses) ??
+    alike[0]
+  return copied === undefined ? -1 : members.indexOf(copied)
 }
 
 /** The near team of a battle with Team Preview by the names of the log. The preview lists species,

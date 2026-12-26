@@ -4,12 +4,12 @@
 // event of the battle script points at the log as Showdown wrote it.
 
 import { canShowAs, placeIn, stepOf } from './truth'
-import type { Step, Truth } from './truth'
+import type { Member, Step, Truth } from './truth'
 
 export interface TrueLog {
   readonly log: string
-  /** The name Showdown's log shows where a member with Illusion came in under another's, by the
-   * 0-based line of the send-in. */
+  /** The name Showdown's log shows where a member with Illusion came in under another's, or as
+   * another species under a name the two share, by the 0-based line of the send-in. */
   readonly poses: ReadonlyMap<number, string>
 }
 
@@ -95,6 +95,14 @@ function withDetails(line: string, details: string): string {
   return fields.join('|')
 }
 
+/** The species in the details of a send-in's line or of a request. */
+export const speciesIn = (details = ''): string => details.split(',', 1)[0] ?? ''
+
+/** Whether the send-in `line`, which names `name`, shows `member` as another one. A Zoroark can
+ * have the name of the member it copies; the species on the line differs then. */
+const posing = (member: Member, name: string, line: string): boolean =>
+  member.name !== name || speciesIn(line.split('|')[3]) !== speciesIn(member.details)
+
 /** `log` with the player's side by the names `truth` gives it, whole or a part from its start. */
 export function trueLog(truth: Truth, log: string): TrueLog {
   const walk: Walk = {
@@ -117,7 +125,7 @@ export function trueLog(truth: Truth, log: string): TrueLog {
     if (step?.kind !== 'in') return named
     const member = truth.members[walk.places[step.place] ?? -1]
     if (!member?.poses) return named
-    if (member.name !== step.name) poses.set(at, step.name)
+    if (posing(member, step.name, line)) poses.set(at, step.name)
     return withDetails(named, member.details)
   })
   return { log: lines.join('\n'), poses }

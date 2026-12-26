@@ -209,3 +209,17 @@ describe('a lead that leaves before turn 1', () => {
     ])
   })
 })
+
+// Scene (#261): Zoroark is nicknamed "Mew" and copies Mew, at its own level or at another.
+it.each([80, 50])('disguises a Zoroark named like the copied one of level %i', (level) => {
+  const named = { ...zoroark(MOVES), name: 'Mew' }
+  const p1 = [named, setOf('Blissey', MOVES), setOf('Mew', MOVES, level)]
+  const { first } = followed({ p1, p2: foes() }, 'gen9customgame', 'team 123')
+  const at = first.findIndex((one) => one.op === 'sendOut' && one.side === 'near')
+
+  expect(first.slice(at - 1, at + 1)).toMatchObject([
+    { op: 'disguise', side: 'near', slot: 2 },
+    { op: 'sendOut', side: 'near', slot: 0 },
+  ])
+  expect(textsOf(first).at(-1)).toBe('Go! Mew!')
+})
