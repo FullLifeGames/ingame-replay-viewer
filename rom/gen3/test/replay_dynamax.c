@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "battle_anim.h"
 #include "battle_gimmick.h"
 #include "battle_interface.h"
 #include "pokemon.h"
@@ -370,5 +371,172 @@ REPLAY_TEST("The healthboxes show the Dynamax in a double and behind a substitut
         EXPECT(ReplayTest_ShowsIndicator(GetBattlerAtPosition(REPLAY_POSITION_FAR_RIGHT), TAG_MISC_INDICATOR_PAL));
         EXPECT(ReplayTest_IsHealthboxCurrent(REPLAY_POSITION_NEAR_RIGHT));
         EXPECT(ReplayTest_IsHealthboxCurrent(REPLAY_POSITION_FAR_RIGHT));
+    }
+}
+
+// A Gigantamax (#259): the backend writes the form as a FORM_CHANGE without a look right before
+// DYNAMAX, whose switch-in loads the sprite, and the usual form the same way right before
+// DYNAMAX_END, whose animation loads it again. The sprite's height comes from the species of the last
+// animation (gAnimBattlerSpecies), so these tests play the animations.
+static void StartGigantamax(u32 species, u32 form)
+{
+    FORCE_MOVE_ANIM(TRUE);
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 0, species, 100);
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 1, SPECIES_WOBBUFFET, 100);
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 0, species, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_FormChangeAs(REPLAY_SIDE_NEAR, form, REPLAY_FORM_LOOK_NONE, FALSE);
+    ReplayStream_Dynamax(REPLAY_SIDE_NEAR);
+    ReplayStream_FormChangeAs(REPLAY_SIDE_FAR, form, REPLAY_FORM_LOOK_NONE, FALSE);
+    ReplayStream_Dynamax(REPLAY_SIDE_FAR);
+}
+
+static void EndGigantamax(u32 side, u32 species)
+{
+    ReplayStream_FlushTextBox();
+    ReplayStream_FormChangeAs(side, species, REPLAY_FORM_LOOK_NONE, FALSE);
+    ReplayStream_DynamaxEnd(side);
+}
+
+// The pause lets the sprites settle: a shadow hides while an animation runs.
+static void SettleAndEnd(void)
+{
+    ReplayStream_Pause(REPLAY_WAIT_LONG, 0);
+    ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+}
+
+// Both mons have the species, its picture and palette, stand at its height and have their usual size.
+static void ExpectBothShown(u32 species, u32 tintCoeff)
+{
+    u32 battler;
+
+    FORCE_MOVE_ANIM(FALSE);
+    for (battler = 0; battler < gBattlersCount; battler++)
+    {
+        const struct Sprite *sprite = &gSprites[gBattlerSpriteIds[battler]];
+
+        EXPECT_EQ(gBattleMons[battler].species, species);
+        EXPECT_EQ(GetMonData(GetBattlerMon(battler), MON_DATA_SPECIES), species);
+        EXPECT(!sprite->invisible);
+        EXPECT(ReplayTest_ShowsPictureOf(battler, species));
+        EXPECT(ReplayTest_IsPaletteBlended(battler, tintCoeff, DYNAMAX_TINT));
+        EXPECT_EQ(sprite->y, GetBattlerSpriteFinal_Y(battler, species, FALSE));
+        EXPECT_EQ(gOamMatrices[sprite->oam.matrixNum].d, 0x100);
+    }
+}
+
+// The far mon's shadow: two sprites of four tiles in a row, whose sheet holds each size's eight tiles
+// (SpriteCB_EnemyShadow).
+static void ExpectFarShadowOf(u32 species)
+{
+    u32 battler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+    const struct BattleHealthboxInfo *info = &gBattleSpritesDataPtr->healthBoxesData[battler];
+    const struct Sprite *left = &gSprites[info->shadowSpriteIdPrimary];
+    const struct Sprite *right = &gSprites[info->shadowSpriteIdSecondary];
+    const struct Sprite *mon = &gSprites[gBattlerSpriteIds[battler]];
+    s32 x = mon->x + gSpeciesInfo[species].enemyShadowXOffset;
+    s32 y = mon->y + gSpeciesInfo[species].enemyShadowYOffset + 16;
+    u32 tile = GetSpriteTileStartByTag(TAG_SHADOW_TILE) + 8 * gSpeciesInfo[species].enemyShadowSize;
+
+    FORCE_MOVE_ANIM(FALSE);
+    EXPECT(!left->invisible);
+    EXPECT(!right->invisible);
+    EXPECT_EQ(left->x, x - 16);
+    EXPECT_EQ(right->x, x + 16);
+    EXPECT_EQ(left->y, y);
+    EXPECT_EQ(right->y, y);
+    EXPECT_EQ(left->oam.tileNum + 0, tile);
+    EXPECT_EQ(right->oam.tileNum + 0, tile + 4);
+}
+
+REPLAY_TEST("A Gigantamax shows its form's picture near and far")
+{
+    STREAM
+    {
+        StartGigantamax(SPECIES_SNORLAX, SPECIES_SNORLAX_GMAX);
+        SettleAndEnd();
+    }
+    THEN
+    {
+        ExpectBothShown(SPECIES_SNORLAX_GMAX, DYNAMAX_TINT_COEFF);
+        EXPECT(!ReplayTest_ShowsPictureOf(REPLAY_POSITION_NEAR, SPECIES_SNORLAX));
+        EXPECT(!ReplayTest_ShowsPictureOf(REPLAY_POSITION_FAR, SPECIES_SNORLAX));
+    }
+}
+
+REPLAY_TEST("A Gigantamax's end shows the usual form again near and far")
+{
+    STREAM
+    {
+        StartGigantamax(SPECIES_SNORLAX, SPECIES_SNORLAX_GMAX);
+        EndGigantamax(REPLAY_SIDE_NEAR, SPECIES_SNORLAX);
+        EndGigantamax(REPLAY_SIDE_FAR, SPECIES_SNORLAX);
+        SettleAndEnd();
+    }
+    THEN { ExpectBothShown(SPECIES_SNORLAX, 0); }
+}
+
+// The battle's sprites load again when the party list closes (ReshowBattleScreenAfterMenu).
+REPLAY_TEST("A Gigantamax keeps its form's picture when the party list closes over it")
+{
+    static const u16 keys[] = {
+        DPAD_DOWN, A_BUTTON, REPLAY_TEST_KEY_LOOK(0), B_BUTTON, REPLAY_TEST_KEY_WAIT, REPLAY_TEST_KEY_WAIT, REPLAY_TEST_KEY_CLOSE(1),
+    };
+    struct ReplayStreamChoose choose = { .menu = REPLAY_CHOOSE_MENU_TURN, .moves = { { MOVE_TACKLE, 35, 35 } }, .order = { 0, 1, 2, 3, 4, 5 }, .taken = REPLAY_CHOOSE_TAKEN_NONE, .gigantamax = TRUE };
+
+    STREAM
+    {
+        StartGigantamax(SPECIES_SNORLAX, SPECIES_SNORLAX_GMAX);
+        ReplayStream_Choose(REPLAY_POSITION_NEAR, &choose);
+        SettleAndEnd();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        EXPECT_EQ(ReplayTest_Look(0)->partySpecies[0], SPECIES_SNORLAX_GMAX);
+        EXPECT_EQ(gReplayLive.end, REPLAY_LIVE_END_CLOSED);
+        ExpectBothShown(SPECIES_SNORLAX_GMAX, DYNAMAX_TINT_COEFF);
+        ExpectFarShadowOf(SPECIES_SNORLAX_GMAX);
+    }
+}
+
+REPLAY_TEST("The far shadow follows a Gigantamax")
+{
+    STREAM
+    {
+        StartGigantamax(SPECIES_SNORLAX, SPECIES_SNORLAX_GMAX);
+        SettleAndEnd();
+    }
+    THEN { ExpectFarShadowOf(SPECIES_SNORLAX_GMAX); }
+}
+
+REPLAY_TEST("The far shadow follows a Gigantamax's end")
+{
+    STREAM
+    {
+        StartGigantamax(SPECIES_SNORLAX, SPECIES_SNORLAX_GMAX);
+        EndGigantamax(REPLAY_SIDE_FAR, SPECIES_SNORLAX);
+        SettleAndEnd();
+    }
+    THEN { ExpectFarShadowOf(SPECIES_SNORLAX); }
+}
+
+// The game draws no shadow for the Gigantamax forms of Gengar and Garbodor (NO_SHADOW).
+REPLAY_TEST("A far Gengar has no shadow as a Gigantamax")
+{
+    u32 battler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+
+    STREAM
+    {
+        StartGigantamax(SPECIES_GENGAR, SPECIES_GENGAR_GMAX);
+        SettleAndEnd();
+    }
+    THEN
+    {
+        ExpectBothShown(SPECIES_GENGAR_GMAX, DYNAMAX_TINT_COEFF);
+        EXPECT(gSprites[gBattleSpritesDataPtr->healthBoxesData[battler].shadowSpriteIdPrimary].invisible);
+        EXPECT(gSprites[gBattleSpritesDataPtr->healthBoxesData[battler].shadowSpriteIdSecondary].invisible);
     }
 }

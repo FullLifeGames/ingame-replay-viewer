@@ -11,6 +11,7 @@
 #include "battle_util.h"
 #include "battle_util2.h"
 #include "bg.h"
+#include "decompress.h"
 #include "m4a.h"
 #include "main.h"
 #include "malloc.h"
@@ -896,6 +897,23 @@ bool32 ReplayTest_IsPaletteOfMon(u32 battler, struct Pokemon *mon, u32 coeff, u1
             return FALSE;
     }
     return TRUE;
+}
+
+bool32 ReplayTest_ShowsPictureOf(u32 battler, u32 species)
+{
+    u8 *picture = AllocZeroed(MAX_MON_PIC_FRAMES * MON_PIC_SIZE);
+    const u8 *shown = GetSpriteTiles(gBattlerSpriteIds[battler]);
+    bool32 shows = FALSE;
+    u32 i;
+
+    HandleLoadSpecialPokePic(!IsOnPlayerSide(battler), picture, species, GetMonData(GetBattlerMon(battler), MON_DATA_PERSONALITY));
+    for (i = 0; i < MAX_MON_PIC_FRAMES; i++)
+    {
+        if (memcmp(shown, picture + i * MON_PIC_SIZE, MON_PIC_SIZE) == 0)
+            shows = TRUE;
+    }
+    Free(picture);
+    return shows;
 }
 
 bool32 ReplayTest_ShowsIndicator(u32 battler, u32 paletteTag)

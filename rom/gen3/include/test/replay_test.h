@@ -91,6 +91,10 @@ bool32 ReplayTest_IsPaletteBlended(u32 battler, u32 coeff, u16 color);
 // The same with the palette of any mon, such as the one a disguise copies.
 bool32 ReplayTest_IsPaletteOfMon(u32 battler, struct Pokemon *mon, u32 coeff, u16 color);
 
+// Whether the battler's sprite draws the picture of species, the front one on the far side and the
+// back one on the near side, in either of its two frames.
+bool32 ReplayTest_ShowsPictureOf(u32 battler, u32 species);
+
 // The species a position's battler was disguised as by the game's Illusion state (SPECIES_NONE with
 // the state off) when the interpreter started op number op, recorded as the KO animation counter is.
 u32 ReplayTest_DisguiseAtOpStart(u32 op, u32 position);
