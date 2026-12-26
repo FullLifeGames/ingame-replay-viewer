@@ -283,7 +283,7 @@ export async function playScenes(battle: RoomBattle, first: OpenMenu): Promise<O
       plan.played(scene, played.shown)
       after = played.after
     } else await sendIn(battle, open)
-    open = await nextMenu(battle, open.name)
+    open = await nextMenu(battle, open)
     if (open.menu === 'turn') times.push(seconds(battle.turn.from))
   }
   run.report.check('turns', true, `from Blue's pick to the next turn's menu: ${times.join(', ')}`)

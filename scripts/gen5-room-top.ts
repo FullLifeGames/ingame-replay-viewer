@@ -211,7 +211,7 @@ async function playSingle(battle: RoomBattle, first: OpenMenu): Promise<string[]
       await sendIn(battle, open)
       state.so.asked = true
     } else if (!(await turnScene(battle, open, state))) return times
-    open = await nextMenu(battle, open.name)
+    open = await nextMenu(battle, open)
     if (open.menu === 'turn') times.push(seconds(battle.turn.from))
   }
 }
@@ -228,7 +228,7 @@ async function playDouble(battle: RoomBattle, first: OpenMenu): Promise<string[]
       await doubleTurn(battle, open)
       played += 1
     } else await sendBoth(battle)
-    open = await nextMenu(battle, open.name)
+    open = await nextMenu(battle, open)
     if (open.menu === 'turn') times.push(seconds(battle.turn.from))
   }
   return times

@@ -157,6 +157,7 @@ export function emeraldRoom({ canvas, audio, session }: EmeraldInRoom): EmeraldR
     started: () => run() !== undefined,
     stands: () => standsIn(session()),
     takes: () => ['playing', 'menu'].includes(session()?.player.progress().phase ?? ''),
+    catchesUp: () => goingOf(session()?.player.progress()) !== undefined,
     focus,
     sound,
     look: watched(session, fate, sound.note, began),

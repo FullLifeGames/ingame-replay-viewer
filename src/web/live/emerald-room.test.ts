@@ -141,6 +141,17 @@ describe('Emerald in the battle room (#248)', () => {
     expect(canvas.style.opacity).toBe('')
   })
 
+  // Scene: your foe forfeits while the game is on its way to turn 8 (#260).
+  it('offers to close a game that catches up with a battle that is over', async () => {
+    const { page, now, starts } = inFrame()
+    const { say } = page.connect()
+    starts()
+    now.progress = { phase: 'playing', going: 8 }
+    say('ended')
+    await looks()
+    expect(page.get('room-back').textContent).toBe('Close the game')
+  })
+
   // Scene: a browser that cannot suspend the module. The add-on waits ten seconds for the port.
   it('takes the port without a way to play, says why and offers to close', async () => {
     const { page, room, note } = inFrame({ plays: false })

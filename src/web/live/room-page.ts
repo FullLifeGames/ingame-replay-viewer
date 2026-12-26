@@ -72,6 +72,8 @@ export interface GameInRoom {
   stands?(): boolean
   /** The game has taken the battle and still loads: it plays the battle out, its end too. */
   takes?(): boolean
+  /** The game is on its way to a later turn, out of sight (#260). */
+  catchesUp?(): boolean
   /** Gives the keys to the game. */
   focus(): void
   readonly sound: Sound
@@ -277,6 +279,19 @@ function battleEnd(store: PortStore): { heard: () => void; came: () => boolean }
   }
 }
 
+/** Whether the bar offers to close the game. A game that has taken the battle plays its end in its
+ * own time. One that catches up with a battle that is over would take over a minute to get there, so
+ * the close is offered at once, and stays while the game plays the end. */
+function closing(game: GameInRoom, ended: () => boolean): (over: boolean) => boolean {
+  let onTheWay = false
+  return (over) => {
+    if (!ended()) return over
+    onTheWay ||= game.catchesUp?.() === true
+    const plays = game.started() || game.takes?.() === true
+    return over || onTheWay || !plays
+  }
+}
+
 /** Sets the page of `game` up for Showdown's battle room; undefined in a tab of its own. */
 export function roomPage(game: GameInRoom): Room | undefined {
   if (!isRoomFrame(window)) return undefined
@@ -291,10 +306,9 @@ export function roomPage(game: GameInRoom): Room | undefined {
   const views = roomViews(game.views, keys)
   const waits = waitWord(() => game.stands?.() ?? game.started())
   const file = gameFile(game, panels, waits.asks)
+  const closes = closing(game, end.came)
   const seen = (found: Found) => {
-    // A game that never started ends with its battle; one that has it ends it in its own time.
-    const plays = game.started() || game.takes?.() === true
-    back.over(found.over || (!plays && end.came()))
+    back.over(closes(found.over))
     file.look(found.over)
     waits.look(found)
   }
