@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { REJOIN_MS } from './room-view'
-import { battle, playing } from './room-view-testing'
+import { battle, playing, tab } from './room-view-testing'
 import { OTHER, ROOM } from './testing'
 
 describe('the keys', () => {
@@ -99,5 +99,31 @@ describe('the keys at the battle’s begin', () => {
     page.focus = ROOM
     follow(battle(1))
     expect(page.focus).toBe(ROOM)
+  })
+})
+
+// Scene: the player clicks into the chat and presses our button. Showdown's client keeps the focus
+// there, and the page in the frame takes a moment to answer.
+describe('the keys at a press from the chat', () => {
+  /** The press at turn 1, three looks, and then the page's answer. */
+  const pressedFromChat = (typing: boolean) => {
+    const showdown = tab()
+    showdown.follow(battle(1))
+    showdown.page.focus = ROOM
+    showdown.page.typing = typing
+    showdown.see(ROOM)
+    showdown.press()
+    for (let looks = 0; looks < 3; looks += 1) showdown.look()
+    showdown.frames[0]?.heard.answered()
+    showdown.look()
+    return [showdown.page.focus, showdown.frames[0]?.line]
+  }
+
+  it('go to the game once the page answers, from a chat box without text', () => {
+    expect(pressedFromChat(false)).toEqual(['game', true])
+  })
+
+  it('stay with a player who has text in the chat', () => {
+    expect(pressedFromChat(true)).toEqual([ROOM, false])
   })
 })

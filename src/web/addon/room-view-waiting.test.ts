@@ -3,8 +3,7 @@
 // when the battle begins.
 import { describe, expect, it } from 'vitest'
 
-import { battle, playing, SCENE } from './room-view-testing'
-import type { Tab } from './room-view-testing'
+import { battle, playing, SCENE, tab, type Tab } from './room-view-testing'
 import { OTHER, ROOM } from './testing'
 
 const IN_SCENE = { overlaid: true }
@@ -30,6 +29,7 @@ const AWAY = { frame: 'away', button: BACK }
 describe('the frame over Showdown’s lead buttons', () => {
   it('stays while the page asks for something, such as its game file', () => {
     const showdown = playing()
+    showdown.frame.heard.waits(false)
     showdown.see(ROOM, IN_SCENE)
     expect(where(showdown)).toEqual(THERE)
   })
@@ -100,6 +100,7 @@ describe('the frame over Showdown’s lead buttons', () => {
   // Scene: the player looks at Showdown's view at the prompt and comes back, then picks the file.
   it('still clears the view after a way back that was pressed before the frame ever did', () => {
     const showdown = playing()
+    showdown.frame.heard.waits(false)
     showdown.see(ROOM, IN_SCENE)
     showdown.frame.heard.back()
     showdown.press()
@@ -150,6 +151,75 @@ describe('the frame over Showdown’s lead buttons', () => {
     showdown.see(OTHER)
     expect(where(showdown)).toEqual({ frame: 'away', button: undefined })
     showdown.see(ROOM, IN_SCENE)
+    expect(where(showdown)).toEqual(AWAY)
+  })
+})
+
+// Scene: a low window at Team Preview, the press. The page takes a moment to answer, and then it
+// reads the game file the browser keeps: Showdown's lead buttons stay free all that time.
+describe('the lead’s buttons from the press on', () => {
+  /** A tab whose player has just pressed the button; the page has said nothing yet. */
+  const pressed = () => {
+    const showdown = tab()
+    showdown.follow(battle())
+    showdown.see(ROOM, IN_SCENE)
+    showdown.press()
+    const [frame] = showdown.frames
+    if (frame === undefined) throw new Error('no frame came')
+    return { ...showdown, frame }
+  }
+
+  it('are free from the first look', () => {
+    expect(where(pressed())).toEqual(AWAY)
+  })
+
+  it('get the frame once the page has something to ask', () => {
+    const showdown = pressed()
+    showdown.frame.heard.answered()
+    showdown.frame.heard.waits(false)
+    showdown.look()
+    expect(where(showdown)).toEqual(THERE)
+  })
+
+  // Scene: the page server is of an older build, which says only that it waits.
+  it('get the frame where the page says nothing for a second after its answer', () => {
+    const showdown = pressed()
+    showdown.page.now = 5_000
+    showdown.frame.heard.answered()
+    showdown.page.now = 5_999
+    showdown.look()
+    expect(where(showdown)).toEqual(AWAY)
+    showdown.page.now = 6_000
+    showdown.look()
+    expect(where(showdown)).toEqual(THERE)
+  })
+
+  it('get the frame with its sentence where the page does not answer at all', () => {
+    const showdown = pressed()
+    showdown.page.now = 60_000
+    showdown.look()
+    expect(where(showdown)).toEqual(AWAY)
+    showdown.frame.heard.silent()
+    showdown.look()
+    expect(where(showdown)).toEqual(THERE)
+  })
+
+  it('get the frame where the add-on has no address that the browser loads', () => {
+    const showdown = tab(undefined, undefined, { pageless: true })
+    showdown.follow(battle())
+    showdown.see(ROOM, IN_SCENE)
+    showdown.press()
+    expect(where(showdown)).toEqual(THERE)
+  })
+
+  // Scene: the page in the frame loads anew before the battle began.
+  it('are free again while a reloaded page has said nothing', () => {
+    const showdown = pressed()
+    showdown.frame.heard.answered()
+    showdown.frame.heard.waits(false)
+    showdown.look()
+    showdown.frame.heard.waits(undefined)
+    showdown.look()
     expect(where(showdown)).toEqual(AWAY)
   })
 })

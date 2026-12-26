@@ -1,32 +1,51 @@
-// What the room's page tells the add-on about turn 1 (room-port.ts): `waiting` while the game has its
-// file and has nothing for the player to do or read, and `show` once that ends. The add-on may then
-// clear Showdown's lead buttons (../addon/room-view.ts). The live pages write their line for the
-// Showdown tab into #link, where a sentence is one to read.
+// What the room's page tells the add-on about turn 1 (room-port.ts): `waiting` while the player has
+// nothing to do or read in it, from the port's arrival on, and `show` once it has: the prompt for
+// the game file, a sentence, or the started game. The add-on may then clear Showdown's lead buttons
+// (../addon/room-view.ts), and covers them for nothing else. The live pages write their line for
+// the Showdown tab into #link, where a sentence is one to read.
 import { sayWord } from './room-port.ts'
 import type { Port } from '../addon/port-store.ts'
 import type { Note } from './room-note.ts'
 
 const spoken = (): boolean => (document.getElementById('link')?.textContent ?? '').trim() !== ''
 
+/** What a look at the game found. */
+interface Looked {
+  readonly note: Note | undefined
+  readonly over: boolean
+}
+
 export function waitWord(started: () => boolean) {
   let port: Pick<Port, 'postMessage'> | undefined
-  let file = false
-  let said = false
+  /** The page asks the player for the game file. */
+  let asking = false
+  let found: Looked = { note: undefined, over: false }
+  let said: boolean | undefined
+  const tell = () => {
+    const waits = !asking && !started() && found.note === undefined && !found.over && !spoken()
+    if (port === undefined || waits === said) return
+    said = waits
+    sayWord(port, waits ? 'waiting' : 'show')
+  }
   return {
-    /** The game has its file. */
+    /** The prompt for the game file stands, or the file it took is refused. */
+    asks: () => {
+      asking = true
+      tell()
+    },
+    /** The game has its file. The next look says what the page does with it. */
     file: () => {
-      file = true
+      asking = false
     },
     /** The port is there: the words go from now on. */
     connect: (to: Pick<Port, 'postMessage'>) => {
       port = to
+      tell()
     },
     /** A look at the game. */
-    look: ({ note, over }: { readonly note: Note | undefined; readonly over: boolean }) => {
-      const waits = file && !started() && note === undefined && !over && !spoken()
-      if (port === undefined || waits === said) return
-      said = waits
-      sayWord(port, waits ? 'waiting' : 'show')
+    look: (looked: Looked) => {
+      found = looked
+      tell()
     },
   }
 }

@@ -28,7 +28,7 @@ function link() {
     silent: vi.fn(),
     back: vi.fn(),
     closed: vi.fn(),
-    waits: vi.fn<(on: boolean) => void>(),
+    waits: vi.fn<(on: boolean | undefined) => void>(),
     view: vi.fn<(view: string) => void>(),
     stand: vi.fn<(word: string) => void>(),
   }
@@ -98,7 +98,7 @@ describe('the page’s wait for the battle', () => {
     sayWord(page.port, 'waiting')
     sayWord(page.port, 'show')
     await portsQuiet()
-    expect(heard.waits.mock.calls).toEqual([[false], [true], [false]])
+    expect(heard.waits.mock.calls).toEqual([[undefined], [true], [false]])
     expect(heard.back).not.toHaveBeenCalled()
     expect(heard.closed).not.toHaveBeenCalled()
   })
@@ -110,7 +110,7 @@ describe('the page’s wait for the battle', () => {
     for (const word of ['top', 'both'] as const) sayWord(port, word)
     await portsQuiet()
     expect(heard.view.mock.calls).toEqual([['top'], ['both']])
-    expect(heard.waits.mock.calls).toEqual([[false]])
+    expect(heard.waits.mock.calls).toEqual([[undefined]])
   })
 
   // Scene: the page reloads itself while the add-on has its word that it waits.
@@ -120,7 +120,7 @@ describe('the page’s wait for the battle', () => {
     sayWord(pageOn(handed).port, 'waiting')
     await portsQuiet()
     made.loaded()
-    expect(heard.waits).toHaveBeenLastCalledWith(false)
+    expect(heard.waits).toHaveBeenLastCalledWith(undefined)
   })
 })
 

@@ -30,8 +30,9 @@ export interface LinkParts {
     readonly back: () => void
     /** The player pressed "Close the game". */
     readonly closed: () => void
-    /** The page's game waits for the battle to begin, or no longer does. A load ends the wait. */
-    readonly waits: (on: boolean) => void
+    /** The page's game waits for the battle to begin, or no longer does; neither is known of a page
+     * that just loaded and has said nothing. */
+    readonly waits: (on: boolean | undefined) => void
     /** The page says which of the game's screens it shows (#257). */
     readonly view: (view: ViewWord) => void
     /** The page says where the player wants both screens. */
@@ -63,7 +64,7 @@ export function frameLink({ store, hand, heard }: LinkParts): FrameLink {
   }
   const loaded = () => {
     wait()
-    heard.waits(false)
+    heard.waits(undefined)
     const { port1, port2 } = new MessageChannel()
     port = port1
     port1.addEventListener('message', () => {

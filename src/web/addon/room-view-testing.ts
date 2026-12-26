@@ -8,7 +8,8 @@ import type { Box } from './room-place'
 import type { RoomGame } from './room-game'
 import type { RoomHalf } from './room-half'
 import { startRoomView } from './room-view'
-import type { Battle, FrameHeard, FramePlace, RoomSight, ViewButton, ViewFrame } from './room-view'
+import type { FrameHeard, FramePlace, ViewFrame } from './room-frame'
+import type { Battle, RoomSight, ViewButton } from './room-view'
 import { OTHER, ROOM } from './testing'
 
 export const SCENE: Box = { left: 0, top: 56, width: 640, height: 360 }
@@ -27,6 +28,8 @@ interface Shown {
   readonly game: string
   readonly heard: FrameHeard
   readonly words: ToPage[]
+  /** The page took its port: before that the real frame gives nothing the focus. */
+  answers: boolean
   place: FramePlace | undefined
   line: boolean
   gone: boolean
@@ -48,13 +51,19 @@ interface PageState {
 
 /** What the browser and the page server give: suspension, and the paths the server names. */
 interface Has {
-  readonly suspends: boolean
-  readonly paths: readonly string[]
+  readonly suspends?: boolean
+  readonly paths?: readonly string[]
+  /** The frame has no page that it could load. */
+  readonly pageless?: boolean
 }
 
-const ALL: Has = { suspends: true, paths: [LIVE_PAGE_PATH, EMERALD_LIVE_PATH] }
+const ALL = { suspends: true, paths: [LIVE_PAGE_PATH, EMERALD_LIVE_PATH] }
 
-const given = ({ suspends, paths }: Has, rooms: ReadonlySet<string>, page: PageState) => ({
+const given = (
+  { suspends = ALL.suspends, paths = ALL.paths }: Has,
+  rooms: ReadonlySet<string>,
+  page: PageState,
+) => ({
   typing: () => page.typing,
   holds: (room: string) => rooms.has(room),
   suspends,
@@ -69,7 +78,7 @@ const fakeFrame = (shown: Shown, page: PageState): ViewFrame => ({
   say: (word) => shown.words.push(word),
   focused: () => page.focus === 'game',
   focus: () => {
-    page.focus = 'game'
+    if (shown.answers) page.focus = 'game'
   },
   blur: () => {
     page.focus = 'nothing'
@@ -81,6 +90,27 @@ const fakeFrame = (shown: Shown, page: PageState): ViewFrame => ({
     shown.gone = true
   },
 })
+
+/** Opens a frame of the view's and keeps it in `frames`. */
+const framesInto =
+  (frames: Shown[], page: PageState, { pageless }: Has) =>
+  ({ name }: RoomGame, heard: FrameHeard): ViewFrame => {
+    const answered = () => {
+      shown.answers = true
+      heard.answered()
+    }
+    const shown: Shown = {
+      game: name,
+      heard: { ...heard, answered },
+      answers: false,
+      words: [],
+      place: undefined,
+      line: false,
+      gone: false,
+    }
+    frames.push(shown)
+    return { ...fakeFrame(shown, page), pageless }
+  }
 
 const fakeSound = (page: PageState) => ({
   hush: () => {
@@ -101,7 +131,7 @@ const freshPage = (): PageState => ({
 })
 
 /** Showdown's page with the view on it: the rooms in sight, the focus and the frames by hand. */
-export function tab(first?: Battle, half?: RoomHalf, has: Has = ALL) {
+export function tab(first?: Battle, half?: RoomHalf, has: Has = {}) {
   const store = half?.store ?? portStore('showdown')
   const rooms = new Set([ROOM, OTHER, EMERALD_ROOM])
   const sights = new Map<string, RoomSight>()
@@ -123,18 +153,7 @@ export function tab(first?: Battle, half?: RoomHalf, has: Has = ALL) {
       page.button = button
     },
     ...given(has, rooms, page),
-    frame: ({ name }, heard) => {
-      const shown: Shown = {
-        game: name,
-        heard,
-        words: [],
-        place: undefined,
-        line: false,
-        gone: false,
-      }
-      frames.push(shown)
-      return fakeFrame(shown, page)
-    },
+    frame: framesInto(frames, page, has),
     sound: fakeSound(page),
     nextLook: (look) => looks.push(look),
     now: () => page.now,

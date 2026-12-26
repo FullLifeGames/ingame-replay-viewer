@@ -17,6 +17,7 @@ import {
   drawInScene,
   forfeit,
   IN_SCENE,
+  nextPreview,
   onScene,
   pickLeadInScene,
   setLayout,
@@ -67,3 +68,54 @@ for (const way of IN_SCENE) {
     await player.tabs.context.close()
   })
 }
+
+/** Runs in Showdown's page: notes whether our frame shows at any of the browser's frames from now
+ * on. */
+function watchFrame(): void {
+  const scope = globalThis as unknown as {
+    irvShowed: boolean
+    document: { querySelector(selector: string): unknown }
+    getComputedStyle(element: unknown): { visibility: string }
+    requestAnimationFrame(look: () => void): void
+  }
+  scope.irvShowed = false
+  const look = () => {
+    const frame = scope.document.querySelector('#irv-room')
+    if (frame !== null && scope.getComputedStyle(frame).visibility === 'visible') {
+      scope.irvShowed = true
+    }
+    scope.requestAnimationFrame(look)
+  }
+  look()
+}
+
+// Scene: the browser keeps the game file, so from the press to the battle's start the page has
+// nothing to ask for.
+test('never lays the frame over the lead with a kept file', async ({ browser }) => {
+  const [way] = IN_SCENE
+  const first = await atPreview(browser, stack, 'new')
+  await drawInScene(first, way)
+  await button(first).click()
+  await pickFile(first.inFrame)
+  await pickLeadInScene(first)
+  await expect(first.game.locator('#game canvas')).toBeVisible({ timeout: 60_000 })
+  await setLayout(first, null)
+
+  const player = await nextPreview(stack, first)
+  await drawInScene(player, way)
+  await player.s.evaluate(watchFrame)
+  await button(player).click()
+  await expect(button(player)).toHaveText('Back to Black 2')
+  await expect(player.game.locator('#room-back')).toBeEnabled({ timeout: 60_000 })
+  // Past the moment the add-on gives a page that says nothing of its wait.
+  await player.s.waitForTimeout(3000)
+  await expect(player.game.locator('#room-pick')).toBeHidden()
+  const showed = () => (globalThis as unknown as { irvShowed: boolean }).irvShowed
+  expect(await player.s.evaluate(showed)).toBe(false)
+  await pickLeadInScene(player)
+  await expect(player.game.locator('#game canvas')).toBeVisible({ timeout: 60_000 })
+  await onScene(player, true, 'at turn 1')
+  await setLayout(player, null)
+  await forfeit(player)
+  await player.tabs.context.close()
+})

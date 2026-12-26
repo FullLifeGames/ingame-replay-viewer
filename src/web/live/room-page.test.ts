@@ -285,7 +285,8 @@ describe('the words over the port', () => {
     await looks()
     expect(back.textContent).toBe('Close the game')
     back.click()
-    expect(heard).toEqual([{ content: [] }, { room: 'back' }, { room: 'close' }])
+    const words = ['waiting', 'back', 'show', 'close'].map((room) => ({ room }))
+    expect(heard).toEqual([{ content: [] }, ...words])
   })
 
   // Scene: a pad still speaks to a game in a frame that is out of sight.

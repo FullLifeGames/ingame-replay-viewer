@@ -121,8 +121,9 @@ function filePrompt() {
   }
 }
 
-/** The room's file: the kept one, or the one picked at the prompt. `came` resolves with it. */
-function gameFile(game: GameInRoom, panels: RoomPanels) {
+/** The room's file: the kept one, or the one picked at the prompt. `came` resolves with it. `asks`
+ * runs once the page asks for the file, or says why it does not take the kept one. */
+function gameFile(game: GameInRoom, panels: RoomPanels, asks: () => void) {
   const prompt = filePrompt()
   const panel = wireKept(panels, () => void kept.forget())
   const store = keptFile(indexedBox(), game.keptAs, (file) => game.passes(file))
@@ -138,7 +139,17 @@ function gameFile(game: GameInRoom, panels: RoomPanels) {
       kept.picked(file)
       arrived()
     },
-    takeKept: (use: (file: File) => Promise<void>) => void kept.start(use, prompt.ask),
+    takeKept: (use: (file: File) => Promise<void>) => {
+      const taking = (file: File) =>
+        use(file).catch((error: unknown) => {
+          asks()
+          throw error
+        })
+      void kept.start(taking, () => {
+        prompt.ask()
+        asks()
+      })
+    },
     look: (over: boolean) => {
       kept.look(game.started(), over)
     },
@@ -254,8 +265,8 @@ export function roomPage(game: GameInRoom): Room | undefined {
   const { panels, sound, back } = bar(game, silence)
   const { keys } = panels
   const views = roomViews(game.views, keys)
-  const file = gameFile(game, panels)
   const waits = waitWord(() => game.started())
+  const file = gameFile(game, panels, waits.asks)
   const seen = (found: Found) => {
     back.over(found.over)
     file.look(found.over)

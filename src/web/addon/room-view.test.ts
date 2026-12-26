@@ -83,7 +83,7 @@ describe('the press', () => {
     follow(battle())
     see(ROOM)
     press()
-    page.focus = ROOM
+    Object.assign(page, { focus: ROOM, typing: true })
     look()
     frames[0]?.heard.answered()
     look()

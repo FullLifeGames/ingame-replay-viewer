@@ -7,10 +7,12 @@ import { fakePage } from './room-dom-testing'
 import type { Note } from './room-note'
 import { type GameInRoom, roomPage } from './room-page'
 
+const kept = vi.hoisted(() => ({ file: undefined as File | undefined }))
+
 vi.mock('../kept-file.ts', () => ({
   indexedBox: () => undefined,
   keptFile: () => ({
-    read: () => Promise.resolve(undefined),
+    read: () => Promise.resolve(kept.file),
     write: () => Promise.resolve('kept'),
     forget: () => Promise.resolve(true),
   }),
@@ -67,11 +69,33 @@ describe('the word that the game waits', () => {
     expect(words()).toEqual(['waiting'])
   })
 
-  it('does not go out before the file', async () => {
+  it('goes out at the connect, while the page reads the kept file', () => {
     const { page } = tin()
     const { heard } = page.connect()
-    await looks(3)
-    expect(heard).toEqual([{ content: [] }])
+    expect(heard).toContainEqual({ room: 'waiting' })
+  })
+
+  it('is taken back for the prompt, and goes out again with the picked file', async () => {
+    const { page, room } = tin()
+    const { heard } = page.connect()
+    const words = () => heard.flatMap((each) => (isRecord(each) && each.room ? [each.room] : []))
+    room.takeKept(() => Promise.resolve())
+    await looks()
+    expect(words()).toEqual(['waiting', 'show'])
+    room.picked(new File(['tin'], 'tin.bin'))
+    await looks()
+    expect(words()).toEqual(['waiting', 'show', 'waiting'])
+  })
+
+  // Scene: the kept file passes its check, and the page then cannot build the game from it.
+  it('is taken back where the page refuses the kept file', async () => {
+    kept.file = new File(['tin'], 'tin.bin')
+    const { page, room } = tin()
+    const { heard } = page.connect()
+    room.takeKept(() => Promise.reject(new Error('no game in it')))
+    await looks()
+    expect(heard).toContainEqual({ room: 'show' })
+    kept.file = undefined
   })
 
   it('goes out once the port comes, however late', async () => {
