@@ -9,6 +9,9 @@ type GenerationsDex = ConstructorParameters<typeof Generations>[0]
 
 type Details = Parameters<Side['addPokemon']>[0]
 
+/** Details as a switch line writes them, by the client's brand. */
+type Written = NonNullable<Parameters<Pokemon['checkDetails']>[0]>
+
 /** Every entry a client's team has held, also one that another entry has replaced since. */
 const indices = new WeakMap<Pokemon, number>()
 
@@ -48,6 +51,15 @@ export function shownSpeciesOf(pokemon: Pokemon): string {
  */
 const identityOf = ({ searchid }: Pick<Details, 'searchid'>): string =>
   searchid.replace(/, tera:\w+/, '').replace(/^(p\d)[a-z]:/, '$1:')
+
+/** The level as details write it (`, L80`); they leave level 100 out. */
+const LEVEL = /, L\d+/
+
+/** `details` with the level that `other` has, in the place where details write it. */
+const atLevelOf = (details: string, other: string): Written =>
+  details
+    .replace(LEVEL, '')
+    .replace(/^[^,]*/, (species) => `${species}${LEVEL.exec(other)?.[0] ?? ''}`) as Written
 
 /**
  * A Pokémon that takes its own entry of Team Preview while another entry that has appeared shows
@@ -102,6 +114,25 @@ class SteadySide extends Side {
     if (!shown || this.battle.speciesClause || this.mayPose()) throw new AlikeInTeam()
   }
 
+  /**
+   * The entry a disguise shows at a level of its own, or undefined. Illusion copies the name and
+   * the details of another member but keeps its own level, as a custom game with mixed levels
+   * shows. A full team has no room for a new entry: where a member can have Illusion and no unseen
+   * entry of Team Preview fits the details, the Pokémon is the one that showed this name and species
+   * before, else the one of Team Preview with this species.
+   */
+  private posedEntry(details: Details): Pokemon | undefined {
+    if (this.team.length < this.totalPokemon || !this.mayPose()) return undefined
+    const text = (details as { details?: string }).details?.replace(/, tera:\w+/, '') ?? ''
+    const unseen = this.team.filter((member) => !member.searchid)
+    if (unseen.some((member) => member.checkDetails(text as Written))) return undefined
+    const unlevelled = (one: Pick<Details, 'searchid'>) => identityOf(one).replace(LEVEL, '')
+    const shown = this.team.find(
+      (member) => member.searchid && unlevelled(member) === unlevelled(details),
+    )
+    return shown ?? unseen.find((member) => member.checkDetails(atLevelOf(text, member.details)))
+  }
+
   /** Whether a member of the team can have Illusion in the log's generation. */
   private mayPose(): boolean {
     const { species } = this.battle.gen
@@ -123,7 +154,7 @@ class SteadySide extends Side {
     const benched = alike.find((member) => !member.fainted && !this.active.includes(member))
     const { gen, speciesClause } = this.battle
     const single = gen.num >= 5 || speciesClause || this.team.length >= this.totalPokemon
-    const entry = benched ?? (single ? alike[0] : undefined)
+    const entry = benched ?? (single ? alike[0] : undefined) ?? this.posedEntry(details)
     return entry === undefined ? -1 : this.team.indexOf(entry)
   }
 }
