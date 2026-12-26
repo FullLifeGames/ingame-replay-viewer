@@ -105,6 +105,15 @@ window.EJS_emulator = {
 }
 fake.start = () => { box.append(canvas); window.EJS_onGameStart() }
 if (!options.fails && !options.loads) fake.start()
+// EmulatorJS's bar at a failed start: every button gone but Settings.
+if (options.fails) {
+  const menu = document.createElement('div')
+  menu.className = 'ejs_menu_bar'
+  const settings = document.createElement('button')
+  settings.textContent = 'Settings'
+  menu.append(settings)
+  box.append(menu)
+}
 `
 
 /** Runs in each document before its own scripts. */

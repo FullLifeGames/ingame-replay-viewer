@@ -27,6 +27,13 @@ html.in-room #game {
 html.in-room #emulator-menu {
   display: none;
 }
+/* A stop or a failed start leaves nothing to press: EmulatorJS keeps a Settings button in its bar
+ * at a failed start. */
+html.in-room
+  body:has(#room-note:not([hidden], [data-kind='sound'], [data-kind='busy']))
+  .ejs_menu_bar {
+  display: none;
+}
 /* The room's note says it whole, so the bar does not say it cut (../live/room.css). */
 html.in-room body:has(#room-note:not([hidden], [data-kind='sound'])) #above-game {
   display: none;

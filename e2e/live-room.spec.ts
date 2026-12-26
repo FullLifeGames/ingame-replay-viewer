@@ -235,6 +235,9 @@ test('names WebGL when the browser has none', async ({ page }) => {
   const sentence = await sentenceOf(room, battleTo(1).messages)
   await expect(sentence).toHaveText(NO_WEBGL, { timeout: 30_000 })
   await expect(room.game.locator('#status')).toBeHidden()
+  // EmulatorJS keeps its Settings button at a failed start; the room shows the sentence alone.
+  await expect(room.game.locator('.ejs_menu_bar button')).toHaveCount(1)
+  await expect(room.game.getByRole('button', { name: 'Settings' })).toBeHidden()
 })
 
 test("shows a stop's whole sentence in the game's place", async ({ page }) => {
