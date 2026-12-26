@@ -456,6 +456,55 @@ REPLAY_TEST("Live double: the second list with a way back still picks a mon")
     }
 }
 
+// One mon is left for two empty places (#261): Blissey has no HP, so Starmie alone can come in. The left
+// place is asked first, and B leaves it empty.
+static void OneIsLeft(void)
+{
+    ReplayStream_MaxHp(REPLAY_SIDE_NEAR, 3, 100, 0);
+    BothFaint();
+    ChooseSwitch(NEAR, REPLAY_CHOOSE_TAKEN_NONE, TRUE);
+}
+
+REPLAY_TEST("Live double: with one mon left for two places B ends the left list as BACK")
+{
+    static const u16 keys[] = { LOOK(0), B_BUTTON };
+
+    STREAM
+    {
+        StartDouble();
+        OneIsLeft();
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        EXPECT_EQ(ReplayTest_Look(0)->position, NEAR);
+        ExpectEnded(REPLAY_LIVE_END_BACK, 0, 1);
+    }
+}
+
+REPLAY_TEST("Live double: after BACK in the left list the right one sends the last mon in")
+{
+    static const u16 keys[] = { B_BUTTON, LIST_CLOSES, LOOK(0), DPAD_DOWN, DPAD_DOWN, A_BUTTON, A_BUTTON };
+
+    STREAM
+    {
+        StartDouble();
+        OneIsLeft();
+        ChooseSwitch(NEAR_RIGHT, REPLAY_CHOOSE_TAKEN_NONE, TRUE);
+        ReplayStream_SwitchIn(NEAR_RIGHT, 2, 100, REPLAY_STATUS_NONE);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        EXPECT_EQ(ReplayTest_Look(0)->position, NEAR_RIGHT);
+        ExpectEnded(REPLAY_LIVE_END_SWITCH, 2, 2);
+        EXPECT_EQ(gBattleMons[NEAR_RIGHT].species, sNearSpecies[2]);
+        EXPECT_EQ(gBattleMons[NEAR].hp, 0);
+    }
+}
+
 REPLAY_TEST("Live double: the right battler's forced list without a way back refuses B and the taken mon")
 {
     static const u16 keys[] = { B_BUTTON, LOOK(0), DPAD_DOWN, DPAD_DOWN, A_BUTTON, A_BUTTON, REFUSAL_GOES, DPAD_DOWN, A_BUTTON, A_BUTTON };

@@ -222,6 +222,8 @@ struct ReplayTestLook
     struct ChooseMoveStruct info;
     u16 ownMoves[MAX_MON_MOVES];
     u16 partySpecies[PARTY_SIZE]; // gPlayerParty in row order: what the party list draws
+    u16 partyHp[PARTY_SIZE];
+    u32 partyStatus[PARTY_SIZE];
     u8 triggerSpriteId;
     bool8 triggerVisible;
     bool8 descriptionOpen;

@@ -656,7 +656,11 @@ static void TakeLook(u32 n)
     for (i = 0; i < MAX_MON_MOVES; i++)
         look->ownMoves[i] = gBattleMons[battler].moves[i];
     for (i = 0; i < PARTY_SIZE; i++)
+    {
         look->partySpecies[i] = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES);
+        look->partyHp[i] = GetMonData(&gPlayerParty[i], MON_DATA_HP);
+        look->partyStatus[i] = GetMonData(&gPlayerParty[i], MON_DATA_STATUS);
+    }
     look->triggerSpriteId = sprite;
     look->triggerVisible = sprite != 0xFF && gSprites[sprite].inUse && !gSprites[sprite].invisible;
     look->descriptionOpen = gBattleStruct->descriptionSubmenu;
