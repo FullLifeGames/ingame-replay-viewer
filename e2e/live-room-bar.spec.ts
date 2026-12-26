@@ -66,6 +66,21 @@ async function expectInBar({ game }: RoomPage, id: string): Promise<void> {
   expect(box.y + box.height, id).toBeLessThanOrEqual(SCENE.top + ROOM_BAR)
 }
 
+/** What shows with `line` above the game: it, and the status line under it. One call, since the
+ * page's next look takes a line away that its live play never said. */
+const aboveWith = ({ game }: RoomPage, line: string) =>
+  game.locator('#room-lines').evaluate((element, text) => {
+    interface Line {
+      textContent: string
+      getClientRects(): { length: number }
+    }
+    const lines = element as unknown as { querySelector(selector: string): Line }
+    const above = lines.querySelector('#above-game p')
+    above.textContent = text
+    const shows = (line: Line) => line.getClientRects().length > 0
+    return { above: shows(above), status: shows(lines.querySelector('#status')) }
+  }, line)
+
 test("holds each of the live lines whole in the bar, the Showdown tab's first", async ({
   page,
 }) => {
@@ -100,9 +115,7 @@ test("holds each of the live lines whole in the bar, the Showdown tab's first", 
   ]) {
     await expectInBar(room, id)
   }
-  await write('#above-game p', SENT_LINE)
-  await expect(game.locator('#above-game p')).toBeVisible()
-  await expect(game.locator('#status')).toBeHidden()
+  expect(await aboveWith(room, SENT_LINE)).toEqual({ above: true, status: false })
   for (const line of TAB_LINES) {
     await write('#link', roomWords(line))
     await expect(link).toBeVisible()
