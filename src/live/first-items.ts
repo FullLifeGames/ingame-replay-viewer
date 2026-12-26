@@ -14,6 +14,8 @@ import { type Stood, type Walk, whoAt } from './first-walk.ts'
 const SWAPS: ReadonlySet<string | undefined> = new Set(['move: Trick', 'move: Switcheroo'])
 /** An item's line that shows it where it was. */
 const SHOWS = 'ability: Frisk'
+/** The ability that hands its item on in a line of the ability's own. */
+const GIVES = 'ability: Symbiosis'
 /** The lines before which all that a move did stands. */
 const ENDS: ReadonlySet<string | undefined> = new Set([
   undefined,
@@ -71,7 +73,10 @@ function swapped(lines: readonly Stood[], at: number): Held[] {
 function heldBefore(lines: readonly Stood[], at: number): Held[] {
   const { fields } = lines[at] ?? { fields: [] }
   const [, kind, ident, item] = fields
-  if (kind === '-activate') return SWAPS.has(item) ? swapped(lines, at) : []
+  if (kind === '-activate') {
+    if (item === GIVES) return [[ident, fields[4]]]
+    return SWAPS.has(item) ? swapped(lines, at) : []
+  }
   if (!isItem(fields)) return []
   // The one that gave the item, as by Bestow, has no line of its own.
   if (comes(fields)) {

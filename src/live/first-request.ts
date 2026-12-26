@@ -4,7 +4,7 @@
 // items, HP and moves at the start. The page may have kept that request
 // (../web/live/first-kept.ts). Without it the log gives it back: the send-ins and swaps after turn 1
 // undone from the last to the first (first-walk.ts), the items by the lines that touched them
-// (first-items.ts), and the most HP by the first send-in. Where that is not sure it throws
+// (first-items.ts, silent-items.ts), and the most HP by the first send-in. Where that is not sure it throws
 // `FirstUnknownError`, and never guesses. What it cannot know: the moves that a Pokémon in place has
 // copied by now stand in for its own, and Hidden Power has no power. Game-neutral.
 import { Dex, type GenerationNum } from '@pkmn/dex'
@@ -13,6 +13,7 @@ import { Protocol } from '@pkmn/protocol'
 import type { Player } from '../script/types.ts'
 import type { LiveBattle } from './battle.ts'
 import { firstItems } from './first-items.ts'
+import { noSilentItems } from './silent-items.ts'
 import { FirstUnknownError } from './first-unknown.ts'
 import { type Stood, TURN_ONE, type Walk, walkOf, whoAt } from './first-walk.ts'
 import { lateTruth, mostOf, truthOf } from './truth.ts'
@@ -95,7 +96,9 @@ function firstDetails(walk: Walk, player: Player, party: readonly RequestMon[], 
 
 /** The party of now as the first request listed it, in the order of now. */
 function firstParty(walk: Walk, player: Player, party: readonly RequestMon[], dex: typeof Dex) {
-  const items = firstItems(walk, player, party)
+  const touched = firstItems(walk, player, party)
+  const items = party.map(({ item }, who) => touched.get(who) ?? item)
+  noSilentItems({ walk, player, party, dex }, items)
   const details = firstDetails(walk, player, party, dex)
   return party.map((mon, who): RequestMon => {
     const most = Number(mostOf(walk.entries.get(who)?.[4]?.split(' ', 1)[0] ?? '') ?? mon.maxhp)
@@ -105,7 +108,7 @@ function firstParty(walk: Walk, player: Player, party: readonly RequestMon[], de
       ...Protocol.parseDetails(mon.name, mon.ident, details[who]),
       ...Protocol.parseHealth(condition),
       condition,
-      item: (items.get(who) ?? mon.item) as RequestMon['item'],
+      item: items[who] as RequestMon['item'],
       ...('terastallized' in mon && { terastallized: '' as RequestMon['terastallized'] }),
       ...('reviving' in mon && { reviving: false }),
       ...('commanding' in mon && { commanding: false }),
