@@ -9,7 +9,7 @@ import { Dex } from '@pkmn/dex'
 import { Protocol } from '@pkmn/protocol'
 
 import { startOrder } from '../src/gen3/live-pick.ts'
-import { answerTo, type PlayerPick } from '../src/live/answer.ts'
+import { answerTo, offerOf, type PlayerPick } from '../src/live/answer.ts'
 import { hasEnded } from '../src/live/battle.ts'
 import { playsRandom } from '../src/live/random-formats.ts'
 import { battleOf, keysLeft, storedMessages } from './gen5-live-practice-picks.ts'
@@ -191,8 +191,16 @@ export function roomAct(
   return { ...act, choice: choiceOf(request, act, species) }
 }
 
+/** `pick` with the Dynamax on offer: a whole battle of Gen 8 must hold one (#259). */
+function dynamaxed(request: Protocol.Request, pick: PlayerPick): PlayerPick {
+  if (pick.kind !== 'move' || offerOf(request, 0, []) !== 'max') return pick
+  const max: PlayerPick = { ...pick, gimmick: 'max' }
+  return 'choice' in answerTo(request, max) ? max : pick
+}
+
 /** A random pick that the request allows, with its keys, for a whole battle (#258): no Bag, no
- * locked move, and a Tera by chance. `species` of the party's slots. */
+ * locked move, a Tera by chance and the Dynamax with the first move. `species` of the party's
+ * slots. */
 export function wholeAct(
   request: Protocol.Request,
   random: () => number,
@@ -201,7 +209,7 @@ export function wholeAct(
   const pick = allowedPick(request, random)
   if (pick === undefined) throw new Error(`no pick for the request ${JSON.stringify(request)}`)
   const team = species.map((name) => ({ species: name }))
-  const act = actOfPick(request, pick, team)
+  const act = actOfPick(request, dynamaxed(request, pick), team)
   return { ...act, choice: choiceOf(request, act, species) }
 }
 

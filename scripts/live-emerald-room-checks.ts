@@ -62,6 +62,11 @@ export interface Offers {
   readonly gimmicks: readonly string[]
 }
 
+/** The checks of a whole battle of a format with these gimmicks: Gen 8's must hold a Dynamax that
+ * the game picked (#259). */
+export const wholeChecks = (gimmicks: Offers['gimmicks']): readonly EmeraldCheck[] =>
+  gimmicks.includes('max') ? [...WHOLE_CHECKS, 'gimmick'] : WHOLE_CHECKS
+
 export function wantedChecks(
   https: boolean,
   doubles = false,

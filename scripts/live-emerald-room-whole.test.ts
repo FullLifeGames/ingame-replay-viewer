@@ -11,7 +11,13 @@ import {
   wholeAct,
 } from './live-emerald-practice-picks.ts'
 import { EMERALD_CHECKS, WHOLE_CHECKS, wantedChecks } from './live-emerald-room-checks.ts'
-import { type Booked, bookedOf, judgeBattle, requestFaults } from './live-emerald-room-whole.ts'
+import {
+  type Booked,
+  bookedOf,
+  dynamaxFaults,
+  judgeBattle,
+  requestFaults,
+} from './live-emerald-room-whole.ts'
 import { randomBattle, type RandomPair } from './live-random-teams.ts'
 
 /** A whole battle takes a few seconds, more beside other specs. */
@@ -197,7 +203,9 @@ function playWhole(pair: RandomPair, seed: number) {
     if (game.waitsFor('p1')) redPlays(red, format.includes('doubles'))
     if (game.waitsFor('p2')) bluePlays(game, blue)
   }
-  return { judged: judgeBattle(linesOf(game), red.booked), faults, winner: game.winner }
+  const judged = judgeBattle(linesOf(game), red.booked)
+  const dynamax = dynamaxFaults(linesOf(game), red.booked)
+  return { judged, faults, dynamax, winner: game.winner }
 }
 
 describe('whole random battles as the run picks them', () => {
@@ -211,6 +219,17 @@ describe('whole random battles as the run picks them', () => {
         expect(faults).toEqual([])
         expect([judged.missing, judged.faults]).toEqual([[], []])
         expect(judged.turns).toBeGreaterThan(4)
+      }
+    },
+  )
+
+  it.each(['plain8', 'ownZoroark8'] as const)(
+    '%s takes the Dynamax on offer and names each Max Move',
+    LIMIT,
+    (pair) => {
+      for (const seed of [1, 2, 3]) {
+        const { judged, dynamax } = playWhole(pair, seed)
+        expect([judged.missing, judged.faults, dynamax]).toEqual([[], [], []])
       }
     },
   )

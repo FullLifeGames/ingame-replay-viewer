@@ -5,8 +5,10 @@
 // in the first request (#258, D4). The module's runs compare the game's own parties
 // (wasm-live-parties.ts); here a switch by the keys names its slot, and the page stops where the
 // member at that row is another. Pure.
+import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
+import { gimmickShown } from './live-emerald-practice-verdict.ts'
 import { pickVerdict } from './live-emerald-room-checks.ts'
 import { type By, type Made, madeOf, shownIn } from './live-room-log.ts'
 
@@ -38,6 +40,23 @@ export function requestFaults(first: Protocol.Request, request: Protocol.Request
   ]
 }
 
+/** The Max Move that `word` picks: the request lists a move under its own name, and the log writes
+ * the Max Move once the Dynamax is on. */
+function maxMoveOf(request: Protocol.Request, word: string, place: number): string | undefined {
+  const [kind, at, gimmick] = word.replace(/\|\d+$/, '').split(' ')
+  if (kind !== 'move' || request.requestType !== 'move') return undefined
+  const active = request.active[place]
+  if (gimmick !== 'max' && active?.canDynamax === true) return undefined
+  const max = active?.maxMoves?.[Number(at) - 1]
+  return max === undefined ? undefined : Dex.moves.get(max.id).name
+}
+
+/** What `word` picks in `request` for its `place`, by the names of Showdown's log. */
+export function madeIn(request: Protocol.Request, word: string, place = 0): Made {
+  const max = maxMoveOf(request, word, place)
+  return max === undefined ? madeOf(request, word, place) : { kind: 'move', name: max }
+}
+
 /** One place's pick of the game that went to Showdown. */
 export interface Booked {
   readonly turn: number
@@ -51,6 +70,8 @@ export interface Booked {
   readonly made: Made | undefined
   /** The lines of the log before the pick. */
   readonly from: number
+  /** The pick switched Dynamax on. */
+  readonly gimmick?: 'max'
   /** For a switch of a Pokémon with Illusion: the species it may show as. */
   readonly shows?: readonly string[]
 }
@@ -85,10 +106,11 @@ export function bookedOf({ request, turn, choice, from, doubles }: Sent): Booked
   const forced = request.requestType !== 'move'
   return words.flatMap((word, place): Booked[] => {
     if (word === 'pass') return []
-    const made = revives(request, word) ? undefined : madeOf(request, word, place)
+    const made = revives(request, word) ? undefined : madeIn(request, word, place)
     const by = doubles && made !== undefined ? byOf(request, place, made) : 'p1'
     const shows = showsAs(request, word)
-    const booked = { turn, rqid: request.rqid, place, forced, by, made, from }
+    const gimmick = word.split(' ').includes('max') ? { gimmick: 'max' as const } : {}
+    const booked = { turn, rqid: request.rqid, place, forced, by, made, from, ...gimmick }
     return [shows === undefined ? booked : { ...booked, shows }]
   })
 }
@@ -117,6 +139,27 @@ export interface Judged {
   /** Picks that no line can show, such as that of a Pokémon that fainted first, revivals, and a
    * switch that Illusion disguises. */
   readonly unseen: number
+}
+
+/** The lines of turn `turn`. */
+function linesOfTurn(lines: readonly string[], turn: number): readonly string[] {
+  const start = lines.indexOf(`|turn|${String(turn)}`)
+  if (start < 0) return []
+  const rest = lines.slice(start + 1)
+  const end = rest.findIndex((line) => line.startsWith('|turn|'))
+  return end < 0 ? rest : rest.slice(0, end)
+}
+
+/** What misses of a whole battle's Dynamax: the game picked none, or the log of the turn in which
+ * it was sent lacks it (#259). */
+export function dynamaxFaults(lines: readonly string[], booked: readonly Booked[]): string[] {
+  const picked = lastOfEach(booked).filter(({ gimmick }) => gimmick === 'max')
+  if (picked.length === 0) return ['the game picked no Dynamax']
+  return picked.flatMap(({ turn }) =>
+    gimmickShown('max', linesOfTurn(lines, turn))
+      ? []
+      : [`turn ${String(turn)}: the game picked a Dynamax, and the log of that turn lacks it`],
+  )
 }
 
 /** A move that an ability makes a Pokémon use, as Magic Bounce and Dancer do, is no pick. */

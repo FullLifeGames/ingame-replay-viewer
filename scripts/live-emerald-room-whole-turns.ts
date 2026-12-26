@@ -20,7 +20,13 @@ import type { PageMenu } from './live-emerald-practice-watch.ts'
 import { type Battle, type EmeraldRun, nextMenu, shot } from './live-emerald-room-battle.ts'
 import { secondMenu } from './live-emerald-room-double.ts'
 import { handedOut, pressKeys, requestAt } from './live-emerald-room-turns.ts'
-import { type Booked, bookedOf, judgeBattle, requestFaults } from './live-emerald-room-whole.ts'
+import {
+  type Booked,
+  bookedOf,
+  dynamaxFaults,
+  judgeBattle,
+  requestFaults,
+} from './live-emerald-room-whole.ts'
 import { endLine, waitFor } from './live-room-game.ts'
 import { viewFaults } from './live-room-view.ts'
 
@@ -165,6 +171,11 @@ async function judgeEnd(battle: Battle, played: Played): Promise<void> {
   report.check('turns', judged.missing.length === 0, listed(judged.missing, turns))
   const picks = `${String(judged.picks)} picks, ${String(judged.unseen)} that no line can show`
   report.check('picks', judged.faults.length === 0, listed(judged.faults, picks))
+  if (runFormat(options.format).gimmicks.includes('max')) {
+    const faults = dynamaxFaults(lines, played.booked)
+    const saw = 'a Dynamax by the keys, in the log of its turn'
+    report.check('gimmick', faults.length === 0, listed(faults, saw))
+  }
   const name = (window: Page) => clientFlow(options.client).name(window)
   const names = { near: await name(red), far: await name(blue) }
   const { outcome } = await look(keys)

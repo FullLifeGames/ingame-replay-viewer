@@ -16,8 +16,9 @@ import type { PageMenu } from './live-emerald-practice-watch.ts'
 import { type Battle, nextMenu, shot } from './live-emerald-room-battle.ts'
 import { gimmickShown, isPicked } from './live-emerald-practice-verdict.ts'
 import { pickVerdict } from './live-emerald-room-checks.ts'
+import { madeIn } from './live-emerald-room-whole.ts'
 import { refreshStore, waitFor } from './live-room-game.ts'
-import { type By, type Made, madeOf, shownIn, type Shown } from './live-room-log.ts'
+import { type By, type Made, shownIn, type Shown } from './live-room-log.ts'
 import { gimmickOf, KEY_TIMING, type MenuKeys } from './wasm-run-choose-keys.ts'
 
 /** The menus after which the run gives up on its picks. */
@@ -115,7 +116,7 @@ async function keyTurn(battle: Battle, menu: PageMenu, want: 'move' | 'switch'):
   const from = (await friend.log()).length
   const before = await pressKeys(battle, act, 'menu')
   const choice = await handedOut(battle, before, act.choice)
-  const made = madeOf(request, choice)
+  const made = madeIn(request, choice)
   // A turn's menu: Blue picks too. A forced switch is Red's alone.
   const forced = act.kind === 'forced'
   if (!forced) await friend.move()
