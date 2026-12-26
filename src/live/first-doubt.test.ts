@@ -76,6 +76,18 @@ describe('two alike', () => {
     expect(rebuilt(now)).toEqual({ why: 'alike', who: 'Snorlax' })
   })
 
+  // Scene: the lead fainted, and the request lists no HP of it any more.
+  it('hide it once one of them fainted', () => {
+    const { now } = after([SNORLAX, MEW, SNORLAX], ['move 2', 'switch 2'])
+    expect(now.request?.side?.pokemon.map(({ fainted }) => fainted)).toContain(true)
+    expect(rebuilt(now)).toEqual({ why: 'alike', who: 'Snorlax' })
+  })
+
+  it('stand in no way where the one that is left has other HP than the one that fainted', () => {
+    const { first, now } = after([SNORLAX, MEW, other], ['move 2', 'switch 2'])
+    expect(firstBattle(now).request?.side).toEqual(first.request?.side)
+  })
+
   it('hide it where both have as many HP', () => {
     const { now } = after([MEW, SNORLAX, SNORLAX], ['switch 2'])
     expect(rebuilt(now)).toEqual({ why: 'alike', who: 'Snorlax' })

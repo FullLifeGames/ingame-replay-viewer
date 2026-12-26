@@ -51,10 +51,10 @@ export interface Walk {
   readonly stands: readonly (number | undefined)[]
 }
 
-/** Whether a send-in's line with the most HP `most` can be `mon`'s: a fainted member shows none any
- * more, and one under Dynamax twice its own. */
-const canBe = ({ maxhp }: RequestMon, most: number): boolean =>
-  !maxhp || maxhp === most || maxhp === 2 * most
+/** Whether a send-in's line with the most HP `most` can be `mon`'s. The request lists no HP of a
+ * fainted member, so any line can be its own, and twice as many of one under Dynamax. */
+const canBe = ({ maxhp, fainted }: RequestMon, most: number): boolean =>
+  fainted === true || maxhp === most || maxhp === 2 * most
 
 const mostIn = ({ hp }: Step & { kind: 'in' }): number => Number(mostOf(hp))
 
