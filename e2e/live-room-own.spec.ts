@@ -156,12 +156,6 @@ for (const client of ['old', 'new'] as const) {
       expect(await own()).toBe(rqid)
     })
 
-    await test.step('a Cancel that Showdown refuses brings it back', async () => {
-      await refusedCancel(game, () => clientFlow(client).send(red, '/undo |1', room))
-      await expect(line).toHaveText(OWN, STEP)
-      expect(await own()).toBe(rqid)
-    })
-
     await test.step('Cancel takes it away', async () => {
       await inShowdown(red, game, cancel)
       await expect(line).toHaveText('', STEP)
@@ -189,6 +183,14 @@ for (const client of ['old', 'new'] as const) {
       await inShowdown(red, game, moves)
       await expect.poll(own).toBe(rqid)
       expect(await undoneNow(game)).toBeUndefined()
+    })
+
+    // Last: the new client shows its moves again after a refusal, with no Cancel, as if no pick
+    // stood.
+    await test.step('a Cancel that Showdown refuses brings it back', async () => {
+      await refusedCancel(game, () => clientFlow(client).send(red, '/undo |1', room))
+      await expect(line).toHaveText(OWN, STEP)
+      expect(await own()).toBe(rqid)
     })
 
     await clientFlow(client).send(red, '/forfeit', room)
