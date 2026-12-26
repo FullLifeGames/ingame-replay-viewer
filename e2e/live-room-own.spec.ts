@@ -1,6 +1,7 @@
 // The player's own pick among Showdown's buttons (#247), in Showdown's own client, old and new, in
 // Chromium and Firefox: a click on a move brings the line into the frame, Cancel takes it away, and
-// a pick from the page replaces it. Over the top screen the click needs no change of view, and the
+// a pick from the page replaces it. After a pick from the page alone, a click on another move
+// replaces that one in turn (#260). Over the top screen the click needs no change of view, and the
 // line is that view's own (#257). The page also hears of a Cancel, and that Showdown refused one
 // (#260). Red plays in the window with the add-on against Blue in a second
 // window, who picks nothing, so the turn stays open. A drawn picture stands for the game, which
@@ -9,12 +10,14 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { expect, type FrameLocator, type Page, test } from '@playwright/test'
+import { type Browser, expect, type FrameLocator, type Page, test } from '@playwright/test'
 
 import { clientFlow } from '../scripts/gen5-live-practice-client.ts'
+import type { RealClient } from '../scripts/gen5-live-practice-driver.ts'
 import { CLIENT_PATHS } from '../scripts/live-client.ts'
 import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
+import { shownIn } from '../scripts/live-room-log.ts'
 import { packedTeams } from '../scripts/live-teams.ts'
 import { drawGame, pickFile } from './live-room-page.ts'
 import { bothScreens } from './live-room-showdown.ts'
@@ -50,14 +53,21 @@ interface Scope {
   irvAddon: {
     choose(choice: string): number
     sent(): { refused?: string } | undefined
-    battle(): { own?: number; undone?: number } | undefined
+    battle(): { own?: number; undone?: number; messages: readonly string[] } | undefined
     onChange(listener: () => void): void
   }
   gen5: { live: { progress: () => unknown } }
   /** Each `undone` that the page heard. */
   irvUndone: (number | undefined)[]
-  app?: { rooms: Record<string, { request?: { rqid: number } }> }
-  PS?: { rooms: Record<string, { request?: { rqid: number } }> }
+  app?: { rooms: Record<string, { request?: Asked }> }
+  PS?: { rooms: Record<string, { request?: Asked }> }
+}
+
+/** What the spec reads of the client's open request. */
+interface Asked {
+  rqid: number
+  side: { id: string }
+  active: { moves: { move?: string; name?: string }[] }[]
 }
 
 const requestOf = (page: Page, room: string) =>
@@ -65,6 +75,19 @@ const requestOf = (page: Page, room: string) =>
     const { app, PS } = globalThis as unknown as Scope
     return (app ?? PS)?.rooms[id]?.request?.rqid
   }, room)
+
+/** The player's side, and the name of the move at `place` of the open request, from 0. */
+const askedMove = (page: Page, room: string, place: number) =>
+  page.evaluate(
+    ([id, at]) => {
+      const { app, PS } = globalThis as unknown as Scope
+      const request = (app ?? PS)?.rooms[id]?.request
+      if (!request) throw new Error('no open request')
+      const move = request.active[0]?.moves[at]
+      return { side: request.side.id, name: move?.name ?? move?.move ?? '' }
+    },
+    [room, place] as const,
+  )
 
 /** Red's turn 1 with the game in the room. */
 async function gameAtTurnOne(red: Page): Promise<FrameLocator> {
@@ -109,6 +132,28 @@ async function overTheTop(
   await expect(where).toHaveText('')
 }
 
+/** A battle between Red and Blue at turn 1, with the drawn game in Red's room. */
+async function atBattle(browser: Browser, client: RealClient) {
+  const { tabs, errors } = await onePc(stack, browser, client)
+  await drawGame(tabs.context)
+  const [team] = packedTeams()
+  if (team === undefined) throw new Error('no sample team')
+  const { red, blue } = await bothWindows(tabs)
+  await battle(client, red, blue, team)
+  const room = new URL(red.url()).pathname.slice(1)
+  const game = await gameAtTurnOne(red)
+  return { tabs, errors, red, blue, room, game }
+}
+
+/** Ends the battle, and holds that nothing outside the client's own went wrong. */
+async function leave(client: RealClient, at: Awaited<ReturnType<typeof atBattle>>): Promise<void> {
+  await clientFlow(client).send(at.red, '/forfeit', at.room)
+  expect(unexpectedRefusals(stack.live.showdown.refused())).toEqual([])
+  expect(at.tabs.aborted).toEqual([])
+  expect([...at.tabs.errors, ...at.errors]).toEqual([])
+  await at.tabs.context.close()
+}
+
 const undoneNow = (game: FrameLocator) =>
   game.locator('html').evaluate(() => (globalThis as unknown as Scope).irvAddon.battle()?.undone)
 
@@ -131,14 +176,8 @@ async function refusedCancel(game: FrameLocator, cancel: () => Promise<void>): P
 
 for (const client of ['old', 'new'] as const) {
   test(`says that the player picked among the ${client} client's buttons`, async ({ browser }) => {
-    const { tabs, errors } = await onePc(stack, browser, client)
-    await drawGame(tabs.context)
-    const [team] = packedTeams()
-    if (team === undefined) throw new Error('no sample team')
-    const { red, blue } = await bothWindows(tabs)
-    await battle(client, red, blue, team)
-    const room = new URL(red.url()).pathname.slice(1)
-    const game = await gameAtTurnOne(red)
+    const at = await atBattle(browser, client)
+    const { red, room, game } = at
     const line = game.locator('#above-game p')
     const own = () =>
       game.locator('html').evaluate(() => (globalThis as unknown as Scope).irvAddon.battle()?.own)
@@ -193,10 +232,53 @@ for (const client of ['old', 'new'] as const) {
       expect(await own()).toBe(rqid)
     })
 
-    await clientFlow(client).send(red, '/forfeit', room)
-    expect(unexpectedRefusals(stack.live.showdown.refused())).toEqual([])
-    expect(tabs.aborted).toEqual([])
-    expect([...tabs.errors, ...errors]).toEqual([])
-    await tabs.context.close()
+    await leave(client, at)
+  })
+
+  // Scene: you picked in the game and think again. The client never heard of that pick, so it shows
+  // its moves and no Cancel.
+  test(`plays another move clicked among the ${client} client's buttons after a pick from the page`, async ({
+    browser,
+  }) => {
+    const at = await atBattle(browser, client)
+    const { red, blue, room, game } = at
+    const buttons = SHOWDOWN_BUTTONS[client]
+    const { moves, cancel } = buttons
+    const rqid = await requestOf(red, room)
+    const second = await askedMove(red, room, 1)
+    expect(second.name).not.toBe((await askedMove(red, room, 0)).name)
+    const addon = () =>
+      game.locator('html').evaluate(() => {
+        const { irvAddon } = globalThis as unknown as Scope
+        const heard = irvAddon.battle()
+        return {
+          sent: irvAddon.sent(),
+          own: heard?.own,
+          errors: (heard?.messages ?? []).filter((each) => each.includes('|error|')),
+        }
+      })
+
+    await game.locator('html').evaluate((_, id) => {
+      ;(globalThis as unknown as Scope).irvAddon.choose(`move 1|${String(id)}`)
+    }, rqid)
+    await expect.poll(async () => (await addon()).sent).toBeDefined()
+    await game.getByRole('button', { name: SHOWDOWNS_VIEW }).click()
+    await expect(red.locator(buttons.move(1))).toBeVisible()
+    await expect(red.locator(buttons.move(2))).toBeVisible()
+    await expect(red.locator(cancel)).toHaveCount(0)
+
+    await red.locator(buttons.move(2)).click(STEP)
+    await expect(red.locator(cancel).first()).toBeVisible(STEP)
+    await expect.poll(async () => (await addon()).own).toBe(rqid)
+
+    await blue.locator(moves).first().click(STEP)
+    // Blue's window knows nothing of our page.
+    await expect
+      .poll(async () => shownIn(await clientFlow(client).log(blue, room), 1, second.side), STEP)
+      .toEqual({ kind: 'move', name: second.name })
+    const after = await addon()
+    expect(after.sent?.refused).toBeUndefined()
+    expect(after.errors).toEqual([])
+    await leave(client, at)
   })
 }
