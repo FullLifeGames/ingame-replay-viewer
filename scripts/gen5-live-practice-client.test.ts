@@ -22,6 +22,7 @@ function recordingTab() {
     filter: ({ hasText }: { hasText: string }) => at(`${path}:text(${hasText})`),
     click: () => act(`click ${path}`),
     fill: (value: string) => act(`fill ${path} = ${value}`),
+    press: (key: string) => act(`press ${key} ${path}`),
     pressSequentially: (value: string) => act(`type ${path} = ${value}`),
     waitFor: () => act(`wait ${path}`),
   })
@@ -87,6 +88,20 @@ describe('the new client’s challenge', () => {
       `click ${form} button[type="submit"]`,
     ])
     expect(frames).toEqual(['client-challenge'])
+  })
+})
+
+// Scene: the old client asks for the foe's name in a prompt, and the player answers it with Enter.
+describe('the old client’s challenge', () => {
+  it('sends the prompt off with Enter and goes on at the user’s Challenge', async () => {
+    const { tab, acts } = recordingTab()
+    await clientFlow('old').challenge(tab, () => Promise.resolve(), first)
+    expect(acts.slice(0, 4)).toEqual([
+      'click button[name="finduser"]:not(.disabled)',
+      `fill .ps-popup input[name="data"] = ${PRACTICE_FOE}`,
+      'press Enter .ps-popup input[name="data"]',
+      'click .ps-popup button[name="challenge"]',
+    ])
   })
 })
 
