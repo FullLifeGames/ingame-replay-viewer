@@ -81,8 +81,10 @@ async function oldChallenge(
   foe = PRACTICE_FOE,
 ): Promise<void> {
   await s.locator('button[name="finduser"]:not(.disabled)').click({ timeout: STEP_MS })
-  await s.locator('.ps-popup input[name="data"]').fill(foe)
-  await s.locator('.ps-popup button[type="submit"]').click()
+  // Enter, not the prompt's button, whose click Firefox lost in a run of 26 December 2026.
+  const name = s.locator('.ps-popup input[name="data"]')
+  await name.fill(foe)
+  await name.press('Enter')
   await s.locator('.ps-popup button[name="challenge"]').click({ timeout: STEP_MS })
   const pm = s.locator(`.pm-window-${toID(foe)}`)
   await pm.locator('button[name="format"]:not([disabled])').click({ timeout: STEP_MS })
