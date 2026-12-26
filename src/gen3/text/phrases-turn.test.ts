@@ -42,6 +42,14 @@ describe('an effect for one turn, and a block (P1)', () => {
     expect(blocked(who, event.effect).text).toBe(`Dugtrio was protected by Magic${NBSP}Coat!`)
   })
 
+  // `STRINGID_MOVEBLOCKEDBYDYNAMAX` (#259).
+  it("says the game's line for a block by Dynamax", () => {
+    const { event, mon } = sceneOf('block', '|-block|p2a: Tyranitar|move: Dynamax')
+    expect(blocked(mon(event.who), event.effect)).toEqual({
+      text: 'The move was blocked by the power of Dynamax!',
+    })
+  })
+
   it("says Safeguard's block, which the parser reads from Gen 4's `-activate` line", () => {
     const { event, mon } = sceneOf(
       'block',
