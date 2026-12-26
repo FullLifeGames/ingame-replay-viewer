@@ -9,6 +9,7 @@ import { Dex, toID } from '@pkmn/dex'
 
 import type { PokemonRef } from '../../script/types'
 import { failed, immune, missed, noTarget as noTargetLeft } from '../text/phrases'
+import { blocked } from '../text/phrases-turn'
 import { type Context, type EventOf, sameMon } from './context'
 import { BEHIND_POP_UP, type LinePause, RESULT_PAUSES } from './line-pause'
 import { LINE_WAITS } from './line-wait'
@@ -108,8 +109,20 @@ function failurePause({ cause, effect, weak }: EventOf<'fail'>): LinePause | und
   return id === 'unboost' ? undefined : (ALREADY[id] ?? RESULT_PAUSES.failed)
 }
 
+/**
+ * A move that a Dynamaxed target keeps off: the log names Dynamax as what failed, or as its cause
+ * where it names the move (Grass Knot). The game says the line of a block by Dynamax.
+ */
+function dynamaxBlock({ who, effect, cause, line }: EventOf<'fail'>, ctx: Context): boolean {
+  const dynamax = [effect, cause].find((named) => toID(named?.name) === 'dynamax')
+  if (dynamax === undefined) return false
+  pause(RESULT_PAUSES.blockedByDynamax, line, ctx)
+  ctx.print(line, blocked(ctx.mon(who), dynamax))
+  return true
+}
+
 export function failure(event: EventOf<'fail'>, ctx: Context): void {
-  if (primalFail(event, ctx)) return
+  if (primalFail(event, ctx) || dynamaxBlock(event, ctx)) return
   const { who, effect, weak, line } = event
   pause(failurePause(event), line, ctx)
   ctx.print(line, failed(ctx.mon(who), effect, weak))

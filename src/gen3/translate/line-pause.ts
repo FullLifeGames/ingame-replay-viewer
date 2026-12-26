@@ -126,6 +126,12 @@ export const RESULT_PAUSES = {
     print: 'resultmessage',
     wait: 'short',
   },
+  blockedByDynamax: {
+    effect: 'blockedByDynamax',
+    script: 'BattleScript_MoveBlockedByDynamax',
+    print: 'printstring STRINGID_MOVEBLOCKEDBYDYNAMAX',
+    wait: 'short',
+  },
   failedReturning: {
     effect: 'failedReturning',
     script: 'BattleScript_ButItFailedRet',
