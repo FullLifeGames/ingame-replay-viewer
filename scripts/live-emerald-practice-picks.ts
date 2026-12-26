@@ -15,6 +15,7 @@ import { playsRandom } from '../src/live/random-formats.ts'
 import { battleOf, keysLeft, storedMessages } from './gen5-live-practice-picks.ts'
 import { doubleActor } from './live-emerald-practice-double.ts'
 import { gimmickWish } from './live-emerald-practice-gimmick.ts'
+import { PartiesJudge } from './live-emerald-room-parties.ts'
 import { allowedPick, pickChoice, seededRandom } from './live-opponent.ts'
 import { type PackedTeam, packedTeams, PRACTICE_TEAMS, randomTeam } from './live-teams.ts'
 import { actOfPick, type NearAct, NearActor, type Wish } from './wasm-live-acts.ts'
@@ -71,6 +72,15 @@ export function partyOf(format: string): (request: Protocol.Request) => readonly
 }
 
 export * from './live-emerald-practice-double.ts'
+
+/** The judge of both parties of a whole battle of `format` (#261): a random one has no teams of
+ * the run's own. */
+export function partiesJudge(format: string): PartiesJudge {
+  if (playsRandom(format)) return new PartiesJudge()
+  const setsOf = ({ name }: PackedTeam) =>
+    PRACTICE_TEAMS.find((team) => team.format === format && team.name === name)?.sets ?? []
+  return new PartiesJudge({ near: setsOf(teamOf(format)), far: setsOf(foeTeamOf(format)) })
+}
 
 /** The single's format without `--format`. */
 const SINGLE = 'gen9ou'

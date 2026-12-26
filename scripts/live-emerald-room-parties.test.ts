@@ -1,0 +1,207 @@
+import { Protocol } from '@pkmn/protocol'
+import { describe, expect, it } from 'vitest'
+
+import { speciesOf } from '../src/gen3/tables/lookup.ts'
+import type { PartyMon } from '../src/web/wasm/live-channel.ts'
+import { PartiesJudge, type PartiesSeen } from './live-emerald-room-parties.ts'
+import { STATUS_BITS } from './wasm-live-parties.ts'
+
+interface Row {
+  readonly species: string
+  readonly level: number
+  readonly condition: string
+  readonly active?: boolean
+  readonly ability?: string
+}
+
+const request = (id: 'p1' | 'p2', rows: readonly Row[]): string =>
+  JSON.stringify({
+    wait: true,
+    side: {
+      id,
+      name: id,
+      pokemon: rows.map(({ species, level, condition, active = false, ability = 'none' }) => ({
+        ident: `${id}: ${species}`,
+        details: `${species}, L${String(level)}`,
+        condition,
+        active,
+        baseAbility: ability,
+        ability,
+        stats: {},
+        moves: [],
+        item: '',
+      })),
+    },
+  })
+
+const parsed = (json: string) => Protocol.parseRequest(json as Protocol.RequestJSON)
+
+/** A Pokémon as the page reads it, its HP as `hp/maxHp`. */
+const mon = (species: string, level: number, health: string, status = 0): PartyMon => {
+  const [hp = 0, maxHp = 0] = health.split('/').map(Number)
+  return {
+    species: speciesOf(species).number,
+    level,
+    hp,
+    maxHp,
+    status,
+  }
+}
+
+const NONE: PartyMon = { species: 0, level: 0, hp: 0, maxHp: 0, status: 0 }
+
+const NEAR: readonly Row[] = [
+  { species: 'Gogoat', level: 82, condition: '250/300', active: true },
+  { species: 'Raikou', level: 80, condition: '300/300 par' },
+]
+const FAR: readonly Row[] = [
+  { species: 'Snorlax', level: 81, condition: '200/400', active: true },
+  { species: 'Magnezone', level: 79, condition: '150/300' },
+]
+/** The far side showed Magnezone first, so it holds slot 1 and fills the slots past the team. */
+const LOG = [
+  '|switch|p2a: Magnezone|Magnezone, L79|100/100',
+  '|switch|p1a: Gogoat|Gogoat, L82|300/300',
+  '|switch|p2a: Snorlax|Snorlax, L81|100/100',
+]
+
+const near = (): PartyMon[] => [
+  mon('Gogoat', 82, '250/300'),
+  mon('Raikou', 80, '300/300', STATUS_BITS.par),
+  NONE,
+  NONE,
+  NONE,
+  NONE,
+]
+const FILLER = mon('Magnezone', 79, '100/100')
+const far = (): PartyMon[] => [
+  mon('Magnezone', 79, '50/100'),
+  mon('Snorlax', 81, '50/100'),
+  FILLER,
+  FILLER,
+  FILLER,
+  FILLER,
+]
+
+interface Game {
+  readonly near?: PartyMon[]
+  readonly far?: PartyMon[]
+  readonly rows?: { readonly near?: readonly Row[]; readonly far?: readonly Row[] }
+  readonly log?: readonly string[]
+}
+
+const seen = (game: Game = {}, menu = 1): PartiesSeen => ({
+  request: parsed(request('p1', game.rows?.near ?? NEAR)),
+  far: request('p2', game.rows?.far ?? FAR),
+  log: (game.log ?? LOG).join('\n'),
+  parties: { menu, near: game.near ?? near(), far: game.far ?? far() },
+})
+
+const faultsOf = (game: Game): string[] => {
+  const judge = new PartiesJudge()
+  judge.compare({ number: 1, turn: 3 }, seen(game))
+  return judge.faults([1])
+}
+
+/** `party` with the values of `change` at `slot`. */
+const but = (party: PartyMon[], slot: number, change: Partial<PartyMon>): PartyMon[] =>
+  party.map((each, at) => (at === slot ? { ...each, ...change } : each))
+
+const AT = 'menu 1 (turn 3): '
+const said = (game: string, showdown: string): string =>
+  `${game} in the game, ${showdown} in Showdown’s request`
+
+describe('the judge of both parties of a whole battle (#261)', () => {
+  it('passes where the game holds both sides as Showdown does', () => {
+    const judge = new PartiesJudge()
+    judge.compare({ number: 1, turn: 3 }, seen())
+    expect(judge.faults([1])).toEqual([])
+    expect(judge.saw()).toBe('1 menus, 8 Pokémon compared')
+  })
+
+  it('misses a wrong HP near, far on the field and far on the bench, by name', () => {
+    expect(faultsOf({ near: but(near(), 0, { hp: 249 }) })).toEqual([
+      `${AT}near slot 1 (Gogoat): HP ${said('249', '250')}`,
+    ])
+    expect(faultsOf({ far: but(far(), 1, { hp: 51 }) })).toEqual([
+      `${AT}far slot 2 (Snorlax): HP ${said('51', '50')}`,
+    ])
+    expect(faultsOf({ far: but(far(), 0, { hp: 49 }) })).toEqual([
+      `${AT}far slot 1 (Magnezone): HP ${said('49', '50')}`,
+    ])
+  })
+
+  it('misses a wrong status and a wrong level', () => {
+    expect(faultsOf({ near: but(near(), 1, { status: 0 }) })).toEqual([
+      `${AT}near slot 2 (Raikou): status ${said('none', 'par')}`,
+    ])
+    expect(faultsOf({ far: but(far(), 1, { level: 80 }) })).toEqual([
+      `${AT}far slot 2 (Snorlax): level ${said('80', '81')}`,
+    ])
+  })
+
+  // The page writes its own bench from the request, so no heal excuses it there.
+  it('excuses a benched Regenerator for the far side alone', () => {
+    const healer = (rows: readonly Row[]) =>
+      rows.map((row, at) => (at === 1 ? { ...row, ability: 'regenerator' } : row))
+    const rows = { near: healer(NEAR), far: healer(FAR) }
+    expect(faultsOf({ rows, far: but(far(), 0, { hp: 20 }) })).toEqual([])
+    expect(faultsOf({ rows, near: but(near(), 1, { hp: 200 }) })).toEqual([
+      `${AT}near slot 2 (Raikou): HP ${said('200', '300')}`,
+    ])
+  })
+
+  // Showdown's log shows a disguised Zoroark as Snorlax, and the game holds Zoroark's numbers there.
+  it('reads a foe’s disguise from the request and the log', () => {
+    const foes: Row[] = [
+      { species: 'Zoroark', level: 81, condition: '150/300', active: true, ability: 'illusion' },
+      { species: 'Snorlax', level: 81, condition: '400/400' },
+    ]
+    const game: Game = {
+      rows: { far: foes },
+      log: ['|switch|p2a: Snorlax|Snorlax, L81|100/100'],
+      far: Array.from({ length: 6 }, (_, at) =>
+        at === 0 ? mon('Snorlax', 81, '50/100') : mon('Snorlax', 81, '100/100'),
+      ),
+    }
+    expect(faultsOf(game)).toEqual([])
+    const wrong = but(game.far ?? [], 0, { hp: 100 })
+    expect(faultsOf({ ...game, far: wrong })).toEqual([
+      `${AT}far slot 1 (Snorlax): HP ${said('100', '50')}`,
+    ])
+  })
+
+  it('reads sample teams with Team Preview by their sets', () => {
+    const species = (rows: readonly Row[]) => rows.map((row) => ({ species: row.species }))
+    const judge = new PartiesJudge({ near: species(NEAR), far: species(FAR) })
+    const party = [
+      mon('Snorlax', 81, '50/100'),
+      mon('Magnezone', 79, '50/100'),
+      NONE,
+      NONE,
+      NONE,
+      NONE,
+    ]
+    judge.compare({ number: 1, turn: 1 }, seen({ far: party }))
+    expect(judge.faults([1])).toEqual([])
+  })
+
+  it('misses a menu that it did not compare', () => {
+    const judge = new PartiesJudge()
+    judge.compare({ number: 1, turn: 1 }, seen())
+    expect(judge.faults([1, 2])).toEqual(['menu 2: the parties were not compared'])
+    expect(new PartiesJudge().faults([])).toEqual(['no menu was compared'])
+  })
+
+  it('misses where the page or the other player gives nothing to compare', () => {
+    const lacking = (part: Partial<PartiesSeen>) => {
+      const judge = new PartiesJudge()
+      judge.compare({ number: 2, turn: 1 }, { ...seen({}, 2), ...part })
+      return judge.faults([2])
+    }
+    const none = ['menu 2 (turn 1): the page gives no parties of this menu']
+    expect(lacking({ parties: undefined })).toEqual(none)
+    expect(lacking({ parties: seen({}, 1).parties })).toEqual(none)
+    expect(lacking({ far: undefined })).toEqual(['menu 2 (turn 1): no request of the other player'])
+  })
+})

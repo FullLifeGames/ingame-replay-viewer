@@ -15,6 +15,7 @@ import { clientFlow } from './gen5-live-practice-client.ts'
 import { ENDED } from './gen5-live-practice-verdict.ts'
 import { log } from './gen5-page.ts'
 import { runFormat } from './live-emerald-practice-options.ts'
+import type * as Picks from './live-emerald-practice-picks.ts'
 import { winnerFaults } from './live-emerald-practice-verdict.ts'
 import type { PageMenu } from './live-emerald-practice-watch.ts'
 import { type Battle, type EmeraldRun, nextMenu, shot } from './live-emerald-room-battle.ts'
@@ -43,13 +44,22 @@ interface ClientRooms {
   rooms: Record<string, { request?: { rqid?: number; wait?: unknown } | null } | undefined>
 }
 
-/** Runs in Showdown's page: the client's open request in the room, as JSON. The new client sets it
- * to null once the battle is over. */
-export function openRequest(room: string): { rqid: number; json: string } | undefined {
+/** Runs in Showdown's page: the client's open request in the room, as JSON, also a wait, which
+ * holds the side's party. The new client sets it to null once the battle is over. */
+export function openRequest(
+  room: string,
+): { rqid: number; wait: boolean; json: string } | undefined {
   const { app, PS } = globalThis as unknown as { app?: ClientRooms; PS?: ClientRooms }
   const request = (app ?? PS)?.rooms[room]?.request
-  if (!request || request.wait !== undefined) return undefined
-  return { rqid: request.rqid ?? 0, json: JSON.stringify(request) }
+  if (!request) return undefined
+  const { rqid = 0, wait } = request
+  return { rqid, wait: wait !== undefined, json: JSON.stringify(request) }
+}
+
+/** The request that the friend's client asks it to answer now, none for a wait. */
+async function toAnswer({ run, room }: Battle) {
+  const request = await run.blue.evaluate(openRequest, room)
+  return request?.wait === false ? request : undefined
 }
 
 /** What the friend did. */
@@ -64,7 +74,7 @@ function atRandom(battle: Battle, count: Friendly): Battle {
   const flow = clientFlow(run.options.client)
   let answered: { rqid: number; at: number } | undefined
   const answer = async () => {
-    const request = await run.blue.evaluate(openRequest, room)
+    const request = await toAnswer(battle)
     if (request === undefined) return
     const again = request.rqid === answered?.rqid
     if (again && Date.now() - (answered?.at ?? 0) < AGAIN_MS) return
@@ -78,13 +88,26 @@ function atRandom(battle: Battle, count: Friendly): Battle {
   return { ...battle, friend: { ...friend, sendIn: answer } }
 }
 
+/** The menu's request, and both parties at the menu against it and the other player's request. */
+async function askedAt(battle: Whole, menu: PageMenu) {
+  const asked = await requestAt(battle, menu)
+  const far = await battle.run.blue.evaluate(openRequest, battle.room)
+  const { parties } = await look(battle.keys)
+  const { request, log: lines, turn } = asked
+  const seen = { request, far: far?.json, log: lines, parties }
+  for (const fault of battle.judge.compare({ number: menu.number, turn }, seen)) {
+    log(`the parties differ: ${fault}`)
+  }
+  return asked
+}
+
 /** The menus of one request of a double, one Pokémon after the other; the choice that went out. */
-async function doubleRound(battle: Battle, first: PageMenu): Promise<string> {
+async function doubleRound(battle: Whole, first: PageMenu): Promise<string> {
   const { run } = battle
   let round: InstanceType<typeof run.picks.DoubleRound> | undefined
   let menu = first
   for (;;) {
-    const { request, log: lines } = await requestAt(battle, menu)
+    const { request, log: lines } = await askedAt(battle, menu)
     round ??= new run.picks.DoubleRound(battle.party(request))
     const at = round.open(request, lines)
     const act = run.picks.randomDoubleAct(at, run.random)
@@ -92,12 +115,14 @@ async function doubleRound(battle: Battle, first: PageMenu): Promise<string> {
     const choice = round.made(at, act)
     if (choice !== undefined) return handedOut(battle, before, choice)
     menu = await secondMenu(battle, menu, before)
+    battle.menus.push(menu.number)
   }
 }
 
 /** A single's menu by the keys; the choice that went out. */
-async function singleRound(battle: Battle, request: Protocol.Request): Promise<string> {
+async function singleRound(battle: Whole, menu: PageMenu): Promise<string> {
   const { run } = battle
+  const { request } = await askedAt(battle, menu)
   const act = run.picks.wholeAct(request, run.random, battle.party(request))
   const before = await pressKeys(battle, act, 'menu')
   return handedOut(battle, before, act.choice)
@@ -133,13 +158,18 @@ async function playMenu(battle: Whole, menu: PageMenu, played: Played, clock: Cl
   for (const fault of requestFaults(first, request))
     played.faults.add(`turn ${String(turn)}: ${fault}`)
   const from = (await friend.log()).length
-  const choice = doubles ? await doubleRound(battle, menu) : await singleRound(battle, request)
+  const choice = doubles ? await doubleRound(battle, menu) : await singleRound(battle, menu)
   log(`Red picks ${choice}`)
   played.booked.push(...bookedOf({ request, turn, choice, from, doubles }))
 }
 
-/** A battle with the first request its menus showed. */
-type Whole = Battle & { first?: Protocol.Request }
+/** A battle with the first request its menus showed, the judge of its parties, and the number of
+ * each menu the game opened. */
+type Whole = Battle & {
+  first?: Protocol.Request
+  readonly judge: ReturnType<typeof Picks.partiesJudge>
+  readonly menus: number[]
+}
 
 /** Plays every menu until the battle ends; a fault ends the loop with its words. */
 async function playOut(battle: Whole, first: PageMenu, played: Played): Promise<void> {
@@ -149,6 +179,7 @@ async function playOut(battle: Whole, first: PageMenu, played: Played): Promise<
     if (played.menus >= MOST_MENUS) throw new Error(`no winner after ${String(MOST_MENUS)} menus`)
     if (Date.now() > clock.deadline)
       throw new Error(`the run’s time ran out at turn ${String(played.turn)} (--minutes)`)
+    battle.menus.push(menu.number)
     await playMenu(battle, menu, played, clock)
     menu = await nextMenu(battle)
   }
@@ -157,7 +188,7 @@ async function playOut(battle: Whole, first: PageMenu, played: Played): Promise<
 const listed = (words: readonly string[], fine: string): string => words.join('; ') || fine
 
 /** The picks against the server's log, and the winner in the page's line and the game's outcome. */
-async function judgeEnd(battle: Battle, played: Played): Promise<void> {
+async function judgeEnd(battle: Whole, played: Played): Promise<void> {
   const { run, game, keys, friend } = battle
   const { report, options, red, blue } = run
   const phase = async () => (await look(keys)).progress.phase === 'ended'
@@ -168,6 +199,8 @@ async function judgeEnd(battle: Battle, played: Played): Promise<void> {
   const judged = judgeBattle(lines, played.booked)
   const turns = `${String(judged.turns)} turns, ${String(played.menus)} menus`
   report.check('request', played.faults.size === 0, listed([...played.faults], turns))
+  const differing = battle.judge.faults(battle.menus)
+  report.check('parties', differing.length === 0, listed(differing, battle.judge.saw()))
   report.check('turns', judged.missing.length === 0, listed(judged.missing, turns))
   const picks = `${String(judged.picks)} picks, ${String(judged.unseen)} that no line can show`
   report.check('picks', judged.faults.length === 0, listed(judged.faults, picks))
@@ -202,7 +235,12 @@ const sooner = (run: EmeraldRun): EmeraldRun => ({ ...run, deadline: run.deadlin
 /** A whole battle from its first menu to its winner, and the judgement of it. */
 export async function playWhole(battle: Battle, first: PageMenu): Promise<void> {
   const count = { drawn: 0, byDefault: 0 }
-  const whole: Whole = atRandom({ ...battle, run: sooner(battle.run) }, count)
+  const run = sooner(battle.run)
+  const whole: Whole = {
+    ...atRandom({ ...battle, run }, count),
+    judge: run.picks.partiesJudge(run.options.format),
+    menus: [],
+  }
   const played: Played = { booked: [], faults: new Set(), menus: 0, turn: 0 }
   const { report } = battle.run
   const minutes = ((whole.run.deadline - Date.now()) / 60_000).toFixed(0)

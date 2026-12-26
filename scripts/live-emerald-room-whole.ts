@@ -1,10 +1,9 @@
 // What a whole battle of the run in Showdown's battle room is judged by (#258), both sides picking at
 // random until the server's log has a winner: at each menu Showdown's request against its first one,
-// and at the end each pick of the game against the log, turn by turn. The browser page
-// gives no read of the game's party, so the party is the one the game got: a slot is a member's row
-// in the first request (#258, D4). The module's runs compare the game's own parties
-// (wasm-live-parties.ts); here a switch by the keys names its slot, and the page stops where the
-// member at that row is another. Pure.
+// and at the end each pick of the game against the log, turn by turn. A slot of the party that the
+// game got is a member's row in the first request (#258, D4): a switch by the keys names its slot,
+// and the page stops where the member at that row is another. live-emerald-room-parties.ts compares
+// both parties as the game holds them at each menu (#261). Pure.
 import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 

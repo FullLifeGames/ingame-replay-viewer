@@ -17,14 +17,22 @@ afterEach(() => {
 describe('the client’s open request', () => {
   it('is its JSON with its ID', () => {
     holds({ rqid: 7, side: {} })
-    expect(openRequest(ROOM)).toEqual({ rqid: 7, json: '{"rqid":7,"side":{}}' })
+    expect(openRequest(ROOM)).toEqual({ rqid: 7, wait: false, json: '{"rqid":7,"side":{}}' })
   })
 
-  it('is none while the client waits, and before the room has one', () => {
-    for (const request of [{ rqid: 7, wait: true }, undefined]) {
-      holds(request)
-      expect(openRequest(ROOM)).toBeUndefined()
-    }
+  // The far side's party stands in its wait too, while the near side alone decides (#261).
+  it('holds the side of a wait, marked as one', () => {
+    holds({ rqid: 7, wait: true, side: { pokemon: [] } })
+    expect(openRequest(ROOM)).toEqual({
+      rqid: 7,
+      wait: true,
+      json: '{"rqid":7,"wait":true,"side":{"pokemon":[]}}',
+    })
+  })
+
+  it('is none before the room has one', () => {
+    holds(undefined)
+    expect(openRequest(ROOM)).toBeUndefined()
   })
 
   // The new client sets the room's request to null once the battle is over.
