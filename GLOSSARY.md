@@ -317,8 +317,12 @@ What the renderer shows in place of a content gap, such as a generic animation f
 _Avoid_: placeholder, substitute (a move)
 
 **Live play**:
-Using a target game's own menus to play a battle on Showdown as it runs. The battle stays in the player's own Showdown tab, and the add-on carries it to the game and the game's picks back (ADR 0010). Black 2 plays it since #178, Gen 5 singles and, since #199, doubles; Emerald since #193, with Gen 9 singles and Team Preview and, since #251, doubles and formats that bring part of the team.
+Using a target game's own menus to play a battle on Showdown as it runs. The battle stays in the player's own Showdown tab, and the add-on carries it to the game and the game's picks back (ADR 0010). Black 2 plays it since #178, Gen 5 singles and, since #199, doubles; Emerald since #193, with Gen 9 singles and Team Preview and, since #251, doubles and formats that bring part of the team, and since #258 and #259 the random formats.
 _Avoid_: online mode, reverse mode
+
+**Random format**:
+A format in which Showdown draws both teams and which has no Team Preview. Live play in Emerald holds those that `src/live/random-formats.ts` lists (#258, #259).
+_Avoid_: rand bats, random mode
 
 **Part**:
 The lines of a running battle's log that Showdown's server sends at once: the players and teams, the first send-outs, or what followed the players' last choices. In a live stream, a part is also the instructions the page appends for those lines, ending with CHOOSE or END. The part for a double's second menu holds its CHOOSE alone.
@@ -345,7 +349,7 @@ Our user script for Violentmonkey (`src/web/addon/`). In the Showdown tab it hoo
 _Avoid_: extension, plugin
 
 **Battle room**:
-The part of Showdown's page that holds one battle: the scene, the buttons under it and the chat. The add-on offers "Play in Black 2" over the scene of a Gen 5 battle and "Play in Emerald" over that of a Gen 9 battle with Team Preview, singles or doubles.
+The part of Showdown's page that holds one battle: the scene, the buttons under it and the chat. The add-on offers "Play in Black 2" over the scene of a Gen 5 battle and "Play in Emerald" over that of a Gen 9 battle with Team Preview, singles or doubles, or of a listed random format.
 _Avoid_: battle page, battle tab
 
 **Frame**:
@@ -365,7 +369,7 @@ The live page's press "Join my battle". Until it the Showdown tab lets nothing o
 _Avoid_: connect, attach
 
 **Practice battle**:
-A Gen 5 OU or Gen 9 OU battle against Practice Foe, a random player, on a local Showdown server at a pinned commit that reaches no host off the machine. The Showdown tab is Showdown's own client at a pinned commit, served on the build machine, or a stand-in page for it that offers one of four sample teams, two for each format.
+A battle against Practice Foe, a random player, on a local Showdown server at a pinned commit that reaches no host off the machine. The Showdown tab is Showdown's own client at a pinned commit, served on the build machine, or a stand-in page for it that offers the sample teams and the random formats.
 _Avoid_: test battle, local match
 
 ## Gen 5
