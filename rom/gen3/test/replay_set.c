@@ -1,6 +1,8 @@
 #include "global.h"
 #include "battle.h"
+#include "party_menu.h"
 #include "pokemon.h"
+#include "replay_interpreter.h"
 #include "test/replay_test.h"
 #include "constants/moves.h"
 #include "constants/pokemon.h"
@@ -259,33 +261,25 @@ REPLAY_TEST("The summary shows the max PP of the last SET")
     }
 }
 
-// A slot without a SET, as one that a MON gave a new mon after it, shows the game's own number.
-REPLAY_TEST("The summary shows the game's own max PP for a mon that no SET names")
+// A MON takes its slot's old SET with it, and until the next one the summary asks for the game's own
+// number. The new mon has no moves yet, so no page prints one: the test asks as the page does.
+REPLAY_TEST("The max PP of a SET ends with a MON for its slot")
 {
-    u32 slot, place, maxPp[PARTY_SIZE] = {0};
-
     STREAM
     {
         ReplayStream_Live();
         StartThree();
+        ReplayStream_Set(REPLAY_SIDE_NEAR, 1, &sGen8Roost);
         ReplayStream_Set(REPLAY_SIDE_NEAR, 2, &sGen8Roost);
         ReplayStream_MonOp(REPLAY_SIDE_NEAR, 2, SPECIES_STARMIE, 100);
-        OpenSummary();
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
     }
     THEN
     {
-        for (slot = 1; slot <= 2; slot++)
-        {
-            for (place = 0; place < MAX_MON_MOVES; place++)
-            {
-                u32 move = GetMonData(SLOT(slot), MON_DATA_MOVE1 + place);
-
-                if (move != MOVE_NONE)
-                    maxPp[slot] = CalculatePPWithBonus(move, 0, place);
-            }
-            EXPECT_NE(maxPp[slot], 0);
-        }
-        ExpectSummary(0, maxPp[2], maxPp[2]);
-        ExpectSummary(1, maxPp[1], maxPp[1]);
+        // The list's second and third rows, as OpenSummary has them: slots 2 and 1.
+        gBattlePartyCurrentOrder[0] = 0x02;
+        gBattlePartyCurrentOrder[1] = 0x13;
+        EXPECT_EQ(Replay_GetSummaryMaxPp(1, 2, 8), 8);
+        EXPECT_EQ(Replay_GetSummaryMaxPp(2, 2, 8), 16);
     }
 }
