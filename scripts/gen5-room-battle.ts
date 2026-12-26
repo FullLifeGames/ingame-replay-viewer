@@ -8,6 +8,7 @@ import type { PRNG } from '@pkmn/sim'
 import { seen, type Seen } from '../e2e/live-room-seen.ts'
 import type { SetSize } from '../e2e/live-room-windows.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
+import { DOUBLES_FORMAT } from '../src/web/practice/live-names.ts'
 import { livePage } from './gen5-live-page.ts'
 import {
   checkParties,
@@ -187,7 +188,11 @@ export async function startGame(run: RoomRun, room: string, asks: boolean): Prom
   const sound = await openSound(run, game)
   log(`the sound: ${JSON.stringify(sound)}`)
   await hook(game).uncapped()
-  const friend = friendIn(run.options.client, run.blue, room, run.prng)
+  const chance = {
+    random: (below: number) => run.prng.random(below),
+    double: run.options.format === DOUBLES_FORMAT,
+  }
+  const friend = friendIn(run.options.client, run.blue, room, chance)
   const ctx = gameCtx(run, room, game, friend)
   return { run, room, game, ctx, friend, before, pressed, sound, turn: { from: pressed } }
 }

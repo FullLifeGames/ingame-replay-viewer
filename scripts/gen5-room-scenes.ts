@@ -11,7 +11,7 @@ import { waitFrames } from './gen5-live-controls.ts'
 import { nextMenu, type RoomBattle, seconds } from './gen5-room-battle.ts'
 import { lastSent, lineAbove, waitFor } from './live-room-game.ts'
 import { type Made, madeOf, saidOf, shownIn, type Shown, standing } from './live-room-log.ts'
-import { RoomPlan, type RoomScene } from './gen5-room-plan.ts'
+import { bothPlan, type RoomScene } from './gen5-room-plan.ts'
 import type { Option } from './gen5-room-picks.ts'
 import type { RoomCheck } from './gen5-room-report.ts'
 import { stress, toGame, toShowdown } from './gen5-room-stress.ts'
@@ -33,14 +33,19 @@ interface Played {
 type Scene = (battle: RoomBattle, open: OpenMenu) => Promise<Played>
 
 /** A pick of `kind` at the menu, another than `not`. */
-function pickOf({ run }: RoomBattle, open: OpenMenu, kind: Made['kind'], not?: string): Option {
+export function pickOf(
+  { run }: RoomBattle,
+  open: OpenMenu,
+  kind: Made['kind'],
+  not?: string,
+): Option {
   const option = run.module.pickFor(open.request, kind, run.prng, not)
   if (option === undefined) throw new Error(`${open.name}: the request takes no ${kind}`)
   return option
 }
 
 /** Picks `option` in the game, by taps or by the keys. */
-async function inGame({ ctx }: RoomBattle, open: OpenMenu, option: Option, touch: boolean) {
+export async function inGame({ ctx }: RoomBattle, open: OpenMenu, option: Option, touch: boolean) {
   ctx.touch = touch
   await pickIn(ctx, open, option)
   ctx.touch = undefined
@@ -55,25 +60,28 @@ async function onShowdown(battle: RoomBattle, selector: string, picture: string)
 }
 
 /** The line above the game once it reads `line`, or as it stands after LINE_MS. */
-async function lineOf({ game }: RoomBattle, line: string): Promise<string> {
+export async function lineOf({ game }: RoomBattle, line: string): Promise<string> {
   await waitFor('the line', async () => (await lineAbove(game)) === line, LINE_MS).catch(
     () => undefined,
   )
   return lineAbove(game)
 }
 
-const sideOf = (open: OpenMenu): string => {
+export const sideOf = (open: OpenMenu): string => {
   const side = open.request.side?.id
   if (side === undefined) throw new Error(`${open.name}: the request names no side`)
   return side
 }
 
-/** Blue's pick, and what Blue's log then shows of Red's in this turn. */
-async function shownAfterBlue(battle: RoomBattle, open: OpenMenu): Promise<Shown> {
-  const { ctx, friend } = battle
-  const turn = ctx.battle?.turn() ?? 0
-  await friend.move()
+/** Blue's pick, which starts the turn. */
+export async function blueMoves(battle: RoomBattle): Promise<void> {
+  await battle.friend.move()
   battle.turn.from = Date.now()
+}
+
+/** What Blue's log shows of Red's pick in `turn`, once it does. */
+export async function shownOf(battle: RoomBattle, open: OpenMenu, turn: number): Promise<Shown> {
+  const { friend } = battle
   return waitFor(
     `Red's pick of turn ${String(turn)} in the server's log`,
     async () => {
@@ -84,8 +92,15 @@ async function shownAfterBlue(battle: RoomBattle, open: OpenMenu): Promise<Shown
   )
 }
 
+/** Blue's pick, and what Blue's log then shows of Red's in this turn. */
+async function shownAfterBlue(battle: RoomBattle, open: OpenMenu): Promise<Shown> {
+  const turn = battle.ctx.battle?.turn() ?? 0
+  await blueMoves(battle)
+  return shownOf(battle, open, turn)
+}
+
 /** Checks `made` against the log under each of `names`; false when no line can show it. */
-function checkPick(
+export function checkPick(
   { run }: RoomBattle,
   names: readonly RoomCheck[],
   made: Made,
@@ -254,7 +269,7 @@ async function sendIn(battle: RoomBattle, open: OpenMenu): Promise<void> {
 /** Plays the plan's scenes from the menu `first` on; gives the menu of a turn that is left open. */
 export async function playScenes(battle: RoomBattle, first: OpenMenu): Promise<OpenMenu> {
   const { run } = battle
-  const plan = new RoomPlan(run.options.turns)
+  const plan = bothPlan(run.options.turns)
   const times: string[] = []
   let after: Played['after']
   let open = first
