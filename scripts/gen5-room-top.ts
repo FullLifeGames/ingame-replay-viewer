@@ -43,12 +43,16 @@ type Scene = (battle: RoomBattle, open: OpenMenu) => Promise<boolean>
 const own: Scene = (battle, open) =>
   pickOnShowdown(battle, open, pickOf(battle, open, 'move'), 'topMove')
 
-/** Keys and a tap into the frame at the menu. */
+/** Keys and a tap into the frame at the menu, after the game's place asked for the keys, which a
+ * shut one does not get. */
 async function pressIntoFrame({ run, game }: RoomBattle): Promise<void> {
   await game.locator('#room-lines').click()
   const box = await game.locator('#game canvas').first().boundingBox()
   if (box === null) throw new Error('no picture to tap')
   await run.red.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await game.locator('#game').evaluate((place) => {
+    ;(place as unknown as { focus(): void }).focus()
+  })
   for (const key of ['x', 'ArrowRight', 'Enter']) await run.red.keyboard.press(key)
   await pause(SETTLE_MS)
 }

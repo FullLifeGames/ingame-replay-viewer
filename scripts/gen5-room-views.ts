@@ -89,6 +89,18 @@ export async function setView({ game }: RoomBattle, view: View): Promise<boolean
   return true
 }
 
+/** Notes as a miss a bar that cuts its lines, such as the one that says where to pick. */
+async function linesWhole({ game, run }: RoomBattle, where: string): Promise<void> {
+  const cut = await game.locator('#room-lines').evaluate((lines) => {
+    const { scrollHeight, clientHeight } = lines as unknown as {
+      scrollHeight: number
+      clientHeight: number
+    }
+    return scrollHeight - clientHeight
+  })
+  if (cut > 1) run.report.misses.push(`${where}: the bar cuts ${String(cut)} px of its lines`)
+}
+
 /** In the top screen's view no button of Showdown lies under the frame. */
 async function topPlace(battle: RoomBattle, where: string): Promise<void> {
   const fault = await viewFault(battle, 'top')
@@ -116,8 +128,10 @@ async function atSize(battle: RoomBattle, when: string, size: Size): Promise<voi
       await run.shots.red(`${named}-in-scene`)
       return
     }
-    if (view === 'top') await topPlace(battle, named)
-    else {
+    if (view === 'top') {
+      await topPlace(battle, named)
+      await linesWhole(battle, named)
+    } else {
       const fault = await viewFault(battle, view)
       if (fault !== undefined) run.report.misses.push(`${named}, ${view}: ${fault}`)
     }
