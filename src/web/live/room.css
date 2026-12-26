@@ -201,8 +201,13 @@ html.in-room #room-note p {
   border-radius: 0.5rem;
   background: #14181c;
 }
-/* The note says it whole, so the bar does not say it cut. */
-html.in-room body:has(#room-note:not([hidden], [data-kind='sound'])) #room-lines #status {
+/* A note of a stop, a failed start or the game's own work says what the status line says, or more,
+ * so the bar does not say it cut a second time. A note that asks for a click or names the turn the
+ * game goes to says something else than the line, which stays. */
+html.in-room
+  body:has(#room-note:not([hidden], [data-kind='sound'], [data-kind='going']))
+  #room-lines
+  #status {
   display: none;
 }
 /* One screen on a scene of full width leaves a strip beside it (#257): the bar stands there from the

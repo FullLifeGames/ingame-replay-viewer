@@ -75,6 +75,58 @@ test('starts by itself after the pick and after a kept file', async ({ page, bro
   expect(room.faults).toEqual([])
 })
 
+/** A frame of the page while the game's place names a turn: the note, and the status line as it
+ * shows, empty where it is hidden. */
+type OnTheWay = [string, string]
+
+interface WayScope {
+  irvWay: OnTheWay[]
+  document: { getElementById(id: string): WayElement }
+  requestAnimationFrame(callback: () => void): void
+}
+interface WayElement {
+  readonly textContent: string
+  readonly dataset: { readonly kind?: string }
+  getClientRects(): { length: number }
+}
+
+/** Lists each frame from now on in which the note names a turn; the returned call reads the list. */
+async function watchWay({ game }: RoomPage): Promise<() => Promise<OnTheWay[]>> {
+  const html = game.locator('html')
+  await html.evaluate(() => {
+    const scope = globalThis as unknown as WayScope
+    scope.irvWay = []
+    const look = () => {
+      const note = scope.document.getElementById('room-note')
+      const status = scope.document.getElementById('status')
+      if (note.dataset.kind === 'going') {
+        const shows = status.getClientRects().length > 0
+        scope.irvWay.push([note.textContent.trim(), shows ? status.textContent : ''])
+      }
+      scope.requestAnimationFrame(look)
+    }
+    look()
+  })
+  return () => html.evaluate(() => (globalThis as unknown as WayScope).irvWay)
+}
+
+// Scene: the player reloaded Showdown in turn 5 (#260).
+test('says in the bar that Emerald catches up while the game goes to the turn', async ({
+  page,
+}) => {
+  const room = await openEmerald(page, showdown.origin)
+  await pickDump(room)
+  const way = await watchWay(room)
+  await hearEmerald(room, 5)
+  await running(room)
+  await expect(note(room)).toBeHidden({ timeout: 120_000 })
+  expect(await way()).toContainEqual([
+    'Going to turn 5',
+    "Emerald is catching up. Pick on Showdown's buttons meanwhile.",
+  ])
+  expect(room.faults).toEqual([])
+})
+
 test('shows the picture at twice its size in the frame, and larger in full screen', async ({
   page,
 }) => {

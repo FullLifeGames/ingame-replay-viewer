@@ -25,7 +25,7 @@ import {
   type TurnsWay,
 } from './live-emerald-room-turns.ts'
 import { byOf } from './live-emerald-room-whole.ts'
-import { waitFor } from './live-room-game.ts'
+import { shownText, waitFor } from './live-room-game.ts'
 import type { MenuKeys } from './wasm-run-choose-keys.ts'
 import { type By, type Made, madeOf, marksOf, shownIn } from './live-room-log.ts'
 
@@ -38,7 +38,7 @@ const SIDE = ['left', 'right'] as const
 /** The status line names the Pokémon that the game asks. */
 async function asksFor({ game }: Battle, name: string): Promise<void> {
   await waitFor(`the line that asks for ${name}`, async () =>
-    (await game.locator('#status').textContent())?.includes(`for ${name}.`),
+    (await shownText(game, '#status')).includes(`for ${name}.`),
   )
 }
 

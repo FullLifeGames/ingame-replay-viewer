@@ -77,6 +77,21 @@ describe('the line after a pick on Showdown', () => {
     expect(page.said.at(-1)).toBe(SENT_LINE)
   })
 
+  // Scene: the game sent its pick, so its menu is gone, and the player clicks another move on
+  // Showdown, where Cancel then stands.
+  it('keeps the sent line under another pick there, and asks there again after its Cancel', () => {
+    const page = atFirstMenu()
+    page.picks('move', 1)
+    page.live.answered(1)
+    page.live.own(open(page))
+    page.live.tick()
+    expect(page.said.at(-1)).toBe(SENT_LINE)
+    page.live.own(undefined)
+    page.live.undone(open(page))
+    page.live.tick()
+    expect(page.said.at(-1)).toBe(UNDONE_LINE)
+  })
+
   // Scene: the player is faster than the game, whose menu opens only after the click.
   it('stays when the menu opens after it, and goes with the turn', () => {
     const page = emeraldPage()

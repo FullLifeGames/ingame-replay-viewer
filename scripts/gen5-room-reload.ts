@@ -35,7 +35,7 @@ import { readSamples, type Samples } from './gen5-room-sound.ts'
 import { clickPlaces, sendBoth, shownFor } from './gen5-room-top-double.ts'
 import { buttonOf, clickShowdown, picksOf } from './gen5-room-top-picks.ts'
 import { setView, type View, viewFault } from './gen5-room-views.ts'
-import { failedNote, waitFor } from './live-room-game.ts'
+import { failedNote, shownText, waitFor } from './live-room-game.ts'
 import { saidOf, standing } from './live-room-log.ts'
 
 /** How long the game may take to say that it catches up, and then to stand at the turn. */
@@ -126,7 +126,7 @@ async function coverNow({ game }: RoomBattle): Promise<number | undefined> {
 /** Checks the bar's words and the cover's, once both say that the game catches up. */
 async function checkWords(battle: RoomBattle, turn: number): Promise<void> {
   const { game, run } = battle
-  const bar = async () => (await game.locator('#room-where').textContent()) ?? ''
+  const bar = () => shownText(game, '#room-where')
   const says = async () => {
     const to = await coverNow(battle)
     return to !== undefined && to >= turn && (await bar()) === run.module.ROOM_SAID.catching

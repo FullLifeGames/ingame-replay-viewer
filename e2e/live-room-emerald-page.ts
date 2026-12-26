@@ -38,18 +38,20 @@ export const openEmerald = (page: Page, origin: string): Promise<RoomPage> =>
 export const placeEmerald = (page: Page, height = 900) =>
   placeIn(page, screens, { height, begun: true })
 
-/** Alice's messages up to her first request for a move, as a Showdown tab that joined early. */
-function messages(): string[] {
+/** Alice's messages up to her request for a move in turn `turn`, as a Showdown tab that joined
+ * early. */
+function messages(turn = 1): string[] {
   const teams = {
     p1: [setOf('Mewtwo', ['Psystrike', 'Splash']), setOf('Snorlax', ['Splash'])],
     p2: [setOf('Snorlax', ['Splash']), setOf('Gengar', ['Splash'], 1)],
   }
   const game = new Gen9Game(teams, 'gen9ou')
   game.choose('team 1', 'team 1')
+  for (let played = 1; played < turn; played += 1) game.choose('move 2', 'move 1')
   return ['|init|battle', ...game.messages.p1]
 }
 
-export const hearEmerald = ({ page }: RoomPage) => hearIn(page, ROOM, messages())
+export const hearEmerald = ({ page }: RoomPage, turn?: number) => hearIn(page, ROOM, messages(turn))
 
 /** Picks the dump at the prompt, under a name of ours. */
 export const pickDump = (room: RoomPage) => chooseFile(room, 'dump.gba', readFileSync(DUMP))
