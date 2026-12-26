@@ -6,7 +6,7 @@
 // messages as the page gets them. The script loads this module through Vite's module runner, since
 // src/live/ and src/gen3/ import without extensions.
 import { Dex } from '@pkmn/dex'
-import type { Protocol } from '@pkmn/protocol'
+import { Protocol } from '@pkmn/protocol'
 
 import { startOrder } from '../src/gen3/live-pick.ts'
 import { answerTo, type PlayerPick } from '../src/live/answer.ts'
@@ -15,9 +15,9 @@ import { playsRandom } from '../src/live/random-formats.ts'
 import { battleOf, keysLeft, storedMessages } from './gen5-live-practice-picks.ts'
 import { doubleActor } from './live-emerald-practice-double.ts'
 import { gimmickWish } from './live-emerald-practice-gimmick.ts'
-import { seededRandom } from './live-opponent.ts'
+import { allowedPick, pickChoice, seededRandom } from './live-opponent.ts'
 import { type PackedTeam, packedTeams, PRACTICE_TEAMS, randomTeam } from './live-teams.ts'
-import { type NearAct, NearActor, type Wish } from './wasm-live-acts.ts'
+import { actOfPick, type NearAct, NearActor, type Wish } from './wasm-live-acts.ts'
 import { gimmickOf } from './wasm-run-choose-keys.ts'
 import { turnOf } from './wasm-live-battle.ts'
 import { runFormat, type RunFormat } from './live-emerald-practice-options.ts'
@@ -188,6 +188,31 @@ export function roomAct(
   // A new actor opens no Bag: that comes with its second turn alone.
   const act = new NearActor(species, random, wish).act(request)
   return { ...act, choice: choiceOf(request, act, species) }
+}
+
+/** A random pick that the request allows, with its keys, for a whole battle (#258): no Bag, no
+ * locked move, and a Tera by chance. `species` of the party's slots. */
+export function wholeAct(
+  request: Protocol.Request,
+  random: () => number,
+  species: readonly string[],
+): RunAct {
+  const pick = allowedPick(request, random)
+  if (pick === undefined) throw new Error(`no pick for the request ${JSON.stringify(request)}`)
+  const team = species.map((name) => ({ species: name }))
+  const act = actOfPick(request, pick, team)
+  return { ...act, choice: choiceOf(request, act, species) }
+}
+
+/** The friend's random answer to the request as Showdown's client holds it, in its own words; none
+ * for a wait, and Showdown's own `default` where the request cannot be read. */
+export function friendChoice(json: string, random: () => number): string | undefined {
+  try {
+    const request = Protocol.parseRequest(json as Protocol.RequestJSON)
+    return pickChoice(request, random)
+  } catch {
+    return 'default'
+  }
 }
 
 /** The near side's act for each request, by `seed`. */
