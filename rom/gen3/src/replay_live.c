@@ -52,7 +52,7 @@ struct LiveState
     u8 phase;     // enum LivePhase
     u8 trapped;
     u8 taken;     // the party slot the other near battler picked, or REPLAY_CHOOSE_TAKEN_NONE
-    bool8 back;   // B leaves the first menu for the other battler's
+    bool8 back;   // B leaves the first menu or the list for the other battler's
     bool8 gigantamax; // the move menu's Max Moves are the mon's G-Max ones
     bool8 forced; // a switch's list, which stands with no action menu behind it
     u8 quiet;     // quiet frames since the last press of B that closes the list
@@ -136,8 +136,9 @@ static void EmitList(u32 battler, u32 action)
     MarkBattlerForControllerExec(battler);
 }
 
-// The list of a switch refuses B, unless B goes back to the other battler's list: then it is the list
-// of a plain choice, which B closes.
+// The list of a switch refuses B, unless B leads to the other battler's list: back to the left one's,
+// or on to the right one's with the left place empty (#261). Then it is the list of a plain choice,
+// which B closes.
 static void EmitForcedList(u32 battler)
 {
     EmitList(battler, sLive.back ? PARTY_ACTION_CHOOSE_MON : PARTY_ACTION_SEND_OUT);

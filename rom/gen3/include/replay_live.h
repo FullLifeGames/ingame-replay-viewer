@@ -34,6 +34,6 @@
 #define REPLAY_LIVE_END_BAG    3
 #define REPLAY_LIVE_END_RUN    4
 #define REPLAY_LIVE_END_CLOSED 5
-#define REPLAY_LIVE_END_BACK   6 // B at the right position goes back to the left one's menu (#251)
+#define REPLAY_LIVE_END_BACK   6 // B at the right position goes back to the left one's menu (#251), and in the left one's list it leaves that place empty (#261)
 
 #endif // GUARD_REPLAY_LIVE_H
