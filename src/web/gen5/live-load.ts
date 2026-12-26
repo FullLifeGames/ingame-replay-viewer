@@ -1,7 +1,7 @@
 // What the Gen 5 live page holds and says until the game starts (#241): the two build files, the
 // status line, the refusal of a wrong file picked as the dump, and the entry's plan once the dump
-// is picked and the battle is ready. The line names turn 1 only where it holds (#260). The refusal stays when the files arrive, and a right file
-// takes it off.
+// is picked and the battle is ready. The line names turn 1 only where it holds (#260). The refusal
+// stays when the files arrive, and a right file takes it off.
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import { entryRun } from '../../gen5/replay-run.ts'
 import { isLate } from '../../live/first-request.ts'
