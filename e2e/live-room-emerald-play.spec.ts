@@ -119,11 +119,14 @@ test('says in the bar that Emerald catches up while the game goes to the turn', 
   const way = await watchWay(room)
   await hearEmerald(room, 5)
   await running(room)
-  await expect(note(room)).toBeHidden({ timeout: 120_000 })
-  expect(await way()).toContainEqual([
-    'Going to turn 5',
-    "Emerald is catching up. Pick on Showdown's buttons meanwhile.",
-  ])
+  await expect
+    .poll(way, { timeout: 120_000 })
+    .toContainEqual([
+      'Going to turn 5',
+      "Emerald is catching up. Pick on Showdown's buttons meanwhile.",
+    ])
+  // At the turn the browser may hold the sound, and the page asks for a click in the turn's place.
+  await expect(note(room)).not.toHaveAttribute('data-kind', 'going', { timeout: 120_000 })
   expect(room.faults).toEqual([])
 })
 
