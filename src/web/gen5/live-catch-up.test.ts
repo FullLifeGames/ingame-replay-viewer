@@ -158,6 +158,34 @@ describe('live play in a battle past turn 1', () => {
   })
 })
 
+// Scene: the player opens the battle at Team Preview and picks the game file some turns later.
+describe('live play whose game file comes turns later', () => {
+  it('skips to the newest turn, though the page heard the battle from its start', async () => {
+    const page = livePage(NUMBERS, ROOM_ID, ADDRESSES)
+    const { live, game, covered } = page
+    await live.load()
+    page.feed()
+    page.preview()
+    expect(live.progress()).toMatchObject({ phase: 'waiting', builds: 1 })
+    page.turn('move 2', 'move 2')
+    page.turn('move 2', 'move 2')
+    expect(covered).toEqual([])
+    live.picked(() => undefined)
+    expect(covered).toEqual(['Going to turn 3'])
+    expect(live.progress()).toMatchObject({ phase: 'entry', going: 3 })
+    page.end()
+    page.end()
+    expect(last(page).at(-1)).toBe(`mark ${AT_TURN}`)
+    page.end()
+    expect(covered).toEqual(['Going to turn 3', 'lift'])
+    const round = last(page)
+    expect(round).toContain('write menu-turn')
+    expect(round.filter((name) => /^write b\d/.test(name)).length).toBeLessThan(3)
+    page.atPick()
+    expect(live.progress()).toMatchObject({ phase: 'menu', rqid: game.live.p1.request?.rqid })
+  })
+})
+
 describe('live play in a battle at turn 1 or before', () => {
   // Scene: the tab reloads at turn 1's open menu.
   it('starts as it does without a reload, under a cover for the boot alone', async () => {

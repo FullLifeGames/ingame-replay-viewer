@@ -2,7 +2,9 @@
 // reload of the Showdown tab (#260). The entry leads to the battle's first menu as in any battle.
 // The page closes that menu, then the game's own skip takes it to the newest turn
 // (../../gen5/jump-run.ts), and the turns that come meanwhile play in sight. A cover with the turn
-// lies over the game until it stands there. In a battle from turn 1 the cover hides the boot alone.
+// lies over the game until it stands there. The same goes for a
+// battle that the page heard from its start and whose game file came turns later. In a battle that
+// stands at turn 1 when the game starts, the cover hides the boot alone.
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import { PARK } from '../../gen5/direct-takeover.ts'
 import { arriveRun, nearClientAt } from '../../gen5/jump-run.ts'

@@ -1,6 +1,6 @@
-// A tab that reloads at any request of a live battle (#260), dry: the page then has the whole log
-// and the request of now alone. For the battles that the live runs play, and at each of their
-// requests, the page must start from the same battle as one that played along, build the same
+// A tab that reloads at some request of a live battle (#260), dry: the page then has the whole log
+// and the request of now alone. For the battles that the live runs play, and at every third of
+// their requests, the page must start from the same battle as one that played along, build the same
 // blocks, know a jump to the turn, and list the player's party in the request's order. Without an
 // own disguise or two alike the log gives the first request back; with them the page needs the one
 // that it kept. The numbers are the fixtures', so this holds the commands and not the game.
@@ -15,7 +15,7 @@ import { LiveFollow } from '../src/web/gen5/live-follow.ts'
 import { ALIKE_SEED, LIVE_ROOM, LIVE_SEED, LiveRun } from './gen5-live-battle.ts'
 import { DOUBLE_SEED, DoubleRun, LIVE_ROOM as DOUBLE_ROOM } from './gen5-live-double-battle.ts'
 
-/** The requests of one battle that the spec looks at: a build takes about 0.15 s. */
+/** The spec looks at every third request: a build takes about 0.15 s. */
 const EVERY = 3
 
 /** A tab's store. */
@@ -66,7 +66,7 @@ describe.each([
   { battle: 'the double', make: () => new DoubleRun(DOUBLE_SEED), room: DOUBLE_ROOM, keeps: true },
 ])('a reload in $battle', ({ make, room, keeps }) => {
   it(
-    'builds the blocks of a page that played along, at every request',
+    `builds the blocks of a page that played along, at one request in ${String(EVERY)}`,
     { timeout: 120_000 },
     () => {
       const kept = keeps ? tabStore() : undefined
