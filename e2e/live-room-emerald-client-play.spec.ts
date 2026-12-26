@@ -125,12 +125,19 @@ for (const client of ['old', 'new'] as const) {
     while (!(await has('|turn|3'))) {
       menu = await pickInGame(player, menu)
       if (menu === 1) {
+        // Half a screen first, so the picks go on at full size.
         for (const [width, height] of [
+          [768, 729],
           [1280, 800],
           [1600, 900],
         ] as const) {
           await s.setViewportSize({ width, height })
           await onScene(player, `${String(width)} wide`)
+          // The page fits the picture at its next look.
+          await s.waitForTimeout(800)
+          const at = await game.locator('#screen').boundingBox()
+          const size = `${String(at?.width)} x ${String(at?.height)}`
+          report(browserName, `${client} client, ${String(width)} wide: the picture is ${size}`)
           await shoot(s, `${client}-4-in-play-${String(width)}`)
         }
       }
