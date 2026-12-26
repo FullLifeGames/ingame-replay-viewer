@@ -9,17 +9,17 @@
 // Klutz, Embargo and Magic Room the item does nothing and Showdown offers every move, so a lock set
 // before goes, and it returns on the first move once the item works again. A list of Struggle alone
 // names no move, and there the holder is locked into the last one it selected, which the menu shows
-// without PP unless Torment or Disable bars it. Any other list of one move tells nothing, as a move
-// the game locks by itself, so a lock set before stays. The client drops the condition by itself as
-// the Pokémon leaves or faints, and the page forgets it then. Pure: no Node, no DOM; every number
-// comes from build/gen5/bw2.json.
+// without PP unless Torment or Disable bars that very move. Any other list of one move tells
+// nothing, as a move the game locks by itself, so a lock set before stays. The client drops the
+// condition by itself as the Pokémon leaves or faints, and the page forgets it then. Pure: no Node,
+// no DOM; every number comes from build/gen5/bw2.json.
 import type { Protocol } from '@pkmn/protocol'
 
 import type { ScriptEvent } from '../script/events.ts'
 import { battleConstant, conditionOp } from './backend/effect-scene.ts'
 import { gen5, gen5Move } from './backend/names.ts'
 import type { ReplayNumbers } from './backend/replay.ts'
-import { copiedSince, selectedSince, stands } from './backend/used-moves.ts'
+import { barsMove, copiedSince, selectedSince } from './backend/used-moves.ts'
 import { isStruggle } from './live-moves.ts'
 import { moveNum } from './live-round.ts'
 import { isGone, type ServerCommand } from './server-cmd.ts'
@@ -63,12 +63,12 @@ export function copiedMoves(events: readonly ScriptEvent[], index: number): numb
 }
 
 /** The move of the player's Pokémon `index` that has no PP where the request lists Struggle alone:
- * the last one it selected, but none where Torment or Disable bars it. */
+ * the last one it selected, but none where Torment or Disable bars that very move (`barsMove`). */
 export function dryMove(events: readonly ScriptEvent[], index: number): number | undefined {
   const at = { events, at: events.length }
   const who = { side: 'near', index } as const
-  const barred = stands('torment', at, who) || stands('disable', at, who)
-  return barred ? undefined : selectedMoves(events, index).at(-1)
+  const move = selectedMoves(events, index).at(-1)
+  return move === undefined || barsMove(move, at, who) ? undefined : move
 }
 
 /** The number of the one move that `listed` leaves open, or undefined for another count. */

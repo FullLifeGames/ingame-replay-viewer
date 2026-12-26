@@ -112,6 +112,51 @@ describe('a Pokémon without a Choice item and without PP', () => {
   })
 })
 
+// Scene: Torment or Disable stands on the holder as its move runs dry.
+describe('a bar beside a move without PP', () => {
+  const tormentor = prankster('Splash', 'Torment')
+
+  /** The PP that the menu holds of `move`, barred or not. */
+  const ppOf = (battle: CopyBattle, move: string) =>
+    battle.shown().find((one) => one.move === gen5Move(move))?.pp
+
+  // Torment bars the move at the first Struggle menu, and Struggle at the next.
+  it('empties a tormented holder’s move at the second Struggle menu', () => {
+    const battle = new CopyBattle({ p1: [scarfed(MOVES), BLISSEY], p2: [tormentor] }, NUMBERS)
+    menu(battle)
+    leave(battle, 0)
+    battle.turn('move 1', 'move 2')
+    expect(menu(battle).Psychic).toBe('Torment')
+    expect(selectable(menu(battle))).toEqual([])
+    battle.turn('move 1', 'move 1')
+    expect(menu(battle).Psychic).toBe(0)
+    expect(selectable(menu(battle))).toEqual([])
+    expect(struggles(battle)).toBe('move 1')
+  })
+
+  it('keeps the PP of a locked move that Torment alone bars', () => {
+    const battle = new CopyBattle({ p1: [scarfed(MOVES), BLISSEY], p2: [tormentor] }, NUMBERS)
+    menu(battle)
+    battle.turn('move 1', 'move 2')
+    expect(menu(battle).Psychic).toBe('Torment')
+    expect(ppOf(battle, 'Psychic')).toBeGreaterThan(0)
+    battle.turn('move 1', 'move 1')
+    expect(selectable(menu(battle))).toEqual(['Psychic'])
+  })
+
+  it('empties the dry move where Disable stands on another one', () => {
+    const mew = bulky('Mew', ['Psychic', 'Surf'])
+    const foe = prankster('Splash', 'Disable')
+    const battle = new CopyBattle({ p1: [mew, BLISSEY], p2: [foe] }, NUMBERS)
+    menu(battle)
+    battle.turn('move 2', 'move 1')
+    menu(battle)
+    leave(battle, 0)
+    battle.turn('move 1', 'move 2')
+    expect(menu(battle)).toEqual({ Psychic: 0, Surf: 'Disable' })
+  })
+})
+
 describe('a lock over an item that rested', () => {
   // Scene: the holder is locked into Splash, uses Surf in the room, and the room ends.
   it.each([['Magic Room'], ['Embargo']])('stands on the first move again after %s', (move) => {

@@ -226,6 +226,8 @@ export const OUR_PARTS: OurParts = {
     'backend/shown-moves.ts mimicked event.detail',
     'backend/shown-moves.ts moveCopies name',
     'backend/shown-moves.ts stoppedBy event.move',
+    'backend/used-moves.ts barsMove selectedSince(at, who).at(-1)?.move',
+    "backend/used-moves.ts barsMove standing('disable', at, who)?.detail",
     'backend/used-moves.ts usedMove move',
     'live-locks.ts numbersOf move',
     "live-moves.ts copiedSlots nameOfNumber('move', move)",
