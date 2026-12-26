@@ -1,12 +1,12 @@
 // The random battles of the module's live run (scripts/wasm-live.ts, #258): Gen 9 Random Battles,
 // Random Doubles and Gen 8 Random Battles (#259) between teams of the pinned server's generator
-// (live-random-teams.ts), with no Team Preview. The page's player reads them as any battle, so their scripts go through
-// src/gen3/live-script.ts, fed at every request. What the run judges them by stands here, read from
-// the simulator and apart from what the page does: the near party's slot is the member's row in the
-// first request, the far one's the order in which the log showed the foes. A foe's Zoroark plays in
-// the slot of the Pokémon it shows as, with its own HP, and that slot keeps its numbers until its
-// own Pokémon comes in again. Bench heals are left out and counted (#261). Each run names the scenes
-// it must hold, counted in the stream that the game gets.
+// (live-random-teams.ts), with no Team Preview. The page's player reads them as any battle, so
+// their scripts go through src/gen3/live-script.ts, fed at every request. What the run judges them
+// by stands here, read from the simulator and apart from what the page does: the near party's slot
+// is the member's row in the first request, the far one's the order in which the log showed the
+// foes. A foe's Zoroark plays in the slot of the Pokémon it shows as, with its own HP, and that
+// slot keeps its numbers until its own Pokémon comes in again. Bench heals are left out and counted
+// (#261). Each run names the scenes it must hold, counted in the stream that the game gets.
 import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 

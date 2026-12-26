@@ -15,14 +15,15 @@ interface OpenRequest {
   readonly forceSwitch?: readonly boolean[]
 }
 interface ClientRooms {
-  rooms: Record<string, { request?: OpenRequest } | undefined>
+  rooms: Record<string, { request?: OpenRequest | null } | undefined>
 }
 
-/** Runs in Showdown's page: the client's open request in the room. */
+/** Runs in Showdown's page: the client's open request in the room. The new client sets it to null
+ * once the battle is over. */
 function requestIn(room: string): OpenRequest | undefined {
   const { app, PS } = globalThis as unknown as { app?: ClientRooms; PS?: ClientRooms }
   const request = (app ?? PS)?.rooms[room]?.request
-  if (request === undefined) return undefined
+  if (!request) return undefined
   const { rqid, forceSwitch } = request
   return { ...(rqid === undefined ? {} : { rqid }), ...(forceSwitch ? { forceSwitch } : {}) }
 }
