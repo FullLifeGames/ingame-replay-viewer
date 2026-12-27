@@ -9,11 +9,25 @@ import { waitFor } from './live-room-game.ts'
 
 /** How long after the first menu turn 1's pick waits (D13). */
 export const THINK_MS = 15_000
-/** D13, #262: turn 1 runs this soon after the second pick, where the first pick came late enough.
- * The probe of #262 measured the first menu's close by time alone at 1.5 s in a single and 2.6 s
- * in a double. */
-const START_S = 3
+/** D13, #262: turn 1 runs within so many of the game's frames of the second pick, where the first
+ * pick came late enough: 1.5 s at the game's own speed. A limit in seconds would judge the machine,
+ * which plays the game at a third of that speed beside two windows. The keys that closed the first
+ * menu before #262 took 270 frames and more. */
+const START_FRAMES = 90
 const RUNS_MS = 90_000
+
+/** When a turn ran after the second pick: in the game's frames and in this machine's time. */
+interface TurnStart {
+  readonly turn: number
+  readonly seconds: number
+  readonly frames: number
+}
+
+/** Whether the turn ran soon enough, and the line that says when. */
+export const startOf = ({ turn, seconds, frames }: TurnStart) => ({
+  soon: frames <= START_FRAMES,
+  saw: `turn ${String(turn)} ran ${String(frames)} frames of the game after the second pick, ${seconds.toFixed(1)} s on this machine`,
+})
 
 /** Blue's pick, which starts the turn. */
 export async function blueMoves(battle: RoomBattle): Promise<void> {
@@ -46,11 +60,16 @@ export async function playTurn(battle: RoomBattle, open: OpenMenu): Promise<numb
   await hook(game).uncapped(false)
   const closed = await closes(battle)
   await blueMoves(battle)
-  const took = await turnRuns(battle, open.rqid, closed)
+  const before = await livePage(game).frames()
+  const seconds = await turnRuns(battle, open.rqid, closed)
+  const { soon, saw } = startOf({
+    turn,
+    seconds,
+    frames: (await livePage(game).frames()) - before,
+  })
   await hook(game).uncapped()
-  const saw = `turn ${String(turn)} ran ${took.toFixed(1)} s after the second pick`
   run.report.note(saw)
-  if (turn === 1) run.report.check('turnStart', took <= START_S, saw)
+  if (turn === 1) run.report.check('turnStart', soon, saw)
   await run.shots.red(`${open.name}-plays`)
   return turn
 }

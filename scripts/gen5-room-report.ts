@@ -37,7 +37,8 @@ export const ROOM_CHECKS = {
   topCancel: 'a Cancel on Showdown and another move stand in the log',
   topForced: 'a Pokémon sent in on Showdown where the game asks for one stands in the log',
   topSwitch: 'a switch or a U-turn on Showdown plays',
-  turnStart: 'turn 1 runs within 3 s of the second pick, made 15 s or more after the menu',
+  turnStart:
+    'turn 1 runs within 90 frames of the game after the second pick, made 15 s or more after the menu',
   topDouble: 'in a double both Pokémon picked on Showdown stand in the log',
   bothAndBack:
     'to both screens and back at a menu and while a turn plays, the same page, and the taps picked',
