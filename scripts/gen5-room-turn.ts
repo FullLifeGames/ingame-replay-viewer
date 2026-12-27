@@ -12,7 +12,7 @@ export const THINK_MS = 15_000
 /** D13, #262: turn 1 runs within so many of the game's frames of the second pick, where the first
  * pick came late enough: 1.5 s at the game's own speed. A limit in seconds would judge the machine,
  * which plays the game at a third of that speed beside two windows. The keys that closed the first
- * menu before #262 took 270 frames and more. */
+ * menu before #262 took 426 frames and more. */
 const START_FRAMES = 90
 const RUNS_MS = 90_000
 

@@ -11,8 +11,8 @@ describe("a turn's start in the run in Showdown's battle room (#262)", () => {
     })
   })
 
-  // Scene: the page backs out of the first menu by keys again, on a machine that runs the game fast.
+  // Scene: the page backs out of the first menu by keys again, with the game at its full speed.
   it('misses a menu that the page closes key by key', () => {
-    expect(startOf({ turn: 1, seconds: 2.2, frames: 270 }).soon).toBe(false)
+    expect(startOf({ turn: 1, seconds: 7.1, frames: 426 }).soon).toBe(false)
   })
 })
