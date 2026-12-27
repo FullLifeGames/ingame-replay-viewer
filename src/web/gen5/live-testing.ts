@@ -11,7 +11,7 @@ import type { LiveChoice } from '../../live/choice'
 import { SKIP } from '../../gen5/jump.fixtures'
 import { MENU_NUMBERS } from '../../gen5/menu.fixtures'
 import { pkmFormat } from '../../gen5/pkm-members'
-import { battleWords, memoryOf, SERVER_STEP } from './live-battle-testing'
+import { battleWords, memoryOf, procActionAt, SERVER_STEP } from './live-battle-testing'
 import { type LiveDeps, livePlayer } from './live-player'
 import type { NotShownList } from '../not-shown-parts'
 
@@ -140,7 +140,11 @@ export function livePage(
   const { hook, plans, end, atPick, reach } = fakeHook()
   const chosen: LiveChoice[] = []
   const { deps, ...lines } = pageLines()
-  const ram = new Map<number, number>([[adapters, adapter], ...battleWords(numbers)])
+  const ram = new Map<number, number>([
+    [adapters, adapter],
+    [procActionAt(numbers), actions],
+    ...battleWords(numbers),
+  ])
   const live = livePlayer({
     hook,
     ...memoryOf(ram),

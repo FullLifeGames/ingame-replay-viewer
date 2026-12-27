@@ -10,7 +10,7 @@ import type { MenuPick } from '../src/gen5/menu.ts'
 import type { HeldMove } from './gen5-live-page.ts'
 import type { TransformAct, TransformScene } from './gen5-live-transform-acts.ts'
 import { type AtMenu, TransformRun, TRANSFORM_SCENES } from './gen5-live-transform-battle.ts'
-import { type Listed, namesImposter } from './gen5-live-transform-verdict.ts'
+import { clientsMiss, type Listed, namesMimic } from './gen5-live-transform-verdict.ts'
 
 /** What the menu and Showdown each bar a refused move by. */
 export interface Barred {
@@ -32,7 +32,8 @@ export interface DryRun {
   readonly turns: number
   readonly menus: readonly DryMenu[]
   readonly refusals: Partial<Record<TransformScene, Barred>>
-  /** Menus whose moves differ from the request's, and picks that the page answers otherwise. */
+  /** Menus whose moves differ from the request's or whose copies differ from the simulator's, and
+   * picks that the page answers otherwise. */
   readonly mismatches: string[]
   /** Choices that were to go out but that the simulator refused. */
   readonly refusedPicks: string[]
@@ -61,6 +62,15 @@ function answer(numbers: ReplayNumbers, { follow }: AtMenu, act: TransformAct): 
   return 'choice' in given ? (given.choice.split('|')[0] ?? '') : given.reason
 }
 
+/** Why the model's copies are not the simulator's at `at`; undefined where they are. */
+function modelMiss({ model, clients }: AtMenu): string | undefined {
+  const held = clients.map(({ monId }) => ({
+    transformed: model.hasTransformed(monId),
+    moves: model.ownOf(monId).map(({ move }) => move),
+  }))
+  return clientsMiss(held, clients)
+}
+
 /** Acts after which a battle counts as stuck. */
 const ACT_LIMIT = 40
 
@@ -80,6 +90,8 @@ export function dryRun(numbers: ReplayNumbers, seed: number): DryRun {
     if (moves.join() !== asked.join()) {
       mismatches.push(`${turn}: the menu holds ${moves.join()}, the request ${asked.join()}`)
     }
+    const copies = modelMiss(at)
+    if (copies !== undefined) mismatches.push(`${turn}: ${copies}`)
     const bars = [...at.model.barsAt(0).values()]
     for (const { move, scene } of act.refusals) {
       const bar = at.model.barsAt(0).get(gen5Move(move))
@@ -90,7 +102,7 @@ export function dryRun(numbers: ReplayNumbers, seed: number): DryRun {
     if (given !== act.option.choice) mismatches.push(`${turn}: ${act.picked} answers ${given}`)
     if (!run.send(act.option.choice)) refusedPicks.push(act.option.choice)
     for (const scene of act.scenes) scenes.add(scene)
-    if (namesImposter(at.list)) scenes.add('list')
+    if (namesMimic(at.list)) scenes.add('list')
     menus.push({ moves, bars, list: at.list, scenes: act.scenes, picked: act.picked })
   }
   return { scenes, turns: run.turn(), menus, refusals, mismatches, refusedPicks }
@@ -104,6 +116,7 @@ export const EXPECTED_BARS: Partial<Record<TransformScene, string>> = {
   torment: 'Torment',
   choice: 'Choice',
   choiceStill: 'Choice',
+  choiceRoom: 'Choice',
 }
 
 /** Whether each refusal of `run` is the expected bar's in the menu, and Showdown bars it too. */

@@ -99,7 +99,7 @@ const RULES = {
   effectStart: (event) => lineOr(olderStartDetail(event)),
   effectEnd: play,
   effectActivate: play,
-  transform: unplayed,
+  transform: play,
   formChange: unplayed,
   terastallize: unplayed,
   megaEvolve: unplayed,
@@ -157,13 +157,12 @@ export function afterLeads(events: readonly ScriptEvent[]): boolean[] {
 export type Outcomes = ReadonlyMap<number, Outcome>
 
 /** What becomes of each event, by `own` or its rule; before the first turn the game plays it
- * itself, the Transform of a leading Imposter too, which no block plays later (#241). */
+ * itself, the Transform of a leading Imposter too. */
 export function outcomesOf(events: readonly ScriptEvent[], own?: Outcomes): Outcome[] {
   const after = afterLeads(events)
   return events.map((event, i) => {
     const outcome = own?.get(event.line) ?? ruleOf(event)(event)
-    const byItself = outcome.as === 'play' || event.kind === 'transform'
-    return byItself && after[i] !== true ? { as: 'game' } : outcome
+    return outcome.as === 'play' && after[i] !== true ? { as: 'game' } : outcome
   })
 }
 

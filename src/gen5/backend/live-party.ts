@@ -4,7 +4,8 @@
 // stats (live-spread.ts). The foe's come from Team Preview: the leads first, then the preview's
 // order, matched by base species, each with what the log shows of it by then. A level below 100
 // takes its experience from the species' growth rate, and a Zoroark of the player's keeps Illusion,
-// by which the game disguises it itself (#199). Pure.
+// by which the game disguises it itself (#199). The game also plays the Imposter of a Pokémon that
+// leads, so one whose Imposter failed on Showdown gets no ability (#262). Pure.
 import { type StatsTable, toID, type TypeName } from '@pkmn/data'
 import type { Protocol } from '@pkmn/protocol'
 
@@ -132,6 +133,16 @@ function lineOf(script: BattleScript, side: Side, species: string): number {
   return sent?.line ?? previewLine(script, side, species)
 }
 
+/** Whether the player's Pokémon `mon` leads at `place` with an Imposter that the log shows no copy
+ * of. Showdown refuses it against a disguised Zoroark, which the game's foe is not: its party holds
+ * the Pokémon the log shows. */
+const isRefusedImposter = (script: BattleScript, mon: RequestMon, place: number): boolean =>
+  mon.baseAbility === toID('Imposter') &&
+  !script.events.some(
+    (event) =>
+      event.kind === 'transform' && event.who.side === 'near' && placeOf(event.who) === place,
+  )
+
 /** The player's party in the request's order, each name fitted to the font. */
 function nearParty(script: BattleScript, request: Protocol.MoveRequest, numbers: LiveNumbers) {
   const { chars } = numbers.font
@@ -139,6 +150,7 @@ function nearParty(script: BattleScript, request: Protocol.MoveRequest, numbers:
   const lines: number[] = []
   const mons = request.side.pokemon.map((mon, i) => {
     const own = ownMon(mon, request.active[i], numbers.growth)
+    if (request.active[i] && isRefusedImposter(script, mon, i)) delete own.ability
     const line = lineOf(script, 'near', own.species)
     const fit = fitName(own.name, chars, { line, what: monNameWords(own.species) })
     fallbacks.push(...fit.fallbacks)

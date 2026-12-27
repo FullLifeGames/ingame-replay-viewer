@@ -235,3 +235,16 @@ export function nearClientAt(
   const read32 = (address: number) => view.getUint32(address - MAIN_RAM_START, true)
   return nearClient(numbers, style, server, read32)
 }
+
+/** Where the actions of the open menu lie: the near client's `procAction`, which the game sets to
+ * the first Pokémon's action as a menu opens and which an answer points back at. Read it before a
+ * pick: a double's second Pokémon moves the pointer on. */
+export function menuActions(
+  { skip }: { skip: SkipNumbers },
+  client: number,
+  read32: (address: number) => number,
+): number {
+  const actions = read32(client + offsetOf(skip.layouts.BtlClient, 'procAction', 'BtlClient'))
+  if (!inMainRam(actions)) throw new Error('the client points at no actions at its menu')
+  return actions
+}

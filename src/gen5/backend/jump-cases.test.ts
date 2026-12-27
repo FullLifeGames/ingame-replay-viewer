@@ -47,6 +47,14 @@ const BATTLES = SEEDS.map((seed) => drawn(seed, DRAW))
 /** One where Sky Drop alone puts a Pokémon out of sight. */
 const SKY_DROPS = drawn(1, { ...DRAW, pool: ['Sky Drop', 'Recover', 'Charm', 'Swords Dance'] })
 
+/** Battles whose Pokémon turn into one another, stand with the copy, leave and pass it on (#262). */
+const TRANSFORMS = [1, 2, 3, 4].map((seed) =>
+  drawn(seed, {
+    ...DRAW,
+    pool: ['Transform', 'Transform', 'Swords Dance', 'Baton Pass', 'Recover', 'Charm', 'U-turn'],
+  }),
+)
+
 const splash = (species: string) => setOf(species, ['Splash'], { ability: 'Pressure' })
 
 /** A live single, as the player sees it: Zoroark comes in as Dragonite, stands disguised as turn 3
@@ -93,6 +101,13 @@ const SCENES: Readonly<
   Taunt: ({ mons }) => mons.some((mon) => mon.conditions[constant('CONDITION_TAUNT')]),
   weather: ({ weather }) => weather.turns > 0,
   'a weather over': (_, before) => before.some(({ command }) => command === 'SC_WEATHER_END'),
+  'a copied picture': ({ mons, sprites }) =>
+    mons.some(({ id, transformed }) => transformed && sprites.some((one) => one?.mon === id)),
+  'a copy that is over': ({ mons }, before) =>
+    before.some(({ command, args: [id] }) => {
+      const mon = mons.find((one) => one.id === id)
+      return command === 'SC_TRANSFORM' && mon?.transformed === false
+    }),
   'an Ally Switch': (_, before) => before.some(({ command }) => command === 'SC_SWAP_POS'),
   'a Baton Pass': (_, before) => before.some(({ command }) => command === 'SC_OP_BATON_PASS'),
 }
@@ -105,7 +120,7 @@ const commandsBefore = ({ replay, turns }: Turned, turn: number) =>
 
 /** Each turn of each battle. */
 const arrivals = () =>
-  [...BATTLES, SKY_DROPS, DISGUISED].flatMap((battle) =>
+  [...BATTLES, SKY_DROPS, DISGUISED, ...TRANSFORMS].flatMap((battle) =>
     turnsIn(battle).map((turn) => ({ battle, turn })),
   )
 

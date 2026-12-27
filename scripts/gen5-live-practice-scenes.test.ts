@@ -195,7 +195,7 @@ describe('playMenu with a driver', () => {
     expect(ctx.misses).toEqual([])
   })
 
-  // Scene: a double's first menu, which the page closes by keys; the scene fails by name if the
+  // Scene: a double's first menu, which the page closes for the player; the scene fails by name if the
   // menu stays open or the page hands out a choice.
   it('answers first at a double’s first menu and sees the first close', async () => {
     const ctx = ctxFor('firstClose')

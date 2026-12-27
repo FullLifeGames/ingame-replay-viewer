@@ -6,14 +6,16 @@ import { dryRun, EXPECTED_BARS, seedWithEveryScene } from './gen5-live-transform
 
 // Scene: the live run of copied moves and the Choice lock (#241, `--transform`): a near Ditto leads
 // with Imposter and copies a far Blissey, which brings Taunt, Disable and Torment; a far Snorlax
-// brings Encore. A near Mew with a Choice Scarf uses Transform and is locked into a copied move, and
-// a near Blissey mimics a move and loses it. The dry mode plays the battle in @pkmn/sim and follows
+// brings Encore and Magic Room. A near Mew with a Choice Scarf uses Transform and is locked into a
+// copied move, is later locked over Magic Room and runs out of PP, and a near Blissey mimics a move
+// and loses it. A far Ditto copies the near front, and the near Ditto comes in against it. The page
+// joins without Team Preview's request. The dry mode plays the battle in @pkmn/sim and follows
 // Black 2's menu by the page's commands and writes (menu-testing.ts), so a spec checks every scene
 // without the emulator.
-const TURNS = 28
+const TURNS = 35
 const run = dryRun(REPLAY_NUMBERS, TRANSFORM_SEED)
 const at = (scene: string) => run.menus.find(({ scenes }) => scenes.some((one) => one === scene))
-const FULL = ['Encore 5/5', 'Seismic Toss 5/5', 'Soft-Boiled 5/5', 'Recover 5/5']
+const FULL = ['Encore 5/5', 'Magic Room 5/5', 'Soft-Boiled 5/5', 'Recover 5/5']
 
 describe('dryRun', () => {
   it('holds every scene', () => {
@@ -55,7 +57,7 @@ describe('dryRun', () => {
     expect(back?.moves).toEqual([
       'Transform 15/16',
       'Psychic 16/16',
-      'Splash 64/64',
+      'Splash 3/64',
       'Soft-Boiled 16/16',
     ])
     expect(back?.bars).toEqual([undefined, undefined, undefined, undefined])
@@ -66,17 +68,44 @@ describe('dryRun', () => {
     expect(at('mimicEnd')?.moves[0]).toBe('Mimic 15/16')
   })
 
-  // Scene: the game's entry plays the leading Ditto's copy, and no block plays a later one.
-  it('lists no line for the leading Imposter, and one once Ditto comes in again', () => {
-    const imposters = ({ list }: (typeof run.menus)[number]) =>
-      list.rows.filter((row) => row.includes('|-transform|') && row.includes('Imposter')).length
-    const later = run.menus.findIndex(({ scenes }) => scenes.includes('imposterSwitch'))
-    expect(later).toBeGreaterThan(0)
-    expect(run.menus.map(imposters)).toEqual(run.menus.map((_, i) => (i < later ? 0 : 1)))
+  // Scene: Black 2 plays no Mimic, so the list beside the game names its copy, once.
+  it('lists a row for the mimicked move, from the menu after Mimic on', () => {
+    const rows = run.menus.map(({ list }) => list.rows.filter((row) => row.includes('|Mimic|')))
+    const first = run.menus.findIndex(({ scenes }) => scenes.includes('mimic'))
+    expect(first).toBeGreaterThan(0)
+    expect(rows.map((found) => found.length)).toEqual(run.menus.map((_, i) => (i < first ? 0 : 1)))
   })
 
   it('has the menu hold what Ditto copies as it comes in again', () => {
     expect(at('imposterSwitch')?.moves).toEqual(FULL)
+  })
+
+  // Scene: a second Magic Room ends the room that opened the other moves to Mew.
+  it('has the menu open under Magic Room what the lock bars again once the room ends', () => {
+    expect(at('roomOpen')?.bars).toEqual([undefined, undefined, undefined, undefined])
+    const after = run.menus[run.menus.findIndex(({ scenes }) => scenes.includes('roomOpen')) + 1]
+    expect(after?.bars).toEqual(['Choice', 'Choice', undefined, 'Choice'])
+    expect(after?.picked).toBe('Splash')
+  })
+
+  it('leaves Splash without PP at the menu where Showdown lists Struggle alone', () => {
+    const dry = at('struggle')
+    expect(dry?.moves[2]).toBe('Splash 0/64')
+    expect(dry?.bars).toEqual(['Choice', 'Choice', undefined, 'Choice'])
+  })
+
+  // Scene: the page heard no Team Preview request, and Ditto left with the moves it had copied.
+  it("has the party keep the leading Ditto's own move once it left", () => {
+    expect(at('dittoParty')?.scenes).toEqual(['dittoParty'])
+    expect(run.mismatches).toEqual([])
+  })
+
+  it('bars nothing against a far Ditto that copied the near front', () => {
+    expect(at('farTransform')?.bars).toEqual([undefined, undefined, undefined, undefined])
+  })
+
+  it('has Ditto keep its own move against a foe that already transformed', () => {
+    expect(at('dittoOwn')?.moves).toEqual(['Transform 16/16'])
   })
 
   it('turns every pick of the game into the choice Showdown takes, on menus as the request', () => {

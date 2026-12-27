@@ -6,9 +6,10 @@ import type { OpenMenu } from './gen5-live-practice-steps.ts'
 import { pause } from './gen5-live-waits.ts'
 import type { RoomBattle } from './gen5-room-battle.ts'
 import { sideOf } from './gen5-room-scenes.ts'
-import { checkLine, checkWhere, clickShowdown, picksOf, playTurn } from './gen5-room-top-picks.ts'
+import { checkLine, checkWhere, clickShowdown, picksOf } from './gen5-room-top-picks.ts'
+import { playTurn } from './gen5-room-turn.ts'
 import { waitFor } from './live-room-game.ts'
-import { type By, type Made, saidOf, shownIn, standing } from './live-room-log.ts'
+import { type By, type Made, moverOf, saidOf, shownIn, standing } from './live-room-log.ts'
 
 /** For the client to draw a move's targets, or the next Pokémon's moves. */
 const DRAW_MS = 1_500
@@ -29,7 +30,7 @@ function choiceAt({ request }: OpenMenu, place: number) {
   const usable = moves.flatMap((move, at) =>
     'disabled' in move && move.disabled ? [] : [{ at, name: move.name }],
   )
-  return usable.length === 0 ? undefined : { mon, usable }
+  return usable.length === 0 ? undefined : { usable }
 }
 
 /** Clicks a move of the Pokémon at `place`, and its target where one is asked; none for a place
@@ -50,7 +51,7 @@ async function clickPlace(
     await clickShowdown(battle, buttons.targets)
   }
   await pause(DRAW_MS)
-  return { made: { kind: 'move', name }, by: { side: sideOf(open), name: choice.mon.name } }
+  return { made: { kind: 'move', name }, by: moverOf(open.request, sideOf(open), place) }
 }
 
 /** What the log shows of one place's pick. */

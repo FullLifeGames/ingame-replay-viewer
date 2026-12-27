@@ -176,18 +176,17 @@ describe('outcomesOf the kinds that play and those that do not', () => {
     ])
   })
 
-  // Scene: a Ditto with Imposter leads, and the game's entry plays its copy, picture and all. One
-  // that comes in later is driven by the page's blocks, which hold no Transform (#241).
-  it('leaves a leading Imposter to the game, and lists the one of a later switch-in', () => {
+  // Scene: a Ditto with Imposter leads, and the game's entry plays its copy, picture and all. The
+  // page's blocks play the copy of one that comes in later (#262).
+  it('leaves a leading Imposter to the game, and plays the one of a later switch-in', () => {
     const imposter = '|-transform|p1a: Dugtrio|p2a: Tyranitar|[from] ability: Imposter'
     expect(outcomesFrom(imposter, '|turn|1', imposter)).toEqual([
       'transform game',
       'turn boundary',
-      'transform unplayed',
+      'transform play',
     ])
     const script = scriptOf(imposter, '|turn|1', imposter)
-    const listed = ruleFallbacks(script.events).filter(({ kind }) => kind === 'unplayed')
-    expect(listed.map(({ line }) => line)).toEqual([NEXT + 2])
+    expect(ruleFallbacks(script.events)).toEqual([])
   })
 
   // Lane plan D14: the game keeps the disguise's Pokémon in place (party-state.ts), so the end of
@@ -240,7 +239,6 @@ describe('outcomesOf the kinds that play and those that do not', () => {
         '|-hitcount|p1a: Dugtrio|1',
         '|-ohko|',
         '|-sethp|p1a: Dugtrio|50/100',
-        '|-transform|p1a: Dugtrio|p2a: Tyranitar',
       ),
     ).toEqual([
       'turn boundary',
@@ -249,7 +247,6 @@ describe('outcomesOf the kinds that play and those that do not', () => {
       'hitCount play',
       'ohko unplayed',
       'setHp unplayed',
-      'transform unplayed',
     ])
   })
 

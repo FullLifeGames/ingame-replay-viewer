@@ -1,14 +1,14 @@
 // What the player does at each menu of a turn in the run in Showdown's battle room (#247, #257):
-// five scenes, one per menu. With both screens they come in an order where the first three alone
-// show a move by a tap, a switch by a tap and a move by the keys. In the top screen the picks are
+// five scenes, one per menu. With both screens the first is a pick on Showdown, whose turn 1 the run
+// times (#262), and the next three show a move by a tap, a switch by a tap and a move by the keys. In the top screen the picks are
 // on Showdown's buttons. A pick that the server's log cannot show, since the Pokémon fainted or
 // could not move, plays its scene once more. Pure.
 
-/** `tap`: a move by taps, with the window and the views changed at the menu and while the turn
- * plays. `replaced`: a move among Showdown's own buttons, then a switch by taps in the game. `keys`:
- * a move by the keys. `own`: a move on Showdown that stands. `cancel`: a pick in the game, then a
- * Cancel on Showdown, for the record alone. */
-export const ROOM_SCENES = ['tap', 'replaced', 'keys', 'own', 'cancel'] as const
+/** `own`: a move on Showdown that stands. `tap`: a move by taps, with the window and the views
+ * changed at the menu and while the turn plays. `replaced`: a move among Showdown's own buttons,
+ * then a switch by taps in the game. `keys`: a move by the keys. `cancel`: a pick in the game,
+ * then a Cancel on Showdown, for the record alone. */
+export const ROOM_SCENES = ['own', 'tap', 'replaced', 'keys', 'cancel'] as const
 
 /** `more` is a turn beyond the scenes: a move by taps. */
 export type RoomScene = (typeof ROOM_SCENES)[number] | 'more'

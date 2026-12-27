@@ -37,7 +37,8 @@ export const ROOM_CHECKS = {
   topCancel: 'a Cancel on Showdown and another move stand in the log',
   topForced: 'a Pokémon sent in on Showdown where the game asks for one stands in the log',
   topSwitch: 'a switch or a U-turn on Showdown plays',
-  topStart: 'turn 1 runs within 3 s of the second pick, made 15 s or more after the menu',
+  turnStart:
+    'turn 1 runs within 90 frames of the game after the second pick, made 15 s or more after the menu',
   topDouble: 'in a double both Pokémon picked on Showdown stand in the log',
   bothAndBack:
     'to both screens and back at a menu and while a turn plays, the same page, and the taps picked',
@@ -77,21 +78,22 @@ const SECOND: Wanted = { second: 1, secondView: 1 }
 const BOTH: Wanted = {
   ...SECOND,
   stands: 1,
-  tapMove: 1,
-  tapSwitch: 2,
-  keyMove: 3,
-  ownStands: 4,
-  ownLine: 2,
-  ownReplaced: 2,
-  stressMenu: 1,
-  stressTurn: 1,
+  ownStands: 1,
+  ownLine: 1,
+  turnStart: 1,
+  tapMove: 2,
+  tapSwitch: 3,
+  ownReplaced: 3,
+  keyMove: 4,
+  stressMenu: 2,
+  stressTurn: 2,
 }
 
 const TOP: Wanted = {
   ...SECOND,
   topPlace: 1,
   topMove: 1,
-  topStart: 1,
+  turnStart: 1,
   topShut: 2,
   topCancel: 3,
   bothAndBack: 4,
@@ -101,7 +103,7 @@ const TOP: Wanted = {
   topForced: TOP_SCENES.length,
 }
 
-const DOUBLE: Wanted = { topPlace: 1, topDouble: 1, topStart: 1 }
+const DOUBLE: Wanted = { topPlace: 1, topDouble: 1, turnStart: 1 }
 
 const RELOAD: Wanted = {
   reloadButton: 1,

@@ -84,10 +84,12 @@ export const OWN_BUTTONS = {
 
 /** The status line while the menu of `name` is open in a double, and where B leads when it goes back
  * to the first Pokémon, `first`. The key is B's in keys.ts. A `forced` menu asks for the Pokémon
- * that takes the place of `name`. */
+ * that takes the place of `name`, and there B leads to the left place: its Pokémon may have
+ * fainted. */
 export function askLine(name: string, { first, forced }: { first?: string; forced: boolean }) {
   const asks = forced ? `Pick who comes in for ${name}.` : `Pick for ${name}.`
-  return first === undefined ? asks : `${asks} ${BACK_KEY} goes back to ${first}.`
+  if (first === undefined) return asks
+  return `${asks} ${BACK_KEY} goes back to ${forced ? 'the left place' : first}.`
 }
 
 /** The status line of the left place's list when one Pokémon is left for both places (#261). */

@@ -126,13 +126,13 @@ describe('livePlayer where the memory is not the one it knows', () => {
     expect(live.progress().stopped).toMatch(/server waiting for the actions/)
   })
 
-  // Scene: a battle with no copied move never looks for the battle in memory.
-  it('plays a battle with no copy without a look into the memory', async () => {
+  // Scene: with no copied move too, the page finds the client at the first menu, whose actions it
+  // closes that menu at (#262).
+  it('stops where it finds no battle for the first menu of a battle with no copy', async () => {
     const page = await inEntry({ p1: [SNORLAX, DITTO], p2: TEAMS.p2 })
     for (const [address] of battleWords(NUMBERS)) page.ram.delete(address)
     page.end()
-    page.atPick()
-    expect(names(page.plans[1]).slice(0, 2)).toEqual(['write hold', 'until pick'])
-    expect(page.live.progress().phase).toBe('menu')
+    expect(page.plans).toHaveLength(1)
+    expect(page.live.progress().stopped).toMatch(/server waiting for the actions/)
   })
 })

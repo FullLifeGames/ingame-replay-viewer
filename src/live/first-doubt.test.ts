@@ -5,6 +5,7 @@ import type { PokemonSet } from '@pkmn/sim'
 import { describe, expect, it } from 'vitest'
 
 import { Gen9Game, setOf } from '../gen3/live-sim-testing'
+import type { LiveBattle } from './battle'
 import { firstBattle, isLate } from './first-request'
 import { FirstUnknownError } from './first-unknown'
 
@@ -122,6 +123,18 @@ describe('moves copied from the foe', () => {
   const DITTO = copier('Ditto', 'Transform')
   const IMPOSTER = { ...DITTO, ability: 'Imposter' }
   const COPIED = ['move 2', 'move 1']
+  const moves = ({ request }: LiveBattle) => request?.side?.pokemon.map((mon) => mon.moves)
+
+  // Ditto learns Transform alone, so what it held before the copy is sure (own-copy.ts).
+  it.each([
+    { how: 'Transform', lead: DITTO, turns: ['move 1'] },
+    { how: 'Imposter', lead: IMPOSTER, turns: ['move 1'] },
+    { how: 'Imposter at the start, after it left', lead: IMPOSTER, turns: ['switch 2', 'move 1'] },
+  ])('give a Ditto its own move back: $how', ({ lead, turns }) => {
+    const { now } = after([lead, SNORLAX], turns)
+    expect(now.log).toContain('-transform|p1a: Ditto')
+    expect(moves(firstBattle(now))).toEqual([['transform'], ['splash', 'selfdestruct']])
+  })
 
   it.each([
     { how: 'Sketch', lead: SMEARGLE, turns: COPIED, line: '-activate|p1a: Smeargle|move: Sketch' },
@@ -132,14 +145,6 @@ describe('moves copied from the foe', () => {
       line: 'Sketch',
     },
     { how: 'Mimic', lead: MIMIC, turns: COPIED, line: '-start|p1a: Mew|Mimic|Splash' },
-    { how: 'Transform', lead: DITTO, turns: ['move 1'], line: '-transform|p1a: Ditto' },
-    { how: 'Imposter', lead: IMPOSTER, turns: ['move 1'], line: '-transform|p1a: Ditto' },
-    {
-      how: 'Imposter at the start, after it left',
-      lead: IMPOSTER,
-      turns: ['switch 2', 'move 1'],
-      line: '-transform|p1a: Ditto',
-    },
   ])('give up on the start: $how', ({ lead, turns, line }) => {
     const { first, now } = after([lead, SNORLAX], turns)
     expect(now.log).toContain(line)
@@ -153,7 +158,6 @@ describe('moves copied from the foe', () => {
     { how: 'Transform, and came back', lead: DITTO, turns: ['move 1', 'switch 2', 'switch 2'] },
   ])('stand in no way once the Pokémon left: $how', ({ lead, turns }) => {
     const { first, now } = after([lead, SNORLAX], turns)
-    const moves = ({ request }: typeof now) => request?.side?.pokemon.map((mon) => mon.moves)
     expect(moves(firstBattle(now))).toEqual(moves(first))
   })
 })

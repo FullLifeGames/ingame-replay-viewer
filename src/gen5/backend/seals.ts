@@ -3,9 +3,10 @@
 // SC_OP_ADD_FIELD_EFFECT_DEPEND_MON adds another one, and
 // SC_OP_REMOVE_FIELD_EFFECT_DEPEND_MON takes one off. The effect stays while one of them is left
 // (BtlField_RemoveDependPoke), and ends with the last. The writer keeps them by mon ID, so a
-// Zoroark that sealed in a disguise is the same Pokémon after it. A user that transformed knows
-// other moves than the client holds for it, since no command of ours plays Transform: its seal
-// goes, so that the menu bars no move that Showdown offers. Pure.
+// Zoroark that sealed in a disguise is the same Pokémon after it. A user that transformed knows its
+// target's moves, and the client copies the moves it holds for that target, which can be fewer or
+// others than Showdown's (transform.ts): its seal goes, so that the menu bars no move that Showdown
+// offers. Pure.
 import type { ScriptEvent } from '../../script/events.ts'
 import { isGone, type ServerCommand } from '../server-cmd.ts'
 import { effectId } from './names.ts'

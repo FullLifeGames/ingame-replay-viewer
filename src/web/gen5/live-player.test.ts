@@ -5,7 +5,7 @@ import type { Bw2Numbers } from '../../gen5/bw2-numbers'
 import { STAGE } from '../../gen5/disc.fixtures'
 import { MENU_NUMBERS } from '../../gen5/menu.fixtures'
 import { enteringPage, liveNumbers, livePage, planNames } from './live-testing'
-import { LATE_LINE, LIVE_PLAYING } from './live-words'
+import { LATE_LINE, LIVE_PLAYING, UNREAD_LINE } from './live-words'
 
 // Invented numbers: sAdapters and the adapter's address in it, and the client's actions. None
 // comes from the game.
@@ -109,12 +109,14 @@ describe('livePlayer at a menu', () => {
     expect(again).toContain('write menu-turn')
   })
 
-  // Scene: the Showdown tab chose turn 1 while the game's first menu stood open (D6).
-  it('closes the menu by keys and hands out nothing when the other tab chose first', async () => {
+  // Scene: both screens; the Showdown tab chose turn 1 while the game's first menu stood open.
+  it('closes the first menu by time and hands out nothing when the other tab chose first', async () => {
     const { live, plans, turn } = await atFirstMenu()
     turn('move 2')
-    expect(names(plans.at(-1))).toContain('until closed')
-    expect(names(plans.at(-1))).not.toContain('write close')
+    const close = plans.at(-1)
+    expect(names(close)).toContain('write close')
+    expect(close?.steps.some(({ kind }) => kind === 'press')).toBe(false)
+    expect(live.progress().pressing).toBeUndefined()
     expect(live.choices()).toEqual([])
   })
 
@@ -301,5 +303,36 @@ describe('livePlayer through a reloaded Showdown tab', () => {
     end()
     expect(chosen).toEqual(live.choices())
     expect(chosen).toHaveLength(1)
+  })
+})
+
+// Scene: Showdown sends something that the page cannot read (#262).
+describe('a message of Showdown’s that the page cannot read', () => {
+  it('stops the play with its sentence, once, and sends no pick afterwards', async () => {
+    const { live, said, halts, plans, pick, line } = await atFirstMenu()
+    const queued = plans.length
+    live.unread()
+    live.unread()
+    expect(said.filter((each) => each === UNREAD_LINE)).toHaveLength(1)
+    expect(line()).toBe(UNREAD_LINE)
+    expect(halts()).toBe(1)
+    pick(FIGHT + gen5Move('Hydro Pump'))
+    expect(live.choices()).toEqual([])
+    expect(plans).toHaveLength(queued)
+    expect(live.progress()).toMatchObject({ phase: 'stopped', stopped: UNREAD_LINE })
+  })
+
+  it('stops a game that has not started, which then never starts', async () => {
+    const { live, plans, feed, preview, halts } = setup()
+    await live.load()
+    live.unread()
+    let started = 0
+    live.picked(() => {
+      started += 1
+    })
+    feed()
+    preview()
+    expect([plans.length, started, halts()]).toEqual([0, 0, 1])
+    expect(live.progress()).toMatchObject({ phase: 'stopped', stopped: UNREAD_LINE })
   })
 })

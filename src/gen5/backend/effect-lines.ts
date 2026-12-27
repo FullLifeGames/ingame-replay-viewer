@@ -258,8 +258,9 @@ const HIT_ITEM_LINES = {
 /** The moves' own effects: Protect and its block, Focus Punch, a drain, a recoil, a status move's
  * heal of its user (ServerControl_SimpleRecover), Substitute's
  * start, hit and end (the hit and the end pass their line to ServerDisplay_SkyDropTargetAppear),
- * Solar Beam's charge, which its handler puts as the charge starts (#110), and a multi-hit's count
- * (ServerControl_DamageMultiHit, #162). */
+ * Solar Beam's charge, which its handler puts as the charge starts (#110), a multi-hit's count
+ * (ServerControl_DamageMultiHit, #162), and Transform's line, which HandlerImposter puts too
+ * (#262). */
 const MOVE_LINES = {
   protected: setLine('ProtectedItself', moveString('HandlerProtect')),
   protectBlocked: setLine('ProtectedItself_2', flowSet('ServerControl_RemoveNoEffectTargets')),
@@ -272,6 +273,7 @@ const MOVE_LINES = {
   substituteFaded: setLine('SSubstituteFaded', flowPicked('ServerControl_BreakSubstitute')),
   absorbedLight: setLine('AbsorbedLight', moveString('HandlerSolarBeamCharge')),
   hitCount: standardLine('HitTimeS', flowStandard('ServerControl_DamageMultiHit')),
+  transformed: setLine('TransformedInto', moveString('HandlerTransform')),
 } as const satisfies Record<string, Gen5Line>
 
 /** Every line of the effects, by our name. */

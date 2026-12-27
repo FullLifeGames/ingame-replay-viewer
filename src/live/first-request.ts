@@ -15,6 +15,7 @@ import type { LiveBattle } from './battle.ts'
 import { firstItems } from './first-items.ts'
 import { noSilentItems } from './silent-items.ts'
 import { FirstUnknownError } from './first-unknown.ts'
+import { ownCopy, transformsOnly } from './own-copy.ts'
 import { type Stood, TURN_ONE, type Walk, walkOf, whoAt } from './first-walk.ts'
 import { lateTruth, mostOf, truthOf } from './truth.ts'
 
@@ -76,9 +77,12 @@ function formes(stood: readonly Stood[], player: Player) {
   return { lasting, standing }
 }
 
-/** Whether a line gives its Pokémon moves of another until it leaves. */
-const copiesIn = ([, kind, , what]: readonly string[]): boolean =>
-  kind === '-transform' || (kind === '-start' && what === 'Mimic')
+/** Whether a line gives its Pokémon `mon` moves of another until it leaves, which leave its own
+ * open: not so for a transform of one that holds Transform alone (own-copy.ts). */
+const copiesIn = ([, kind, , what]: readonly string[], mon: RequestMon | undefined): boolean => {
+  if (kind === '-transform') return !transformsOnly(mon?.speciesForme ?? '')
+  return kind === '-start' && what === 'Mimic'
+}
 
 /** Throws where the request of now or the first one lists moves that a member copied: by Sketch for
  * good, by Mimic and Transform until it leaves. */
@@ -93,7 +97,7 @@ function noCopies({ head, after, stands }: Walk, player: Player, party: readonly
     if (who === undefined) return
     if (LEAVES.has(kind)) copied.delete(who)
     if (kind === '-activate' && what === 'move: Sketch') give(who)
-    if (!copiesIn(line.fields)) return
+    if (!copiesIn(line.fields, party[who])) return
     if (isHead) give(who)
     copied.add(who)
   }
@@ -168,7 +172,8 @@ function rebuilt(now: LiveBattle): LiveBattle {
   const dex = Dex.forGen(genOf(log))
   const walk = walkOf(log, player, side.pokemon)
   noCopies(walk, player, side.pokemon)
-  const party = firstParty(walk, player, side.pokemon, dex)
+  const own = side.pokemon.map((mon) => ownCopy(mon, log))
+  const party = firstParty(walk, player, own, dex)
   const fronts = frontsOf(log)
   const pokemon = walk.order.flatMap((who, at) => {
     const mon = party[who]

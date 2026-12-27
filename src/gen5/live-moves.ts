@@ -1,19 +1,23 @@
-// The moves of the player's Pokémon in place as Black 2's menu must hold them (#241). A Pokémon that
-// copied moves, by Transform, Imposter or Mimic, shows them in Showdown's request, and the game's
-// party holds its own. Every slot that both hold alike takes the request's PP by commands, which
-// reach the slot's true move too. Every other slot is written into the battle's copy of the Pokémon:
-// the surface move with its PP, unlinked from the true one, and the count of moves, as TransformSet
-// does it (pokebw2's src/battle/btl_pokeparam.c). No command of ours sets that count. The game drops
-// the copy by itself as the Pokémon leaves (Clear_ForSwitch), and the party stays as it is. A
-// Pokémon with Imposter gets every slot written at every menu: the game's own entry plays the
-// Imposter of a leading one before the page holds the server, so its slots may hold other moves
-// than its party whatever the request lists, as where Showdown's Imposter failed on a disguised
-// Zoroark. A slot that holds the party's move stays linked to the true one, which then takes the PP.
+// The moves of the player's Pokémon in place as Black 2's menu must hold them (#241). A Pokémon
+// that copied moves, by Transform, Imposter or Mimic, shows them in Showdown's request, and the
+// game's party holds its own. Every slot that both hold alike takes the request's PP by commands,
+// which reach the slot's true move too. Every other slot is written into the battle's copy of the
+// Pokémon: the surface move with its PP, unlinked from the true one, and the count of moves, as
+// TransformSet does it (pokebw2's src/battle/btl_pokeparam.c). The game drops the copy by itself as
+// the Pokémon leaves (Clear_ForSwitch), and the party stays as it is.
+// A Pokémon that transformed since it came in gets every slot written at every menu, none linked to
+// its own (#262): the client's Transform copies the moves it knows of the target, and the log may
+// have shown none of them. A list with no PP, as a lock's, takes them from the log: the most of a
+// copied move less each use, where a foe's Pressure is not counted. A list of Struggle alone takes
+// no PP at all, so the game picks Struggle by itself.
+// A Pokémon with Imposter that did not transform gets every slot written too, whatever the game's
+// own entry left in them. A slot that holds the party's move stays linked to the true one there,
+// which then takes the PP.
 // Pure: no Node, no DOM; every number comes from build/gen5/bw2.json.
 import type { Protocol } from '@pkmn/protocol'
 
 import type { LiveStart } from './backend/live-replay.ts'
-import { gen5Move } from './backend/names.ts'
+import { gen5Move, nameOfNumber } from './backend/names.ts'
 import { maxPp } from './backend/party-mon.ts'
 import { clientOf, frontCount, monIdOf, setupOf } from './backend/slots.ts'
 import { fieldOf } from './battle-mons.ts'
@@ -34,6 +38,10 @@ export interface Front {
   readonly monId: number
   readonly species: string
   readonly held: readonly HeldMove[]
+  /** The move whose PP are gone where the request lists Struggle alone (live-locks.ts). */
+  readonly dry?: number | undefined
+  /** The copied moves that it selected since it transformed; none where it holds its own moves. */
+  readonly copied?: readonly number[] | undefined
 }
 
 /** A move slot as Showdown's request gives it. */
@@ -96,6 +104,25 @@ function numberOf(id: string): number {
   return found
 }
 
+/** The most PP Ups a move takes. */
+const MOST_PP_UPS = 3
+
+/** Whether the request lists Struggle alone for a Pokémon in place. */
+export function isStruggle(listed: readonly { readonly id: string }[]): boolean {
+  const [only, another] = listed
+  return only !== undefined && another === undefined && moveNum(only.id) === gen5Move('Struggle')
+}
+
+/** The commands that leave the dry move of `front`, whose list is `moves`, with no PP: Struggle's
+ * list carries none, and the game picks Struggle by itself once nothing is left to select. */
+function drained(moves: readonly string[], { monId, dry }: Front): MenuMoves {
+  const slot = moves.findIndex((id) => moveNum(id) === dry)
+  const name = dry === undefined ? undefined : nameOfNumber('move', dry)
+  if (slot < 0 || name === undefined) return NO_MOVES
+  const pp = setPp({ monId, move: slot }, { pp: 0, maxpp: maxPp(name, MOST_PP_UPS) })
+  return { pp: [pp], copies: [] }
+}
+
 /** The slots of the Pokémon at `place` with the PP that the request shows: none for a list with no
  * PP, as a lock's or Struggle's. */
 function shownSlots(request: Protocol.MoveRequest, place: number): CopiedSlot[] {
@@ -105,6 +132,27 @@ function shownSlots(request: Protocol.MoveRequest, place: number): CopiedSlot[] 
     const found = shown.find((one) => moveNum(one.id) === move)
     if (found === undefined || !('maxpp' in found)) return []
     return [{ slot, move, pp: found.pp, maxPp: found.maxpp }]
+  })
+}
+
+/** The most PP of a copied move. */
+const COPIED_PP = 5
+
+/** Every slot of a transformed Pokémon, which selected the moves `used` since. */
+function copiedSlots(
+  request: Protocol.MoveRequest,
+  place: number,
+  used: readonly number[],
+): CopiedSlot[] {
+  const shown = shownSlots(request, place)
+  const struggles = isStruggle(request.active[place]?.moves ?? [])
+  return (request.side.pokemon[place]?.moves ?? []).map((id, slot) => {
+    const listed = shown.find((one) => one.slot === slot)
+    if (listed !== undefined) return listed
+    const move = numberOf(id)
+    const most = Math.min(COPIED_PP, maxPp(nameOfNumber('move', move) ?? id, NO_PP_UPS))
+    const uses = used.filter((one) => one === move).length
+    return { slot, move, pp: struggles ? 0 : Math.max(0, most - uses), maxPp: most }
   })
 }
 
@@ -131,10 +179,16 @@ function writtenSlots(
 /** What the menu needs of the Pokémon `front` at `place`. */
 function movesAt(request: Protocol.MoveRequest, front: Front, place: number): MenuMoves {
   const member = request.side.pokemon[place]
-  const shown = shownSlots(request, place)
-  if (member === undefined || member.fainted || shown.length === 0) return NO_MOVES
-  const { monId, species } = front
+  if (member === undefined || member.fainted) return NO_MOVES
+  const { monId, species, copied } = front
   const count = member.moves.length
+  if (copied !== undefined) {
+    const slots = copiedSlots(request, place, copied)
+    return { pp: [], copies: [{ monId, species, slots, count, all: true }] }
+  }
+  if (isStruggle(request.active[place]?.moves ?? [])) return drained(member.moves, front)
+  const shown = shownSlots(request, place)
+  if (shown.length === 0) return NO_MOVES
   const pp = shown
     .filter(isOwn(front))
     .map(({ slot, pp, maxPp: maxpp }) => setPp({ monId, move: slot }, { pp, maxpp }))

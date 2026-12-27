@@ -77,20 +77,64 @@ export function selectedBy(
   return { acted, last: stay.events.findLast((one) => isSelected(stay, one)) }
 }
 
-/** Whether the effect of the move `id` stands on `who` as the event at `at` comes. */
-export function stands(
+/** The moves that `who` selected since it came in, before the event at `at`, in their order. */
+export function selectedSince(
+  { events, at }: { readonly events: readonly ScriptEvent[]; readonly at: number },
+  who: PokemonRef,
+): EventOf<'move'>[] {
+  const stay = stayOf(events, at, who)
+  return stay.events.filter((one): one is EventOf<'move'> => isSelected(stay, one))
+}
+
+/** The moves that `who` selected since it turned into another Pokémon, before the event at `at`;
+ * undefined where it did not since it came in. */
+export function copiedSince(
+  { events, at }: { readonly events: readonly ScriptEvent[]; readonly at: number },
+  who: PokemonRef,
+): EventOf<'move'>[] | undefined {
+  const stay = stayOf(events, at, who)
+  const turned = stay.events.findLastIndex((one) => one.kind === 'transform' && isOf(stay, one.who))
+  if (turned === -1) return undefined
+  return stay.events
+    .slice(turned + 1)
+    .filter((one): one is EventOf<'move'> => isSelected(stay, one))
+}
+
+/** The start of the effect of the move `id` that stands on `who` as the event at `at` comes;
+ * undefined where none stands. */
+function standing(
   id: string,
   { events, at }: { readonly events: readonly ScriptEvent[]; readonly at: number },
   who: PokemonRef,
-): boolean {
+): EventOf<'effectStart'> | undefined {
   const stay = stayOf(events, at, who)
   const last = stay.events.findLast(
-    (one) =>
+    (one): one is EventOf<'effectStart'> | EventOf<'effectEnd'> =>
       (one.kind === 'effectStart' || one.kind === 'effectEnd') &&
       isOf(stay, one.who) &&
       effectId('move', one.effect.name) === id,
   )
-  return last?.kind === 'effectStart'
+  return last?.kind === 'effectStart' ? last : undefined
+}
+
+/** Whether the effect of the move `id` stands on `who` as the event at `at` comes. */
+export const stands = (
+  id: string,
+  at: { readonly events: readonly ScriptEvent[]; readonly at: number },
+  who: PokemonRef,
+): boolean => standing(id, at, who) !== undefined
+
+/** Whether Torment or Disable bars the move numbered `move` of `who` as the event at `at` comes:
+ * Disable the move that its start names, Torment the last one that `who` used, Struggle too. */
+export function barsMove(
+  move: number,
+  at: { readonly events: readonly ScriptEvent[]; readonly at: number },
+  who: PokemonRef,
+): boolean {
+  const used = selectedSince(at, who).at(-1)?.move
+  if (used !== undefined && gen5Move(used) === move && stands('torment', at, who)) return true
+  const disabled = standing('disable', at, who)?.detail
+  return disabled !== undefined && gen5Move(disabled) === move
 }
 
 /** What the command takes: the places, and the position of no target. */

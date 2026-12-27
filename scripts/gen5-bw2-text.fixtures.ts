@@ -237,6 +237,7 @@ export const TEXT_INPUT: TextInput = {
     'Bank0018_Text_CantUseBecauseHeal = The invented line of a healing move tried.',
     'Bank0018_Text_CantUseSealed = The invented line of a sealed move tried.',
     'Bank0018_Text_CantUseBecauseGravity = The invented line of a flying move tried.',
+    'Bank0018_Text_TransformedInto = The invented line of a Pokémon that takes another shape.',
     '\\pad{5}',
   ]),
   // Rows of four lines a move, the foe's first and the own last, as GetMonVariant below returns

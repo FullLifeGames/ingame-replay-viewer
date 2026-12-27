@@ -3,8 +3,8 @@
 // player's messages to the page as the add-on would, and makes the near player's picks in the
 // game's own menus by keys or by touch; the page's choice goes back to the simulator. At every
 // menu it reads both parties from main RAM and compares them with the request and the backend.
-// The battle holds every scene the dry mode's spec checks: the first menu closed by keys, a later
-// one through cmdLimitTime, a refused pick, a late answer, Showdown's own refusal, both party
+// The battle holds every scene the dry mode's spec checks: the first menu and a later one
+// closed through cmdLimitTime, a refused pick, a late answer, Showdown's own refusal, both party
 // lists, Hidden Power and the end. After the end one doctored message changes an earlier line,
 // and the page must stop with its sentence. Frames go to the folder `--frames` names, never into
 // the tracked tree (ADR 0002). Exit 1 on any miss, a failed run or a request the page must not

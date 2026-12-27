@@ -102,12 +102,9 @@ export const NOT_DERIVED: Readonly<Record<string, string>> = {
   'src/gen5/live-plan.ts closeRun':
     'closeMenu, the answered check and reopenable at the adapter that the run reads: the ' +
     'openMenu and replayPlan rows run them',
-  'src/gen5/live-plan.ts firstCloseRun':
-    'key presses and the answered check at the adapter that the run reads: the replayPlan row ' +
-    'runs the check',
   'src/gen5/live-plan.ts holdRun':
-    'holdWrites and the answered check at the adapter that the run reads: the replayPlan row ' +
-    'runs both',
+    'holdWrites and the answered check at the adapter that the run reads, or closeRun at the ' +
+    'actions that it reads: the replayPlan and openMenu rows run them',
   'src/gen5/live-plan.ts roundRun':
     'blockSteps, refusalBlocks and openMenu at the adapter that the run reads: the replayPlan ' +
     'and openMenu rows run them',
@@ -249,6 +246,8 @@ export const HAND_MOVE_IDS: Readonly<Record<string, string | Served>> = {
   'src/gen5/backend/substitute.ts isSubstitute':
     "Substitute's own sequence, which no handler serves: the server runs it by the move's data",
   'src/gen5/backend/types-now.ts roosts': by('HandlerRoost'),
+  'src/gen5/backend/used-moves.ts barsMove':
+    "Torment's and Disable's standing conditions, which leave the PP of the move they bar",
   'src/gen5/backend/used-moves.ts isAction': NOT_A_MOVE,
   'src/gen5/backend/used-moves.ts isBideTurn':
     'Bide, whose later turns the log writes with no move line: no handler lists it',

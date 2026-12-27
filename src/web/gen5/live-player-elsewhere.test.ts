@@ -60,24 +60,22 @@ describe('a refusal of a pick made among Showdown’s own buttons', () => {
 })
 
 describe('the first menu while the player picks on Showdown', () => {
-  it('closes by keys as the entry ends, and opens again for the same request', async () => {
+  it('closes by time as the entry ends, and opens again for the same request', async () => {
     const page = await inEntry(true)
     page.end()
     const held = page.plans.at(-1)
-    expect(names(held)).toContain('until closed')
+    expect(names(held)).toContain('write close')
     expect(names(held)).not.toContain('until pick')
-    expect(held?.steps.some(({ kind }) => kind === 'press')).toBe(true)
-    expect(page.live.progress()).toMatchObject({ phase: 'playing', pressing: true })
+    expect(held?.steps.some(({ kind }) => kind === 'press')).toBe(false)
+    expect(page.live.progress().phase).toBe('playing')
+    expect(page.live.progress().pressing).toBeUndefined()
     page.pick(FIGHT + gen5Move('Hydro Pump'))
     expect(names(page.plans.at(-1))).toContain('write menu-turn')
     page.atPick()
     expect(page.live.progress()).toMatchObject({ phase: 'menu' })
-    expect(page.live.progress().pressing).toBeUndefined()
     expect(page.live.choices()).toEqual([])
     page.turn('move 2')
     expect(names(page.plans.at(-1))).toContain('write close')
-    // That close goes without a key, so the player's own presses may reach the game.
-    expect(page.live.progress().pressing).toBeUndefined()
   })
 
   it('waits for the pick as before where the player picks in the game', async () => {

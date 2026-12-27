@@ -81,10 +81,13 @@ async function loaded<T>(file: string): Promise<T> {
   return (await runnerImport<T>(path, { configFile: false, logLevel: 'silent' })).module
 }
 
+/** Presses "Both screens", in a room whose game shows its top screen alone. */
+const showBoth = ({ game }: RoomBattle) =>
+  game.locator('#room-view:has-text("Both screens")').click()
+
 /** Both screens in a wide window: beside each other by default, then "Stacked" for the scenes in
  * the game. */
 async function bothScreens(battle: RoomBattle): Promise<void> {
-  await battle.game.locator('#room-view:has-text("Both screens")').click()
   const side = await viewFault(battle, 'side')
   await battle.run.shots.red('both-side-by-side')
   await setView(battle, 'stacked')
@@ -107,6 +110,9 @@ async function scenes(battle: RoomBattle, open: OpenMenu): Promise<void> {
 /** The run's scenes in the first battle, its end, and the second battle's start. */
 async function play(run: RoomRun, first: RoomBattle, team: LiveTeams.PackedTeam): Promise<void> {
   const pages = run.red.context().pages().length
+  // Before the first menu, so the page leaves that menu to the game and closes it only once turn 1
+  // arrives (#262).
+  if (run.options.view === 'both' && run.options.reload === undefined) await showBoth(first)
   const { open, took } = await firstMenu(first)
   const same = run.red.context().pages().length === pages
   run.report.check('menu', same, `${took} after the press${same ? '' : ', with another tab open'}`)
@@ -137,7 +143,7 @@ async function pace(run: RoomRun, first: RoomBattle, tabs: Tabs, page: string): 
   const { took } = await firstMenu(first)
   run.report.check('menu', true, `${took} after the press`)
   // The comparison's figures are of both screens.
-  await first.game.locator('#room-view:has-text("Both screens")').click()
+  await showBoth(first)
   await comparePace(first, tabs, page)
 }
 

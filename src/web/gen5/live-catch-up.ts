@@ -7,7 +7,7 @@
 // starts, the cover hides the boot alone.
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import { PARK } from '../../gen5/direct-takeover.ts'
-import { arriveRun, nearClientAt } from '../../gen5/jump-run.ts'
+import { arriveRun } from '../../gen5/jump-run.ts'
 import { goingText } from '../turn-lines.ts'
 import type { LiveDeps } from './live-deps.ts'
 import type { LiveFollow } from './live-follow.ts'
@@ -56,10 +56,9 @@ export class LiveCatchUp {
     this.deps.cover.blank(goingText(turn))
   }
 
-  /** The entry ended at the first menu: only there does the server lead to the client. */
-  held(numbers: Bw2Numbers): void {
-    if (this.going === undefined) return
-    this.client = nearClientAt(this.deps.mainRam(), numbers, this.battle.style())
+  /** The entry ended at the first menu with its near client, which only the server leads to. */
+  held(client: number): void {
+    if (this.going !== undefined) this.client = client
   }
 
   /** The run to the newest turn, once the first menu closed; undefined where there is none to go

@@ -141,6 +141,7 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
   ],
   absorbedLight: ['Bank0018_Text_AbsorbedLight', MOVES, 'HandlerSolarBeamCharge', STRING],
   hitCount: ['Bank0019_Text_HitTimeS', FLOW, 'ServerControl_DamageMultiHit', 'PutMsg SC_MSG_STD'],
+  transformed: ['Bank0018_Text_TransformedInto', MOVES, 'HandlerTransform', STRING],
   restSlept: ['Bank0018_Text_SleptBecameHealthy', MOVES, 'HandlerRest', STRING],
   becameConfused: ['Bank0018_Text_BecameConfused', CONDITIONS, 'GetConditionAddMessage', PICKED],
   fatigueConfused: ['Bank0018_Text_BecameConfusedDueFatigue', MOVES, 'HandlerThrashEnd', STRING],

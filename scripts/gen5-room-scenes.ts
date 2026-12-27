@@ -6,6 +6,7 @@
 // once the turn played.
 import { SHOWDOWN_BUTTONS } from '../e2e/live-room-windows.ts'
 import { livePage } from './gen5-live-page.ts'
+import { pause } from './gen5-live-waits.ts'
 import { type OpenMenu, pickIn } from './gen5-live-practice-steps.ts'
 import { waitFrames } from './gen5-live-controls.ts'
 import { nextMenu, type RoomBattle, seconds } from './gen5-room-battle.ts'
@@ -15,6 +16,7 @@ import { bothPlan, type RoomScene } from './gen5-room-plan.ts'
 import type { Option } from './gen5-room-picks.ts'
 import type { RoomCheck } from './gen5-room-report.ts'
 import { stress, toGame, toShowdown } from './gen5-room-stress.ts'
+import { blueMoves, playTurn, THINK_MS } from './gen5-room-turn.ts'
 
 const LINE_MS = 30_000
 const LOG_MS = 90_000
@@ -71,12 +73,6 @@ export const sideOf = (open: OpenMenu): string => {
   const side = open.request.side?.id
   if (side === undefined) throw new Error(`${open.name}: the request names no side`)
   return side
-}
-
-/** Blue's pick, which starts the turn. */
-export async function blueMoves(battle: RoomBattle): Promise<void> {
-  await battle.friend.move()
-  battle.turn.from = Date.now()
 }
 
 /** What Blue's log shows of Red's pick in `turn`, once it does. */
@@ -192,7 +188,9 @@ const own: Scene = async (battle, open) => {
   const picks = async () => (await livePage(game).choices()).length
   const [count, sent] = [await picks(), await lastSent(game)]
   const option = await ownPick(battle, open, 'own')
-  const shown = await shownAfterBlue(battle, open)
+  // The first menu is still open, so turn 1 closes it as the turn arrives (#262).
+  const turn = await playTurn(battle, open)
+  const shown = await shownOf(battle, open, turn)
   const seenPick = checkPick(battle, ['ownStands'], madeOf(open.request, option.choice), shown)
   const after = async () => {
     const more = (await picks()) - count
@@ -273,6 +271,8 @@ export async function playScenes(battle: RoomBattle, first: OpenMenu): Promise<O
   const times: string[] = []
   let after: Played['after']
   let open = first
+  // Turn 1's pick comes late enough to time the turn from the second pick (D13).
+  await pause(THINK_MS)
   for (;;) {
     if (open.menu === 'turn') {
       await after?.()

@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest'
 
 import { setOf } from '../../gen5/backend/live-testing'
 import { gen5Move } from '../../gen5/backend/names'
+import { MENU_NUMBERS } from '../../gen5/menu.fixtures'
+import { procActionAt } from './live-battle-testing'
 import { enteringPage, liveNumbers, planNames as names } from './live-testing'
 
 // Invented numbers: sAdapters and the adapter's address in it, and the client's actions. None
@@ -94,46 +96,19 @@ describe('livePlayer in a double', () => {
     )
   })
 
-  // Scene: the Showdown tab chose turn 1 while the game's first menu stood open (D6).
-  it('closes the first menu by the keys of a double', async () => {
-    const { live, plans, turn } = await atFirstMenu()
+  // Scene: the Showdown tab chose turn 1 once the left Pokémon had its pick in the game, so the
+  // client points at the right one's action. The close goes to the actions as the entry left them.
+  it('closes the first menu by time at the first Pokémon’s actions', async () => {
+    const { live, plans, turn, ram } = await atFirstMenu()
+    ram.set(procActionAt(NUMBERS), ADDRESSES.actions + 8)
     turn('move 1 1, move 1 1')
-    const presses = plans.at(-1)?.steps.filter(({ kind }) => kind === 'press')
-    expect(presses).toHaveLength(8 + 2 * 13)
+    const close = plans.at(-1)
+    expect(close?.steps.some(({ kind }) => kind === 'press')).toBe(false)
+    const [write] = close?.steps.flatMap((step) => (step.kind === 'write' ? step.writes : [])) ?? []
+    expect(write).toMatchObject({
+      address: ADDRESSES.actions - MENU_NUMBERS.action.cmdLimitTime.before,
+    })
     expect(live.choices()).toEqual([])
-  })
-
-  // Scene: the left Pokémon's first move is Helping Hand, which only its ally can take; the close
-  // presses its second move (#199, F1), and the right Pokémon its first.
-  const HELPER = {
-    ...TEAMS,
-    p1: [
-      bulky('Togekiss', 'Helping Hand', 'Air Slash'),
-      ...TEAMS.p1.slice(0, 1),
-      ...TEAMS.p1.slice(2),
-    ],
-  }
-  const keysOf = (plan: { steps: readonly { kind: string }[] } | undefined) =>
-    plan?.steps
-      .flatMap((step) => ('buttons' in step ? (step.buttons as readonly string[]) : []))
-      .join(' ')
-  const home = 'X Up Up Left'
-  const CHAIN = `${'B '.repeat(8)}X Up A ${home} Right A ${home} A X Up A ${home} A ${home} A`
-
-  it('closes the first menu with a move that the left Pokémon can aim', async () => {
-    const { plans, turn } = await atFirstMenu(HELPER)
-    turn('move 2 1, move 1 1')
-    expect(keysOf(plans.at(-1))).toBe(CHAIN)
-  })
-
-  // Scene: the same while Black 2 boots: the Showdown tab answers turn 1 during the entry, and the
-  // hold closes the first menu by keys (`held` in the page).
-  it('closes the first menu during the entry by the same moves', async () => {
-    const more = { teams: HELPER, format: 'gen5doublescustomgame' }
-    const { plans, turn, end } = await enteringPage(NUMBERS, ROOM_ID, ADDRESSES, more)
-    turn('move 2 1, move 1 1', 'default')
-    end()
-    expect(keysOf(plans.at(-1))).toBe(CHAIN)
   })
 
   it('sets the PP of both before the next menu', async () => {

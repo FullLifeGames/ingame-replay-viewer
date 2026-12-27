@@ -177,6 +177,12 @@ static void HandlerAllySwitch(BattleEventItem *item, BtlServerFlow *flow, u8 mon
     BattleHandler_AddArg(&param->string, allyId);
 }
 
+static void HandlerTransform(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    param = BattleHandler_PushWork(flow, BTL_HANDLER_TRANSFORM, monId);
+    BattleHandler_StrSetup(&param->string, 6, 180);
+    BattleHandler_AddArg(&param->string, monId);
+}
+
 static void HandlerProtect(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&msgParam->string, 6, 47);
 }

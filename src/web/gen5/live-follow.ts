@@ -21,7 +21,7 @@ import { unshownFoes } from '../../gen5/backend/live-party.ts'
 import type { Gen5Block, Gen5Replay, ReplayNumbers } from '../../gen5/backend/replay.ts'
 import { withOwnMoves } from '../../gen5/backend/own-moves.ts'
 import { setupOf } from '../../gen5/backend/slots.ts'
-import { choiceLocks, lastSelected } from '../../gen5/live-locks.ts'
+import { choiceLocks, copiedMoves, dryMove, selectedMoves } from '../../gen5/live-locks.ts'
 import { type CopiedMoves, type Front, frontsOf, menuMoves } from '../../gen5/live-moves.ts'
 import { forcedPlaces, liveReady, nearParty, type NearSide } from '../../gen5/live-round.ts'
 import { fillPositions } from '../../gen5/menu.ts'
@@ -133,7 +133,7 @@ export class LiveFollow {
     const { log: named, poses } = trueLog(truth, log)
     const script = buildBattleScript(named, player)
     if (request?.requestType === 'move') {
-      this.start ??= liveStart(script, withOwnMoves(request, this.preview), numbers, this.room)
+      this.start ??= liveStart(script, withOwnMoves(request, this.preview, log), numbers, this.room)
     }
     if (this.start === undefined) return
     this.builds += 1
@@ -198,9 +198,14 @@ export class LiveFollow {
 
   /** The player's Pokémon in place now with the moves its party holds, the left one first. */
   fronts({ battle }: Pick<ReplayNumbers, 'battle'>): Front[] {
-    const { start } = this
-    if (start === undefined) return []
-    return frontsOf(battle, start, this.near().slots, this.style() === 'double')
+    const { script, start } = this
+    if (script === undefined || start === undefined) return []
+    const { slots, order } = this.near()
+    return frontsOf(battle, start, slots, this.style() === 'double').map((front, place) => ({
+      ...front,
+      dry: dryMove(script.events, order[place] ?? NaN),
+      copied: copiedMoves(script.events, order[place] ?? NaN),
+    }))
   }
 
   /** The commands for the Choice locks of the menu that `request` opens. */
@@ -213,7 +218,7 @@ export class LiveFollow {
     const { order } = this.near()
     const fronts = this.fronts(numbers).map(({ monId }, place) => ({
       monId,
-      last: lastSelected(script.events, order[place] ?? NaN),
+      selected: selectedMoves(script.events, order[place] ?? NaN),
     }))
     return this.locks.before(numbers, request, fronts)
   }

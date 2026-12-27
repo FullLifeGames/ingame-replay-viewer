@@ -192,6 +192,33 @@ describe('the near party from the request', () => {
   })
 })
 
+// Scene: a Ditto leads and copies its foe before turn 1, or its Imposter fails on Showdown, as
+// against a Zoroark in a disguise. The game's own entry plays the Imposter of a party member that has it.
+describe('the player’s Pokémon that lead with Imposter', () => {
+  const DITTO = setOf('Ditto', ['Transform'], { ability: 'Imposter' })
+  const ZOROARK = setOf('Zoroark', ['Splash'], { ability: 'Illusion' })
+  const abilities = (near: PokemonSet[], far: PokemonSet[], format?: string) => {
+    const { script, request } = startedBattle({ p1: near, p2: far }, format ? { format } : {})
+    return liveTeams(script, request, REPLAY_NUMBERS).parties.near.map(({ ability }) => ability)
+  }
+
+  it('hold it where the log shows the copy, and on the bench', () => {
+    expect(abilities([DITTO, ROTOM], FOES)).toEqual(['Imposter', 'Levitate'])
+    expect(abilities([ROTOM, DITTO], [ZOROARK, FERROTHORN])).toEqual(['Levitate', 'Imposter'])
+  })
+
+  it('hold no ability where the log shows no copy', () => {
+    expect(abilities([DITTO, ROTOM], [ZOROARK, FERROTHORN])).toEqual([undefined, 'Levitate'])
+  })
+
+  it('are told apart by their place in a double', () => {
+    const near = [DITTO, setOf('Ditto', ['Transform'], { ability: 'Imposter', name: 'Blob' })]
+    // The left one faces the foe's right one, Zoroark in the looks of its last Pokémon.
+    const far = [FERROTHORN, ZOROARK, POLITOED]
+    expect(abilities(near, far, 'gen5doublescustomgame')).toEqual([undefined, 'Imposter'])
+  })
+})
+
 // Scene: the far party is fixed at the first menu; a far ability the log has not shown by then
 // stays unknown, so the game holds none.
 describe('the far party from Team Preview', () => {

@@ -82,8 +82,9 @@ export const OWN_LINE = 'You picked in your Showdown tab. A pick here replaces i
 export const OWN_WAITS = 'You picked on Showdown. Waiting for the other player.'
 
 /** The line after the player took the game's pick back with Showdown's Cancel: the game's menu is
- * closed, so the next pick is made there (#260). */
-export const UNDONE_LINE = "You took your pick back. Pick again on Showdown's buttons."
+ * closed, so the next pick is made there (#260). The battle room says it in its own words
+ * (../live/room-words.ts). */
+export const UNDONE_LINE = 'You took your pick back. Pick again in your Showdown tab.'
 
 /** Showdown's own refusal of a choice, as a game prints it: the text after the bracket. */
 export const showdownLine = (error: string): string => error.replace(/^\[[^\]]*\]\s*/, '')

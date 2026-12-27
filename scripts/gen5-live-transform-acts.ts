@@ -1,10 +1,14 @@
-// What both players do in the live run of copied moves and the Choice lock (#241, `--transform`), one
-// step a turn. A near Ditto leads with Imposter and copies a far Blissey with Prankster, which brings
-// Taunt, Disable and Torment; a far Snorlax with Prankster brings Encore. A near Mew with a Choice
-// Scarf uses Transform, is locked into a copied move, leaves and comes back with its own moves. A near
-// Blissey mimics Recover and loses it as it leaves. At the end Ditto comes in again, and no block of
-// the page's plays that Imposter: it keeps its own picture, and the list names the line. Each act holds the picks the game must refuse and
-// the pick that goes out. Pure: loaded with gen5-live-transform-battle.ts through Vite's module runner.
+// What both players do in the live run of copied moves and the Choice lock (#241, #262,
+// `--transform`), one step a turn. A near Ditto leads with Imposter and copies a far Blissey with
+// Prankster, which brings Taunt, Disable and Torment; a far Snorlax with Prankster brings Encore and
+// Magic Room. A near Mew with a Choice Scarf uses Transform, is locked into a copied move, leaves and
+// comes back with its own moves, is locked into Splash over Magic Room, and runs out of Splash. A
+// near Blissey mimics Recover and loses it as it leaves; Black 2 plays no Mimic, so the list beside
+// the game names its line. Ditto comes in again and takes its target's picture. A far Ditto then
+// copies the near front, and the near Ditto that comes in against it keeps its own. The page gets no
+// Team Preview request, as one that joins the battle late. Each act holds the picks the game must
+// refuse and the pick that goes out. Pure: loaded with gen5-live-transform-battle.ts through Vite's
+// module runner.
 import type { Protocol } from '@pkmn/protocol'
 
 import type { Option } from './gen5-live-acts.ts'
@@ -13,8 +17,10 @@ import type { GamePick } from './gen5-live-keys.ts'
 
 /** Every scene the run must show: the copy of the leading Ditto, the refusal of a copied move under
  * each of the four seals, Mew's own Transform, the Choice lock at two menus in a row, Mew's own moves
- * once it left, the mimicked move and its end, the copy of a Ditto that comes in again, and the line
- * of that Imposter in the list beside the game. */
+ * once it left, the mimicked move and its end, the copy of a Ditto that comes in again, the row of
+ * Mimic's copy in the list beside the game, Ditto's own moves in the party, the other moves open
+ * under Magic Room, the lock after it, the game's Struggle with the locked move out of PP, the far
+ * Ditto's copy and the near Ditto's own picture against it. */
 export const TRANSFORM_SCENES = [
   'imposterLead',
   'taunt',
@@ -30,6 +36,12 @@ export const TRANSFORM_SCENES = [
   'mimicEnd',
   'imposterSwitch',
   'list',
+  'dittoParty',
+  'roomOpen',
+  'choiceRoom',
+  'struggle',
+  'farTransform',
+  'dittoOwn',
 ] as const
 
 export type TransformScene = (typeof TRANSFORM_SCENES)[number]
@@ -42,13 +54,15 @@ export interface Holding {
 
 /** A turn of the run: the far player's pick (a move of its front by name, or `switch n`), the near
  * player's (a move by name, or `switch:<species>`), the picks the game must refuse first, and the
- * scenes that the menu and its pick show. `while` keeps the step for as long as it holds. */
+ * scenes that the menu and its pick show. `while` keeps the step for as long as it holds. `film`
+ * names the frames of the round that the pick starts, up to the next menu. */
 export interface Step {
   readonly far: string
   readonly near: string
   readonly refuse?: readonly (readonly [string, TransformScene])[]
   readonly scenes?: readonly TransformScene[]
   readonly while?: (holding: Holding) => boolean
+  readonly film?: string
 }
 
 const TOSS = 'Seismic Toss'
@@ -66,19 +80,28 @@ export const STEPS: readonly Step[] = [
   { far: 'Torment', near: 'Taunt', refuse: [[TOSS, 'disable']] },
   { far: TOSS, near: 'Torment', refuse: [['Taunt', 'torment']] },
   { far: 'switch 2', near: 'switch:Mew' },
-  { far: 'Soft-Boiled', near: 'Transform' },
+  { far: 'Soft-Boiled', near: 'Transform', scenes: ['dittoParty'], film: 'mewTransform' },
   { far: 'Recover', near: 'Soft-Boiled', scenes: ['transform'] },
-  { far: 'Soft-Boiled', near: 'Soft-Boiled', refuse: [[TOSS, 'choice']] },
+  { far: 'Soft-Boiled', near: 'Soft-Boiled', refuse: [['Magic Room', 'choice']] },
   { far: 'Recover', near: 'Soft-Boiled', refuse: [['Recover', 'choiceStill']] },
   { far: 'Soft-Boiled', near: 'switch:Blissey' },
   { far: 'Recover', near: 'Mimic' },
   { far: 'Soft-Boiled', near: 'Recover', scenes: ['mimic'] },
   { far: 'Recover', near: 'switch:Mew' },
   { far: 'Soft-Boiled', near: 'Splash', scenes: ['choiceEnd', 'ownAgain'] },
+  // Magic Room moves last, so the lock still holds at its menu. A second one ends the room.
+  { far: 'Magic Room', near: 'Splash' },
+  { far: 'Magic Room', near: 'Soft-Boiled', scenes: ['roomOpen'] },
+  { far: 'Soft-Boiled', near: 'Splash', refuse: [['Soft-Boiled', 'choiceRoom']] },
+  { far: 'Recover', near: 'struggle', scenes: ['struggle'] },
   { far: 'Recover', near: 'switch:Blissey' },
   { far: 'Soft-Boiled', near: 'Splash', scenes: ['mimicEnd'] },
-  { far: 'Recover', near: 'switch:Ditto' },
+  { far: 'Recover', near: 'switch:Ditto', film: 'dittoImposter' },
   { far: 'Soft-Boiled', near: 'Recover', scenes: ['imposterSwitch'] },
+  { far: 'Soft-Boiled', near: 'switch:Blissey' },
+  { far: 'switch 3', near: 'Splash', film: 'farImposter' },
+  { far: 'Splash', near: 'switch:Ditto', scenes: ['farTransform'], film: 'dittoBack' },
+  { far: 'Splash', near: 'Transform', scenes: ['dittoOwn'] },
 ]
 
 /** A pick that the game must refuse: the game's pick, the move's name and the scene it shows. */
@@ -95,6 +118,7 @@ export interface TransformAct {
   readonly option: Option
   readonly picked: string
   readonly scenes: readonly TransformScene[]
+  readonly film?: string | undefined
 }
 
 function refusalOf(
@@ -116,5 +140,6 @@ export function transformAct(request: Protocol.MoveRequest, step: Step): Transfo
     option: optionOf(request, step.near),
     picked: step.near,
     scenes: step.scenes ?? [],
+    film: step.film,
   }
 }

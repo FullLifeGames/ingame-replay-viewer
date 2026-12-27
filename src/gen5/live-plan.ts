@@ -2,54 +2,22 @@
 // once the direct entry stands at the battle's first menu, which belongs to the game; a round of
 // new blocks, the PP and the copied moves of the Pokémon in place and the menu the request asks for;
 // and the close of a menu the Showdown tab answered first. A person decides at the menu, so its wait
-// has no limit (D8). The first menu's client is unknown until an answer points at it, so the page
-// closes that menu by keys (D6) and later ones through cmdLimitTime (menu.ts). Pure: no Node, no
-// DOM; every number comes from build/gen5/bw2.json.
+// has no limit (D8). The page closes a menu through cmdLimitTime (menu.ts), the first one too: the
+// near client points at its actions (jump-run.ts, #262). Pure: no Node, no DOM; every number comes
+// from build/gen5/bw2.json.
 import { holdWrites } from './adapter.ts'
-import type { Gen5Replay } from './backend/replay.ts'
 import type { Bw2Numbers } from './bw2-numbers.ts'
 import type { RunPlan } from './hook.ts'
-import { type Button, mark, type MacroStep, press, wait } from './macro.ts'
-import { firstPresses } from './live-first.ts'
-import {
-  DOUBLE_BACK_KEYS,
-  DOUBLE_HOME_KEYS,
-  FIGHT_KEYS,
-  gridKeys,
-  SINGLE_HOME_KEYS,
-} from './live-grid.ts'
+import { mark, type MacroStep } from './macro.ts'
 import { closeMenu, type Menu, openMenu, refusalBlocks, reopenable } from './menu.ts'
 import { answered, type BlockSetup, blockSteps } from './replay-plan.ts'
 import type { MemoryWrite } from './ram-write.ts'
 import type { ServerCommand } from './server-cmd.ts'
 
-/** Whether each side has one Pokémon in place or two. */
-type BattleStyle = Gen5Replay['style']
-
 /** The name of the wait for the player's pick. */
 export const PICK = 'pick'
 /** Frames the game may take to answer a closed menu. */
 const CLOSE_LIMIT = 600
-/** Frames after a key, and after an A that opens the next screen (the spike's, #175). */
-const KEY_FRAMES = 30
-const SCREEN_FRAMES = 150
-/** The keys for one Pokémon of a double: FIGHT, its move, and a target, which the game asks for at
- * every move. */
-const eachKeys = (slot: number): Button[] => [
-  ...FIGHT_KEYS,
-  ...DOUBLE_HOME_KEYS,
-  ...gridKeys(slot),
-  'A',
-  ...DOUBLE_HOME_KEYS,
-  'A',
-]
-/** The keys that close the battle's first menu (D6) of `style`: B back to its first screen, then
- * the first move. A double's presses come from its request (`firstPresses`). */
-const firstCloseKeys = (style: BattleStyle, first: readonly number[]): Button[] =>
-  style === 'single'
-    ? ['B', 'B', ...FIGHT_KEYS, ...SINGLE_HOME_KEYS, 'A']
-    : [...DOUBLE_BACK_KEYS, ...first.flatMap(eachKeys)]
-
 /** What a round plays: a line of ours first, the new blocks, then for a menu the Choice locks
  * (live-locks.ts), the PP of the Pokémon in place, a block per move, the writes of the moves they
  * copied (live-moves.ts), and the menu itself, a party list with the battle positions it fills
@@ -103,25 +71,23 @@ const movesStep = (writes: readonly MemoryWrite[] = []): MacroStep[] =>
   writes.length === 0 ? [] : [{ kind: 'write', name: 'moves', writes }]
 
 /** What the hold finds at the battle's first menu: the writes of the moves copied by then, as by a
- * leading Imposter, and for a battle that moved on while the entry ran its style, with the presses
- * that close a double's menu (`firstPresses`). */
+ * leading Imposter, and for a menu that the page closes at once the actions of its client. */
 export interface FirstMenu {
   readonly moves?: readonly MemoryWrite[]
-  readonly movedOn?: BattleStyle
-  readonly first?: readonly number[]
+  readonly close?: number | undefined
 }
 
 /** The run once the entry ended: the hold at once, the copied moves, then the wait for the pick at
- * the battle's first menu, or that menu's close by keys in a battle that moved on while the entry
- * ran: the Showdown tab answered, or the battle ended. */
+ * the battle's first menu, or that menu's close at `close` where the battle moved on while the entry
+ * ran (the Showdown tab answered, or the battle ended) or the player picks on Showdown. */
 export function holdRun(
   numbers: Bw2Numbers,
   adapter: number,
-  { moves, movedOn, first }: FirstMenu = {},
+  { moves, close }: FirstMenu = {},
 ): RunPlan {
   const setup = setupOf(numbers, adapter)
   const hold: MacroStep = { kind: 'write', name: 'hold', writes: holdWrites(numbers, adapter) }
-  const then = movedOn ? firstCloseRun(numbers, adapter, movedOn, first).steps : pickSteps(setup)
+  const then = close === undefined ? pickSteps(setup) : closeRun(numbers, adapter, close).steps
   return planOf([hold, ...movesStep(moves), ...then])
 }
 
@@ -173,20 +139,4 @@ export function closeRun(numbers: Bw2Numbers, adapter: number, actions: number):
     { kind: 'write', name: 'reopen', writes: reopenable(numbers, actions) },
     mark('reopened'),
   ])
-}
-
-/** The close of the first menu of a battle of `style` by keys, each alone, then the wait for the
- * answer. `first` is a double's press for each Pokémon whose menu the game shows. */
-export function firstCloseRun(
-  numbers: Bw2Numbers,
-  adapter: number,
-  style: BattleStyle = 'single',
-  first: readonly number[] = firstPresses(undefined),
-): RunPlan {
-  const all = firstCloseKeys(style, first)
-  const keys = all.flatMap((key, i) => [
-    press(key),
-    wait(key === 'A' && i < all.length - 1 ? SCREEN_FRAMES : KEY_FRAMES),
-  ])
-  return planOf([...keys, closedStep(setupOf(numbers, adapter)), mark('first-closed')])
 }

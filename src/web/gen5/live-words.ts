@@ -45,6 +45,9 @@ export const playingLine = (print: string | undefined): string =>
 export const stopLine = (why: string) =>
   `Black 2 stopped following this battle. Your picks here no longer reach Showdown. Finish it in your Showdown tab. Reason: ${why}.`
 
+/** The stop at a message of Showdown's that the page cannot read (#262). */
+export const UNREAD_LINE = stopLine('it cannot read what Showdown sent')
+
 /** The status line when the build files did not load. */
 export const loadFailedLine = (why: string) => `Live play did not load: ${why}.`
 

@@ -70,9 +70,7 @@ describe('the menu of a Pokémon with Imposter', () => {
     const own = new CopyBattle({ p1: [MEW, DITTO], p2: [UNOWN, STARMIE] }, NUMBERS)
     own.turn('move 1')
     expect(own.shown()).toEqual(one)
-    expect(own.menu.copies[0]?.slots.map(({ move }) => move)).toEqual([
-      ...[gen5Move('Hidden Power'), 0, 0, 0],
-    ])
+    expect(own.menu.copies).toMatchObject([{ slots: one, count: 1, all: true }])
   })
 })
 
@@ -119,6 +117,40 @@ describe('the menu after Transform and Mimic', () => {
     expect(battle.menu.copies).toEqual([])
   })
 
+  // Scene: the log never showed a move of Starmie, so the game's own copy of it knows none, and
+  // neither does what Transform copies from it.
+  it('writes every slot and the count, whatever the client copied', () => {
+    const battle = new CopyBattle({ p1: [MEW, BLISSEY], p2: FOES }, NUMBERS)
+    expect(battle.follow.start?.teams.parties.far[0]?.moves).toEqual([])
+    battle.turn('move 1', 'move 3')
+    const menu = battle.menu.open()
+    expect(battle.menu.copies).toMatchObject([{ count: 4, all: true }])
+    expect(battle.menu.copies[0]?.slots.map(({ slot }) => slot)).toEqual([0, 1, 2, 3])
+    expect(battle.menu.commands).toBe(0)
+    expect(names(menu.ownAt(0))).toEqual(MEW.moves)
+  })
+
+  // Scene: Sketch has 1 PP for both, so the copied slot reads as the party's own.
+  it('links no copied slot to the party’s own move', () => {
+    const sketcher = bulky('Mew', ['Sketch', 'Transform'])
+    const foe = bulky('Smeargle', ['Sketch', 'Splash'])
+    const battle = new CopyBattle({ p1: [sketcher, BLISSEY], p2: [foe] }, NUMBERS)
+    battle.turn('move 2', 'move 2')
+    expect(battle.shown()).toEqual(battle.held())
+    expect(battle.menu.copies[0]?.slots.map(({ own }) => own)).toEqual([undefined, undefined])
+    expect(battle.menu.commands).toBe(0)
+  })
+
+  // Scene: Mew copies a Blissey that Taunts it in the same turn, and no copied move is left. The
+  // game picks Struggle by itself, and shows no other move.
+  it('writes the copied moves without PP where Showdown asks for Struggle', () => {
+    const taunter = bulky('Blissey', ['Taunt', 'Splash', 'Recover'])
+    const battle = new CopyBattle({ p1: [MEW, BLISSEY], p2: [taunter] }, NUMBERS)
+    battle.turn('move 1', 'move 1')
+    expect(names(battle.shown())).toEqual(taunter.moves)
+    expect(battle.shown().map(({ pp }) => pp)).toEqual([0, 0, 0])
+  })
+
   // Scene: Blissey mimics Starmie's Recover, which stands in Mimic's slot at its base PP.
   it('writes the one slot of Mimic and sets the PP of the three others', () => {
     const battle = new CopyBattle({ p1: [BLISSEY, MEW], p2: FOES }, NUMBERS)
@@ -135,14 +167,31 @@ describe('the menu after Transform and Mimic', () => {
   })
 
   // Scene: Ditto is locked into the Outrage it copied; the request lists that move alone, with no
-  // PP. The menu keeps the moves that the one before it wrote.
-  it('writes nothing for a lock with no PP', () => {
+  // PP, and the log tells how often Ditto used it.
+  it('counts the PP for a lock whose list has none', () => {
     const battle = new CopyBattle({ p1: [DITTO, MEW], p2: FOES }, NUMBERS)
     battle.shown()
     battle.turn('move 4', 'move 1')
-    expect(battle.shown()).toEqual(COPY)
-    expect(battle.menu.copies).toEqual([])
+    expect(battle.shown()).toEqual(battle.held())
+    expect(battle.shown()[3]).toMatchObject({ pp: 4, maxPp: 5 })
     expect(battle.pick('Outrage').choice).toBe('move 1')
+  })
+
+  // Scene: Showdown takes the PP of Outrage once, on its first turn.
+  it('takes no PP for the turns that the lock plays by itself', () => {
+    const battle = new CopyBattle({ p1: [DITTO, MEW], p2: FOES }, NUMBERS)
+    battle.shown()
+    battle.turn('move 4', 'move 1')
+    const locked = () => {
+      const { request } = battle.follow.battle
+      return request?.requestType === 'move' && request.active[0]?.moves.length === 1
+    }
+    let turns = 0
+    for (; locked() && turns < 3; turns += 1) {
+      expect(battle.shown()[3]).toMatchObject({ pp: 4, maxPp: 5 })
+      battle.turn('move 1', 'move 1')
+    }
+    expect(turns).toBeGreaterThan(1)
   })
 })
 

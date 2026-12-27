@@ -173,7 +173,7 @@ describe('a forced switch in a double (#251)', () => {
     page.picks('switch', 2)
     expect(lastMenu(page)).toMatchObject({ position: 'nearRight', taken: 2, back: true })
     page.opens(3)
-    expect(page.said.at(-1)).toBe('Pick who comes in for Smeargle. Z goes back to Mewtwo.')
+    expect(page.said.at(-1)).toBe('Pick who comes in for Smeargle. Z goes back to the left place.')
     page.picks('back')
     expect(lastMenu(page)).toMatchObject({ position: 'near', taken: NO_SLOT })
     page.opens(4)
@@ -201,7 +201,7 @@ describe('a forced switch in a double (#251)', () => {
     const right = { menu: 'switch', position: 'nearRight', taken: NO_SLOT, back: true }
     expect(lastMenu(page)).toMatchObject(right)
     page.opens(3)
-    expect(page.said.at(-1)).toBe('Pick who comes in for Smeargle. Z goes back to Mewtwo.')
+    expect(page.said.at(-1)).toBe('Pick who comes in for Smeargle. Z goes back to the left place.')
     page.picks('back')
     expect(lastMenu(page)).toMatchObject({ position: 'near', back: true })
     page.opens(4)

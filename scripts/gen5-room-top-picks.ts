@@ -8,15 +8,12 @@ import type { OpenMenu } from './gen5-live-practice-steps.ts'
 import type { RoomBattle } from './gen5-room-battle.ts'
 import type { Option } from './gen5-room-picks.ts'
 import type { RoomCheck } from './gen5-room-report.ts'
-import { blueMoves, checkPick, lineOf, shownOf } from './gen5-room-scenes.ts'
-import { hook } from './gen5-moment-follow.ts'
+import { checkPick, lineOf, shownOf } from './gen5-room-scenes.ts'
+import { playTurn } from './gen5-room-turn.ts'
 import { lineAbove, shownText, waitFor } from './live-room-game.ts'
 import { madeOf } from './live-room-log.ts'
 
 const CLICK_MS = 90_000
-/** D13: turn 1 runs this soon after the second pick, where the first pick came late enough. */
-const START_S = 3
-const RUNS_MS = 90_000
 const LINE_MS = 30_000
 
 export const picksOf = async ({ game }: RoomBattle) => (await livePage(game).choices()).length
@@ -51,34 +48,6 @@ export async function checkWhere(battle: RoomBattle, name: RoomCheck, line: stri
     const saw = `the bar says "${await read()}", above it "${await lineAbove(game)}"`
     battle.run.report.check(name, false, `${saw}, not "${line}"`)
   })
-}
-
-/** Waits until the game runs the turn: it plays blocks, or stands at the next request's menu. */
-async function turnRuns({ game }: RoomBattle, rqid: number): Promise<number> {
-  const from = Date.now()
-  const runs = async () => {
-    const now = await livePage(game).progress()
-    if (now?.phase === 'menu') return now.rqid !== rqid
-    return now?.phase === 'playing' && now.pressing !== true
-  }
-  await waitFor('the turn in the game', runs, RUNS_MS)
-  return (Date.now() - from) / 1000
-}
-
-/** Blue's pick after Red's, and the turn that starts: its time is a note, and at turn 1 a check.
- * The game plays at its own pace meanwhile. Gives the log's turn. */
-export async function playTurn(battle: RoomBattle, open: OpenMenu): Promise<number> {
-  const { run, game, ctx } = battle
-  const turn = ctx.battle?.turn() ?? 0
-  await hook(game).uncapped(false)
-  await blueMoves(battle)
-  const took = await turnRuns(battle, open.rqid)
-  await hook(game).uncapped()
-  const saw = `turn ${String(turn)} ran ${took.toFixed(1)} s after the second pick`
-  run.report.note(saw)
-  if (turn === 1) run.report.check('topStart', took <= START_S, saw)
-  await run.shots.red(`${open.name}-plays`)
-  return turn
 }
 
 /** Red's pick `option` among Showdown's buttons, checked under `name`: the lines before and after,
