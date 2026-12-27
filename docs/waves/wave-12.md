@@ -2,14 +2,14 @@
 
 Wave 11's gate set the course: Random Battles in the battle room, Gen 9's first, then Gen 8's with Dynamax (`wave12-cut` a), all three bundles of leftovers as issues (`w12-fixes` a), and the room's log and the kept game file as built (`room-log` a, `keep-file` a). `room-place` got no choice and this note: "Can't we have it window size dependent? I like the widescreen option. I would also maybe just show the top screen and keep the other options from Showdown, that might be the best option actually". The user also named the Gen 5 display the most influential point, so the wave began there (W12-1). It ran from 25. to 27.12.2026. Stages 1 to 3 reach `master` by one pull request (#263), #262 by its own:
 
-| Stage | Lane | Issue      | Pull request      | Head     | Merge    | Merged            |
-| ----- | ---- | ---------- | ----------------- | -------- | -------- | ----------------- |
-| S1    | a    | #257       | #263              | 3c8f6de1 | 3aa20263 | 27.12.2026, 11:16 |
-| S1    | b    | #258       | (the same)        |          |          |                   |
-| S2    | a    | #260       | (the same)        |          |          |                   |
-| S2    | b    | #259, #261 | (the same)        |          |          |                   |
-| S3    | b    | #260       | (the same)        |          |          |                   |
-| S4    | a    | #262       | with this booking |          |          |                   |
+| Stage | Lane | Issue      | Pull request | Head         | Merge    | Merged            |
+| ----- | ---- | ---------- | ------------ | ------------ | -------- | ----------------- |
+| S1    | a    | #257       | #263         | 3c8f6de1     | 3aa20263 | 27.12.2026, 11:16 |
+| S1    | b    | #258       | (the same)   |              |          |                   |
+| S2    | a    | #260       | (the same)   |              |          |                   |
+| S2    | b    | #259, #261 | (the same)   |              |          |                   |
+| S3    | b    | #260       | (the same)   |              |          |                   |
+| S4    | a    | #262       | #264         | this booking |          |                   |
 
 Departures from the plan:
 
@@ -78,7 +78,7 @@ The page shows pictures of a Random Battle, a Dynamax and a reload, and at the g
 
 ## Evidence
 
-`npm run check` on the build machine on 820aa18a was green, CI too: 965 files, 13,614 specs passed and 37 skipped, statements 97.2 %, branches 94.27 %, lines 98.04 % (W12-96). That state lacks #262. On 1b67d02f 13,617 passed, 37 skipped and one failed by time alone, 5.35 s where Vitest gives 5 (W12-112). On 3c8f6de1, the head for #257 to #261, both were green: 965 files, 13,618 passed, 37 skipped, statements 97.2 %, branches 94.27 %, lines 98.04 % (W12-116). The figures for #262 follow below. Browser tests, ROM tests, module and emulator runs ran on the build machine alone. CI does not run the browser tests, so three specs of the battle room had been red since wave 11 without notice (W12-7).
+`npm run check` on the build machine on 820aa18a was green, CI too: 965 files, 13,614 specs passed and 37 skipped, statements 97.2 %, branches 94.27 %, lines 98.04 % (W12-96). That state lacks #262. On 1b67d02f 13,617 passed, 37 skipped and one failed by time alone, 5.35 s where Vitest gives 5 (W12-112). On 3c8f6de1, the head for #257 to #261, both were green: 965 files, 13,618 passed, 37 skipped, statements 97.2 %, branches 94.27 %, lines 98.04 % (W12-116). On 7776c52e, #262's code with this booking, both were green: 970 files, 13,196 passed, 497 skipped, statements 97.16 %, branches 94.2 %, lines 98.02 %. That worktree has no Emerald source tree, so 44 files skipped specs; run again with the tree they passed, 458 of the 497 among them, and 39 skip on the build machine either way (W12-129, W12-130). Browser tests, ROM tests, module and emulator runs ran on the build machine alone. CI does not run the browser tests, so three specs of the battle room had been red since wave 11 without notice (W12-7).
 
 Game builds of Emerald: 691 ROM tests green for #258 (W12-15), 705 of 708 for #259: 2 expected failures and one test of ours that was wrong and was rewritten (W12-37), 711 of 713 for #261 with 2 expected failures (W12-70). Five tests fail without #259's C (W12-37) and four without #261's (W12-64). 21 streams of our own drew the same frames as the build before. Of eight frozen replays four did too; the four of battles with four of six differ in the intro's row of balls alone (W12-70).
 
