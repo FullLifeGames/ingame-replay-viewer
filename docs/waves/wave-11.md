@@ -194,6 +194,14 @@ The bundles of `w12-fixes`, three issue proposals:
 - Emerald: Zoroark in the player's own team (R8), the HP of a benched Pokémon that heals (R9), a revival without a candidate and the place of the last Pokémon in a double (R10), the ball row of four-of-six battles in replays (R7), and a browser run that compares the parties (R36).
 - Black 2's live battles: the picture of a transformed Pokémon (R14), the copied moves at a late join (R15), the last PP of a Choice holder and its lock in the first menu (R16), and a message the page cannot read (R18).
 
+The answers of 25.12.2026:
+
+- `wave12-cut` a: Random Battles in the battle room, Gen 9's first, then Gen 8's with Dynamax.
+- `w12-fixes` a: all three bundles become issues.
+- `room-log` a and `keep-file` a: both stay as built.
+- `room-place` without a choice, with a note: "Can't we have it window size dependent? I like the widescreen option. I would also maybe just show the top screen and keep the other options from Showdown, that might be the best option actually". In the chat the user named the Gen 5 display the most influential point. So wave 12 begins with it: Black 2's top screen alone over Showdown's scene, with Showdown's own buttons below, and both screens by the window's size.
+- `try-room-black2`, `try-room-emerald` and `tryout-public` have no answer yet.
+
 ## Rests
 
 Each rest names its scene and its source. "Gate proposal" marks those the notes put forward.

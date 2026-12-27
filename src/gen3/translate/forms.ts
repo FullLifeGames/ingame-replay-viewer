@@ -3,7 +3,8 @@
 // event an ability causes), flushtextbox, the change with `B_ANIM_FORM_CHANGE` (FORM_CHANGE), then
 // "X transformed!". The weather's end turns Castform back with the same scene and its base
 // species. Showdown logs no change back when Castform leaves the field; the ROM's switch-in takes
-// the species of the team table again. A change by another cause plays the same scene and names
+// the species of the team table again, and live play turns the party's Pokémon back as it leaves
+// (`formeOver`). A change by another cause plays the same scene and names
 // the fallback. A lasting change (#171) plays its ability's scene instead (`lasting-forms.ts`), and
 // the Tera formes' change stands between the two Tera lines (#203, `form-scenes.ts`).
 //
@@ -11,7 +12,9 @@
 // storing energy!", TERA with the game's number of the type, which plays the two animations and
 // leaves the tint and the type's mark, then "X terastallized into the T type!". The charge plays
 // right after the first line (PRINT_WAIT none, #146). A type the game lacks keeps both lines at
-// PRINT's own wait and names a mechanic fallback.
+// PRINT's own wait and names a mechanic fallback. A Hangry Morpeko keeps its forme from then on
+// (#258), and no line of Showdown says so: a lasting FORM_CHANGE into the forme it has, which draws
+// nothing, tells the ROM's party slot before TERA, so each later entry shows it.
 //
 // A Mega Evolution (#125, #126) plays `BattleScript_MegaEvolution`: flushtextbox, "X's stone is
 // reacting to P's Mega Ring!", MEGA_EVOLVE, then "X has Mega Evolved into Mega S!". Rayquaza takes
@@ -22,7 +25,7 @@
 import { Dex, toID } from '@pkmn/dex'
 
 import { formByCauseDetail } from '../../script/details'
-import type { Effect, PokemonRef } from '../../script/types'
+import type { Effect, PlacedRef, PokemonRef } from '../../script/types'
 import { teraTypeGap } from '../fallbacks'
 import { speciesOf, typeOf } from '../tables/lookup'
 import { formChanged, megaEvolving, terastallizing } from '../text/phrases-effects'
@@ -68,6 +71,83 @@ function playTeraForme(who: PokemonRef, ctx: Context): void {
   changeLook(next, 'none', ctx)
 }
 
+const HUNGER_SWITCH = 'hungerswitch'
+
+/** The last change by Hunger Switch of `who` since it came in. */
+function hungerOf(who: PokemonRef, { script, at }: Context): EventOf<'formChange'> | undefined {
+  const last = script.events
+    .slice(0, at)
+    .findLast(
+      (event) =>
+        (event.kind === 'switchIn' || event.kind === 'formChange') && sameMon(event.who, who),
+    )
+  return last?.kind === 'formChange' && toID(last.cause?.name ?? '') === HUNGER_SWITCH
+    ? last
+    : undefined
+}
+
+/** Whether a Terastallization keeps `change`: Hunger Switch's forme, unless it is its own or a
+ * copy's. */
+const staysAtTera = ({ who, species }: EventOf<'formChange'>, ctx: Context) =>
+  Dex.species.get(species).battleOnly === ctx.revealed(who).species
+
+/** Keeps the forme that Hunger Switch gave `who`. */
+function keepHangry({ who, line }: EventOf<'terastallize'>, ctx: Context): void {
+  const change = hungerOf(who, ctx)
+  if (change !== undefined && staysAtTera(change, ctx)) {
+    changeLook({ ...change, line }, 'none', ctx)
+  }
+}
+
+/** The last change of the form of `who` since it came in, and whether a Terastallization came
+ * after it. */
+function lastChange(who: PokemonRef, { script, at }: Context) {
+  let tera = false
+  for (const event of script.events.slice(0, at).toReversed()) {
+    if (event.kind === 'switchIn' && sameMon(event.who, who)) return undefined
+    if (event.kind === 'formChange' && sameMon(event.who, who)) return { change: event, tera }
+    tera ||= event.kind === 'terastallize' && sameMon(event.who, who)
+  }
+  return undefined
+}
+
+/** The change of a forme of the battle that `who` stands in: its last one since it came in, unless
+ * that one lasts or its Terastallization kept it. */
+function formeOfBattle(who: PokemonRef, ctx: Context): EventOf<'formChange'> | undefined {
+  const last = lastChange(who, ctx)
+  if (last === undefined || last.change.lasting === true) return undefined
+  const { change, tera } = last
+  const hunger = toID(change.cause?.name ?? '') === HUNGER_SWITCH
+  return tera && hunger && staysAtTera(change, ctx) ? undefined : change
+}
+
+/** The species `who` has off the field: its last lasting forme, or its own. */
+function speciesOffField(who: PokemonRef, ctx: Context): string {
+  const { script, at } = ctx
+  const lasting = script.events
+    .slice(0, at)
+    .findLast(
+      (event) => event.kind === 'formChange' && event.lasting === true && sameMon(event.who, who),
+    )
+  return lasting?.kind === 'formChange' ? lasting.species : ctx.revealed(who).species
+}
+
+/**
+ * In live play, as `who` leaves the field: a forme of the battle ends with no line, and the party
+ * list shows the Pokémon at the next menu (#259). So its party's Pokémon turns back, which draws
+ * nothing. The game does the same by itself (FORM_CHANGE_BATTLE_SWITCH_OUT). A replay opens no party
+ * list and keeps its bytes.
+ */
+export function formeOver(who: PlacedRef, line: number, ctx: Context): void {
+  if (ctx.options.live !== true) return
+  const change = formeOfBattle(who, ctx)
+  if (change === undefined) return
+  const species = speciesOf(speciesOffField(who, ctx)).number
+  if (species === speciesOf(change.species).number) return
+  const side = ctx.positionOf(who)
+  ctx.emit(line, { op: 'formChange', side, species, look: 'none', lasting: false })
+}
+
 export function terastallize(event: EventOf<'terastallize'>, ctx: Context): void {
   const { who, line, type } = event
   const [storing, into] = terastallizing(ctx.mon(who), type)
@@ -75,6 +155,7 @@ export function terastallize(event: EventOf<'terastallize'>, ctx: Context): void
   ctx.emit(line, { op: 'flushTextBox' })
   ctx.print(line, storing, teraType === undefined ? undefined : LINE_WAITS.teraStoring)
   playTeraForme(who, ctx)
+  keepHangry(event, ctx)
   if (teraType === undefined) ctx.note(line, teraTypeGap(type))
   else ctx.emit(line, { op: 'tera', side: ctx.positionOf(who), teraType })
   ctx.print(line, into)

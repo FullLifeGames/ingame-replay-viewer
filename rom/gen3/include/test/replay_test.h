@@ -88,6 +88,17 @@ bool32 ReplayTest_IndicatorShownAtOpStart(u32 op, u32 side);
 // 4 toward red. Coeff 0 is the mon's own palette.
 bool32 ReplayTest_IsPaletteBlended(u32 battler, u32 coeff, u16 color);
 
+// The same with the palette of any mon, such as the one a disguise copies.
+bool32 ReplayTest_IsPaletteOfMon(u32 battler, struct Pokemon *mon, u32 coeff, u16 color);
+
+// Whether the battler's sprite draws the picture of species, the front one on the far side and the
+// back one on the near side, in either of its two frames.
+bool32 ReplayTest_ShowsPictureOf(u32 battler, u32 species);
+
+// The species a position's battler was disguised as by the game's Illusion state (SPECIES_NONE with
+// the state off) when the interpreter started op number op, recorded as the KO animation counter is.
+u32 ReplayTest_DisguiseAtOpStart(u32 op, u32 position);
+
 // Whether the battler's healthbox shows a gimmick's indicator in place of "Lv", drawn with the
 // palette of paletteTag: Tera's type, the Mega mark or the mark that Alpha, Omega and Dynamax
 // share.
@@ -211,6 +222,8 @@ struct ReplayTestLook
     struct ChooseMoveStruct info;
     u16 ownMoves[MAX_MON_MOVES];
     u16 partySpecies[PARTY_SIZE]; // gPlayerParty in row order: what the party list draws
+    u16 partyHp[PARTY_SIZE];
+    u32 partyStatus[PARTY_SIZE];
     u8 triggerSpriteId;
     bool8 triggerVisible;
     bool8 descriptionOpen;
@@ -230,6 +243,9 @@ struct ReplayTestLook
     u16 heldItem;     // the asked battle mon's
     u8 dynamicMoveType; // the type the next move animation would read (TYPE_NONE for the move's own)
     u32 nameSums[MAX_MON_MOVES]; // with the move menu up, a sum over the pixels of each name's window
+    u16 cursorTiles[MAX_MON_MOVES][2]; // with the move menu up, the two map entries of BG 0 at each move's place of the cursor (MoveSelectionCreateCursorAt)
+    u8 summaryPp;     // the PP and the max PP that the summary's move page printed last, its last move's
+    u8 summaryMaxPp;
 };
 const struct ReplayTestLook *ReplayTest_Look(u32 n);
 // A bit for each REPLAY_POSITION_* whose mon blinks as a target now, and for each whose mon or
@@ -295,6 +311,11 @@ void ReplayStream_DynamaxEnd(u32 side);
 void ReplayStream_Together(u32 count);
 // The disguise at the side ends: the real mon from its party slot takes the position in place.
 void ReplayStream_IllusionOff(u32 side, u32 slot);
+// MON (#258): the slot of a side (REPLAY_SIDE_*) gets a mon as ReplayStream_Mon writes one. Returns
+// the byte offset of its record, for ReplayStream_SetU8 and REPLAY_MON_OFFSET_*.
+u32 ReplayStream_MonOp(u32 side, u32 slot, u32 species, u32 maxHp);
+// The mon that the next op brings to the near position side looks as the party mon in slot.
+void ReplayStream_Disguise(u32 side, u32 slot);
 // A battle script's pause of wait (REPLAY_WAIT_*) and lead frames more before the next op.
 void ReplayStream_Pause(u32 wait, u32 lead);
 // The wait (REPLAY_WAIT_*) after the text of the next PRINT, in place of B_WAIT_TIME_LONG.
@@ -318,6 +339,15 @@ struct ReplayStreamChooseMove
     u8 pp;
     u8 maxPp;
 };
+
+// SET's operands (#258) behind its side (REPLAY_SIDE_*) and slot.
+struct ReplayStreamSet
+{
+    u16 stats[5]; // in the order of REPLAY_STAT_*, from REPLAY_STAT_ATK
+    struct ReplayStreamChooseMove moves[REPLAY_CHOOSE_MOVE_COUNT];
+};
+
+void ReplayStream_Set(u32 side, u32 slot, const struct ReplayStreamSet *set);
 
 struct ReplayStreamChoose
 {
@@ -351,11 +381,6 @@ void ReplayStream_PartPastRoom(void);
 u32 ReplayStream_PartCount(void);
 u32 ReplayStream_PartLength(u32 n);
 u32 ReplayStream_Room(void);
-// Called in STREAM: as the runner raises the length to part n (counted from 0), it writes this byte of
-// the stream first, as the page corrects the far table for a mon that the part brings in (#251, #252).
-// A test writes REPLAY_TEST_PART_WRITES bytes at most.
-#define REPLAY_TEST_PART_WRITES 4
-void ReplayTest_WriteAtPart(u32 n, u32 offset, u32 value);
 // How often the interpreter waited at a held end and took a raise.
 u32 ReplayTest_HeldEnds(void);
 // Raises the length only after the interpreter waited `frames` frames at a held end, as a page

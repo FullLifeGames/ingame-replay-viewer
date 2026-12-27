@@ -12,7 +12,12 @@ import { Teams } from '@pkmn/sim'
 import type { PokemonSet } from '@pkmn/sim'
 
 import { LIVE_TEAMS } from '../src/gen5/backend/live-testing.ts'
-import { DOUBLES_FORMAT, PRACTICE_FORMAT } from '../src/web/practice/live-names.ts'
+import { playsRandom } from '../src/live/random-formats.ts'
+import {
+  DOUBLES_FORMAT,
+  PRACTICE_FORMAT,
+  PRACTICE_RANDOM_FORMATS,
+} from '../src/web/practice/live-names.ts'
 import { DOUBLES_FAR, DOUBLES_NEAR } from './live-teams-doubles.ts'
 import {
   CHAMPIONS_OU_FAR,
@@ -96,16 +101,31 @@ export function packedTeams(): PackedTeam[] {
   }))
 }
 
+/** A random format's entry, where a team would stand: `/utm null`, and Showdown draws one. */
+export const randomTeam = (format: string): PackedTeam => ({
+  name: 'Random team',
+  format,
+  team: 'null',
+})
+
+/** What the stand-in offers: each sample team at its place, then its random formats. */
+export const offeredTeams = (): PackedTeam[] => [
+  ...packedTeams(),
+  ...PRACTICE_RANDOM_FORMATS.map(randomTeam),
+]
+
 /**
  * The team the random player takes into a challenge of `format`: another of the format than the
  * one the player took (`taken`, a place in `teams`), the format's second team until the player
- * picks, or when the player took a team of another format. None for a format with no team.
+ * picks, or when the player took a team of another format. No team for a random format of the
+ * list, and none at all, which declines the challenge, for another format without a sample team.
  */
 export function foeTeam(
   teams: readonly PackedTeam[],
   format: string,
   taken?: number,
 ): PackedTeam | undefined {
+  if (playsRandom(format)) return randomTeam(format)
   const own = teams.filter((team) => team.format === format)
   const took = taken === undefined ? undefined : teams[taken]
   if (took !== undefined && own.includes(took)) return own.find((team) => team !== took) ?? own[0]

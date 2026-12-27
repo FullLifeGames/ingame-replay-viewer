@@ -123,6 +123,60 @@ it('keeps the index of a team member whose disguise terastallized', () => {
   expect(bobs(script)).toEqual(['Terrakion', 'Toxicroak'])
 })
 
+// Scene (#258): Morpeko turns Hangry and Terastallizes, which keeps the forme for good. No line
+// says so: its next switch line names the forme that only battle brings.
+describe('a Morpeko that terastallized while Hangry', () => {
+  const comesBack = (place: string) => [
+    `|switch|${place}: Morpeko|Morpeko, L88, F|100/100`,
+    `|-formechange|${place}: Morpeko|Morpeko-Hangry||[from] ability: Hunger Switch`,
+    `|-terastallize|${place}: Morpeko|Electric`,
+    `|switch|${place}: Skarmory|Skarmory, M|100/100`,
+    `|switch|${place}: Morpeko|Morpeko-Hangry, L88, F, tera:Electric|100/100`,
+  ]
+  const back = { kind: 'switchIn', who: { index: 0 } }
+
+  it.each(['near', 'far'] as const)('comes back as the same team member (%s)', (side) => {
+    const [place, foe] = side === 'near' ? ['p1a', 'p2a'] : ['p2a', 'p1a']
+    const script = build('|gen|9', '|start', FOE.replace('p1a', foe), ...comesBack(place))
+
+    expect(script.teams[side].map(({ species }) => species)).toEqual(['Morpeko', 'Skarmory'])
+    expect(script.events.at(-1)).toMatchObject(back)
+  })
+
+  it('keeps its entry of Team Preview', () => {
+    const team = preview('Skarmory, M', 'Morpeko, L88, F')
+    const script = build('|gen|9', CLAUSE, ...team, '|start', FOE, ...comesBack('p2a'))
+
+    expect(bobs(script)).toEqual(['Skarmory', 'Morpeko'])
+    expect(script.events.at(-1)).toMatchObject({ who: { index: 1 } })
+  })
+
+  // Scene: it faints, which turns it back, and Revival Blessing brings it in once more.
+  it('stays the same one after it fainted', () => {
+    const script = build(
+      ...['|gen|9', '|start', FOE, ...comesBack('p2a'), '|faint|p2a: Morpeko'],
+      '|detailschange|p2: Morpeko|Morpeko, L88, F|[silent]',
+      '|switch|p2a: Skarmory|Skarmory, M|100/100',
+      '|-heal|p2: Morpeko|50/100|[from] move: Revival Blessing',
+      '|switch|p2a: Morpeko|Morpeko, L88, F|50/100',
+    )
+
+    expect(bobs(script)).toEqual(['Morpeko', 'Skarmory'])
+    expect(script.events.at(-1)).toMatchObject(back)
+  })
+
+  it('comes back in its own forme as well', () => {
+    const [enters = '', , ...others] = comesBack('p2a')
+    const lines = [enters, ...others.map((line) => line.replace('Morpeko-Hangry', 'Morpeko'))]
+    expect(bobs(build('|gen|9', '|start', FOE, ...lines))).toEqual(['Morpeko', 'Skarmory'])
+  })
+
+  it('is another Pokémon where the level differs', () => {
+    const lines = comesBack('p2a').with(4, '|switch|p2a: Morpeko|Morpeko-Hangry, L90, F|100/100')
+    expect(bobs(build('|gen|9', '|start', FOE, ...lines))).toHaveLength(3)
+  })
+})
+
 // Scene: two Blissey alike; the first one fainted, so the second one is another Pokémon.
 it('tells two Pokémon with the same name apart without the Species Clause', () => {
   const script = build(
@@ -237,6 +291,62 @@ describe('two alike in Team Preview', () => {
     )
 
     expect(script.events.at(-1)).toMatchObject({ kind: 'switchIn', who: { side: 'far', index: 1 } })
+  })
+})
+
+// Scene (#261): a custom game gives each member a level of its own. Bob's Zoroark poses as the last
+// member and shows that one's details at its own level.
+describe('a disguise at another level than the Pokémon it copies', () => {
+  const team = (copied: string) =>
+    preview('Zoroark, L50, M', 'Terrakion', 'Toxicroak, M', 'Skarmory, M', 'Lucario, F', copied)
+  const comesIn = (details: string) =>
+    `|switch|p2a: ${details.split(',', 1)[0] ?? ''}|${details}|100/100`
+  const ends = '|replace|p2a: Zoroark|Zoroark, L50, M'
+  const indexed = (script: BattleScript) =>
+    script.events.flatMap((event) =>
+      'who' in event && event.who.side === 'far'
+        ? [`${event.kind} ${String(event.who.index)}`]
+        : [],
+    )
+
+  it('takes the entry of the one it copies after that one showed', () => {
+    const lines = ['Mew, L80', 'Terrakion', 'Mew, L50'].map(comesIn)
+    const script = build('|gen|9', ...team('Mew, L80'), '|start', FOE, ...lines, ends)
+
+    expect(script.teams.far).toHaveLength(6)
+    expect(indexed(script)).toEqual(['switchIn 5', 'switchIn 1', 'switchIn 5', 'replace 0'])
+  })
+
+  it.each([
+    ['Mew, L80', 'Mew, L50', 'Mew, L80'],
+    ['Mew, L80', 'Mew', 'Mew, L80'],
+    ['Mew', 'Mew, L50', 'Mew'],
+    ['Mew, L80', 'Mew, L50, shiny', 'Mew, L80, shiny'],
+    ['Urshifu-*, L80', 'Urshifu-Rapid-Strike, L50', 'Urshifu-Rapid-Strike, L80'],
+  ])('takes the entry of %s in Team Preview for %s', (copied, shows, later) => {
+    const lines = ['Terrakion', shows].map(comesIn)
+    const script = build(
+      ...['|gen|9', ...team(copied), '|start', FOE, ...lines, ends],
+      ...[comesIn(later)],
+    )
+
+    expect(script.teams.far).toHaveLength(6)
+    expect(indexed(script).slice(-3)).toEqual(['switchIn 5', 'replace 0', 'switchIn 5'])
+  })
+
+  it('leaves two real members of one species apart in a team without Illusion', () => {
+    const mews = preview('Mew, L80', 'Mew, L50')
+    const lines = ['Mew, L80', 'Mew, L50'].map(comesIn)
+    const script = build('|gen|9', '|teamsize|p2|2', ...mews, '|start', FOE, ...lines)
+
+    expect(indexed(script)).toEqual(['switchIn 0', 'switchIn 1'])
+  })
+
+  it('leaves a team without Team Preview as it was', () => {
+    const lines = [comesIn('Mew, L80'), ends, comesIn('Mew, L50')]
+    const script = build('|gen|9', '|start', FOE, ...lines)
+
+    expect(script.teams.far).toHaveLength(3)
   })
 })
 

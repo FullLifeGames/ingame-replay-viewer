@@ -16,6 +16,8 @@ const GROUPS: readonly (readonly [Numbers, string, string])[] = [
   [format.TRAINER_OFFSET, 'REPLAY_TRAINER_OFFSET_', ''],
   [format.MON, 'REPLAY_MON_', ''],
   [format.MON_OFFSET, 'REPLAY_MON_OFFSET_', ''],
+  [format.MON_OP_OFFSET, 'REPLAY_MON_OP_OFFSET_', ''],
+  [format.SET_OFFSET, 'REPLAY_SET_OFFSET_', ''],
   [format.INSTRUCTION, 'REPLAY_INSTRUCTION_', ''],
   [format.OP, 'REPLAY_OP_', ''],
   [format.OP_SIZE, 'REPLAY_OP_', '_SIZE'],

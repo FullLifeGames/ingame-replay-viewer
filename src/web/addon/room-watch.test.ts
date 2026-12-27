@@ -9,13 +9,15 @@ const SCENE: Box = { left: 0, top: 56, width: 640, height: 360 }
 const COLUMN: Box = { ...SCENE, height: 844 }
 
 /** Showdown's page with the room `ROOM` in it; `boxes` counts the scene's, none while it hides. */
-function page({ boxes = 1, scene = true, overlay = false } = {}) {
+function page({ boxes = 1, scene = true, overlay = false, question = false, flush = false } = {}) {
   const chat = {}
   const element = {
     getBoundingClientRect: () => COLUMN,
     contains: (other: unknown) => other === chat,
     querySelector: (selector: string) => {
       if (overlay && selector === '.overlay-controls') return {}
+      if (flush && selector === '.battle-log .battle-controls') return {}
+      if (question && selector === '.battle-controls .whatdo') return {}
       return scene && selector === '.battle'
         ? { getClientRects: () => ({ length: boxes }), getBoundingClientRect: () => SCENE }
         : null
@@ -36,12 +38,29 @@ describe('the battle room in sight', () => {
       room: COLUMN,
       focused: false,
       overlaid: false,
+      flush: false,
     })
   })
 
   // The new client draws them into the scene in a low room, or by the player's layout.
   it('tells whether Showdown’s controls lie in the scene', () => {
     expect(sightOf(page({ overlay: true }).document, ROOM)?.overlaid).toBe(true)
+  })
+
+  // Scene: the new client takes its controls out of the scene at the battle's end, at an empty
+  // request and at a reconnect. The buttons did not move under the scene by that (#257).
+  it('tells where Showdown’s buttons stand by what shows of an open request alone', () => {
+    const buttons = (shows: Parameters<typeof page>[0]) =>
+      sightOf(page(shows).document, ROOM)?.buttons
+    expect(buttons({ question: true })).toBe('under')
+    expect(buttons({ overlay: true })).toBe('inside')
+    expect(buttons({ overlay: true, question: true })).toBe('inside')
+    expect(buttons({})).toBeUndefined()
+  })
+
+  it('tells whether the controls stand in the chat, right under the scene', () => {
+    expect(sightOf(page({ flush: true }).document, ROOM)?.flush).toBe(true)
+    expect(sightOf(page().document, ROOM)?.flush).toBe(false)
   })
 
   it('tells whether the focus lies in it', () => {

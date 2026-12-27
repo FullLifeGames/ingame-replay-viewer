@@ -54,6 +54,9 @@ interface Parties {
   faintedStatuses: number
   /** The positions where a Pokémon stands. */
   positions: number
+  /** What a random battle's check left out (#258), where it did: slots that hold a disguise's
+   * numbers. */
+  stale?: number
 }
 
 interface End {
@@ -106,8 +109,8 @@ export class LiveRun {
     const act: Act = { held: 0, shots: [], done: false }
     this.checkLimits(view)
     const { refusals } = this.duel
-    const { menu, append, fixes, close } = this.duel.look(view.mirror)
-    if (append !== undefined) Object.assign(act, { append, fixes })
+    const { menu, append, close } = this.duel.look(view.mirror, view.progress.done)
+    if (append !== undefined) act.append = append
     if (menu !== undefined) {
       this.compareParties(menu.number, reads)
       this.kind = menu.kind
@@ -139,6 +142,9 @@ export class LiveRun {
       differences.push(...report.differences)
       this.parties.compared += report.compared
       this.parties.faintedStatuses += report.faintedStatuses
+      if (report.stale !== undefined) {
+        this.parties.stale = (this.parties.stale ?? 0) + report.stale
+      }
     }
     differences.push(...this.fieldDifferences(reads))
     this.parties.menus += 1

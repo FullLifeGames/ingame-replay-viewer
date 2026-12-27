@@ -25,7 +25,7 @@ import {
   status,
   watchKeys,
 } from './live-room-emerald-page.ts'
-import { type RoomPage, words } from './live-room-parent.ts'
+import { frameWord, pressed, type RoomPage } from './live-room-parent.ts'
 import { missingForModule } from './wasm-hook.ts'
 
 test.skip(() => missingForModule().length > 0, 'no dump or build outputs')
@@ -75,16 +75,75 @@ test('starts by itself after the pick and after a kept file', async ({ page, bro
   expect(room.faults).toEqual([])
 })
 
+/** A frame of the page while the game's place names a turn: the note, and the status line as it
+ * shows, empty where it is hidden. */
+type OnTheWay = [string, string]
+
+interface WayScope {
+  irvWay: OnTheWay[]
+  document: { getElementById(id: string): WayElement }
+  requestAnimationFrame(callback: () => void): void
+}
+interface WayElement {
+  readonly textContent: string
+  readonly dataset: { readonly kind?: string }
+  getClientRects(): { length: number }
+}
+
+/** Lists each frame from now on in which the note names a turn; the returned call reads the list. */
+async function watchWay({ game }: RoomPage): Promise<() => Promise<OnTheWay[]>> {
+  const html = game.locator('html')
+  await html.evaluate(() => {
+    const scope = globalThis as unknown as WayScope
+    scope.irvWay = []
+    const look = () => {
+      const note = scope.document.getElementById('room-note')
+      const status = scope.document.getElementById('status')
+      if (note.dataset.kind === 'going') {
+        const shows = status.getClientRects().length > 0
+        scope.irvWay.push([note.textContent.trim(), shows ? status.textContent : ''])
+      }
+      scope.requestAnimationFrame(look)
+    }
+    look()
+  })
+  return () => html.evaluate(() => (globalThis as unknown as WayScope).irvWay)
+}
+
+// Scene: the player reloaded Showdown in turn 5 (#260).
+test('says in the bar that Emerald catches up while the game goes to the turn', async ({
+  page,
+}) => {
+  const room = await openEmerald(page, showdown.origin)
+  await pickDump(room)
+  const way = await watchWay(room)
+  await hearEmerald(room, 5)
+  await running(room)
+  await expect
+    .poll(way, { timeout: 120_000 })
+    .toContainEqual([
+      'Going to turn 5',
+      "Emerald is catching up. Pick on Showdown's buttons meanwhile.",
+    ])
+  // A browser that holds the sound asks for a click in the turn's place, on the way too, so the
+  // note cannot tell when the game stands at the turn. The bar's line can.
+  await expect(room.game.locator('#status')).toHaveText('Emerald plays your battle.', {
+    timeout: 120_000,
+  })
+  expect(room.faults).toEqual([])
+})
+
 test('shows the picture at twice its size in the frame, and larger in full screen', async ({
   page,
 }) => {
   const room = await openEmerald(page, showdown.origin)
   await startEmerald(room)
   const frame = await placeEmerald(page)
-  expect([frame.width, frame.height]).toEqual([640, 368])
+  // The stand-in's frame has no border, so below the bar twice still fits.
+  expect([frame.width, frame.height]).toEqual([640, 367])
   await expect.poll(async () => (await picture(room)).canvas.width).toBe(480)
   const { canvas } = await picture(room)
-  expect(canvas).toEqual({ x: frame.left + 80, y: frame.top + 46, width: 480, height: 320 })
+  expect(canvas).toEqual({ x: frame.left + 80, y: frame.top + 45, width: 480, height: 320 })
 
   await room.game.getByRole('button', { name: 'Full screen', exact: true }).click()
   await expect.poll(async () => (await picture(room)).canvas.width).toBeGreaterThan(480)
@@ -244,8 +303,10 @@ test('closes the game after a failed build, and keeps the file', async ({ page, 
   expect(sentence).not.toMatch(/\btab\b|Reload|Join my battle/)
   // The file passed its check, so the browser keeps it.
   await kept(room)
+  // The stop brings a cleared frame back.
+  await expect.poll(() => frameWord(page)).toBe('show')
   await game.getByRole('button', { name: 'Close the game' }).click()
-  await expect.poll(() => words(page)).toEqual(['close'])
+  await expect.poll(() => pressed(page)).toEqual(['close'])
 
   await page.unroute(patch)
   await nextBattle(room)

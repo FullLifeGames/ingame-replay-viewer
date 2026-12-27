@@ -3,8 +3,9 @@
 // The picks are seeded random ones that the request and the pick before them allow, with four of
 // the run's own: the right Pokémon takes the side's Tera, it goes back to the left one once, the
 // Bag opens once at the second turn, and a move the Choice item locks is picked once. A run of the
-// gimmicks (#252) says itself what each menu takes.
-import { Dex } from '@pkmn/dex'
+// gimmicks (#252) says itself what each menu takes, and the run of the last places (#261) presses B
+// once in the left list where that leaves the place empty.
+import { Dex, type Move } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
 import { POSITION } from '../src/gen3/stream/format.ts'
@@ -34,25 +35,40 @@ const PASS: PlacePick = { kind: 'pass' }
 
 /** What the game shows behind its move menu in a double, by the kind of target the move has in the
  * Dex: its target pick, or the Pokémon it hits. */
-const SHOWN: ReadonlyMap<string, 'pick' | 'show' | 'none'> = new Map([
+const SHOWN: ReadonlyMap<string, Shows> = new Map([
   ['normal', 'pick'],
   ['any', 'pick'],
   ['adjacentFoe', 'pick'],
   ['allAdjacentFoes', 'show'],
   ['allAdjacent', 'show'],
   ['all', 'show'],
+  ['allyTeam', 'show'],
   ['foeSide', 'show'],
   ['self', 'none'],
   ['adjacentAlly', 'none'],
+  ['randomNormal', 'none'],
+  ['scripted', 'none'],
 ])
 
-export function gameShows(move: string, gimmick?: Gimmick): 'pick' | 'show' | 'none' {
+type Shows = 'pick' | 'show' | 'none'
+
+/** The kinds that the pinned game parts in two, by the Dex's data: a move on the user's side that
+ * raises or helps both its Pokémon shows them, and one that sets a condition or heals does not
+ * (TARGET_USER_AND_ALLY against TARGET_USER in the expansion's moves_info.h). */
+function sideShows({ target, boosts, sideCondition, flags }: Move): Shows | undefined {
+  if (target === 'allies') return boosts ? 'show' : 'none'
+  if (target !== 'allySide') return undefined
+  return sideCondition === undefined && flags.distance === 1 ? 'show' : 'none'
+}
+
+export function gameShows(move: string, gimmick?: Gimmick): Shows {
   // The game asks for Struggle's target, which Showdown draws itself.
-  const { id, target, category } = Dex.moves.get(move)
+  const found = Dex.moves.get(move)
+  const { id, target, category } = found
   // A damaging Z-Move and a Max Move aim at one Pokémon; a status Max Move is Max Guard.
   if (category !== 'Status' && (gimmick === 'zmove' || gimmick === 'max')) return 'pick'
   if (gimmick === 'max') return 'none'
-  const shown = id === 'struggle' ? 'pick' : SHOWN.get(target)
+  const shown = id === 'struggle' ? 'pick' : (sideShows(found) ?? SHOWN.get(target))
   if (shown === undefined) throw new Error(`what the game shows for ${move} is not known`)
   return shown
 }
@@ -141,12 +157,15 @@ export class DoublePicker {
   private bag = false
   private back = false
   private lock = false
+  private emptied: boolean
 
   private readonly wish: DoubleWish | undefined
 
-  constructor(random: () => number, wish?: DoubleWish) {
+  /** With `leaveLeft`, B once in a left list that the place can stay empty from (#261). */
+  constructor(random: () => number, wish?: DoubleWish, leaveLeft = false) {
     this.random = random
     this.wish = wish
+    this.emptied = !leaveLeft
   }
 
   /** The act for the menu that the game opened. */
@@ -155,7 +174,16 @@ export class DoublePicker {
     const place = choose.position === 'near' ? 0 : 1
     const picks = place === 0 ? [] : [choose.back ? this.left : PASS]
     const at = { ...menu, place, picks }
-    return this.ownAct(at) ?? this.allowed(at)
+    return this.leftEmpty(at) ?? this.ownAct(at) ?? this.allowed(at)
+  }
+
+  /** B in the left list of a switch, whose right list then reads a pass before it. */
+  private leftEmpty(at: Place): MenuAct | undefined {
+    if (this.emptied || at.request.requestType !== 'switch' || at.place !== 0) return undefined
+    if (!at.choose().back) return undefined
+    this.emptied = true
+    this.left = PASS
+    return { kind: 'back', keys: backKeys() }
   }
 
   /** The acts that have no answer for Showdown, each once. */

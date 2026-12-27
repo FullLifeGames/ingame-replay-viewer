@@ -4,6 +4,7 @@ import {
   figureLine,
   figuresOf,
   pickVerdict,
+  RELOAD_RUN,
   soundVerdict,
   type SoundSample,
   tabLines,
@@ -147,5 +148,13 @@ describe('the checks a run wants', () => {
     const wanted = wantedChecks(false, true, { tera: true, gimmicks: ['mega', 'zmove'] })
     expect(wanted).toContain('gimmick')
     expect(wanted).not.toContain('tera')
+  })
+})
+
+describe('the checks of a run with a reload (#260)', () => {
+  it('stand in no other run', () => {
+    const others = wantedChecks(true, true, { tera: true, gimmicks: [] })
+    expect(RELOAD_RUN.filter((name) => name.startsWith('reload'))).toHaveLength(8)
+    expect(others.filter((name) => name.startsWith('reload'))).toEqual([])
   })
 })

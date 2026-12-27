@@ -6,6 +6,8 @@ import type { Side } from '../../script/types'
 import counts from '../tables/counts.json'
 import type { ChooseOperands } from './choose'
 import type { Kind } from './fields'
+import type { MonOperands } from './mon'
+import type { SetOperands } from './set'
 import {
   ANIM,
   ARROWS,
@@ -155,6 +157,18 @@ interface Operands {
    * the bench. It draws nothing: the op after it shows both, such as a DYNAMAX.
    */
   maxHp: InParty & { readonly maxHp: number; readonly hp: number }
+  /**
+   * The party slot holds this Pokémon (#258), from a live stream's page: a foe the game has not
+   * had yet, or one that shows another record than the table's. `mon.ts` holds its codec.
+   */
+  mon: MonOperands
+  /**
+   * The near Pokémon that the next op brings in shows the Pokémon of `slot`, as the game's own
+   * Illusion does (#258).
+   */
+  disguise: InParty
+  /** The stats and moves of a party slot (#258), which its menus show; `set.ts` holds its codec. */
+  set: SetOperands
 }
 
 export type Instruction = { [K in Op]: { readonly op: K } & Operands[K] }[Op]
@@ -175,6 +189,8 @@ export interface StreamMon {
   readonly gender: Gender
   readonly shiny: boolean
   readonly nickname: string
+  /** A Dynamax of it is a Gigantamax; absent, it is none. */
+  readonly gigantamax?: boolean
 }
 
 /** A party table: six slots, `null` where the slot is empty. */
@@ -193,8 +209,8 @@ export interface Stream {
   readonly instructions: readonly Instruction[]
 }
 
-/** The ops whose operands LAYOUT gives; PRINT and CHOOSE have codecs of their own. */
-export type FixedOp = Exclude<Op, 'print' | 'choose'>
+/** The ops whose operands LAYOUT gives; PRINT, CHOOSE, MON and SET have codecs of their own. */
+export type FixedOp = Exclude<Op, 'print' | 'choose' | 'mon' | 'set'>
 
 export type Fields<T> = readonly (readonly [name: keyof T & string, kind: Kind])[]
 
@@ -220,7 +236,7 @@ export const TYPE_KIND = { bytes: 1, min: 1, max: counts.NUMBER_OF_MON_TYPES - 1
 /** A max HP the health bar can draw, in a party table or in a MAX_HP. */
 const maxHp = below(MON.maxHpLimit, 1)
 
-/** The operands of each op but PRINT, in byte order. */
+/** The operands of each op of FixedOp, in byte order. */
 export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
   end: [['outcome', { enum: OUTCOME }]],
   turn: [['number', 'u16']],
@@ -329,6 +345,10 @@ export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
     ['slot', 'slot'],
     ['maxHp', maxHp],
     ['hp', 'u16'],
+  ],
+  disguise: [
+    ['side', side],
+    ['slot', 'slot'],
   ],
 }
 

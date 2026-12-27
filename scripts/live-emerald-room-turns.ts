@@ -16,8 +16,9 @@ import type { PageMenu } from './live-emerald-practice-watch.ts'
 import { type Battle, nextMenu, shot } from './live-emerald-room-battle.ts'
 import { gimmickShown, isPicked } from './live-emerald-practice-verdict.ts'
 import { pickVerdict } from './live-emerald-room-checks.ts'
+import { madeIn } from './live-emerald-room-whole.ts'
 import { refreshStore, waitFor } from './live-room-game.ts'
-import { type By, type Made, madeOf, shownIn, type Shown } from './live-room-log.ts'
+import { type By, type Made, shownIn, type Shown } from './live-room-log.ts'
 import { gimmickOf, KEY_TIMING, type MenuKeys } from './wasm-run-choose-keys.ts'
 
 /** The menus after which the run gives up on its picks. */
@@ -59,7 +60,8 @@ export async function requestAt({ run, game, store }: Battle, { rqid }: PageMenu
   return found
 }
 
-/** What the log shows of Red's pick: in turn `turn`, or among the lines after the first `from`. */
+/** What the log shows of Red's pick: in turn `turn`, or among the lines after the first `from`.
+ * Blue answers a forced switch of its own meanwhile, which can stop the turn before that line. */
 export async function shownAfter(
   { friend }: Battle,
   read: (lines: readonly string[]) => Shown | undefined,
@@ -68,6 +70,7 @@ export async function shownAfter(
   for (;;) {
     const shown = read(await friend.log())
     if (shown !== undefined || Date.now() > until) return shown
+    await friend.sendIn()
     await pause(500)
   }
 }
@@ -111,11 +114,11 @@ export async function judgeGimmick({ run, friend }: Battle, keys: MenuKeys): Pro
 async function keyTurn(battle: Battle, menu: PageMenu, want: 'move' | 'switch'): Promise<boolean> {
   const { run, friend } = battle
   const { request, turn } = await requestAt(battle, menu)
-  const act = run.picks.roomAct(request, want, run.random, run.options.format)
+  const act = run.picks.roomAct(request, want, run.random, battle.party(request))
   const from = (await friend.log()).length
   const before = await pressKeys(battle, act, 'menu')
   const choice = await handedOut(battle, before, act.choice)
-  const made = madeOf(request, choice)
+  const made = madeIn(request, choice)
   // A turn's menu: Blue picks too. A forced switch is Red's alone.
   const forced = act.kind === 'forced'
   if (!forced) await friend.move()
@@ -192,7 +195,7 @@ function judgeShowdown(
 
 /** A turn picked on Showdown's own buttons from Showdown's view; gives the menu after it, at which
  * the player is back in the game, and whether the log showed the picks. */
-async function showdownTurn(battle: Battle, menu: PageMenu, way: TurnsWay) {
+export async function showdownTurn(battle: Battle, menu: PageMenu, way: TurnsWay) {
   const { run, keys, friend } = battle
   const { request, turn } = await requestAt(battle, menu)
   const before = await look(keys)

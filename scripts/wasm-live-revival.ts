@@ -3,8 +3,9 @@
 // runs, at random from what Showdown's request allows.
 import { GEN9_TEAM_B, GEN9_TEAM_REVIVAL } from './live-teams-gen9.ts'
 import { PRACTICE, type Setup } from './wasm-live-battle.ts'
-import { DOUBLES, VGC } from './wasm-live-double-setups.ts'
+import { DOUBLES, LAST_PLACES, VGC } from './wasm-live-double-setups.ts'
 import { GIMMICK_SETUPS } from './wasm-live-gimmick-setups.ts'
+import { RANDOM_SETUPS } from './wasm-live-random.ts'
 
 export const REVIVAL: Setup = {
   teams: { p1: GEN9_TEAM_REVIVAL, p2: GEN9_TEAM_B },
@@ -16,7 +17,9 @@ const SETUPS: ReadonlyMap<string, Setup> = new Map([
   ['doubles-near', DOUBLES],
   ['doubles-far', DOUBLES],
   ['vgc', VGC],
+  ['doubles-last', LAST_PLACES],
   ...GIMMICK_SETUPS,
+  ...RANDOM_SETUPS,
 ])
 
 /** The battle of the run `name`; `near`, `far` and a free seed play the practice battle. */

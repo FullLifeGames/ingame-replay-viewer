@@ -1,6 +1,7 @@
 // What the specs of Black 2 in Showdown's battle room share (#247): the page around the frame
 // (live-room-parent.ts) with Black 2's live page in it, and a game in EmulatorJS's place that draws
-// two plain screens in the layout the page asks for.
+// two plain screens in the layout the page asks for, or the top one alone, and keeps what reaches
+// it, from the keys, the mouse and the pads.
 import { type BrowserContext, expect, type Page } from '@playwright/test'
 
 import { BLACK2 } from '../src/web/addon/room-game.ts'
@@ -33,7 +34,16 @@ export interface FakeGame {
   fails?: boolean
   /** EmulatorJS still loads: it reports no start until the frame's `fake.start()`. */
   loads?: boolean
+  /** The page's own cover lies over the game and silences it: this game never reaches the mark at
+   * which the cover goes, so it stays (#260). */
+  covered?: boolean
 }
+
+/** A cover that never comes, in place of the page's own. */
+const NO_COVER = `
+const none = () => {}
+export const cover = () => ({ draw: async () => {}, blank: none, lift: none, resume: none, started: none })
+`
 
 /** The game in EmulatorJS's place, as its loader starts it. The canvas fills its box and shows the
  * picture whole in it, as the core does. */
@@ -44,9 +54,10 @@ box.replaceChildren()
 box.tabIndex = -1
 const canvas = document.createElement('canvas')
 canvas.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain'
-const draw = (side) => {
+const draw = (layout) => {
+  const side = layout === 'Left/Right'
   canvas.width = side ? 512 : 256
-  canvas.height = side ? 192 : 384
+  canvas.height = side || layout === 'Top Only' ? 192 : 384
   const pen = canvas.getContext('2d')
   for (const [at, color, name] of [[0, '#345a8a', 'top screen'], [1, '#8a3434', 'touch screen']]) {
     const [x, y] = side ? [at * 256, 0] : [0, at * 192]
@@ -59,8 +70,14 @@ const draw = (side) => {
     pen.fillText(name, x + 70, y + 100)
   }
 }
-draw(false)
-const fake = window.fake = { sets: [], frame: 0, resumed: 0, gain: { value: 0.5 } }
+draw('Top/Bottom')
+const fake = window.fake = { sets: [], inputs: [], frame: 0, resumed: 0, gain: { value: 0.5 } }
+fake.asked = 0
+// The core leaves full screen by itself a moment after its layout changed there.
+const leaveFullScreen = () => {
+  if (!document.fullscreenElement) return
+  setTimeout(() => { fake.asked += 1; void document.exitFullscreen() }, 100)
+}
 fake.audio = {
   state: options.held ? 'suspended' : 'running',
   resume() { fake.resumed += 1; fake.audio.state = 'running'; return Promise.resolve() },
@@ -68,12 +85,29 @@ fake.audio = {
 setInterval(() => { if (fake.audio.state === 'running') fake.frame += 1 }, 50)
 const config = { noAutoFocus: window.EJS_noAutoFocus }
 box.addEventListener('mousedown', () => { box.focus() })
+box.addEventListener('keydown', ({ key }) => { fake.inputs.push(key) })
+canvas.addEventListener('mousedown', () => { fake.inputs.push('tap') })
+// The pads, read on a timer as EmulatorJS's handler does.
+const gamepad = { getGamepads: () => [...(navigator.getGamepads?.() ?? [])] }
+let down = false
+setInterval(() => {
+  const held = window.EJS_emulator.gamepad.getGamepads().some((pad) => pad?.buttons[0]?.pressed)
+  if (held && !down) fake.inputs.push('pad')
+  down = held
+}, 10)
 window.EJS_emulator = {
-  pause() {}, on() {}, config, elements: { parent: box }, canvas,
+  pause() {}, on() {}, config, elements: { parent: box }, canvas, gamepad,
   failedToStart: options.fails === true,
   gameManager: {
     getFrameNum: () => fake.frame,
-    setVariable(option, value) { fake.sets.push([option, value]); draw(value === 'Left/Right') },
+    simulateInput() {},
+    setFastForwardRatio() {},
+    toggleFastForward() {},
+    setVariable(option, value) {
+      fake.sets.push([option, value])
+      draw(value)
+      if (option === 'melonds_screen_layout') leaveFullScreen()
+    },
     Module: {
       HEAPU8: new Uint8Array(0),
       AL: { currentCtx: { sources: { 1: { gain: { gain: fake.gain } } }, audioCtx: fake.audio } },
@@ -82,21 +116,50 @@ window.EJS_emulator = {
 }
 fake.start = () => { box.append(canvas); window.EJS_onGameStart() }
 if (!options.fails && !options.loads) fake.start()
+// EmulatorJS's bar at a failed start: every button gone but Settings.
+if (options.fails) {
+  const menu = document.createElement('div')
+  menu.className = 'ejs_menu_bar'
+  const settings = document.createElement('button')
+  settings.textContent = 'Settings'
+  menu.append(settings)
+  box.append(menu)
+}
 `
 
 /** Runs in each document before its own scripts. */
 function installFake(options: FakeGame): void {
   const scope = globalThis as unknown as {
     fakeGame: FakeGame
+    document: {
+      addEventListener(type: 'DOMContentLoaded', then: () => void): void
+      querySelector(selector: string): { style: { visibility: string } } | null
+    }
     HTMLCanvasElement: { prototype: { getContext: (this: unknown, type: string) => unknown } }
   }
   scope.fakeGame = options
+  // The built page has no module to replace, so there the cover comes and only its look goes.
+  if (options.covered !== true) {
+    scope.document.addEventListener('DOMContentLoaded', () => {
+      const cover = scope.document.querySelector('#cover')
+      if (cover !== null) cover.style.visibility = 'hidden'
+    })
+  }
   if (options.fails !== true) return
   const { prototype } = scope.HTMLCanvasElement
   const own = prototype.getContext
   prototype.getContext = function (type: string) {
     return type.startsWith('webgl') ? null : own.call(this, type)
   }
+}
+
+/** A cover that never comes, on the dev server. The page's own goes at the game's `park` mark,
+ * which the core's frames bring, and no core runs under a stand-in. */
+export async function noCover(target: Page | BrowserContext): Promise<void> {
+  await target.route(
+    ({ pathname }) => pathname === '/cover.ts',
+    (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: NO_COVER }),
+  )
 }
 
 /** Puts the drawn game in EmulatorJS's place for every document that `target` opens. */
@@ -108,6 +171,7 @@ export async function drawGame(target: Page | BrowserContext, options: FakeGame 
       body: LOADER,
     }),
   )
+  if (options.covered !== true) await noCover(target)
   await target.addInitScript(installFake, options)
 }
 
@@ -155,9 +219,17 @@ export async function writeList({ page }: RoomPage, lines: readonly string[]): P
 export const fake = ({ game }: RoomPage) =>
   game.locator('#game').evaluate(() => {
     const { fake: seen } = globalThis as unknown as {
-      fake: { sets: [string, string][]; resumed: number; gain: { value: number } }
+      fake: {
+        sets: [string, string][]
+        inputs: string[]
+        frame: number
+        resumed: number
+        asked: number
+        gain: { value: number }
+      }
     }
-    return { sets: seen.sets, resumed: seen.resumed, gain: seen.gain.value }
+    const { sets, inputs, frame, resumed, asked, gain } = seen
+    return { sets, inputs, frame, resumed, asked, gain: gain.value }
   })
 
 /** The pixels of `selector` that lie outside its own height. */

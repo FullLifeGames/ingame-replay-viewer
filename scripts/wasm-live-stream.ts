@@ -18,6 +18,11 @@ export class GrowingStream {
     return decodeStream(this.bytes)
   }
 
+  /** Every instruction so far. */
+  instructions(): readonly Instruction[] {
+    return decodeStream(this.bytes).instructions
+  }
+
   /** The last CHOOSE: the menu the game has open, or opened last. */
   lastChoose(): ChooseOp {
     const last = decodeStream(this.bytes).instructions.findLast(({ op }) => op === 'choose')

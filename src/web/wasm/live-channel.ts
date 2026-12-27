@@ -6,21 +6,14 @@
 // the worker copies the new bytes after the stream's held instructions and raises the stream
 // header's instructions length, which the interpreter reads again at the held end
 // (rom/gen3/README.md); it writes the close word into gReplayLive and mirrors the live block and the
-// battle's outcome into the words. A part may correct a foe's species and shininess in the stream's
-// far table (#251, #252): the page writes both into the slot's word before the part's bytes, and the
-// worker into the table before it raises the length. DOM-free.
-import {
-  MON_OFFSET,
-  type MonFix,
-  monOffset,
-  STREAM,
-  STREAM_OFFSET,
-} from '../../gen3/stream/format.ts'
+// battle's outcome into the words, and both parties in the frame in which a menu opened (#261).
+// DOM-free.
+import { SIDE, STREAM_OFFSET } from '../../gen3/stream/format.ts'
 import type { SlotDescription } from '../../patch/slot.ts'
 import type { GameModule } from './game.ts'
 import { closeMenu, END_NAMES, type Live, type LiveLayout, readLive, STATE_NAMES } from './live.ts'
 import { newBuffer, type RunMemory } from './protocol.ts'
-import { type Outcome, OUTCOMES, type ReadIds, readOutcome } from './reads.ts'
+import { type Outcome, OUTCOMES, type ReadIds, readMon, readOutcome } from './reads.ts'
 
 /** The channel's words: what the page wrote and asked, what the worker took and saw. */
 const WORD = {
@@ -37,16 +30,29 @@ const WORD = {
   gimmick: 7,
   target: 8,
   outcome: 9,
-  /** A word for each far party slot: what a part corrects there (`fixWord`), 0 for nothing. The last
-   * one, as it stands for `STREAM.partySize` words. */
-  fixes: 10,
+  /** The menu at whose opening the party words were filled, 0 before the first. */
+  partiesMenu: 10,
+  /** The first of the party words: each side's six slots, each with PARTY_VALUES. */
+  parties: 11,
 } as const
 
-const AREA = 4 * (WORD.fixes + STREAM.partySize)
+/** What the words hold of a Pokémon, in their order. */
+const PARTY_VALUES = ['species', 'level', 'hp', 'maxHp', 'status'] as const
+const PARTY_SIDES = ['near', 'far'] as const
+const PARTY_SLOTS = 6
+const PARTY_WORDS = PARTY_SIDES.length * PARTY_SLOTS * PARTY_VALUES.length
 
-/** A fix in its slot's word: the species in the low half, which is never 0, the shininess above. */
-const SHINY = 0x10000
-const fixWord = ({ species, shiny }: MonFix) => species + (shiny ? SHINY : 0)
+const AREA = 4 * (WORD.parties + PARTY_WORDS)
+
+/** A Pokémon of a party as the game holds it. */
+export type PartyMon = ReturnType<typeof readMon>
+
+/** Both parties by slot, as they stood in the frame in which menu `menu` opened. */
+export interface LiveParties {
+  readonly menu: number
+  readonly near: readonly PartyMon[]
+  readonly far: readonly PartyMon[]
+}
 
 /** The live block as the page sees it after a frame: the close word stays the page's own. */
 export type LiveMirror = Omit<Live, 'close'>
@@ -68,15 +74,10 @@ export function createLiveShared(room: number, memory: RunMemory = 'shared'): Ar
 const wordsOf = (live: ArrayBufferLike) => new Int32Array(live, 0, AREA / 4)
 
 /**
- * The page's side: appends a part after the parts before it. What it corrects and its bytes go
- * first, then the written word, so the worker never reads a part half written. A part past the
- * room is refused whole.
+ * The page's side: appends a part after the parts before it. Its bytes go first, then the written
+ * word, so the worker never reads a part half written. A part past the room is refused whole.
  */
-export function appendPart(
-  live: ArrayBufferLike,
-  part: Uint8Array,
-  fixes: readonly MonFix[] = [],
-): void {
+export function appendPart(live: ArrayBufferLike, part: Uint8Array): void {
   const words = wordsOf(live)
   const written = Atomics.load(words, WORD.written)
   const left = live.byteLength - AREA - written
@@ -86,7 +87,6 @@ export function appendPart(
         `${String(left)} more. The battle stops here.`,
     )
   }
-  for (const fix of fixes) Atomics.store(words, WORD.fixes + fix.slot, fixWord(fix))
   new Uint8Array(live, AREA + written, part.length).set(part)
   Atomics.store(words, WORD.written, written + part.length)
 }
@@ -128,9 +128,44 @@ export function readLiveOutcome(live: ArrayBufferLike): Outcome {
   return nameAt(OUTCOMES, Atomics.load(wordsOf(live), WORD.outcome))
 }
 
+const partyWord = (side: number, slot: number, value: number): number =>
+  WORD.parties + (side * PARTY_SLOTS + slot) * PARTY_VALUES.length + value
+
+/** The page's side: both parties as the game held them when its last menu opened; undefined before
+ * the first menu. */
+export function readLiveParties(live: ArrayBufferLike): LiveParties | undefined {
+  const words = wordsOf(live)
+  const menu = Atomics.load(words, WORD.partiesMenu)
+  if (menu === 0) return undefined
+  const party = (side: number): PartyMon[] =>
+    Array.from({ length: PARTY_SLOTS }, (_, slot) => {
+      const values = PARTY_VALUES.map((name, value) => [
+        name,
+        Atomics.load(words, partyWord(side, slot, value)),
+      ])
+      return Object.fromEntries(values) as PartyMon
+    })
+  const [near = [], far = []] = PARTY_SIDES.map((_, side) => party(side))
+  return { menu, near, far }
+}
+
+/** Both parties into the words, then the menu they belong to. */
+function fillParties(words: Int32Array, module: GameModule, ids: ReadIds, menu: number): void {
+  for (const side of PARTY_SIDES) {
+    for (let slot = 0; slot < PARTY_SLOTS; slot += 1) {
+      const mon = readMon(module, ids, side, slot)
+      PARTY_VALUES.forEach((name, value) => {
+        Atomics.store(words, partyWord(SIDE[side], slot, value), mon[name])
+      })
+    }
+  }
+  Atomics.store(words, WORD.partiesMenu, menu)
+}
+
 /** The worker's side, called by the frame hook (game.ts) around its wait for the page. */
 export interface LiveSide {
-  /** Before the wait: mirrors the live block and the outcome for the page. */
+  /** Before the wait: mirrors the live block and the outcome for the page, and at a menu's opening
+   * both parties. */
   beforeTick(module: GameModule): void
   /** After the wait: the new parts and the close word, for the next frame. */
   afterTick(module: GameModule): void
@@ -151,6 +186,10 @@ export function liveSide(
   return {
     beforeTick: (module) => {
       const seen = readLive(module.HEAPU8, module._IrvWasm_Live(), layout)
+      // Once at each menu, and before the menu's number: a page that sees the menu has them.
+      if (seen.state === 'open' && seen.menu !== Atomics.load(words, WORD.partiesMenu)) {
+        fillParties(words, module, ids, seen.menu)
+      }
       Atomics.store(words, WORD.menu, seen.menu)
       Atomics.store(words, WORD.state, STATE_NAMES.indexOf(seen.state))
       Atomics.store(words, WORD.end, END_NAMES.indexOf(seen.end))
@@ -169,21 +208,8 @@ export function liveSide(
   }
 }
 
-// Each fix the page's words hold goes into its record of the far table. A word stays, so it is
-// written again with each later part, which changes nothing.
-function correctTable(words: Int32Array, stream: DataView): void {
-  for (let slot = 0; slot < STREAM.partySize; slot += 1) {
-    const fix = Atomics.load(words, WORD.fixes + slot)
-    if (fix === 0) continue
-    const mon = monOffset('far', slot)
-    stream.setUint16(mon + MON_OFFSET.species, fix % SHINY, true)
-    stream.setUint8(mon + MON_OFFSET.shiny, fix < SHINY ? 0 : 1)
-  }
-}
-
-// What the page's parts correct goes into the far table and the bytes it wrote since the last
-// frame after the stream's held instructions, then the header's instructions length grows by them
-// (D3: table and bytes first, then the length).
+// The bytes the page wrote since the last frame go after the stream's held instructions, then the
+// header's instructions length grows by them (D3: bytes first, then the length).
 function takeParts(module: GameModule, live: ArrayBufferLike, slot: SlotDescription): void {
   const words = wordsOf(live)
   const written = Atomics.load(words, WORD.written)
@@ -193,7 +219,6 @@ function takeParts(module: GameModule, live: ArrayBufferLike, slot: SlotDescript
   const header = new DataView(module.HEAPU8.buffer, module.HEAPU8.byteOffset + stream)
   const offset = header.getUint32(STREAM_OFFSET.instructionsOffset, true)
   const length = header.getUint32(STREAM_OFFSET.instructionsLength, true)
-  correctTable(words, header)
   module.HEAPU8.set(new Uint8Array(live, AREA + taken, written - taken), stream + offset + length)
   header.setUint32(STREAM_OFFSET.instructionsLength, length + written - taken, true)
   Atomics.store(words, WORD.taken, written)

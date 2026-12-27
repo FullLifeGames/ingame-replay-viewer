@@ -9,7 +9,7 @@ import type { Side } from '../../script/types'
 import { Gen3Error } from '../errors'
 import { decodeText, EOS } from '../text/charset'
 import { readChoose } from './choose'
-import { fieldSize, readField } from './fields'
+import { fieldSize, readField, readRecord } from './fields'
 import {
   BACKGROUND,
   BATTLE_TYPE,
@@ -36,15 +36,15 @@ import {
   type FixedOp,
   type Instruction,
   LAYOUT,
-  MON_FIELDS,
   type Party,
   type Stream,
-  type StreamMon,
   type StreamTrainer,
   TRAINER_FIELDS,
 } from './instructions'
 import { checkDecodedEnding } from './live'
+import { readMon, readMonRecord } from './mon'
 import { checkOrder } from './order'
+import { readSet } from './set'
 import { checkTeams } from './teams'
 
 const OPS: ReadonlyMap<number, Op> = new Map(
@@ -148,24 +148,8 @@ function readParty(bytes: Uint8Array, side: Side): Party {
   return Array.from({ length: STREAM.partySize }, (_, slot) => {
     const record = bytes.subarray(monOffset(side, slot))
     if (readField('u16', record, MON_OFFSET.species, 'species') === 0) return null
-    return readRecord<StreamMon>(MON_FIELDS, MON_OFFSET, record, {
-      label: `${side} mon ${String(slot)}`,
-    })
+    return readMonRecord(record, `${side} mon ${String(slot)}`)
   })
-}
-
-// `record` starts at the record; each field's label starts with the record's.
-function readRecord<T extends object>(
-  fields: Fields<T>,
-  offsets: Readonly<Record<keyof T & string, number>>,
-  record: Uint8Array,
-  { label }: { readonly label: string },
-): T {
-  const values: Record<string, unknown> = {}
-  for (const [name, kind] of fields) {
-    values[name] = readField(kind, record, offsets[name], `${label} ${name}`)
-  }
-  return values as T
 }
 
 function readInstructions(body: Uint8Array, live: boolean): Instruction[] {
@@ -198,7 +182,9 @@ function readInstruction(op: Op, operands: Uint8Array): Instruction {
   if (operands.length !== OP_SIZE[op]) {
     throw new Gen3Error(`${op} has size ${String(operands.length)}, not ${String(OP_SIZE[op])}`)
   }
-  return op === 'choose' ? { op, ...readChoose(operands) } : readFixed(op, operands)
+  if (op === 'choose') return { op, ...readChoose(operands) }
+  if (op === 'mon') return { op, ...readMon(operands) }
+  return op === 'set' ? { op, ...readSet(operands) } : readFixed(op, operands)
 }
 
 function readFixed(op: FixedOp, operands: Uint8Array): Instruction {

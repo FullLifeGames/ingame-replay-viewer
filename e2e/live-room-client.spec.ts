@@ -11,11 +11,14 @@ import { expect, test } from '@playwright/test'
 import { CLIENT_PATHS } from '../scripts/live-client.ts'
 import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
+import { CATCHING_UP } from '../src/web/gen5/live-words.ts'
+import { roomWords } from '../src/web/live/room-words.ts'
 import { pickFile } from './live-room-page.ts'
 import { goBack, goHome, seen } from './live-room-seen.ts'
 import {
   atPreview,
   button,
+  expectClearOfTurn,
   closePopup,
   closeRoom,
   forfeit,
@@ -25,6 +28,8 @@ import {
   popupAbove,
   type RoomPlayer,
   setLayout,
+  stackedScreens,
+  topOnScene,
   toPanel,
   watchKeys,
 } from './live-room-showdown.ts'
@@ -92,19 +97,19 @@ async function theFirstPress(player: RoomPlayer): Promise<void> {
 
   await test.step('the press puts the page on the scene, and the lead stays in reach', async () => {
     await start(player)
-    await onScene(player, false, 'before the lead')
+    await topOnScene(player, 'before the lead')
     await expect(button(player)).toBeHidden()
     await expect.poll(() => focus(player)).toBe('game')
-    expect(await seen(player)).toMatchObject({ line: true, muted: true })
+    expect(await seen(player)).toMatchObject({ line: false, muted: true })
     await expect(game.locator('#room-pick')).toBeVisible()
     await play(player)
-    await onScene(player, true, 'after the lead')
+    await topOnScene(player, 'after the lead')
   })
 }
 
 /** The frame follows the scene, wherever Showdown puts it. */
 async function theScenesPlace(player: RoomPlayer): Promise<void> {
-  const { s, game } = player
+  const { s } = player
   await test.step('the frame follows the scene through three windows', async () => {
     for (const [width, height] of [
       [1100, 700],
@@ -112,36 +117,36 @@ async function theScenesPlace(player: RoomPlayer): Promise<void> {
       [1600, 900],
     ] as const) {
       await s.setViewportSize({ width, height })
-      await onScene(player, true, `${String(width)} x ${String(height)}`)
+      await topOnScene(player, `${String(width)} x ${String(height)}`)
     }
   })
 
   await test.step('Home hides the frame, and the battle brings it back', async () => {
-    await game.locator('#game canvas').click()
     await goHome(player)
     await expect.poll(() => frameOf(player)).toBeUndefined()
     expect(await seen(player)).toMatchObject({ muted: false, line: false })
     await expect(button(player)).toBeHidden()
     expect(await focus(player)).not.toBe('game')
     await goBack(player)
-    await onScene(player, true, 'back from Home')
-    await expect.poll(() => focus(player)).toBe('game')
+    await topOnScene(player, 'back from Home')
+    // The player picks on Showdown, so the top screen takes no key (#257).
+    expect(await focus(player)).not.toBe('game')
   })
 
   await test.step('the frame follows the room into the right panel and back', async () => {
     await toPanel(player, 'right')
     await expect.poll(async () => (await seen(player)).scene?.left ?? 0).toBeGreaterThan(100)
-    await onScene(player, true, 'on the right')
+    await topOnScene(player, 'on the right')
     await toPanel(player, 'left')
     await expect.poll(async () => (await seen(player)).scene?.left ?? 99).toBeLessThan(50)
-    await onScene(player, true, 'on the left again')
+    await topOnScene(player, 'on the left again')
   })
 
   if (player.client === 'new') {
     await test.step('the frame follows the scene through the layouts', async () => {
       for (const layout of ['scrolling', 'top-and-bottom', 'side-by-side', null]) {
         await setLayout(player, layout)
-        await onScene(player, true, layout ?? 'the own choice of the client')
+        await topOnScene(player, layout ?? 'the own choice of the client')
       }
     })
   }
@@ -158,7 +163,10 @@ async function theKeys(player: RoomPlayer): Promise<void> {
     await expect.poll(() => popupAbove(player)).toBe(false)
   })
 
-  await test.step('the keys go where the focus is', async () => {
+  await test.step('the keys go where the focus is, with both screens', async () => {
+    await stackedScreens(player)
+    await onScene(player, true, 'both screens')
+    await expect.poll(() => focus(player)).toBe('game')
     await game.locator('#game canvas').click()
     await expect.poll(async () => (await seen(player)).line).toBe(true)
     const keys = await watchKeys(player)
@@ -246,31 +254,28 @@ for (const client of ['old', 'new'] as const) {
       await expect(button(player)).toHaveText(PLAY)
       await player.pickLead()
       await expect(button(player)).toBeVisible()
+      await expectClearOfTurn(player)
       await playTo(player, '|turn|2')
       await expect(button(player)).toBeHidden()
     })
 
-    // Scene: the player reloads. The tab may have joined before it had its name, and then it knows
-    // no turn: the button shows, the press makes the add-on join again, and our page refuses.
-    await test.step('a tab that came late gets the page’s own refusal', async () => {
+    // Scene: the player reloads. The tab came late, so the button stays at every turn (#260), and
+    // our page goes to the newest one. The drawn game never gets there.
+    await test.step('a tab that came late gets the game on its way to the turn', async () => {
       await tabs.reload(s)
       await expect(s.locator(`#room-${room} .battle-controls button`).first()).toBeVisible({
         timeout: 60_000,
       })
-      await s.waitForTimeout(1500)
-      const offered = await button(player).isVisible()
-      process.stdout.write(
-        `live-room-client: ${client} client, the button after a reload: ${String(offered)}\n`,
-      )
-      if (!offered) return
+      await expect(button(player)).toHaveText(PLAY)
+      await playTo(player, '|turn|3')
+      await expect(button(player)).toBeVisible()
       const before = player.loads()
       await start(player)
       await pickFile(player.inFrame)
-      await expect(player.game.locator('#room-note')).toContainText(
-        'joins a battle at its first turn only',
-        { timeout: 60_000 },
-      )
-      await onScene(player, true, 'after the second join')
+      await expect(player.game.locator('#room-where')).toHaveText(roomWords(CATCHING_UP), {
+        timeout: 60_000,
+      })
+      await topOnScene(player, 'after the second join')
       expect(player.loads()).toBe(before + 1)
     })
     await forfeit(player)
@@ -312,15 +317,22 @@ for (const client of ['old', 'new'] as const) {
     await expect(button(player)).toBeVisible()
     await shoot('1-button')
     await start(player)
-    await onScene(player, false, 'before the lead')
+    await topOnScene(player, 'before the lead')
     await shoot('2-before-the-lead')
     await play(player)
     for (const height of [900, 700]) {
       await s.setViewportSize({ width: 1600, height })
-      await onScene(player, true, String(height))
+      await topOnScene(player, String(height))
       // The page fits its screens at its next look.
       await s.waitForTimeout(800)
       await shoot(`3-in-play-${String(height)}`)
+    }
+    await stackedScreens(player)
+    for (const height of [900, 700]) {
+      await s.setViewportSize({ width: 1600, height })
+      await onScene(player, true, `both at ${String(height)}`)
+      await s.waitForTimeout(800)
+      await shoot(`3-both-${String(height)}`)
     }
     await s.setViewportSize({ width: 1600, height: 900 })
     await player.game.getByRole('button', { name: SHOWDOWNS_VIEW }).click()

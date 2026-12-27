@@ -16,6 +16,8 @@ The page builds a second instruction stream from the bytes of the whole replay's
 
 `catch-up.ts` holds the order and the reason for each place in it. The jump needs no C of its own.
 
+Live play uses the same catch-up for a battle past turn 1 (#260, `src/gen3/live-late.ts`, `docs/gen3-live.md`, "A battle past turn 1"). Nobody knows the turns to come there, so it takes each Pokémon to enter again and each disguise to end. It also writes the HP of the benched ones, which the party list shows.
+
 The jump reads what the game holds from the stream's instructions, as the ROM plays them. An Ally Switch changes the two allies' places inside its animation, and their HP, maximum HP, stat stages, Substitute and hidden state go with them.
 
 The game plays the catch-up as fast as it can. The worker hands on no frame and no sound meanwhile (`src/web/wasm/opening.ts`), and the page keeps the last picture and shows "Going to turn N" on the panel. With the first frame of the turn the clock starts at the chosen speed. A jump during a pause shows that frame and stays paused. After 7,200 frames without the turn the worker shows its frames again, so a stall in a catch-up shows.

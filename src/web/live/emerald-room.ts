@@ -8,6 +8,7 @@ import { EMERALD } from '../addon/room-game'
 import { element } from '../practice/elements'
 import { hasBaseSize } from '../rom'
 import { BUILDING_LINE } from '../status'
+import { goingText } from '../turn-lines'
 import type { AudioOpener, Sound } from '../wasm/audio-opener'
 import { fitPicture } from './emerald-picture'
 import { roomAudio } from './emerald-room-sound'
@@ -15,7 +16,7 @@ import { emeraldRoomWords } from './emerald-room-words'
 import type { Session } from './emerald-session'
 import { NO_PORT, type Note } from './room-note'
 import { type GameInRoom, type Room, roomPage } from './room-page'
-import { isRoomFrame } from './room-port'
+import { isRoomFrame, ROOM_BAR } from './room-port'
 
 interface EmeraldInRoom {
   readonly canvas: HTMLCanvasElement
@@ -47,13 +48,16 @@ function takePlace(): HTMLElement {
   return stage
 }
 
-/** Fits the picture into `stage` at each size of the frame and at each look. */
+/** Fits the picture into `stage`, and the bar above or beside it, at each size of the frame and at
+ * each look. */
 function fitted(canvas: HTMLCanvasElement, stage: HTMLElement): { look: () => void } {
   const place = () => {
-    const { clientWidth: width, clientHeight: height } = stage
+    const { clientWidth: width, clientHeight: height } = document.documentElement
     // A frame without a size is out of sight: the game keeps its place.
     if (width === 0 || height === 0) return
-    const picture = fitPicture({ width, height }, window.devicePixelRatio)
+    const { bar, picture } = fitPicture({ width, height }, window.devicePixelRatio, ROOM_BAR)
+    document.documentElement.classList.toggle('bar-beside', bar === 'beside')
+    stage.style.width = bar === 'beside' ? `${String(picture.width)}px` : ''
     for (const side of ['left', 'top', 'width', 'height'] as const) {
       canvas.style[side] = `${String(picture[side])}px`
     }
@@ -69,22 +73,38 @@ interface Fate {
   failure: string | undefined
 }
 
-/** The sentence in the game's place, the gravest first; `sound` gives the one that a press ends. */
+type Progress = ReturnType<Session['player']['progress']>
+
+const stoppedOf = (progress: Progress | undefined): string | undefined =>
+  progress?.phase === 'stopped' ? progress.stopped : undefined
+
+/** The turn that the game goes to out of sight, in a battle past turn 1 (#260). */
+const goingOf = (progress: Progress | undefined): number | undefined =>
+  progress?.phase === 'playing' ? progress.going : undefined
+
+/** The sentence in the game's place, the gravest first; `sound` gives the one that a press ends. The
+ * turn that the game goes to stands there while no picture of it does. */
 function noteOf(
   { building, failure }: Fate,
-  stopped: string | undefined,
+  progress: Progress | undefined,
   alone: boolean,
   sound: () => Note | undefined,
 ): Note | undefined {
+  const stopped = stoppedOf(progress)
+  const going = goingOf(progress)
   if (failure !== undefined) return { kind: 'failed', text: failure }
   if (alone) return { kind: 'failed', text: NO_PORT }
   if (stopped !== undefined) return { kind: 'stopped', text: emeraldRoomWords(stopped) }
   if (building) return { kind: 'busy', text: emeraldRoomWords(BUILDING_LINE) }
-  return sound()
+  return sound() ?? (going === undefined ? undefined : { kind: 'going', text: goingText(going) })
 }
 
+/** Whether the game runs and shows the battle's turn. */
+const standsIn = (session: Session | undefined): boolean =>
+  session?.run() !== undefined && goingOf(session.player.progress()) === undefined
+
 /** The look at the game: its note, and whether it is over. `began` runs at the first look after the
- * game's start. */
+ * game shows. */
 function watched(
   session: EmeraldInRoom['session'],
   fate: Fate,
@@ -94,14 +114,14 @@ function watched(
   let started = false
   return (alone) => {
     const progress = session()?.player.progress()
-    if (!started && session()?.run() !== undefined) {
+    if (!started && standsIn(session())) {
       started = true
       began()
     }
-    const stopped = progress?.phase === 'stopped' ? progress.stopped : undefined
+    const ended = progress?.phase === 'stopped' || progress?.phase === 'ended'
     return {
-      note: noteOf(fate, stopped, alone, sound),
-      over: fate.failure !== undefined || stopped !== undefined || progress?.phase === 'ended',
+      note: noteOf(fate, progress, alone, sound),
+      over: fate.failure !== undefined || ended,
     }
   }
 }
@@ -135,6 +155,9 @@ export function emeraldRoom({ canvas, audio, session }: EmeraldInRoom): EmeraldR
     lines: ['link'],
     passes: (file) => Promise.resolve(hasBaseSize(file)),
     started: () => run() !== undefined,
+    stands: () => standsIn(session()),
+    takes: () => ['playing', 'menu'].includes(session()?.player.progress().phase ?? ''),
+    catchesUp: () => goingOf(session()?.player.progress()) !== undefined,
     focus,
     sound,
     look: watched(session, fate, sound.note, began),

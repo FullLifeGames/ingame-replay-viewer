@@ -2,11 +2,14 @@
 // its frames, the seed of the near side's picks, the minutes, Showdown's client, and a limit of turns
 // for a short run that shows the setup works. With --room the run plays in Showdown's battle room
 // instead (live-emerald-room.ts, #248), in the browser of --browser and, with --https, behind the
-// https proxy of the runs.
+// https proxy of the runs; with --whole it plays one battle there to its end
+// (live-emerald-room-whole-turns.ts, #258), and with --reload it reloads the Showdown tab at a turn's
+// menu (live-emerald-room-reload.ts, #260).
 import { parseArgs } from 'node:util'
 
 import { Dex } from '@pkmn/sim'
 
+import { PRACTICE_RANDOM_FORMATS } from '../src/web/practice/live-names.ts'
 import { parseClient, type RealClient } from './gen5-live-practice-driver.ts'
 import { ROOM_BROWSERS, type RoomBrowser } from './live-room-browser.ts'
 
@@ -15,6 +18,8 @@ import { ROOM_BROWSERS, type RoomBrowser } from './live-room-browser.ts'
 export const DEFAULT_SEED = 5
 /** A whole battle takes 10 to 35 minutes at the game's own pace. */
 const MINUTES = 70
+/** A whole battle in the room, at 30 s a turn and up to 101 s in a double (#258). */
+const WHOLE_MINUTES = 150
 
 /** The formats of the sample teams that the run plays. */
 const RUN_FORMATS = [
@@ -24,10 +29,13 @@ const RUN_FORMATS = [
   'gen9championsvgc2026regmd',
   'gen9nationaldex',
   'gen9nationaldexdoubles',
+  ...PRACTICE_RANDOM_FORMATS,
 ] as const
 export type RunFormat = (typeof RUN_FORMATS)[number]
 /** The run in the battle room plays all of them but Gen 9 VGC, which Champions' VGC stands for. */
 const ROOM_FORMATS: readonly RunFormat[] = RUN_FORMATS.filter((each) => each !== 'gen9vgc2025regi')
+/** The whole battle in the room (#258): Gen 9 OU and the random formats, single and double. */
+const WHOLE_FORMATS: readonly RunFormat[] = ['gen9ou', 'gen9doublesou', ...PRACTICE_RANDOM_FORMATS]
 /** A sample team's size. */
 const TEAM = 6
 
@@ -48,7 +56,7 @@ export interface FormatNeeds {
   /** Whether the format has Terastallization. */
   readonly tera: boolean
   /** The gimmicks beside it that the run's team can switch on. */
-  readonly gimmicks: readonly ('mega' | 'zmove')[]
+  readonly gimmicks: readonly ('mega' | 'zmove' | 'max')[]
 }
 
 const CHAMPIONS_VGC = 'gen9championsvgc2026regmd'
@@ -61,8 +69,16 @@ const champions: FormatNeeds = {
   gimmicks: ['mega'],
 }
 
+/** The gimmicks beside Tera of a format of generation `gen`: Gen 8 has Dynamax, and National Dex
+ * brings back Mega Evolution and Z-Moves. */
+function gimmicksOf(id: string, gen: number): FormatNeeds['gimmicks'] {
+  if (gen === 8) return ['max']
+  return id.includes('nationaldex') ? ['mega', 'zmove'] : []
+}
+
 /** What the run needs of a format. A format of Gen 9 that brings part of the team leaves the first
- * member at home, so that the game's party differs from the team. */
+ * member at home, so that the game's party differs from the team. A random format has no Team
+ * Preview, so nobody picks a lead. */
 export function runFormat(format: RunFormat): FormatNeeds {
   if (format === CHAMPIONS_VGC) return champions
   const found = Dex.formats.get(format)
@@ -70,12 +86,13 @@ export function runFormat(format: RunFormat): FormatNeeds {
   const doubles = found.gameType === 'doubles'
   const picked = rules.pickedTeamSize
   const places = Array.from({ length: picked ?? (doubles ? 2 : 1) }, (_, at) => at)
+  const { gen } = Dex.forFormat(found)
   const home = picked !== null ? places.map((at) => (at === 0 ? TEAM - 1 : at)) : places
   return {
     doubles,
-    leads: [...(LEADS[format] ?? home)],
-    tera: !rules.has('terastalclause'),
-    gimmicks: found.id.includes('nationaldex') ? ['mega', 'zmove'] : [],
+    leads: rules.has('teampreview') ? [...(LEADS[format] ?? home)] : [],
+    tera: gen === 9 && !rules.has('terastalclause'),
+    gimmicks: gimmicksOf(found.id, gen),
   }
 }
 
@@ -95,6 +112,10 @@ export interface RoomWay {
   readonly browser: RoomBrowser
   /** Showdown's client and our page stand behind the https proxy. */
   readonly https: boolean
+  /** Both sides pick at random until the battle has a winner. */
+  readonly whole?: true
+  /** The turn at whose menu the run reloads the player's Showdown tab (#260). */
+  readonly reload?: number
 }
 
 const fault = (text: string) => new RangeError(`live-emerald-practice: ${text}`)
@@ -108,27 +129,54 @@ interface RoomValues {
   readonly room: boolean
   readonly browser?: string | undefined
   readonly https: boolean
+  readonly whole: boolean
   readonly turns?: string | undefined
+  readonly reload?: string | undefined
 }
 
-function formatOf(value: string, room: boolean): RunFormat {
-  const known: readonly RunFormat[] = room ? ROOM_FORMATS : RUN_FORMATS
+/** The formats the run plays where it stands, with the words that say where. */
+function formatsOf({ room, whole }: RoomValues): [readonly RunFormat[], string] {
+  if (whole) return [WHOLE_FORMATS, ' with --whole']
+  return room ? [ROOM_FORMATS, ' with --room'] : [RUN_FORMATS, '']
+}
+
+function formatOf(value: string, way: RoomValues): RunFormat {
+  const [known, where] = formatsOf(way)
   const format = known.find((each) => each === value)
   if (format !== undefined) return format
-  const where = room ? ' with --room' : ''
   throw fault(`--format takes ${known.join(' or ')}${where}, not "${value}"`)
 }
 
-function roomWay({ room, browser, https, turns }: RoomValues): RoomWay | undefined {
+/** The turn of a reload, which a battle past turn 1 alone catches up with. */
+function reloadTurn(value: string, whole: boolean): number {
+  if (whole) throw fault('--reload plays its own picks, without --whole')
+  const turn = countOf('reload', value)
+  if (turn < 2) throw fault(`--reload takes a turn from 2, not "${value}"`)
+  return turn
+}
+
+/** Refuses the options of the battle room in a run without it. */
+function noRoom({ browser, https, whole, reload }: RoomValues): void {
+  if (browser !== undefined || https || whole || reload !== undefined)
+    throw fault('--browser, --https, --whole and --reload need --room')
+}
+
+function roomWay(values: RoomValues): RoomWay | undefined {
+  const { room, browser, https, whole, turns, reload } = values
   if (!room) {
-    if (browser !== undefined || https) throw fault('--browser and --https need --room')
+    noRoom(values)
     return undefined
   }
   if (turns !== undefined) throw fault('--turns has no use with --room, whose turns are planned')
   const wanted = browser ?? 'chromium'
   const known = ROOM_BROWSERS.find((each) => each === wanted)
   if (known === undefined) throw fault(`--browser takes firefox or chromium, not "${wanted}"`)
-  return { browser: known, https }
+  return {
+    browser: known,
+    https,
+    ...(whole ? { whole } : {}),
+    ...(reload === undefined ? {} : { reload: reloadTurn(reload, whole) }),
+  }
 }
 
 /** The run's options from its command line `args`. */
@@ -138,13 +186,15 @@ export function runOptions(args: readonly string[]): RunOptions {
     options: {
       frames: { type: 'string' },
       seed: { type: 'string', default: String(DEFAULT_SEED) },
-      minutes: { type: 'string', default: String(MINUTES) },
+      minutes: { type: 'string' },
       client: { type: 'string', default: 'old' },
       format: { type: 'string', default: 'gen9ou' },
       turns: { type: 'string' },
       room: { type: 'boolean', default: false },
       browser: { type: 'string' },
       https: { type: 'boolean', default: false },
+      whole: { type: 'boolean', default: false },
+      reload: { type: 'string' },
     },
   })
   const client = parseClient(values.client)
@@ -153,9 +203,9 @@ export function runOptions(args: readonly string[]): RunOptions {
   return {
     frames: values.frames,
     seed: countOf('seed', values.seed),
-    minutes: countOf('minutes', values.minutes),
+    minutes: countOf('minutes', values.minutes ?? String(values.whole ? WHOLE_MINUTES : MINUTES)),
     client,
-    format: formatOf(values.format, values.room),
+    format: formatOf(values.format, values),
     turns: values.turns === undefined ? undefined : countOf('turns', values.turns),
     room: roomWay(values),
   }

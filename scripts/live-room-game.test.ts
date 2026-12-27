@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { describe, expect, it } from 'vitest'
 
-import { checkBoxes, endLine } from './live-room-game.ts'
+import { checkBoxes, endLine, shownText } from './live-room-game.ts'
 
 /** A page whose #link reads one of `texts` after the other, the last one from then on. */
 function reads(...texts: string[]): { page: Pick<Page, 'locator'>; asked: () => number } {
@@ -69,5 +69,22 @@ describe('Showdown’s info box over the frame at a menu (#248)', () => {
     },
   ])('is none with $name', async ({ shows }) => {
     expect(await missesOf(shows)).toEqual([])
+  })
+})
+
+// Scene: the room's style hides a line that the run reads, and the player sees nothing of it (#260).
+describe('a line that a run reads', () => {
+  const line = (visible: boolean) => {
+    const locator = (() => ({
+      isVisible: () => Promise.resolve(visible),
+      innerText: () => Promise.resolve('Emerald is catching up.'),
+      textContent: () => Promise.resolve('Emerald is catching up.'),
+    })) as unknown as Page['locator']
+    return { locator }
+  }
+
+  it('counts where the player sees it, and is empty where it is hidden', async () => {
+    expect(await shownText(line(true), '#status')).toBe('Emerald is catching up.')
+    expect(await shownText(line(false), '#status')).toBe('')
   })
 })

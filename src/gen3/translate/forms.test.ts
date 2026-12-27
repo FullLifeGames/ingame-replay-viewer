@@ -237,3 +237,48 @@ describe('a Mega that comes back (#126)', () => {
     expect(fallbacksOf(...lines, away, CASTFORM_IN)).toEqual([])
   })
 })
+
+// Scene (#258): Hunger Switch turns Morpeko and turns it back until it Terastallizes, which keeps
+// the forme it has then. Showdown writes no line for that; Morpeko-Hangry comes back as it left.
+describe('a Morpeko that Terastallizes', () => {
+  const turns = (forme: string, ident = 'p2a: Morpeko') =>
+    `|-formechange|${ident}|${forme}||[from] ability: Hunger Switch`
+  const IN = '|switch|p2a: Morpeko|Morpeko, F|100/100'
+  const tera = '|-terastallize|p2a: Morpeko|Electric'
+  const teraOps = (...lines: string[]) =>
+    sceneFrom(NEXT + lines.length, ...lines, tera).filter((step) => typeof step !== 'string')
+  const teraOp = { op: 'tera', side: 'far', teraType: 14 }
+
+  it('keeps the Hangry forme with its party slot, before the Tera animation', () => {
+    expect(teraOps(IN, turns('Morpeko-Hangry'))).toEqual([
+      { op: 'flushTextBox' },
+      printWait('none'),
+      { ...formChange('Morpeko-Hangry'), look: 'none', lasting: true },
+      teraOp,
+    ])
+  })
+
+  it.each([
+    ['before it ever turned', [IN]],
+    ['after it turned back', [IN, turns('Morpeko-Hangry'), turns('Morpeko')]],
+    ['after it left and came in again', [IN, turns('Morpeko-Hangry'), CASTFORM_IN, IN]],
+  ])('keeps nothing %s', (_, lines) => {
+    expect(teraOps(...lines)).toEqual([{ op: 'flushTextBox' }, printWait('none'), teraOp])
+  })
+
+  // Scene: a Pokémon that copied Morpeko turns by the copied ability; its own forme stays.
+  it('keeps nothing for a copy of Morpeko', () => {
+    const copied = turns('Morpeko-Hangry', 'p2a: Tyranitar')
+    const ops = sceneFrom(NEXT + 1, copied, '|-terastallize|p2a: Tyranitar|Electric')
+    expect(ops.filter((step) => typeof step !== 'string' && step.op === 'formChange')).toEqual([])
+  })
+
+  it('comes back by its own slot, with no op past the switch', () => {
+    const away = '|switch|p2a: Castform|Castform|100/100'
+    const back = '|switch|p2a: Morpeko|Morpeko-Hangry, F, tera:Electric|100/100'
+    const lines = [IN, turns('Morpeko-Hangry'), tera, away, back]
+    const ops = sceneFrom(NEXT + 4, ...lines).filter((step) => typeof step !== 'string')
+    expect(ops.at(-1)).toMatchObject({ op: 'switchIn', slot: 1 })
+    expect(fallbacksOf(...lines).filter(({ line }) => line === NEXT + 4)).toEqual([])
+  })
+})

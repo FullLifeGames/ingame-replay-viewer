@@ -4,7 +4,7 @@
 // bundles this module.
 
 import type { Claim } from './claim'
-import { ownRequest, type OwnPick } from './own-pick.ts'
+import { ownRequest, type OwnPick, type TakenBack, undoneRequest } from './own-pick.ts'
 
 /** The version of every value the relay keeps; a value of another version is refused. */
 export const RELAY_VERSION = 1
@@ -48,6 +48,8 @@ export interface BattleValue {
   readonly claim?: Claim
   /** The open request that a pick among Showdown's own buttons answers (`own-pick.ts`). */
   readonly own?: number
+  /** The open request whose pick the player took back with Showdown's Cancel. */
+  readonly undone?: number
 }
 
 export interface ChoiceValue {
@@ -95,6 +97,10 @@ export interface Relay {
   readonly rejoin?: 'due' | 'sent' | undefined
   /** The player's pick among Showdown's own buttons; `ownRequest` says whether it still counts. */
   readonly own?: OwnPick | undefined
+  /** The player's last Cancel on Showdown; `undoneRequest` says whether it still counts. */
+  readonly undone?: TakenBack | undefined
+  /** The tab heard the battle from its start: a join of it brought turn 1 at most. */
+  readonly fromStart?: boolean | undefined
 }
 
 /** A command for Showdown's client, with the room it goes to; `''` is the global room. */
@@ -129,6 +135,17 @@ export const WANTED_FOR = 2 * 60 * 60 * 1000
 /** A battle room's ID: `battle-<format>-<number>`, with a password part for a hidden battle. */
 export const BATTLE_ROOM = /^battle-[a-z0-9]+-\d+(?:-[a-z0-9]+)?$/
 
+/**
+ * Whether `a` and `b` are rooms of one battle. The server gives a battle's room another ID when it
+ * becomes private or public: the password part comes or goes, the format and the number stay.
+ */
+export const sameBattle = (a: string | undefined, b: string | undefined): boolean =>
+  a === b || (a !== undefined && b !== undefined && withoutPassword(a) === withoutPassword(b))
+const withoutPassword = (room: string): string => room.split('-', 3).join('-')
+
+/** The format's ID in a battle room's ID. */
+export const formatOfRoom = (room: string): string => room.split('-')[1] ?? ''
+
 /** The word that may follow a move and its target: Showdown takes one a part. */
 const GIMMICK = 'terastallize|mega|ultra|zmove|max'
 
@@ -151,9 +168,15 @@ export function battleValue(relay: Relay): BattleValue | undefined {
   if (rejoin !== undefined) return undefined
   if (room === undefined ? state !== 'unknown-client' : !mine) return undefined
   const own = ownRequest(relay)
-  const at = room === undefined ? {} : { room }
-  const value: BattleValue = { version: RELAY_VERSION, ...at, messages, state }
-  return own === undefined ? value : { ...value, own }
+  const undone = undoneRequest(relay)
+  return {
+    version: RELAY_VERSION,
+    ...(room !== undefined && { room }),
+    messages,
+    state,
+    ...(own !== undefined && { own }),
+    ...(undone !== undefined && { undone }),
+  }
 }
 
 /** The relay when its tab closes; a battle that is gone stays gone. */
@@ -219,7 +242,7 @@ function refusalOf(relay: Relay, choice: unknown): Refusal | undefined {
   const value = shapeOf(choice)
   if (typeof value === 'string') return value
   if (relay.room === undefined || relay.state !== 'playing' || !relay.mine) return 'no-battle'
-  if (value.room !== relay.room) return 'room'
+  if (!sameBattle(value.room, relay.room)) return 'room'
   if (value.press <= relay.press) return 'repeat'
   const requestId = MOVE_OR_SWITCH.exec(value.choice)?.[1]
   if (requestId === undefined) return 'kind'
@@ -237,7 +260,8 @@ export function commandFor(relay: Relay, value: unknown, offline = false): Judge
   const refused = refusalOf(relay, value) ?? (offline ? 'offline' : undefined)
   const sent: SentValue = { version: RELAY_VERSION, press }
   if (refused === undefined) {
-    const { room, choice } = value as ChoiceValue
+    const { choice } = value as ChoiceValue
+    const { room = '' } = relay
     return { relay: { ...relay, press }, command: { room, text: `/choose ${choice}` }, sent }
   }
   const taken = refused === 'kind' || refused === 'late'

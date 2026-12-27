@@ -9,8 +9,10 @@ import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
 import { aimsAt, aimsAtAllyOnly, type Gimmick, type PlayerPick } from '../live/answer'
+import type { BattleScript } from '../script/events'
 import type { TeamMember } from '../script/types'
 import { Gen3Error } from './errors'
+import { type NearStart, placesOf } from './live-slots'
 import { LiveStopError } from './live-stop'
 import { POSITION } from './stream/format'
 
@@ -30,19 +32,30 @@ export interface GameParty {
 
 const baseOf = (name: string): string => Dex.species.get(name).baseSpecies
 
+/** The list of a request, by the species of its members. */
+interface Listing {
+  readonly pokemon: readonly Pick<Protocol.Request.Pokemon, 'speciesForme'>[]
+}
+
 /** The team indexes of the request's members, in the request's order, matched by base species in
  * team order. Throws on a member the team lacks. */
 export function startOrder(
   team: readonly Pick<TeamMember, 'species'>[],
-  request: Protocol.Request,
+  { side }: { readonly side?: Listing | undefined },
 ) {
   const left: (string | undefined)[] = team.map(({ species }) => baseOf(species))
-  return (request.side?.pokemon ?? []).map(({ speciesForme }) => {
+  return (side?.pokemon ?? []).map(({ speciesForme }) => {
     const index = left.indexOf(baseOf(speciesForme))
     if (index === -1) throw new Gen3Error(`the team holds no ${speciesForme}`)
     left[index] = undefined
     return index
   })
+}
+
+/** The base species of each near party slot of `start`, by the log so far. */
+export function partySpecies(start: NearStart, script: BattleScript): string[] {
+  const { script: whole, places } = placesOf(start, script)
+  return places.brought.map((index) => baseOf(whole.teams.near[index]?.species ?? ''))
 }
 
 /** The pick of the request that the game's pick stands for. Throws a `LiveStopError` when the

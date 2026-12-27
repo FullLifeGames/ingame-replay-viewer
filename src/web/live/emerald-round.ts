@@ -20,8 +20,8 @@ export interface Round {
   readonly picks: readonly PlacePick[]
 }
 
-/** How the player ended a menu: with a pick for its place, with B back to the first Pokémon, or
- * with nothing to send, for which Emerald may print `line`. */
+/** How the player ended a menu: with a pick for its place, which passes where the place stays empty,
+ * with B back to the first Pokémon, or with nothing to send, for which Emerald may print `line`. */
 export type MenuEnd =
   { readonly pick: PlacePick } | { readonly back: true } | { readonly line: string | undefined }
 
@@ -41,7 +41,7 @@ export function nextStep({ request, picks }: Round, place: number, end: MenuEnd)
   const all = [...before, end.pick]
   const reason = placeReason(request, all, place)
   if (reason !== undefined) return { picks, line: SAID.reasons[reason] }
-  if (askedPlace(request, all.length) !== undefined) return { picks: all }
+  if (askedPlace(request, all.length, all) !== undefined) return { picks: all }
   const answer = answerAll(request, all)
   return 'reason' in answer ? { picks: [], line: SAID.reasons[answer.reason] } : answer
 }

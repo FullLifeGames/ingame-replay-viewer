@@ -117,7 +117,7 @@ REPLAY_TEST("Live parts: a part with an op past the format is refused as OP")
     STREAM
     {
         FirstPart();
-        ReplayStream_Op(REPLAY_OP_MAX_HP + 1, 0, NULL);
+        ReplayStream_Op(REPLAY_OP_SET + 1, 0, NULL);
         Choose(REPLAY_CHOOSE_MENU_TURN);
         ReplayStream_Part();
         ReplayTest_PressKeys(sMoveKeys, ARRAY_COUNT(sMoveKeys));
@@ -247,30 +247,6 @@ REPLAY_TEST("Live parts: a part that comes many frames late is taken after the w
     }
 }
 
-// Team Preview writes `Urshifu-*` and marks no shiny Pokémon, so the far table starts without both, and
-// the page writes them with the part that brings the mon in (#251, #252). The interpreter reads them
-// from the table at each switch-in.
-static void WriteFarMonAtPart(u32 part, u32 slot, u32 species, bool32 shiny)
-{
-    u32 at = ReplayStream_MonOffset(REPLAY_SIDE_FAR, slot);
-
-    ReplayTest_WriteAtPart(part, at + REPLAY_MON_OFFSET_SPECIES, species & 0xFF);
-    ReplayTest_WriteAtPart(part, at + REPLAY_MON_OFFSET_SPECIES + 1, species >> 8);
-    ReplayTest_WriteAtPart(part, at + REPLAY_MON_OFFSET_SHINY, shiny);
-}
-
-static void ExpectFarLook(const struct BattlePokemon *farMon, u32 slot, u32 species, bool32 shiny)
-{
-    struct Pokemon *mon = &gParties[B_TRAINER_OPPONENT_A][slot];
-
-    EXPECT_EQ(farMon->species, species);
-    EXPECT_EQ((bool32)farMon->isShiny, shiny);
-    EXPECT_EQ(GetMonData(mon, MON_DATA_SPECIES), species);
-    EXPECT_EQ(GetMonData(mon, MON_DATA_IS_SHINY), shiny);
-    // GetMonFrontSpritePal reads the party mon, whose shininess the line above checks.
-    EXPECT(ReplayTest_IsPaletteBlended(REPLAY_POSITION_FAR, 0, 0));
-}
-
 static void EndParts(void)
 {
     ReplayStream_Print(COMPOUND_STRING("The parts are done."));
@@ -279,27 +255,72 @@ static void EndParts(void)
     ReplayTest_PressKeys(sMoveKeys, ARRAY_COUNT(sMoveKeys));
 }
 
-REPLAY_TEST("Live parts: a foe comes in with the species and the shininess that its part writes into the table")
+// Team Preview writes `Urshifu-*` and marks no shiny Pokémon, and a random battle has no preview at
+// all. So the page sends a foe's record with the part that brings it in (#258).
+REPLAY_TEST("Live parts: a foe comes in with the species and the shininess of its part's MON")
 {
+    struct Pokemon *mon = &gParties[B_TRAINER_OPPONENT_A][1];
+
     STREAM
     {
         ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_URSHIFU, 100);
         FirstPart();
-        WriteFarMonAtPart(1, 1, SPECIES_URSHIFU_RAPID_STRIKE, TRUE);
+        ReplayStream_SetU8(ReplayStream_MonOp(REPLAY_SIDE_FAR, 1, SPECIES_URSHIFU_RAPID_STRIKE, 100) + REPLAY_MON_OFFSET_SHINY, TRUE);
         ReplayStream_Withdraw(REPLAY_SIDE_FAR);
         ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 100, REPLAY_STATUS_NONE);
         EndParts();
     }
-    THEN { ExpectFarLook(farMon, 1, SPECIES_URSHIFU_RAPID_STRIKE, TRUE); }
+    THEN
+    {
+        EXPECT_EQ(farMon->species, SPECIES_URSHIFU_RAPID_STRIKE);
+        EXPECT((bool32)farMon->isShiny);
+        EXPECT_EQ(GetMonData(mon, MON_DATA_SPECIES), SPECIES_URSHIFU_RAPID_STRIKE);
+        EXPECT(GetMonData(mon, MON_DATA_IS_SHINY));
+        // GetMonFrontSpritePal reads the party mon, whose shininess the line above checks.
+        EXPECT(ReplayTest_IsPaletteBlended(REPLAY_POSITION_FAR, 0, 0));
+    }
 }
 
-REPLAY_TEST("Live parts: a foe on the field keeps its look when the table changes, until it comes in again")
+// The slots that hold a mon carry from part to part: the MON comes in part 2, and part 3 names it.
+REPLAY_TEST("Live parts: a part brings in the mon that an earlier part's MON put into an empty slot")
+{
+    static const u16 keys[] = { FIGHT, A_BUTTON, FIGHT, A_BUTTON };
+
+    STREAM
+    {
+        FirstPart();
+        ReplayStream_MonOp(REPLAY_SIDE_FAR, 4, SPECIES_SKARMORY, 100);
+        Choose(REPLAY_CHOOSE_MENU_TURN);
+        ReplayStream_Part();
+        ReplayStream_Withdraw(REPLAY_SIDE_FAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 4, 100, REPLAY_STATUS_NONE);
+        EndParts();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN { EXPECT_EQ(farMon->species, SPECIES_SKARMORY); }
+}
+
+// So do the slots that came to the field.
+REPLAY_TEST("Live parts: a MON for the slot that an earlier part sent out is refused as ORDER")
 {
     STREAM
     {
         FirstPart();
-        WriteFarMonAtPart(1, 0, SPECIES_WOBBUFFET, TRUE);
+        ReplayStream_MonOp(REPLAY_SIDE_FAR, 0, SPECIES_SKARMORY, 100);
         EndParts();
     }
-    THEN { ExpectFarLook(farMon, 0, SPECIES_WOBBUFFET, FALSE); }
+    THEN { ExpectRefused(REPLAY_ERROR_ORDER); }
+}
+
+REPLAY_TEST("Live parts: a part that names a slot with no mon is refused as OPERAND")
+{
+    STREAM
+    {
+        FirstPart();
+        ReplayStream_MonOp(REPLAY_SIDE_FAR, 4, SPECIES_SKARMORY, 100);
+        ReplayStream_Withdraw(REPLAY_SIDE_FAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 3, 100, REPLAY_STATUS_NONE);
+        EndParts();
+    }
+    THEN { ExpectRefused(REPLAY_ERROR_OPERAND); }
 }

@@ -32,9 +32,9 @@ const u16 = (bytes: Uint8Array, at: number) => (bytes[at] ?? 0) | ((bytes[at + 1
 const u32 = (bytes: Uint8Array, at: number) => u16(bytes, at) + u16(bytes, at + 2) * 0x10000
 
 describe('encodeStream', () => {
-  it('starts a stream of END alone with version 19 and header size 20 (F1)', () => {
+  it('starts a stream of END alone with version 20 and header size 20 (F1)', () => {
     const bytes = encodeStream(streamOf([END]))
-    expect([...bytes.subarray(0, 4)]).toEqual([0x13, 0x00, 0x14, 0x00])
+    expect([...bytes.subarray(0, 4)]).toEqual([0x14, 0x00, 0x14, 0x00])
     expect([bytes[4], bytes[5], bytes[6], bytes[7]]).toEqual([24, 24, 0, 0])
     expect([u32(bytes, 8), u32(bytes, 12)]).toEqual([STREAM.tablesEnd, 3])
     expect([...bytes.subarray(STREAM.tablesEnd)]).toEqual([0x00, 0x01, 0x00])

@@ -39,8 +39,8 @@ interface PageScope {
 }
 
 /** The Showdown stand-in tab with the old client, once the add-on has hooked it. */
-export async function showdownTab(tabs: Tabs, origin: string): Promise<Page> {
-  const tab = await tabs.open(`${origin}/${ROOM}?client=old`)
+export async function showdownTab(tabs: Tabs, origin: string, room = ROOM): Promise<Page> {
+  const tab = await tabs.open(`${origin}/${room}?client=old`)
   await tab.waitForFunction((name) => {
     const scope = globalThis as unknown as StandInScope
     return scope[name] !== undefined && scope[name].receive !== scope.standIn.own
@@ -48,26 +48,26 @@ export async function showdownTab(tabs: Tabs, origin: string): Promise<Page> {
   return tab
 }
 
-/** Hands `texts` to the stand-in's client, as the server sends them. */
-async function receive(tab: Page, texts: readonly string[]): Promise<void> {
+/** Hands `texts` to the stand-in's client, as the server sends them to `room`. */
+async function receive(tab: Page, texts: readonly string[], room: string): Promise<void> {
   await tab.evaluate(
     ([name, each]) => {
       for (const text of each) (globalThis as unknown as StandInScope)[name]?.receive(text)
     },
-    [CLIENT_OBJECT.old, texts.map((text) => inRoom(text, ROOM))] as const,
+    [CLIENT_OBJECT.old, texts.map((text) => inRoom(text, room))] as const,
   )
 }
 
 /** Hands Alice's messages of `game` to the stand-in's client and returns the call that hands on the
  * ones that came since. The client joins the room first, as the server's join message lets it. */
-export async function feed(tab: Page, game: Gen9Game): Promise<() => Promise<void>> {
+export async function feed(tab: Page, game: Gen9Game, room = ROOM): Promise<() => Promise<void>> {
   let fed = 0
   const more = async () => {
     const texts = game.messages.p1.slice(fed)
     fed = game.messages.p1.length
-    await receive(tab, texts)
+    await receive(tab, texts, room)
   }
-  await receive(tab, ['|init|battle'])
+  await receive(tab, ['|init|battle'], room)
   await more()
   return more
 }

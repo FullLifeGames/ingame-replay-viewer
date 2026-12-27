@@ -10,6 +10,8 @@
 #include "battle_message.h"
 #include "battle_util.h"
 #include "battle_util2.h"
+#include "bg.h"
+#include "decompress.h"
 #include "m4a.h"
 #include "main.h"
 #include "malloc.h"
@@ -18,9 +20,11 @@
 #include "replay_ops.h"
 #include "sound.h"
 #include "sprite.h"
+#include "string_util.h"
 #include "text.h"
 #include "window.h"
 #include "test/replay_test.h"
+#include "constants/characters.h"
 #include "constants/rgb.h"
 #include "constants/songs.h"
 
@@ -42,6 +46,7 @@ static EWRAM_DATA u32 sFrame = 0;
 static EWRAM_DATA u32 sFramesAtOpStart[REPLAY_TEST_RECORDED_OPS] = {0};
 static EWRAM_DATA u8 sAnimMoveTurnsAtOpStart[REPLAY_TEST_RECORDED_OPS] = {0};
 static EWRAM_DATA u8 sMoveTypesAtOpStart[REPLAY_TEST_RECORDED_OPS] = {0};
+static EWRAM_DATA u16 sDisguisesAtOpStart[REPLAY_TEST_RECORDED_OPS][MAX_BATTLERS_COUNT] = {0};
 static EWRAM_DATA bool8 sIndicatorsShownAtOpStart[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
 static EWRAM_DATA bool8 sPopUpsHeldAtOpStart[REPLAY_TEST_RECORDED_OPS] = {0};
 static EWRAM_DATA u16 sPrintWaits[REPLAY_TEST_RECORDED_OPS] = {0};
@@ -84,8 +89,6 @@ static EWRAM_DATA u32 sWaited = 0;
 static EWRAM_DATA u32 sHeldFrames = 0;
 static EWRAM_DATA u16 sDoneAtWait = 0;
 static EWRAM_DATA bool8 sHeldMoved = FALSE;
-static EWRAM_DATA struct { u8 part; u8 value; u16 offset; } sPartWrites[REPLAY_TEST_PART_WRITES] = {0};
-static EWRAM_DATA u32 sPartWriteCount = 0;
 
 static void CB2_ReplayTest_Done(void);
 
@@ -105,6 +108,7 @@ static void ReplayTest_SetUp(void *data)
     memset(sFramesAtOpStart, 0, sizeof(sFramesAtOpStart));
     memset(sAnimMoveTurnsAtOpStart, 0, sizeof(sAnimMoveTurnsAtOpStart));
     memset(sMoveTypesAtOpStart, 0, sizeof(sMoveTypesAtOpStart));
+    memset(sDisguisesAtOpStart, 0, sizeof(sDisguisesAtOpStart));
     memset(sIndicatorsShownAtOpStart, 0, sizeof(sIndicatorsShownAtOpStart));
     memset(sPopUpsHeldAtOpStart, 0, sizeof(sPopUpsHeldAtOpStart));
     memset(sPrintWaits, 0, sizeof(sPrintWaits));
@@ -143,7 +147,6 @@ static void ReplayTest_SetUp(void *data)
     sHeldFrames = 0;
     sDoneAtWait = 0;
     sHeldMoved = FALSE;
-    sPartWriteCount = 0;
     Replay_Unload();
 }
 
@@ -201,26 +204,6 @@ void ReplayTest_AtEnd(void)
     STATE->runThen = FALSE;
 }
 
-void ReplayTest_WriteAtPart(u32 n, u32 offset, u32 value)
-{
-    if (sPartWriteCount >= REPLAY_TEST_PART_WRITES)
-        Test_ExitWithResult(TEST_RESULT_FAIL, SourceLine(0), "%s:%d: more than %d bytes written with the parts", gTestRunnerState.test->filename, SourceLine(0), REPLAY_TEST_PART_WRITES);
-    sPartWrites[sPartWriteCount].part = n;
-    sPartWrites[sPartWriteCount].value = value;
-    sPartWrites[sPartWriteCount++].offset = offset;
-}
-
-static void WriteWithPart(u32 n)
-{
-    u32 i;
-
-    for (i = 0; i < sPartWriteCount; i++)
-    {
-        if (sPartWrites[i].part == n)
-            ReplayStream_SetU8(sPartWrites[i].offset, sPartWrites[i].value);
-    }
-}
-
 // The page writes a part's bytes first and the length after them; the bytes are in the buffer
 // already. With ReplayTest_DelayParts the length goes up only after that many frames of waiting,
 // and each of them is checked to have played nothing.
@@ -236,7 +219,6 @@ void ReplayTest_AtHeldEnd(void)
     if (sWaited++ < sPartDelay)
         return;
     sWaited = 0;
-    WriteWithPart(sNextPart);
     ReplayStream_SetU32(REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH, ReplayStream_PartLength(sNextPart++));
     sHeldEnds++;
 }
@@ -313,6 +295,20 @@ static void RecordIndicators(bool8 *shown)
         shown[side] = !gSprites[gBattleStruct->gimmick.indicatorSpriteId[Replay_GetBattler(side)]].invisible;
 }
 
+// The state as it stands: GetIllusionMonPtr would set one that is not set yet.
+static void RecordDisguises(u16 *disguises)
+{
+    u32 battler;
+
+    for (battler = 0; battler < gBattlersCount; battler++)
+    {
+        const struct Illusion *illusion = &gBattleStruct->illusion[battler];
+
+        if (illusion->state == ILLUSION_ON)
+            disguises[GetBattlerPosition(battler)] = GetMonData(illusion->mon, MON_DATA_SPECIES);
+    }
+}
+
 void ReplayTest_AtOpStart(u32 op)
 {
     if (sHideBox && op == sHideBoxOp)
@@ -323,6 +319,7 @@ void ReplayTest_AtOpStart(u32 op)
     sFramesAtOpStart[op] = sFrame;
     sAnimMoveTurnsAtOpStart[op] = gAnimMoveTurn;
     sMoveTypesAtOpStart[op] = gBattleStruct->dynamicMoveType;
+    RecordDisguises(sDisguisesAtOpStart[op]);
     RecordIndicators(sIndicatorsShownAtOpStart[op]);
     sPopUpsHeldAtOpStart[op] = gBattleScripting.fixedPopup;
     RecordTrainerSprites(sTrainerSpritesAtOpStart[op]);
@@ -585,6 +582,42 @@ static u32 SumWindow(u32 windowId)
     return sum;
 }
 
+// The map entries where MoveSelectionCreateCursorAt puts the cursor at each move. BG 0 is 32 entries
+// wide.
+static void LookAtCursor(struct ReplayTestLook *look)
+{
+    const u16 *map = GetBgTilemapBuffer(0);
+    u32 i, at;
+
+    for (i = 0; i < MAX_MON_MOVES; i++)
+    {
+        at = (55 + (i & 2)) * 32 + 9 * (i & 1) + 1;
+        look->cursorTiles[i][0] = map[at];
+        look->cursorTiles[i][1] = map[at + 32];
+    }
+}
+
+// The number of a right-aligned text of ConvertIntToDecimalStringN, which starts with spacers.
+static u32 ReadNumber(const u8 *text)
+{
+    u32 i, number = 0;
+
+    for (i = 0; i < 3 && text[i] != EOS; i++)
+    {
+        if (text[i] >= CHAR_0 && text[i] <= CHAR_9)
+            number = number * 10 + text[i] - CHAR_0;
+    }
+    return number;
+}
+
+// PrintMoveNameAndPP (pokemon_summary_screen.c) writes a move's PP and max PP into these two
+// before it prints them, and nothing on the move page writes there after its last move.
+static void LookAtSummary(struct ReplayTestLook *look)
+{
+    look->summaryPp = ReadNumber(gStringVar1);
+    look->summaryMaxPp = ReadNumber(gStringVar2);
+}
+
 static void LookAtGimmick(struct ReplayTestLook *look, u32 battler)
 {
     u32 i;
@@ -601,6 +634,7 @@ static void LookAtGimmick(struct ReplayTestLook *look, u32 battler)
     look->maxMove = GetMenuMaxMove(battler, &look->info);
     for (i = 0; i < MAX_MON_MOVES; i++)
         look->nameSums[i] = SumWindow(B_WIN_MOVE_NAME_1 + i);
+    LookAtCursor(look);
 }
 
 static void TakeLook(u32 n)
@@ -622,12 +656,17 @@ static void TakeLook(u32 n)
     for (i = 0; i < MAX_MON_MOVES; i++)
         look->ownMoves[i] = gBattleMons[battler].moves[i];
     for (i = 0; i < PARTY_SIZE; i++)
+    {
         look->partySpecies[i] = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES);
+        look->partyHp[i] = GetMonData(&gPlayerParty[i], MON_DATA_HP);
+        look->partyStatus[i] = GetMonData(&gPlayerParty[i], MON_DATA_STATUS);
+    }
     look->triggerSpriteId = sprite;
     look->triggerVisible = sprite != 0xFF && gSprites[sprite].inUse && !gSprites[sprite].invisible;
     look->descriptionOpen = gBattleStruct->descriptionSubmenu;
     look->categoryIconSpriteId = gCategoryIconSpriteId;
     LookAtGimmick(look, battler);
+    LookAtSummary(look);
 }
 
 static void PressKey(u16 key)
@@ -764,6 +803,12 @@ u32 ReplayTest_MoveTypeAtOpStart(u32 op)
     return sMoveTypesAtOpStart[op];
 }
 
+u32 ReplayTest_DisguiseAtOpStart(u32 op, u32 position)
+{
+    CheckRecordedOp(op);
+    return sDisguisesAtOpStart[op][position];
+}
+
 bool32 ReplayTest_IndicatorShownAtOpStart(u32 op, u32 side)
 {
     CheckRecordedOp(op);
@@ -842,7 +887,12 @@ static u16 BlendColor(u16 color, u32 coeff, u16 blendColor)
 
 bool32 ReplayTest_IsPaletteBlended(u32 battler, u32 coeff, u16 color)
 {
-    const u16 *own = GetMonFrontSpritePal(GetBattlerMon(battler));
+    return ReplayTest_IsPaletteOfMon(battler, GetBattlerMon(battler), coeff, color);
+}
+
+bool32 ReplayTest_IsPaletteOfMon(u32 battler, struct Pokemon *mon, u32 coeff, u16 color)
+{
+    const u16 *own = GetMonFrontSpritePal(mon);
     u32 i;
 
     for (i = 0; i < 16; i++)
@@ -851,6 +901,23 @@ bool32 ReplayTest_IsPaletteBlended(u32 battler, u32 coeff, u16 color)
             return FALSE;
     }
     return TRUE;
+}
+
+bool32 ReplayTest_ShowsPictureOf(u32 battler, u32 species)
+{
+    u8 *picture = AllocZeroed(MAX_MON_PIC_FRAMES * MON_PIC_SIZE);
+    const u8 *shown = GetSpriteTiles(gBattlerSpriteIds[battler]);
+    bool32 shows = FALSE;
+    u32 i;
+
+    HandleLoadSpecialPokePic(!IsOnPlayerSide(battler), picture, species, GetMonData(GetBattlerMon(battler), MON_DATA_PERSONALITY));
+    for (i = 0; i < MAX_MON_PIC_FRAMES; i++)
+    {
+        if (memcmp(shown, picture + i * MON_PIC_SIZE, MON_PIC_SIZE) == 0)
+            shows = TRUE;
+    }
+    Free(picture);
+    return shows;
 }
 
 bool32 ReplayTest_ShowsIndicator(u32 battler, u32 paletteTag)

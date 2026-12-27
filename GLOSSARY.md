@@ -139,7 +139,7 @@ The frames the game's script still runs between a pop-up and the next thing it s
 _Avoid_: pop-up delay
 
 **Catch-up**:
-What opens a battle at a turn, played out of sight and without sound before that turn starts. In Emerald it is instructions, and a jump to a turn swaps everything before the turn for them. In Black 2 it is the game's server commands that change the battle's state before the turn, with the displays still standing there, played under the game's own skip of recorded battles (`docs/jump.md`).
+What opens a battle at a turn, played out of sight and without sound before that turn starts. In Emerald it is instructions, and a jump to a turn swaps everything before the turn for them. In Black 2 it is the game's server commands that change the battle's state before the turn, with the displays still standing there, played under the game's own skip of recorded battles (`docs/jump.md`). Live play uses both for a battle past turn 1 (#260): in Emerald as a jump does, in Black 2 from the first menu to the newest turn.
 _Avoid_: replay prefix, fast-forward; the fallback is another thing
 
 **Lasting form change**:
@@ -167,7 +167,7 @@ An instruction stream whose header carries the live flag, for live play in Emera
 _Avoid_: growing replay, open stream
 
 **CHOOSE**:
-The instruction that opens one near Pokémon's own menus for the player: a turn's action menu with its move menu and party list, the party list alone after a faint, or Revival Blessing's list of the fainted (#231). It carries the moves with their PP, the gimmick on offer with its Tera type or Z-Crystal, and the list's row order from the request (#191, #252). In a double each asked place gets its own, the left one first, and it also names that place, the party slot the other one took and whether Z may go back to the left one (#251).
+The instruction that opens one near Pokémon's own menus for the player: a turn's action menu with its move menu and party list, the party list alone after a faint, or Revival Blessing's list of the fainted (#231). It carries the moves with their PP, the gimmick on offer with its Tera type or Z-Crystal, and the list's row order from the request (#191, #252). In a double each asked place gets its own, the left one first, and it also names that place, the party slot the other one took and whether Z may go back (#251). In the right one's first menu Z goes back to the left one. In the left one's list after two faints with one Pokémon left, Z leaves that place empty (#261).
 _Avoid_: prompt op, menu op
 
 **Gimmick**:
@@ -175,7 +175,7 @@ What a turn can switch on beside its move: Mega Evolution, Ultra Burst, a Z-Move
 _Avoid_: mechanic, power
 
 **Live block**:
-The twelve bytes in the game's memory (`gReplayLive`, three of them free) where CHOOSE keeps the state of the last menu and the player's pick: a move's place with or without the gimmick and the position it aims at, a party slot, Bag, Run, a closed menu or the way back to the left Pokémon. The page reads the pick there.
+The twelve bytes in the game's memory (`gReplayLive`, three of them free) where CHOOSE keeps the state of the last menu and the player's pick: a move's place with or without the gimmick and the position it aims at, a party slot, Bag, Run, a closed menu or a way back: to the left Pokémon, or out of the left place's list, which leaves that place empty. The page reads the pick there.
 _Avoid_: result buffer, mailbox
 
 **Close word**:
@@ -225,7 +225,7 @@ The WebAssembly build on the page's own thread, for a page without shared memory
 _Avoid_: single-threaded build (the build is the same), JSPI mode
 
 **Live channel**:
-The memory a live battle's page and its game share beside the frames and the sound: the bytes of each appended part, a foe's corrected species, the close word, and a copy of the live block after each frame (`src/web/wasm/live-channel.ts`, #192). The worker reads no message after the start, so everything a live battle sends the game goes through it.
+The memory a live battle's page and its game share beside the frames and the sound: the bytes of each appended part, the close word, and a copy of the live block after each frame (`src/web/wasm/live-channel.ts`, #192). The worker reads no message after the start, so everything a live battle sends the game goes through it.
 _Avoid_: relay (the add-on's storage), pipe
 
 ## The pages
@@ -317,8 +317,12 @@ What the renderer shows in place of a content gap, such as a generic animation f
 _Avoid_: placeholder, substitute (a move)
 
 **Live play**:
-Using a target game's own menus to play a battle on Showdown as it runs. The battle stays in the player's own Showdown tab, and the add-on carries it to the game and the game's picks back (ADR 0010). Black 2 plays it since #178, Gen 5 singles and, since #199, doubles; Emerald since #193, with Gen 9 singles and Team Preview and, since #251, doubles and formats that bring part of the team.
+Using a target game's own menus to play a battle on Showdown as it runs. The battle stays in the player's own Showdown tab, and the add-on carries it to the game and the game's picks back (ADR 0010). Black 2 plays it since #178, Gen 5 singles and, since #199, doubles; Emerald since #193, with Gen 9 singles and Team Preview and, since #251, doubles and formats that bring part of the team, and since #258 and #259 the random formats.
 _Avoid_: online mode, reverse mode
+
+**Random format**:
+A format in which Showdown draws both teams and which has no Team Preview. Live play in Emerald holds those that `src/live/random-formats.ts` lists (#258, #259).
+_Avoid_: rand bats, random mode
 
 **Part**:
 The lines of a running battle's log that Showdown's server sends at once: the players and teams, the first send-outs, or what followed the players' last choices. In a live stream, a part is also the instructions the page appends for those lines, ending with CHOOSE or END. The part for a double's second menu holds its CHOOSE alone.
@@ -345,12 +349,24 @@ Our user script for Violentmonkey (`src/web/addon/`). In the Showdown tab it hoo
 _Avoid_: extension, plugin
 
 **Battle room**:
-The part of Showdown's page that holds one battle: the scene, the buttons under it and the chat. The add-on offers "Play in Black 2" over the scene of a Gen 5 battle and "Play in Emerald" over that of a Gen 9 battle with Team Preview, singles or doubles.
+The part of Showdown's page that holds one battle: the scene, the buttons under it and the chat. The add-on offers "Play in Black 2" over the scene of a Gen 5 battle and "Play in Emerald" over that of a Gen 9 battle with Team Preview, singles or doubles, or of a listed random format.
 _Avoid_: battle page, battle tab
 
 **Frame**:
-Our live page inside the battle room, in the Showdown tab, over the scene. Black 2's two screens also take the place of Showdown's buttons from turn 1 on (`src/web/addon/room-*.ts`, ADR 0012). It talks with the tab over a message port in place of the script manager's storage. Its page keeps the picked game file in the browser for the next battle, one file for each game.
+Our live page inside the battle room, in the Showdown tab, over the scene. Black 2 shows its top screen there and leaves Showdown's buttons free, or both screens, by the room view (`src/web/addon/room-*.ts`, ADR 0012). It talks with the tab over a message port in place of the script manager's storage. Its page keeps the picked game file in the browser for the next battle, one file for each game.
 _Avoid_: overlay, embed, widget
+
+**First request**:
+The player's request at turn 1, the first one that asks for a move. Live play takes the start of the whole battle from it. After a reload of the Showdown tab the frame in the battle room has the one it kept, or the page builds it from the log (`src/web/live/first-kept.ts`, `src/live/first-request.ts`).
+_Avoid_: opening request
+
+**Late tab**:
+A Showdown tab that came to a battle after turn 1, as after a reload, or that does not know the turn. The button stays in its battle room until the battle ends (`Followed.late`).
+_Avoid_: rejoined tab, stale tab
+
+**Room view**:
+What Black 2 shows in the frame: its top screen alone over the scene, where you pick on Showdown's buttons, or both screens, where you pick in the game. Both screens stand side by side over the scene or one above the other down to the room's foot. The browser keeps the choice (`src/web/live/room-views.ts`, `room-memory.ts`).
+_Avoid_: layout, display mode
 
 **Relay**:
 The four values the add-on keeps in the script manager's storage, through which the Showdown tab and the live page talk (`src/live/relay.ts`): the page's join, the battle's messages from the tab's last join on with the tab's state, the page's choice, and the tab's answer to it. Of two Showdown tabs of one battle, only the tab that received the last join writes the battle and answers the choices. When that tab closes or leaves the battle, a tab still in it takes over.
@@ -361,7 +377,7 @@ The live page's press "Join my battle". Until it the Showdown tab lets nothing o
 _Avoid_: connect, attach
 
 **Practice battle**:
-A Gen 5 OU or Gen 9 OU battle against Practice Foe, a random player, on a local Showdown server at a pinned commit that reaches no host off the machine. The Showdown tab is Showdown's own client at a pinned commit, served on the build machine, or a stand-in page for it that offers one of four sample teams, two for each format.
+A battle against Practice Foe, a random player, on a local Showdown server at a pinned commit that reaches no host off the machine. The Showdown tab is Showdown's own client at a pinned commit, served on the build machine, or a stand-in page for it that offers the sample teams and the random formats.
 _Avoid_: test battle, local match
 
 ## Gen 5
@@ -411,7 +427,7 @@ A state of the emulator that the Gen 5 page holds in its memory, with a copy of 
 _Avoid_: savestate (those are files), checkpoint
 
 **Cover**:
-The picture, or the plain box with the turn, that lies over the Gen 5 game while a jump is on its way, without sound and without the speed cap (`src/web/gen5/cover.ts`).
+The picture, or the plain box with the turn, that lies over the Gen 5 game while a jump is on its way, without sound and without the speed cap (`src/web/gen5/cover.ts`). Live play lays the plain box over the boot, and over the way to the turn of a battle past turn 1.
 _Avoid_: overlay, loading screen
 
 **Sealed Pokémon**:

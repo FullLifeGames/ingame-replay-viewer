@@ -5,6 +5,7 @@
 import { SHOWDOWNS_VIEW, sayWord } from './room-port.ts'
 import type { Port } from '../addon/port-store.ts'
 import { element } from '../practice/elements.ts'
+import { enterFullScreen, isFullScreen, leaveFullScreen, takeFullScreen } from './room-full.ts'
 import type { KeptPanel } from './room-kept.ts'
 import type { RoomPanels } from './room-panel.ts'
 import type { RoomSilence, Sound } from './room-silence.ts'
@@ -36,7 +37,7 @@ export function wayBack(giveKeys: () => void) {
     connect: (port: Pick<Port, 'postMessage'>) => {
       back.disabled = false
       back.addEventListener('click', () => {
-        if (document.fullscreenElement !== null) void document.exitFullscreen()
+        leaveFullScreen()
         giveKeys()
         sayWord(port, ended ? 'close' : 'back')
       })
@@ -72,15 +73,15 @@ export function wireSound(
 /** Full screen for the frame's page alone. Escape leaves it too. */
 export function wireFullScreen(giveKeys: () => void): void {
   const full = button('room-full')
+  takeFullScreen()
   full.hidden = !document.fullscreenEnabled
   full.addEventListener('click', () => {
-    if (document.fullscreenElement !== null) void document.exitFullscreen()
-    // A browser that refuses leaves the game where it is.
-    else document.documentElement.requestFullscreen().catch(() => undefined)
+    if (isFullScreen()) leaveFullScreen()
+    else enterFullScreen()
     giveKeys()
   })
   document.addEventListener('fullscreenchange', () => {
-    name(full, document.fullscreenElement === null ? 'Full screen' : 'Leave full screen')
+    name(full, isFullScreen() ? 'Leave full screen' : 'Full screen')
   })
 }
 

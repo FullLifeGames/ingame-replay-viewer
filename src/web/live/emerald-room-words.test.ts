@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { fitCharset } from '../../gen3/text/charset'
+import { FirstUnknownError } from '../../live/first-unknown'
 import { GameTypeRefusal } from '../../script/errors'
 import { environmentProblem } from '../environment'
 import * as shared from '../practice/live-said'
@@ -15,7 +16,6 @@ import { NO_PORT } from './room-note'
 const REFUSED: { readonly [K in EmeraldRefusal['kind']]: EmeraldRefusal & { kind: K } } = {
   gen: { kind: 'gen', gen: 5 },
   preview: { kind: 'preview' },
-  illusion: { kind: 'illusion', name: 'Zoroark' },
 }
 
 const ANSWERS = [...Object.keys(shared.SAID.refusals), 'lost', 'something new']
@@ -103,6 +103,17 @@ describe('the words of Emerald in the battle room (#248)', () => {
   it('says to reload in one sentence alone, the one of a page that got no port', () => {
     expect(emeraldRoomWords(NO_PORT)).toBe(NO_PORT)
     expect(NO_PORT).toMatch(/Reload this page/)
+  })
+
+  it('says that Emerald catches up, and why it cannot (#260)', () => {
+    expect(emeraldRoomWords(said.EMERALD.catchingUp)).toBe(
+      "Emerald is catching up. Pick on Showdown's buttons meanwhile.",
+    )
+    expect(
+      emeraldRoomWords(said.errorLine(new FirstUnknownError('disguise', 'Zoroark'), false)),
+    ).toBe(
+      "Emerald cannot catch up with this battle, because your Zoroark's disguise hides who came in. Go on in Showdown's view.",
+    )
   })
 
   it('says where the player goes on, and how to try again', () => {

@@ -9,11 +9,12 @@ export const TEAMS_KEY = 'showdown_teams'
 /**
  * The team as a line of the clients' storage: `<format>]<name>|<packed team>`, as the old client's
  * `Storage.unpackLine` (src/oldclient/storage.js) and the new one's `unpackLine`
- * (src/client-main.ts) read it at the pin. A `/` before the `|` would start a folder.
+ * (src/client-main.ts) read it at the pin. A `/` before the `|` would start a folder. A random
+ * format's entry (`null`) has no team, so it gets no line.
  */
 export function teamLine(team: PackedTeam): string {
   if (/[/|\n]/.test(team.name)) {
     throw new RangeError(`live: the storage line cannot hold the team name "${team.name}"`)
   }
-  return `${team.format}]${team.name}|${team.team}`
+  return team.team === 'null' ? '' : `${team.format}]${team.name}|${team.team}`
 }

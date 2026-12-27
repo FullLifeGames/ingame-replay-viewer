@@ -82,10 +82,12 @@ export interface PlaceState {
   doll: boolean
   copy?: Copy
   hidden?: Hiding
+  /** The party slot that the player's own Zoroark shows as since it entered (DISGUISE). */
+  disguise?: number
 }
 
 export interface BattleState {
-  readonly parties: Readonly<Record<Side, readonly (SlotState | null)[]>>
+  readonly parties: Readonly<Record<Side, (SlotState | null)[]>>
   readonly places: Partial<Record<BattlerPosition, PlaceState>>
   weather: Weather
   terrain: Terrain
@@ -93,24 +95,25 @@ export interface BattleState {
   text: string
   /** The MOVE a Baton Pass's switch asks for; TURN and SWITCH_IN clear it. */
   lastMove?: { readonly user: BattlerPosition; readonly move: number }
+  /** A DISGUISE until the entry right behind it. */
+  worn?: OpOf<'disguise'>
 }
 
 /** What the state reads of a party table. */
 type Mons = readonly (Pick<StreamMon, 'species' | 'maxHp'> | null)[]
 
-const slotsOf = (party: Mons): (SlotState | null)[] =>
-  party.map(
-    (mon) =>
-      mon && {
-        base: mon.species,
-        tableMaxHp: mon.maxHp,
-        maxHp: mon.maxHp,
-        species: mon.species,
-        hp: mon.maxHp,
-        status: 'none',
-        item: 0,
-      },
-  )
+/** A party slot as the game builds it from a record, a table's or a MON's. */
+export const slotOfMon = ({ species, maxHp }: Pick<StreamMon, 'species' | 'maxHp'>): SlotState => ({
+  base: species,
+  tableMaxHp: maxHp,
+  maxHp,
+  species,
+  hp: maxHp,
+  status: 'none',
+  item: 0,
+})
+
+const slotsOf = (party: Mons): (SlotState | null)[] => party.map((mon) => mon && slotOfMon(mon))
 
 /** The party slot that `position` and `slot` name; the stream's checks refuse an empty one. */
 export const slotAt = (state: BattleState, position: BattlerPosition, slot: number): SlotState =>

@@ -14,7 +14,7 @@ import {
 import type { Gimmick } from './answer-gimmick.ts'
 
 export { gimmickTaken, type Gimmick, offerOf } from './answer-gimmick.ts'
-export { aimsAt, aimsOf, asksPlace, placeReason, placesOf } from './answer-places.ts'
+export { aimsAt, aimsOf, asksPlace, mayStayEmpty, placeReason, placesOf } from './answer-places.ts'
 
 /** What the player picked: a move or a team member, by its place in the request, from 0. */
 export interface PlayerPick {

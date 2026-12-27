@@ -23,6 +23,10 @@ export const TURN_TEMPLATES = {
     start('is hoping to take its attacker down with it!'),
   ),
   grudge: tagged('STRINGID_PKMNWANTSGRUDGE', start('wants its target to bear a grudge!')),
+  dynamaxBlocked: tagged(
+    'STRINGID_MOVEBLOCKEDBYDYNAMAX',
+    () => 'The move was blocked by the power of Dynamax!',
+  ),
   // `BattleScript_SafeguardProtected`, with the Pokémon Safeguard guards as B_SCR.
   safeguarded: tagged('STRINGID_PKMNUSEDSAFEGUARD', start('is protected by Safeguard!')),
   // `BattleScript_EffectSnatch`, with the user as B_ATK.
@@ -120,6 +124,7 @@ export const isProtecting = (effect: Effect): boolean => PROTECTING.has(idOf(eff
 /** A move `who` kept off, such as by Protect, Safeguard or a terrain. */
 export function blocked(who: Mon, effect: Effect): Phrase {
   if (isProtecting(effect)) return { text: E.protected.render(who) }
+  if (idOf(effect) === 'dynamax') return { text: E.dynamaxBlocked.render() }
   if (idOf(effect) === 'safeguard') return { text: E.safeguarded.render(who) }
   const terrain = terrainBlocked(who, effect)
   if (terrain !== undefined) return { text: terrain }

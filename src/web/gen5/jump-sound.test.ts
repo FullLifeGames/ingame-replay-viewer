@@ -1,7 +1,7 @@
 // The game's sound while a jump is on its way (#223): silent, then back to the visitor's volume.
 import { describe, expect, it } from 'vitest'
 
-import { gameSound, type SoundGame } from './jump-sound'
+import { gameSound, sharedSound, type SoundGame } from './jump-sound'
 
 const source = (value: number) => ({ gain: { gain: { value } } })
 const gameOf = (
@@ -145,5 +145,31 @@ describe('gameSound', () => {
     const sound = gameSound(() => undefined)
     sound.hush()
     sound.restore()
+  })
+})
+
+// Scene: the cover over a game that catches up, and the room's button, each on their own (#260).
+describe('sharedSound', () => {
+  it('comes back once none holds the game silent', () => {
+    const a = source(0.5)
+    const soundFor = sharedSound(gameSound(() => gameOf({ a })))
+    const [cover, room] = [soundFor(), soundFor()]
+    cover.hush()
+    room.hush()
+    cover.hush()
+    room.restore()
+    expect(a.gain.gain.value).toBe(0)
+    cover.restore()
+    expect(a.gain.gain.value).toBe(0.5)
+  })
+
+  it('leaves the sound alone when one that held nothing lets go', () => {
+    const a = source(0.5)
+    const soundFor = sharedSound(gameSound(() => gameOf({ a })))
+    const [cover, room] = [soundFor(), soundFor()]
+    room.restore()
+    cover.hush()
+    room.restore()
+    expect(a.gain.gain.value).toBe(0)
   })
 })

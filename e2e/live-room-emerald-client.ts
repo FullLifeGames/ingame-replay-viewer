@@ -45,14 +45,21 @@ export async function shoot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: join(FRAMES, `${browser}-emerald-${name}.png`) })
 }
 
-/** A player in a Gen 9 OU battle at Team Preview; `before` runs in each page before the add-on. */
+/** A player in a battle at Team Preview, of Gen 9 OU unless `format` and the places of its leads
+ * say otherwise; `before` runs in each page before the add-on. */
 export const atEmerald = (
   browser: Browser,
   stack: RoomStack,
-  { client, before }: { client: RealClient; before?: string },
+  {
+    client,
+    before,
+    format = FORMAT,
+    places,
+  }: { client: RealClient; before?: string; format?: string; places?: readonly number[] },
 ) =>
   atPreview(browser, stack, client, {
-    format: FORMAT,
+    format,
+    ...(places && { places }),
     before: async (context) => {
       if (before !== undefined) await context.addInitScript(before)
     },

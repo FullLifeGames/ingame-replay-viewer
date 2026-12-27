@@ -7,6 +7,7 @@ import { NO_BATTLE, receive } from '../src/live/battle.ts'
 import { KNOWN, member, requestLine, TEAM } from '../src/live/testing.ts'
 import { pickChoice, seededRandom, startOpponent } from './live-opponent.ts'
 import type { OpponentOptions } from './live-opponent.ts'
+import { foeTeam, packedTeams } from './live-teams.ts'
 
 const ROOM = 'battle-gen5randombattle-1000000001'
 const MOVES = KNOWN.map((id) => ({ move: id, id, pp: 10, maxpp: 10, target: 'normal' }))
@@ -186,6 +187,16 @@ describe('the random player on the server', () => {
       '|/accept Alice',
       '|/reject Carol',
     ])
+  })
+
+  // Scene: the sample teams answer a team format, and a random one takes none (#258, D12).
+  it('accepts a random format with no team and declines a team format it has none for', () => {
+    const teams = packedTeams()
+    const { sent, frame } = opponentOnFrames({ team: (format) => foeTeam(teams, format)?.team })
+    frame('|challstr|4|abc')
+    frame('|pm| Alice| Practice Foe|/challenge gen9randombattle|gen9randombattle|||')
+    frame('|pm| Carol| Practice Foe|/challenge gen7ou|gen7ou|||')
+    expect(sent.slice(1)).toEqual(['|/utm null', '|/accept Alice', '|/reject Carol'])
   })
 
   it('takes its team into a challenge of a format with teams', () => {

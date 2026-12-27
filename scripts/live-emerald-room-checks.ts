@@ -3,6 +3,7 @@
 // sound over a time of listening. Pure.
 import { MIXER_RATE } from '../src/web/wasm/protocol.ts'
 import { type Made, saidOf, type Shown, standing } from './live-room-log.ts'
+import { RELOAD_CHECKS } from './live-room-reload.ts'
 
 /** Each check by its name, with the sentence the report says. */
 export const EMERALD_CHECKS = {
@@ -25,7 +26,17 @@ export const EMERALD_CHECKS = {
   store: 'nothing stays in the script manager’s store',
   aimed: 'in a double, an aimed move by the keys hits the foe’s side',
   tera: 'in a double, Terastallization by the keys happens at the Pokémon that picked it',
-  gimmick: 'a Mega Evolution or a Z-Move by the keys stands in the server’s log',
+  gimmick: 'a Mega Evolution, a Z-Move or a Dynamax by the keys stands in the server’s log',
+  request: 'at each menu of a whole battle Showdown’s request holds the party of its first one',
+  parties: 'at each menu of a whole battle the game holds both parties as Showdown does',
+  turns: 'the game made a pick in every turn of a whole battle',
+  picks: 'each pick of a whole battle stands in the server’s log as made',
+  winner: 'the page and the game name the winner of the server’s log',
+  ...RELOAD_CHECKS,
+  reloadWords:
+    'on the way the status line says that Emerald catches up, and the turn stands in the game’s place',
+  reloadSilent: 'on the way the game writes no sound',
+  reloadGame: 'a pick by the keys after the reload stands in the server’s log',
 } as const
 
 export type EmeraldCheck = keyof typeof EMERALD_CHECKS
@@ -33,11 +44,66 @@ export type EmeraldCheck = keyof typeof EMERALD_CHECKS
 /** The checks that a double's run alone makes. */
 const DOUBLE_CHECKS: ReadonlySet<EmeraldCheck> = new Set(['aimed', 'tera'])
 
+/** The checks that a whole battle's run alone makes (#258). */
+const WHOLE_ONLY: ReadonlySet<EmeraldCheck> = new Set([
+  'request',
+  'parties',
+  'turns',
+  'picks',
+  'winner',
+])
+
+/** The checks of a whole battle's run. */
+export const WHOLE_CHECKS: readonly EmeraldCheck[] = [
+  'menu',
+  'loads',
+  'request',
+  'parties',
+  'turns',
+  'picks',
+  'winner',
+  'words',
+  'end',
+  'close',
+  'errors',
+  'requests',
+  'store',
+]
+
+/** The checks that a run with a reload alone makes (#260). */
+const RELOAD_ONLY: readonly EmeraldCheck[] = [
+  ...(Object.keys(RELOAD_CHECKS) as (keyof typeof RELOAD_CHECKS)[]),
+  'reloadWords',
+  'reloadSilent',
+  'reloadGame',
+]
+
+/** The checks of a run with a reload. */
+export const RELOAD_RUN: readonly EmeraldCheck[] = [
+  'menu',
+  'loads',
+  ...RELOAD_ONLY,
+  'showdown',
+  'away',
+  'back',
+  'words',
+  'end',
+  'close',
+  'errors',
+  'requests',
+  'store',
+]
+
 /** What a format's battle can show: Terastallization, and the gimmicks beside it (#252). */
 export interface Offers {
   readonly tera: boolean
   readonly gimmicks: readonly string[]
 }
+
+/** The checks of a whole battle of a format with these gimmicks: Gen 8's must hold a Dynamax that
+ * the game picked (#259). */
+export const wholeChecks = (gimmicks: Offers['gimmicks']): readonly EmeraldCheck[] =>
+  gimmicks.includes('max') ? [...WHOLE_CHECKS, 'gimmick'] : WHOLE_CHECKS
 
 export function wantedChecks(
   https: boolean,
@@ -45,6 +111,8 @@ export function wantedChecks(
   { tera, gimmicks }: Offers = { tera: true, gimmicks: [] },
 ): EmeraldCheck[] {
   const unwanted: ReadonlySet<EmeraldCheck> = new Set([
+    ...WHOLE_ONLY,
+    ...RELOAD_ONLY,
     ...(https ? [] : (['secure'] as const)),
     ...(doubles ? [] : DOUBLE_CHECKS),
     // A run's leads hold the Mega Stone or the Z-Crystal and take it first, so no Tera is planned.

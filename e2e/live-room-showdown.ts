@@ -9,7 +9,7 @@ import { packedTeams } from '../scripts/live-teams.ts'
 import { roomGame } from '../src/web/addon/room-game.ts'
 import type { Box } from '../src/web/addon/room-place.ts'
 import { drawGame, type FakeGame, type RoomPage } from './live-room-page.ts'
-import { frameFault, seen } from './live-room-seen.ts'
+import { frameFault, type Screens, seen } from './live-room-seen.ts'
 import { countLoads, framePage, type RoomStack } from './live-room-stack.ts'
 import { type CLIENT_OBJECT, openTabs, type Tabs } from './live-tabs.ts'
 
@@ -66,14 +66,22 @@ export interface RoomPlayer extends BattlePreview {
  * before the first tab opens. */
 interface AtOptions extends FakeGame {
   readonly format?: string
+  /** The team's members that lead, by place; a double names two. */
+  readonly places?: readonly number[]
   readonly before?: (context: BrowserContext) => Promise<void>
+}
+
+function teamOf(format: string) {
+  const team = packedTeams().find((each) => each.format === format)
+  if (team === undefined) throw new Error(`no sample team of ${format}`)
+  return team
 }
 
 export async function atPreview(
   browser: Browser,
   { page, script }: RoomStack,
   client: Client,
-  { format = 'gen5ou', before, ...drawn }: AtOptions = {},
+  { format = 'gen5ou', places, before, ...drawn }: AtOptions = {},
 ): Promise<RoomPlayer> {
   const { origin, origins, sockets } = showdownSetup(client, page)
   // The header says `@noframes`: the add-on never runs in our page's frame.
@@ -82,9 +90,7 @@ export async function atPreview(
   await before?.(tabs.context)
   await drawGame(tabs.context, drawn)
   const loads = countLoads(tabs.context, framePage(page, roomGame(`battle-${format}-1`)?.page))
-  const team = packedTeams().find((each) => each.format === format)
-  if (team === undefined) throw new Error(`no sample team of ${format}`)
-  const found = await clientTab(client, origin, team).preview(tabs, '')
+  const found = await clientTab(client, origin, teamOf(format), places).preview(tabs, '')
   const { s } = found
   await s.setViewportSize({ width: 1600, height: 900 })
   const game = s.frameLocator('#irv-room iframe')
@@ -92,13 +98,52 @@ export async function atPreview(
   return { ...found, client, tabs, game, inFrame, loads }
 }
 
+/** Ends the player's battle and brings the same browser to Team Preview of another, in a new tab. */
+export async function nextPreview(
+  { page }: RoomStack,
+  player: RoomPlayer,
+  format = 'gen5ou',
+): Promise<RoomPlayer> {
+  await forfeit(player)
+  await player.s.close()
+  // The login's cookie would give the name back, and the new tab takes it anew.
+  await player.tabs.context.clearCookies()
+  const { origin } = showdownSetup(player.client, page)
+  const found = await clientTab(player.client, origin, teamOf(format)).preview(player.tabs, '')
+  const { s } = found
+  await s.setViewportSize({ width: 1600, height: 900 })
+  const game = s.frameLocator('#irv-room iframe')
+  return { ...player, ...found, game, inFrame: { page: s, game, faults: [] } }
+}
+
 export const button = ({ s }: RoomPlayer) => s.locator('#irv-play')
 
-/** The frame stands on the scene: on it alone before the lead, else down to the room's foot. */
-export async function onScene(player: RoomPlayer, begun: boolean, message: string): Promise<void> {
+/** The frame stands on the scene: with both screens on it alone before the lead, else down to the
+ * room's foot. */
+export async function onScene(
+  player: RoomPlayer,
+  begun: boolean,
+  message: string,
+  screens: Screens = 2,
+): Promise<void> {
   await expect
-    .poll(async () => frameFault(await seen(player), begun) ?? 'on the scene', { message })
+    .poll(async () => frameFault(await seen(player), begun, screens) ?? 'on the scene', { message })
     .toBe('on the scene')
+}
+
+/** The frame with the top screen ends above Showdown's buttons, at any turn (#257). */
+export const topOnScene = (player: RoomPlayer, message: string) =>
+  onScene(player, true, message, 'top')
+
+/** Goes from the top screen to both, as the player does. */
+export const bothScreens = ({ game }: Pick<RoomPlayer, 'game'>) =>
+  game.getByRole('button', { name: 'Both screens' }).click()
+
+/** Goes to both screens one above the other, down to the room's foot: in a window wider than 4:3
+ * they come beside each other on the scene (#257). */
+export async function stackedScreens(player: Pick<RoomPlayer, 'game'>): Promise<void> {
+  await bothScreens(player)
+  await player.game.getByRole('button', { name: 'Stacked' }).click()
 }
 
 /** Counts the keys in Showdown's page and in the frame from now on. */
@@ -245,4 +290,57 @@ export async function pickLeadInScene(player: RoomPlayer): Promise<void> {
   expect(await seen(player)).toMatchObject({ line: false, muted: false })
   // A click that anything of ours lay over would wait here.
   await leadInScene(player).click({ timeout: 10_000 })
+}
+
+/** "Battle" among the buttons the new client draws into the scene. It opens on this menu at times,
+ * as after a reload, with the moves behind it. */
+export const battleInScene = ({ s, room }: RoomPlayer) =>
+  s.locator(`#room-${room} .overlay-controls button[data-cmd="/movemenu"]`)
+
+/** Picks the first move behind "Battle", as the player does. */
+export async function pickMoveInScene(player: RoomPlayer): Promise<void> {
+  const { s, room } = player
+  const move = s.locator(`#room-${room} .overlay-controls button.movebutton:not(.disabled)`).first()
+  // A click that anything of ours lay over would wait here.
+  await battleInScene(player).click({ timeout: 10_000 })
+  await move.click({ timeout: 10_000 })
+}
+
+/** Writes a turn number of three digits into Showdown's scene, and tells how far under it the
+ * add-on's button begins; negative where the two lie over each other. */
+const clearOfTurn = ({ s, room }: RoomPlayer): Promise<number> =>
+  s.evaluate((id) => {
+    interface Mark {
+      textContent: string
+      getBoundingClientRect(): { top: number; bottom: number }
+    }
+    const { document } = globalThis as unknown as {
+      document: { querySelector(selector: string): Mark }
+    }
+    const turn = document.querySelector(`#room-${id} .turn`)
+    turn.textContent = 'Turn 100'
+    const button = document.querySelector('#irv-play').getBoundingClientRect()
+    return button.top - turn.getBoundingClientRect().bottom
+  }, room)
+
+/** The windows that "Turn 100" is measured in: a full screen, one that scales the scene, and half a
+ * screen. */
+export const TURN_WINDOWS = [
+  [1600, 900],
+  [900, 600],
+  [768, 729],
+] as const
+
+/** The add-on's button begins under "Turn 100" in each of the windows, and the run prints by how
+ * much. Leaves the window at 1600 x 900. */
+export async function expectClearOfTurn(player: RoomPlayer): Promise<void> {
+  const { s, client, room } = player
+  await expect(s.locator(`#room-${room} .turn`)).toBeVisible({ timeout: 60_000 })
+  for (const [width, height] of TURN_WINDOWS) {
+    await s.setViewportSize({ width, height })
+    const message = `${client} client, ${String(width)} wide`
+    await expect.poll(() => clearOfTurn(player), { message }).toBeGreaterThanOrEqual(0)
+    process.stdout.write(`Turn 100, ${message}: ${String(await clearOfTurn(player))} px free\n`)
+  }
+  await s.setViewportSize({ width: 1600, height: 900 })
 }

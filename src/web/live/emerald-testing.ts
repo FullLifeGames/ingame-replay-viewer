@@ -5,13 +5,15 @@ import { expect } from 'vitest'
 
 import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
 import { decodeStream } from '../../gen3/stream/decode'
-import { type MonFix, POSITION, STREAM_OFFSET } from '../../gen3/stream/format'
+import { POSITION, STREAM_OFFSET } from '../../gen3/stream/format'
 import type { Instruction } from '../../gen3/stream/instructions'
 import { decodeText, encodeText } from '../../gen3/text/charset'
 import type { LiveChoice } from '../../live/choice'
 import type { NotShownRow } from '../not-shown-list'
 import type { LiveMirror } from '../wasm/live-channel'
-import { emeraldPlayer, type GameChannel } from './emerald-play'
+import type { GameChannel } from './emerald-parts'
+import type { EmeraldDeps } from './emerald-page'
+import { emeraldPlayer } from './emerald-play'
 import type { Words } from './room-words'
 
 const IDLE: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, gimmick: false, target: 0 }
@@ -26,8 +28,6 @@ function fakeGame() {
   const parts: Instruction[][] = []
   /** What the page asked, in order: `start`, `append`, `close 3`. */
   const asked: string[] = []
-  /** What came with a part for the foe's table, in order (#251, #252). */
-  const corrected: MonFix[] = []
   const take = (more: Uint8Array) => {
     bytes = new Uint8Array([...bytes, ...more])
     const header = new DataView(bytes.buffer)
@@ -37,14 +37,19 @@ function fakeGame() {
     parts.push(instructions.slice(held))
     held = instructions.length
   }
+  /** Whether the game still plays its opening, and how long that is. */
+  let hidden = false
+  let opening = 0
   const channel: GameChannel = {
-    start: (stream) => {
+    start: (stream, count = 0) => {
       asked.push('start')
+      opening = count
+      hidden = count > 0
       take(stream)
     },
-    append: (part, fixes) => {
+    opening: () => hidden,
+    append: (part) => {
       asked.push('append')
-      corrected.push(...fixes)
       take(part)
     },
     close: (menu) => {
@@ -57,9 +62,14 @@ function fakeGame() {
     channel,
     parts,
     asked,
-    corrected,
     /** The op names of the last part. */
     lastOps: () => parts.at(-1)?.map(({ op }) => op) ?? [],
+    /** How many instructions the game plays out of sight. */
+    opening: () => opening,
+    /** The game stands at the turn it went to. */
+    arrives: () => {
+      hidden = false
+    },
     /** The game played the END. */
     finishes: () => {
       over = true
@@ -83,8 +93,14 @@ export const teams = () => ({
 
 export const ROOM = 'battle-gen9ou-1'
 
-/** The live player with the battle that feeds it and a game that is not ready yet. */
-export function emeraldPage(battle = new Gen9Game(teams(), 'gen9ou'), words?: Words) {
+/** The live player with the battle that feeds it and a game that is not ready yet, with the words of
+ * where the page stands, a start or a tab's store of its own, or a room, which names the format. */
+export function emeraldPage(
+  battle = new Gen9Game(teams(), 'gen9ou'),
+  words?: Words,
+  own: Pick<EmeraldDeps, 'start' | 'kept'> = {},
+  room = ROOM,
+) {
   const said: string[] = []
   const chosen: LiveChoice[] = []
   /** Each list the page got, the newest last. */
@@ -100,12 +116,13 @@ export function emeraldPage(battle = new Gen9Game(teams(), 'gen9ou'), words?: Wo
       listed.push(rows)
     },
     words,
+    ...own,
   })
   const game = fakeGame()
   let fed = 0
   /** Passes on the messages that came since the last feed. */
   const feed = () => {
-    for (const text of battle.messages.p1.slice(fed)) live.receive(ROOM, text)
+    for (const text of battle.messages.p1.slice(fed)) live.receive(room, text)
     fed = battle.messages.p1.length
   }
   const play = (p1: string, p2?: string) => {

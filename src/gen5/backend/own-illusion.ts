@@ -55,6 +55,12 @@ function disguiseOf({ order, down, memberOf }: Walk, slot: number): Member | und
   return slot < last ? memberOf(order[last]) : undefined
 }
 
+/** Whether the game shows `member`, under `disguise` if any, as Showdown does with `posed`, the
+ * name it poses by. A Zoroark can have that name itself: undisguised in the game it differs all
+ * the same. */
+const looksAlike = (member: Member, disguise: Member | undefined, posed: string | undefined) =>
+  disguise === undefined ? posed === undefined : (posed ?? member.name) === disguise.name
+
 /** Follows a send-in of the near side, with its row where the game shows another name than the
  * log. */
 function sendIn(walk: Walk, event: EventOf<'switchIn'>, { poses }: OwnSide): Gen5Fallback[] {
@@ -67,8 +73,9 @@ function sendIn(walk: Walk, event: EventOf<'switchIn'>, { poses }: OwnSide): Gen
   walk.disguised.delete(place)
   if (disguise !== undefined) walk.disguised.add(place)
   if (member === undefined) return []
-  const shown = poses.get(event.line) ?? member.name
-  if (shown === (disguise ?? member).name) return []
+  const posed = poses.get(event.line)
+  const shown = posed ?? member.name
+  if (looksAlike(member, disguise, posed)) return []
   return [disguiseFallback(event, ownDisguiseDetail(member.name, disguise?.name, shown))]
 }
 

@@ -41,7 +41,7 @@ export interface Cover {
    * does not run yet. */
   draw: (words: string) => Promise<void>
   /** A plain cover with `words` at once, in place of a picture that is up or on its way; before
-   * the game runs, as `draw`. */
+   * the game runs, as soon as it does. */
   blank: (words: string) => void
   lift: () => void
   /** Lets a game that EmulatorJS's own pause stopped run on, with no cover. */
@@ -63,8 +63,8 @@ class Curtain implements Cover {
   private plain = false
   /** True once the cover with a picture has been up for SAY_MS. */
   private late = false
-  /** True when a draw came before the game ran. */
-  private wanted = false
+  /** The cover asked for before the game ran. */
+  private wanted: 'picture' | 'plain' | undefined
   private readonly page: CoverPage
 
   constructor(page: CoverPage) {
@@ -74,7 +74,7 @@ class Curtain implements Cover {
   draw = (words: string) => {
     this.words = words
     if (!this.page.runs()) {
-      this.wanted = true
+      this.wanted ??= 'picture'
       return Promise.resolve()
     }
     this.moves += 1
@@ -85,11 +85,11 @@ class Curtain implements Cover {
   }
 
   blank = (words: string) => {
+    this.words = words
     if (!this.page.runs()) {
-      void this.draw(words)
+      this.wanted = 'plain'
       return
     }
-    this.words = words
     this.moves += 1
     this.gone += 1
     this.plain = true
@@ -128,13 +128,14 @@ class Curtain implements Cover {
   }
 
   started = () => {
-    if (!this.wanted) return
-    this.wanted = false
-    void this.draw(this.words)
+    const { wanted, words } = this
+    this.wanted = undefined
+    if (wanted === 'plain') this.blank(words)
+    else if (wanted === 'picture') void this.draw(words)
   }
 
   lift = () => {
-    this.wanted = false
+    this.wanted = undefined
     if (this.stop === undefined) return
     const move = ++this.moves
     this.page.drawn(() => {

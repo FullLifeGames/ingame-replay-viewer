@@ -3,10 +3,11 @@
 // `PS`, both read from the window. It looks at what that `send` sends for a pick among the client's
 // own buttons and for its Cancel. In the battle room it finds the scene, asks whether the room is
 // still open and mutes the battle's sound. It sees whether the new client draws its controls into
-// the scene, in `.overlay-controls`. This script reads fourteen files of the client's public
-// source at a ref from GitHub's raw host alone and looks for the names, signatures and build
-// settings the add-on relies on. It prints each anchor found or missing and exits 1 on a missing
-// one. The anchors are names, no copied code. It never asks Showdown's own servers.
+// the scene, in `.overlay-controls`, or under it, in `.battle-controls` with a `.whatdo`. This
+// script reads fourteen files of the client's public source at a ref from GitHub's raw host alone
+// and looks for the names, signatures and build settings the add-on relies on. It prints each
+// anchor found or missing and exits 1 on a missing one. The anchors are names, no copied code. It
+// never asks Showdown's own servers.
 //
 //   node scripts/live-client-check.ts [--ref <ref>]      (master by default)
 //
@@ -86,6 +87,14 @@ export const CLIENT_FILES: readonly ClientFile[] = [
     path: 'play.pokemonshowdown.com/src/oldclient/client-battle.js',
     anchors: [
       { text: '<div class="battle">', role: 'the scene in the old client’s battle room' },
+      {
+        text: 'class="battle-controls" role="complementary"',
+        role: 'the old client’s controls under the scene',
+      },
+      {
+        text: `'<div class="whatdo">' + requestTitle`,
+        role: 'the words of an open request there, by which the page shows the top screen alone',
+      },
       { text: "var buf = '/choose ';", role: 'the old client sends a pick as /choose' },
       { text: "this.send('/undo')", role: 'the old client takes a pick back with /undo' },
     ],
@@ -111,6 +120,18 @@ export const CLIENT_FILES: readonly ClientFile[] = [
       {
         text: 'class="overlay-controls"',
         role: 'the new client’s controls that lie in the scene, off which the frame goes',
+      },
+      {
+        text: 'class="battle-log hasuserlist" room={room} top={battleHeight}',
+        role: 'the new client’s chat right under the scene in a narrow room, with the controls in it',
+      },
+      {
+        text: 'class={`battle-controls',
+        role: 'the new client’s controls under the scene',
+      },
+      {
+        text: '<div class="whatdo">',
+        role: 'the words of an open request there, by which the page shows the top screen alone',
       },
     ],
   },

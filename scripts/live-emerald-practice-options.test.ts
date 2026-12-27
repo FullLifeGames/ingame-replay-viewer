@@ -52,6 +52,19 @@ describe('the options of the run in the battle room (#248)', () => {
     expect(of('--frames out --https')).toThrow('--room')
     expect(of('--frames out --room --turns 2')).toThrow('--turns')
   })
+
+  // Scene: the player reloads Showdown's tab in turn 4 (#260).
+  it('take the turn of a reload', () => {
+    const reload = (args: string) => runOptions(args.split(' ')).room?.reload
+    expect(reload('--frames out --room --reload 4')).toBe(4)
+    expect(reload('--frames out --room --format gen8randombattle --reload 2')).toBe(2)
+    expect(reload('--frames out --room')).toBeUndefined()
+    const of = (args: string) => () => runOptions(args.split(' '))
+    expect(of('--frames out --reload 4')).toThrow('--reload need --room')
+    expect(of('--frames out --room --reload 1')).toThrow('--reload takes a turn from 2, not "1"')
+    expect(of('--frames out --room --reload x')).toThrow('--reload takes a whole number')
+    expect(of('--frames out --room --whole --reload 4')).toThrow('without --whole')
+  })
 })
 
 // Scene: the same command plays a double (#251).
@@ -101,5 +114,40 @@ describe('the formats with a Mega Evolution or a Z-Move (#252)', () => {
       { doubles: false, leads: [1], tera: false, gimmicks: ['mega', 'zmove'] },
       { doubles: true, leads: [1, 0], tera: true, gimmicks: ['mega', 'zmove'] },
     ])
+  })
+})
+
+// Scene: the same command plays a Random Battle, which has no Team Preview (#258).
+describe('the random formats of the run through the add-on (#258)', () => {
+  const FORMATS = ['gen9randombattle', 'gen9randomdoublesbattle'] as const
+
+  it('run in the page’s own tab and in the battle room', () => {
+    for (const format of FORMATS) {
+      for (const more of ['', ' --room']) {
+        const args = `--frames out${more} --format ${format}`.split(' ')
+        expect(runOptions(args).format).toBe(format)
+      }
+    }
+  })
+
+  it('pick no lead, and offer Terastallization', () => {
+    expect(FORMATS.map((format) => runFormat(format))).toEqual([
+      { doubles: false, leads: [], tera: true, gimmicks: [] },
+      { doubles: true, leads: [], tera: true, gimmicks: [] },
+    ])
+  })
+
+  // Scene: Gen 8 has Dynamax and no Terastallization, though no clause of its rules says so (#259).
+  it('play Gen 8’s Random Battle with a Dynamax and no Terastallization', () => {
+    for (const more of ['', ' --room', ' --room --whole']) {
+      const args = `--frames out${more} --format gen8randombattle`.split(' ')
+      expect(runOptions(args).format).toBe('gen8randombattle')
+    }
+    expect(runFormat('gen8randombattle')).toEqual({
+      doubles: false,
+      leads: [],
+      tera: false,
+      gimmicks: ['max'],
+    })
   })
 })

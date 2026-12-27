@@ -4,7 +4,7 @@
 import type { Protocol } from '@pkmn/protocol'
 import { describe, expect, it } from 'vitest'
 
-import type { MonFix } from '../src/gen3/stream/format'
+import type { Instruction } from '../src/gen3/stream/instructions'
 import { speciesOf } from '../src/gen3/tables/lookup'
 import { decodeText, encodeText } from '../src/gen3/text/charset'
 import { BAG_LINE } from '../src/web/live/emerald-words'
@@ -92,31 +92,48 @@ describe('whole doubles played by keys (#251)', () => {
     )
   })
 
-  // The party table of a live battle is fixed before the foe's Urshifu shows its forme; the part
-  // that brings it in corrects it, and the run compares its species from then on.
+  // The party table of a live battle is fixed before the foe's Urshifu shows its forme; a MON in
+  // the part that brings it in holds it, and the run compares its species from then on.
   it('brings the foe’s Urshifu in after the leads, in the forme Team Preview hid', LIMIT, () => {
-    const corrected: MonFix[] = []
+    const arrived: Extract<Instruction, { op: 'mon' }>[] = []
     class Seen extends DryGame {
-      override append(part: Uint8Array, fixes: readonly MonFix[] = []) {
-        corrected.push(...fixes)
-        super.append(part, fixes)
+      override arrive(instruction: (typeof arrived)[number]) {
+        arrived.push(instruction)
+        super.arrive(instruction)
       }
     }
     dryRun(LIVE_SEEDS.vgc, (stream) => new Seen(stream), VGC)
     const { number: species } = speciesOf('Urshifu-Rapid-Strike')
-    expect(corrected).toEqual([{ slot: 2, species, shiny: false }])
+    expect(arrived.map(({ slot, mon }) => [slot, mon.species, mon.shiny])).toEqual([
+      [2, species, false],
+    ])
   })
 
-  // Without the species the part brings, the game would keep the preview's base forme.
+  // Without the MON the game would keep the preview's base forme.
   it('fails at the menu where the game keeps the base forme', LIMIT, () => {
     class Deaf extends DryGame {
-      override append(part: Uint8Array) {
-        super.append(part)
+      override arrive() {
+        // It misses the MON.
       }
     }
     expect(() => dryRun(LIVE_SEEDS.vgc, (stream) => new Deaf(stream), VGC)).toThrow(
       'far slot 3 (Urshifu-Rapid-Strike): another species in the game',
     )
+  })
+})
+
+// Scene: both of the player's Pokémon have fainted and one is left. The player presses B in the left
+// list, which leaves that place empty, and sends it to the right one (#261).
+describe('the last Pokémon goes to the right place (#261)', () => {
+  it('doubles-last leaves the left list once and sends the last one in on the right', LIMIT, () => {
+    const { result } = dryRun(LIVE_SEEDS['doubles-last'], undefined, setupOf('doubles-last'))
+    expect(() => {
+      checkScenes('doubles-last', result.scenes)
+    }).not.toThrow()
+    expect(result.scenes).toEqual({ leftEmpty: 1, lastSent: 1 })
+    expect(result.when).toEqual({ leftEmpty: 12, lastSent: 12 })
+    const { winner, turns, menus } = result
+    expect({ winner, turns, menus }).toEqual({ winner: 'p2', turns: 17, menus: 40 })
   })
 })
 

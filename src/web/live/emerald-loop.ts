@@ -6,6 +6,7 @@
 // draw such a frame no more, so there a timer takes the loop over while no animation frame comes.
 import { FRAME_HEIGHT, FRAME_WIDTH } from '../wasm/frame'
 import { readFrame } from '../wasm/frame-swap'
+import { stillOpening } from '../wasm/opening'
 import { grant, holdKeys, readStatus } from '../wasm/protocol'
 import type { Run } from '../wasm/run'
 import type { KeyHolder } from './keys'
@@ -34,7 +35,8 @@ export function drawLoop({ canvas, current, holder, tick, keepsOn = false }: Loo
     // A frame's stamp may lie before the timer's last look, and the clock counts forward alone.
     last = Math.max(last, now)
     const run = current()
-    if (run !== undefined) {
+    // On the way to a battle's turn nothing is granted or drawn (#260).
+    if (run !== undefined && !stillOpening(run, now)) {
       const status = readStatus(run.control)
       grant(run.control, run.clock.allowed(last, status.frame))
       holdKeys(run.control, holder.bits(status.frame))

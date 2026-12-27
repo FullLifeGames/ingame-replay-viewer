@@ -6,7 +6,7 @@ import type { SlotDescription } from '../../patch/slot'
 import { RunFailure } from '../wasm/failures'
 import type { GameModule } from '../wasm/game'
 import { readLiveLayout } from '../wasm/live'
-import { createShared, writeStatus } from '../wasm/protocol'
+import { createShared, writeOpening, writeStatus } from '../wasm/protocol'
 import { liveSide, partsWritten } from '../wasm/live-channel'
 import { readReadIds } from '../wasm/reads'
 import { type Built, type Picked, type Run, startRun, stopRun, watchRun } from '../wasm/run'
@@ -45,7 +45,7 @@ describe('the channel of an Emerald run', () => {
   it('hands the run a live buffer that takes a part as soon as start returns', () => {
     const { channel, run } = opened()
     channel.start(STREAM)
-    channel.append(new Uint8Array([1, 2]), [])
+    channel.append(new Uint8Array([1, 2]))
     expect(run()).toBe(RUN)
     expect(picked().stream).toBe(STREAM)
     expect([...partsWritten(picked().live)]).toEqual([1, 2])
@@ -54,15 +54,15 @@ describe('the channel of an Emerald run', () => {
   it('leaves the room that the slot has after the stream', () => {
     const { channel } = opened()
     channel.start(STREAM)
-    channel.append(new Uint8Array(20), [])
+    channel.append(new Uint8Array(20))
     expect(() => {
-      channel.append(new Uint8Array(1), [])
+      channel.append(new Uint8Array(1))
     }).toThrow('room for 0 more')
   })
 
   it('does nothing before the run and shows an idle menu', () => {
     const { channel, run, stop } = opened()
-    channel.append(new Uint8Array([1]), [])
+    channel.append(new Uint8Array([1]))
     channel.close(1)
     stop()
     expect(run()).toBeUndefined()
@@ -70,6 +70,18 @@ describe('the channel of an Emerald run', () => {
     channel.start(STREAM)
     expect([...partsWritten(picked().live)]).toEqual([])
     expect(stopRun).not.toHaveBeenCalled()
+  })
+
+  // Scene: a battle past turn 1, which the game goes to out of sight (#260).
+  it('hands the run its opening, and says while the game plays it', () => {
+    const { channel } = opened()
+    expect(channel.opening()).toBe(false)
+    channel.start(STREAM, 12)
+    expect(picked().opening).toBe(12)
+    writeOpening(RUN.control, 12)
+    expect(channel.opening()).toBe(true)
+    writeOpening(RUN.control, 0)
+    expect(channel.opening()).toBe(false)
   })
 
   it('says that the game finished once the run reports it', () => {
@@ -95,6 +107,27 @@ describe('the channel of an Emerald run', () => {
     } as unknown as GameModule
     liveSide(picked().live, layout, BUILT.slot, ids).beforeTick(module)
     expect(outcome()).toBe('nearWon')
+  })
+
+  it('shows both parties as the worker saw them at a menu, and none before a run (#261)', () => {
+    const { channel, parties } = opened()
+    expect(parties()).toBeUndefined()
+    channel.start(STREAM)
+    expect(parties()).toBeUndefined()
+    const layout = readLiveLayout(liveHeader)
+    const ids = readReadIds(readsHeader)
+    const memory = new Uint8Array(layout.size)
+    new DataView(memory.buffer).setUint16(layout.offsets.menu, 1, true)
+    memory[layout.offsets.state] = layout.states.open
+    const module = {
+      HEAPU8: memory,
+      _IrvWasm_Live: () => 0,
+      _IrvWasm_Outcome: () => ids.outcomes.none,
+      _IrvWasm_PartyValue: () => 7,
+    } as unknown as GameModule
+    liveSide(picked().live, layout, BUILT.slot, ids).beforeTick(module)
+    expect(parties()?.menu).toBe(1)
+    expect(parties()?.far[5]).toEqual({ species: 7, level: 7, hp: 7, maxHp: 7, status: 7 })
   })
 
   // Scene: the interpreter refused a part, stopped on its refusal screen and set `error`; it never

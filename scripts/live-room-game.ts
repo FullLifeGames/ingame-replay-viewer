@@ -102,9 +102,15 @@ export async function refreshStore(game: GamePage, store: Map<string, unknown>):
 export const lastSent = (game: GamePage): Promise<number | undefined> =>
   game.evaluate(() => (globalThis as unknown as AddonScope).irvAddon.sent()?.press)
 
+/** The words of `selector` as the player sees them: none where it is hidden, which `textContent`
+ * would read all the same (#260). */
+export async function shownText(game: Pick<Page, 'locator'>, selector: string): Promise<string> {
+  const element = game.locator(selector)
+  return (await element.isVisible()) ? (await element.innerText()).trim() : ''
+}
+
 /** The line above the game. */
-export const lineAbove = async (game: GamePage): Promise<string> =>
-  (await game.locator('#above-game p').textContent()) ?? ''
+export const lineAbove = (game: GamePage): Promise<string> => shownText(game, '#above-game p')
 
 /** Whether the page asks for the game file: no picture of the run may show that. */
 export const asksForFile = (game: GamePage): Promise<boolean> =>

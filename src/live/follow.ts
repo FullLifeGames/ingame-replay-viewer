@@ -10,8 +10,8 @@
 
 import { messageOf } from './message'
 import type { Message } from './message'
-import { refusesPick } from './own-pick'
-import { BATTLE_ROOM, isRecord, NO_RELAY } from './relay'
+import { picksAfter } from './own-pick'
+import { BATTLE_ROOM, isRecord, NO_RELAY, sameBattle } from './relay'
 import type { Command, Relay, TabUser } from './relay'
 import type { LogLine } from '../script/lines'
 
@@ -38,6 +38,17 @@ function noticeOf(body: string): 'left' | 'gone' | 'refused' | undefined {
   if (kind === 'deinit') return 'left'
   if (kind === 'noinit') return reason === 'nonexistent' ? 'gone' : 'refused'
   return undefined
+}
+
+/**
+ * The other ID that a message gives the battle's `room`: the server renames it with a `|noinit|`
+ * when the battle becomes private or public, both clients keep the room under the new ID, and all
+ * that follows comes under it (#260).
+ */
+function newRoom(room: string, body: string): string | undefined {
+  const [, kind, reason, to = ''] = (body.split('\n', 1)[0] ?? '').split('|')
+  const renamed = kind === 'noinit' && reason === 'rename'
+  return renamed && BATTLE_ROOM.test(to) && sameBattle(room, to) ? to : undefined
 }
 
 /** The `rqid` of a request's JSON; none for `null`, an empty request or one it cannot read. */
@@ -83,7 +94,7 @@ function withUser(relay: Relay, text: string): Relay {
  * holds and asks to join again. */
 const dueAfter = (relay: Relay, message: Message): Relay =>
   relay.watched && relay.rejoin === undefined && asksPlayer(message)
-    ? { ...relay, messages: [], requestId: undefined, rejoin: 'due' }
+    ? { ...relay, messages: [], requestId: undefined, rejoin: 'due', fromStart: undefined }
     : relay
 
 /** The relay after a battle message of its own room: a join starts the list anew, the rest goes on it. */
@@ -96,6 +107,7 @@ function messaged(relay: Relay, room: string, body: string): Relay {
     const joins = relay.joins + 1
     const watched = relay.user === 'guest'
     const state = 'playing' as const
+    const fromStart = relay.fromStart === true || turnOf([body]) <= 1
     const joined = {
       ...relay,
       room,
@@ -106,15 +118,16 @@ function messaged(relay: Relay, room: string, body: string): Relay {
       ended,
       mine,
       watched,
+      fromStart,
     }
     return dueAfter({ ...joined, rejoin: undefined }, message)
   }
   if (relay.state === 'reload') return relay
   const requestId = requestIdAfter(relay.requestId, message)
-  const own = refusesPick(message.lines) ? undefined : relay.own
+  const picks = picksAfter(relay, message.lines)
   const ran = relay.ended || ended
   return dueAfter(
-    { ...relay, messages: [...relay.messages, body], requestId, ended: ran, mine, own },
+    { ...relay, messages: [...relay.messages, body], requestId, ended: ran, mine, ...picks },
     message,
   )
 }
@@ -152,6 +165,9 @@ export interface Followed {
   readonly turn: number
   /** The battle has its win or tie. */
   readonly ended: boolean
+  /** The tab came past turn 1, or it does not know the turn: it reloaded, joined as a guest or
+   * missed its join. A join after a lost connection makes no tab late. */
+  readonly late: boolean
 }
 
 const TURNS = /^\|turn\|(\d+)/gm
@@ -166,9 +182,10 @@ function turnOf(messages: readonly string[]): number {
 }
 
 /** The battle the tab follows: none for one the player only watches, or one gone for the tab. */
-export function followedOf({ room, messages, state, ended, mine }: Relay): Followed | undefined {
+export function followedOf(relay: Relay): Followed | undefined {
+  const { room, messages, state, ended, mine, fromStart } = relay
   if (room === undefined || !mine || state === 'gone') return undefined
-  return { room, turn: turnOf(messages), ended }
+  return { room, turn: turnOf(messages), ended, late: fromStart !== true }
 }
 
 /** The relay of a battle that is gone for the tab: it writes that state and asks no join. */
@@ -177,6 +194,7 @@ const letGo = (relay: Relay): Relay => ({
   state: 'gone',
   requestId: undefined,
   rejoin: undefined,
+  fromStart: undefined,
 })
 
 /** The relay after a message of its own room once the tab asked to join it again: the join counts,
@@ -203,12 +221,27 @@ function ownRoom(relay: Relay, room: string, body: string): Relay {
   return messaged(relay, room, body)
 }
 
+/** The relay in the battle's room `to`. A join that is on its way goes to the ID that is gone, so
+ * the tab asks again. */
+const movedTo = (relay: Relay, to: string): Relay => ({
+  ...relay,
+  room: to,
+  rejoin: relay.rejoin && 'due',
+})
+
+/** Whether a text of `room` is one of the tab's own battle: the room it holds, or a join of the
+ * same battle under its other ID, whose change came while the connection was down. */
+const isOwn = (relay: Relay, room: string, body: string): boolean =>
+  room === relay.room || (sameBattle(room, relay.room) && messageOf(body).joins)
+
 /** The relay after one text the Showdown client receives, with its room line. */
 export function relayed(relay: Relay, text: string): Relay {
   const battle = battleOf(text)
   if (!battle) return withUser(relay, text)
   const { room, body } = battle
-  if (room === relay.room) return ownRoom(relay, room, body)
+  const to = room === relay.room ? newRoom(room, body) : undefined
+  if (to !== undefined) return movedTo(relay, to)
+  if (isOwn(relay, room, body)) return ownRoom(relay, room, body)
   return holds(relay) || noticeOf(body) !== undefined ? relay : elsewhere(relay, room, body)
 }
 

@@ -5,13 +5,12 @@ import type { Side } from '../../script/types'
 import { Gen3Error } from '../errors'
 import { encodeText, EOS } from '../text/charset'
 import { chooseBytes } from './choose'
-import { fieldBytes } from './fields'
+import { fieldBytes, recordBytes } from './fields'
 import {
   BACKGROUND,
   BATTLE_TYPE,
   DEFAULT_BACKGROUND,
   MON,
-  MON_OFFSET,
   OP,
   PRINT_SIZE,
   monOffset,
@@ -25,7 +24,6 @@ import {
 } from './format'
 import {
   LAYOUT,
-  MON_FIELDS,
   TRAINER_FIELDS,
   type Fields,
   type FixedOp,
@@ -34,7 +32,9 @@ import {
   type Stream,
 } from './instructions'
 import { checkEnding } from './live'
+import { monBytes, monRecord } from './mon'
 import { checkOrder } from './order'
+import { setBytes } from './set'
 import { checkTeams } from './teams'
 
 const SIDES = Object.keys(SIDE) as Side[]
@@ -64,7 +64,9 @@ const sized = (operands: readonly number[]) => [operands.length, ...operands]
 
 function operandsOf(instruction: Instruction): number[] {
   if (instruction.op === 'print') return printBytes(instruction.text)
-  return instruction.op === 'choose' ? chooseBytes(instruction) : operandBytes(instruction)
+  if (instruction.op === 'choose') return chooseBytes(instruction)
+  if (instruction.op === 'mon') return monBytes(instruction)
+  return instruction.op === 'set' ? setBytes(instruction) : operandBytes(instruction)
 }
 
 /** The flags byte: a bit for each STREAM_FLAG that the stream sets. */
@@ -94,20 +96,9 @@ function partyBytes(side: Side, party: Party): Uint8Array {
   const bytes = new Uint8Array(STREAM.partySize * MON.size)
   party.forEach((mon, slot) => {
     if (mon !== null) {
-      bytes.set(recordBytes(MON_FIELDS, MON_OFFSET, MON.size, mon), slot * MON.size)
+      bytes.set(monRecord(mon), slot * MON.size)
     }
   })
-  return bytes
-}
-
-function recordBytes<T extends object>(
-  fields: Fields<T>,
-  offsets: Readonly<Record<keyof T & string, number>>,
-  size: number,
-  record: T,
-): Uint8Array {
-  const bytes = new Uint8Array(size)
-  for (const [name, kind] of fields) bytes.set(fieldBytes(kind, record[name], name), offsets[name])
   return bytes
 }
 

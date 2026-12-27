@@ -33,6 +33,37 @@ const RANGES = {
   slot: [0, STREAM.partySize - 1],
 } as const
 
+/** A record's fields, each by its name. */
+type RecordFields<T> = readonly (readonly [name: keyof T & string, kind: Kind])[]
+
+type Offsets<T> = Readonly<Record<keyof T & string, number>>
+
+/** A record of `size` bytes with each field at its offset. */
+export function recordBytes<T extends object>(
+  fields: RecordFields<T>,
+  offsets: Offsets<T>,
+  size: number,
+  record: T,
+): Uint8Array {
+  const bytes = new Uint8Array(size)
+  for (const [name, kind] of fields) bytes.set(fieldBytes(kind, record[name], name), offsets[name])
+  return bytes
+}
+
+/** The record that starts at `record`; each field's label starts with `label`. */
+export function readRecord<T extends object>(
+  fields: RecordFields<T>,
+  offsets: Offsets<T>,
+  record: Uint8Array,
+  { label }: { readonly label: string },
+): T {
+  const values: Record<string, unknown> = {}
+  for (const [name, kind] of fields) {
+    values[name] = readField(kind, record, offsets[name], `${label} ${name}`)
+  }
+  return values as T
+}
+
 export function fieldSize(kind: Kind): number {
   if (kind === 'u16') return 2
   if (typeof kind !== 'object' || 'enum' in kind) return 1

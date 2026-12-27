@@ -1,3 +1,4 @@
+import type { Protocol } from '@pkmn/protocol'
 import { describe, expect, it } from 'vitest'
 
 import { Gen9Game } from '../src/gen3/live-sim-testing.ts'
@@ -12,6 +13,7 @@ import {
 } from './live-emerald-practice-double.ts'
 import { runFormat, type RunFormat } from './live-emerald-practice-options.ts'
 import { pickChoice, seededRandom } from './live-opponent.ts'
+import { backKeys } from './wasm-run-choose-keys.ts'
 import { PRACTICE_TEAMS } from './live-teams.ts'
 
 /** Whole battles take a few seconds beside other specs. */
@@ -83,6 +85,54 @@ describe('the near side’s picks of the run in a double (#251)', () => {
     expect(at.place).toBe(0)
     expect(nameAt(at)).toBe(request.side?.pokemon[0]?.name)
     expect(askedPlaces(request)).toEqual([0, 1])
+  })
+})
+
+// Scene: both near Pokémon fainted and one is left. B in the left list leaves that place empty, and
+// the right one gets it (#261).
+describe('a way back in the left list of a double’s switch (#261)', () => {
+  const species = ['Gogoat', 'Raikou', 'Snorlax']
+  const request = {
+    requestType: 'switch',
+    rqid: 7,
+    forceSwitch: [true, true],
+    side: {
+      id: 'p1',
+      pokemon: species.map((name, at) => ({
+        name,
+        speciesForme: name,
+        active: at < 2,
+        fainted: at < 2,
+      })),
+    },
+  } as unknown as Protocol.Request
+
+  const last = (round: DoubleRound) => {
+    const at = round.open(request, '')
+    return round.made(at, roomDoubleAct(at, 'forced', seededRandom(1)))
+  }
+
+  it('asks the right place after it, and answers with a pass on the left', () => {
+    const round = new DoubleRound(species)
+    const left = round.open(request, '')
+    expect([left.place, left.choose().back]).toEqual([0, true])
+    expect(round.made(left, { kind: 'back', keys: backKeys() })).toBeUndefined()
+    const right = round.open(request, '')
+    expect([right.place, right.choose().position, right.choose().back]).toEqual([
+      1,
+      'nearRight',
+      true,
+    ])
+    expect(last(round)).toBe('pass, switch 3|7')
+  })
+
+  it('goes back to the left place from the right one', () => {
+    const round = new DoubleRound(species)
+    const back = { kind: 'back', keys: backKeys() } as const
+    round.made(round.open(request, ''), back)
+    round.made(round.open(request, ''), back)
+    expect(round.open(request, '').place).toBe(0)
+    expect(last(round)).toBe('switch 3, pass|7')
   })
 })
 

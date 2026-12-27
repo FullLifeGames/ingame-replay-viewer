@@ -8,6 +8,7 @@ import type { PRNG } from '@pkmn/sim'
 import { seen, type Seen } from '../e2e/live-room-seen.ts'
 import type { SetSize } from '../e2e/live-room-windows.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
+import { DOUBLES_FORMAT } from '../src/web/practice/live-names.ts'
 import { livePage } from './gen5-live-page.ts'
 import {
   checkParties,
@@ -93,6 +94,7 @@ async function keptWrite({ report, module }: RoomRun, game: RoomGame): Promise<v
       () => game.locator('#room-name').isEnabled(),
       KEPT_MS,
     )
+    // textContent on purpose: the line's panel is closed here, and the check is of its words.
     const line = (await game.locator('#room-kept-line').textContent()) ?? ''
     report.check(
       'kept',
@@ -187,44 +189,55 @@ export async function startGame(run: RoomRun, room: string, asks: boolean): Prom
   const sound = await openSound(run, game)
   log(`the sound: ${JSON.stringify(sound)}`)
   await hook(game).uncapped()
-  const friend = friendIn(run.options.client, run.blue, room, run.prng)
+  const chance = {
+    random: (below: number) => run.prng.random(below),
+    double: run.options.format === DOUBLES_FORMAT,
+  }
+  const friend = friendIn(run.options.client, run.blue, room, chance)
   const ctx = gameCtx(run, room, game, friend)
   return { run, room, game, ctx, friend, before, pressed, sound, turn: { from: pressed } }
 }
 
-/** Listens at a menu, at the game's normal pace. A context that stands still would hold the core. */
-export async function listen({ run, game, sound }: RoomBattle): Promise<void> {
+/** Listens at a menu, at the game's normal pace, for the check `name`. A context that stands still
+ * would hold the core. */
+export async function listen(
+  { run, game, sound }: RoomBattle,
+  name: 'sound' | 'reloadBack' = 'sound',
+): Promise<void> {
   if (sound.deaf) {
-    run.report.open('sound', `this machine has no sound device; it took ${sound.by}`)
+    run.report.open(name, `this machine has no sound device; it took ${sound.by}`)
     return
   }
   if (sound.state !== 'running') {
-    run.report.check('sound', false, `the context is ${sound.state} after ${sound.by}`)
+    run.report.check(name, false, `the context is ${sound.state} after ${sound.by}`)
     return
   }
   await hook(game).uncapped(false)
   await pause(LISTEN_AFTER_MS)
   const { ok, line } = heardIn(await readSamples(game))
   await hook(game).uncapped()
-  run.report.check('sound', ok, `running after ${sound.by}; ${line}`)
+  run.report.check(name, ok, `running after ${sound.by}; ${line}`)
 }
 
+/** What a menu comes after: its name, and the ID of the request that the run answered there. */
+export type Before = Pick<OpenMenu, 'name'> & Partial<Pick<OpenMenu, 'rqid'>>
+
 /** Waits for the game's next menu, with both parties read there; throws at the battle's end. */
-async function menuWithin({ ctx, run }: RoomBattle, ms: number, after: string): Promise<OpenMenu> {
-  const open = await within(waitMenu(ctx), ms, `the wait for the menu after ${after}`)
-  if (open === 'end')
-    throw new Error(`the battle ended after ${after}, before the run's scenes did`)
+async function menuWithin({ ctx, run }: RoomBattle, ms: number, after: Before): Promise<OpenMenu> {
+  const { name, rqid } = after
+  const open = await within(waitMenu(ctx, rqid), ms, `the wait for the menu after ${name}`)
+  if (open === 'end') throw new Error(`the battle ended after ${name}, before the run's scenes did`)
   await checkBoxes(run.red, run.report.misses, open.name)
   await checkParties(ctx, open.name)
   return open
 }
 
-export const nextMenu = (battle: RoomBattle, after: string): Promise<OpenMenu> =>
+export const nextMenu = (battle: RoomBattle, after: Before): Promise<OpenMenu> =>
   menuWithin(battle, TURN_MS, after)
 
 /** The first menu of the battle, and how long it took from the press. */
 export async function firstMenu(battle: RoomBattle): Promise<{ open: OpenMenu; took: string }> {
-  const open = await menuWithin(battle, FIRST_MENU_MS, 'the press')
+  const open = await menuWithin(battle, FIRST_MENU_MS, { name: 'the press' })
   return { open, took: seconds(battle.pressed) }
 }
 

@@ -26,7 +26,9 @@ describe('the near party slots of a live battle (#251)', () => {
   })
 
   it('knows each op that names a party slot, so none slips by the map', () => {
+    // MON and SET name a slot too, and come from the page with the game's slot already.
     expect(SLOT_OPS.toSorted()).toEqual([
+      'disguise',
       'illusionOff',
       'item',
       'maxHp',

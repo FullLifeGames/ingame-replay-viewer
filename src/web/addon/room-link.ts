@@ -4,7 +4,17 @@
 // its first message says that it is there. A frame that says nothing for PORT_MS is silent: the page
 // server is down, the browser refused the frame, or the page took no port.
 
-import { hearWords, PORT_MS, sayWord, TO_SHOWDOWN, type ToPage } from '../live/room-port'
+import {
+  hearWords,
+  isStandWord,
+  isView,
+  PORT_MS,
+  sayWord,
+  TO_SHOWDOWN,
+  type ToPage,
+  type StandWord,
+  type ViewWord,
+} from '../live/room-port'
 import type { PortStore } from './port-store'
 
 export interface LinkParts {
@@ -20,8 +30,13 @@ export interface LinkParts {
     readonly back: () => void
     /** The player pressed "Close the game". */
     readonly closed: () => void
-    /** The page's game waits for the battle to begin, or no longer does. A load ends the wait. */
-    readonly waits: (on: boolean) => void
+    /** The page's game waits for the battle to begin, or no longer does; neither is known of a page
+     * that just loaded and has said nothing. */
+    readonly waits: (on: boolean | undefined) => void
+    /** The page says which of the game's screens it shows (#257). */
+    readonly view: (view: ViewWord) => void
+    /** The page says where the player wants both screens. */
+    readonly stand: (word: StandWord) => void
   }
 }
 
@@ -49,7 +64,7 @@ export function frameLink({ store, hand, heard }: LinkParts): FrameLink {
   }
   const loaded = () => {
     wait()
-    heard.waits(false)
+    heard.waits(undefined)
     const { port1, port2 } = new MessageChannel()
     port = port1
     port1.addEventListener('message', () => {
@@ -62,6 +77,8 @@ export function frameLink({ store, hand, heard }: LinkParts): FrameLink {
       if (port !== port1) return
       if (word === 'back') heard.back()
       else if (word === 'close') heard.closed()
+      else if (isView(word)) heard.view(word)
+      else if (isStandWord(word)) heard.stand(word)
       else heard.waits(word === 'waiting')
     })
     store.connect(port1)
@@ -77,6 +94,7 @@ export function frameLink({ store, hand, heard }: LinkParts): FrameLink {
     end: () => {
       clearTimeout(timer)
       port = undefined
+      store.disconnect()
     },
   }
 }

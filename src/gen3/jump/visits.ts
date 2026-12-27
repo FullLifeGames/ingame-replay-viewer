@@ -32,6 +32,25 @@ export const returning = (rest: readonly Instruction[]): ReadonlySet<string> =>
     ),
   )
 
+/** What may still come after the catch-up: the party slots that enter again, by `slotKey`, and the
+ * sides where a disguise may end. */
+export interface Ahead {
+  readonly again: ReadonlySet<string>
+  readonly ends: ReadonlySet<Side>
+}
+
+/** What comes in `rest`, a replay from a TURN on. */
+export const aheadIn = (rest: readonly Instruction[]): Ahead => ({
+  again: returning(rest),
+  ends: new Set(rest.flatMap((one) => (one.op === 'illusionOff' ? [sideOf(one.side)] : []))),
+})
+
+/** What may come in a live battle, whose rest nobody knows (#260): everything. */
+export const anythingAhead = ({ parties }: Pick<BattleState, 'parties'>): Ahead => ({
+  again: new Set(SIDES.flatMap((side) => parties[side].map((_, slot) => slotKey(side, slot)))),
+  ends: new Set(SIDES),
+})
+
 /** A position that has had a Pokémon, with its party slot. */
 export interface Placed {
   readonly side: BattlerPosition
@@ -74,9 +93,11 @@ const marksWhereItLeft = (
 }
 
 /** A Pokémon's time at a position: its entry, then what its party slot and its looks play. */
-interface Visit {
+export interface Visit {
   readonly entry: Pick<OpOf<'switchIn'>, 'slot' | 'hp' | 'status'>
   readonly marks: readonly Instruction[]
+  /** The party slot that the Pokémon shows as (DISGUISE). */
+  readonly disguise?: number | undefined
 }
 
 /** How the catch-up shows a form: at once on the Pokémon that stays, not at all on a visit. */
@@ -124,7 +145,7 @@ const isTaken = ({ op }: Instruction) => op === 'tera' || op === 'dynamax'
 function takenApart(place: PlaceState, stays: Visit, ends: boolean): Visit[] {
   if (!ends || place.took !== undefined || !stays.marks.some(isTaken)) return [stays]
   const earlier = { entry: stays.entry, marks: stays.marks.filter(isTaken) }
-  return [earlier, { entry: stays.entry, marks: stays.marks.filter((one) => !isTaken(one)) }]
+  return [earlier, { ...stays, marks: stays.marks.filter((one) => !isTaken(one)) }]
 }
 
 /**
@@ -142,7 +163,7 @@ function lastVisit(one: Placed, placed: readonly Placed[], again: ReadonlySet<st
   if (species !== settledSpecies(slot)) {
     marks.push(formOp(side, { species, look }, 'disguise', false))
   }
-  return { entry: { slot: place.slot, hp, status }, marks }
+  return { entry: { slot: place.slot, hp, status }, marks, disguise: place.disguise }
 }
 
 /** The slots of `side` that no position names and that enter again in the rest of the replay. */
@@ -162,10 +183,9 @@ const benched = (
 export function visitsOf(
   state: BattleState,
   placed: readonly Placed[],
-  rest: readonly Instruction[],
+  { again, ends }: Ahead,
 ): ReadonlyMap<BattlerPosition, readonly Visit[]> {
   const visits = new Map(placed.map(({ side }) => [side, [] as Visit[]]))
-  const again = returning(rest)
   for (const party of SIDES) {
     const own = placed.map(({ side }) => side).filter((side) => sideOf(side) === party)
     for (const { slot, index } of benched(state, placed, party, again)) {
@@ -178,13 +198,10 @@ export function visitsOf(
       own.push(...own.splice(0, 1))
     }
   }
-  const endings = new Set(
-    rest.flatMap((one) => (one.op === 'illusionOff' ? [sideOf(one.side)] : [])),
-  )
   for (const one of placed) {
     const stays = lastVisit(one, placed, again)
-    const ends = isOut(one) && endings.has(sideOf(one.side))
-    visits.get(one.side)?.push(...takenApart(one.place, stays, ends))
+    const ending = isOut(one) && ends.has(sideOf(one.side))
+    visits.get(one.side)?.push(...takenApart(one.place, stays, ending))
   }
   return visits
 }

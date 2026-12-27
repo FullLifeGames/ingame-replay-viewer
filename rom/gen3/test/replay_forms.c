@@ -1,6 +1,7 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_anim.h"
+#include "battle_gimmick.h"
 #include "pokemon.h"
 #include "sprite.h"
 #include "test/replay_test.h"
@@ -181,6 +182,28 @@ REPLAY_TEST("A lasting FORM_CHANGE with no look comes back at the next SWITCH_IN
     THEN
     {
         EXPECT_EQ(farMon->species, SPECIES_PALAFIN_HERO);
+    }
+}
+
+// A Terastallized Hangry Morpeko stays hungry: Showdown ends its form changes for good (#258), so the
+// stream marks the form it has on already as lasting.
+REPLAY_TEST("A lasting FORM_CHANGE with no look keeps the form the mon has on, for a Tera and after it")
+{
+    STREAM
+    {
+        StartBattle(SPECIES_MORPEKO_FULL_BELLY);
+        ReplayStream_FormChange(REPLAY_SIDE_FAR, SPECIES_MORPEKO_HANGRY);
+        ReplayStream_FormChangeAs(REPLAY_SIDE_FAR, SPECIES_MORPEKO_HANGRY, REPLAY_FORM_LOOK_NONE, TRUE);
+        ReplayStream_Tera(REPLAY_SIDE_FAR, TYPE_FAIRY);
+        SwitchOutAndBack();
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(farMon->species, SPECIES_MORPEKO_HANGRY);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES), SPECIES_MORPEKO_HANGRY);
+        EXPECT_EQ(GetActiveGimmick(REPLAY_POSITION_FAR), GIMMICK_TERA);
+        EXPECT_EQ(ReplayTest_FrameAtOpStart(5) - ReplayTest_FrameAtOpStart(4), 1); // it draws nothing
     }
 }
 

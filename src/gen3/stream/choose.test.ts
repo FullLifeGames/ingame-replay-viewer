@@ -84,6 +84,15 @@ describe('CHOOSE in the stream (#191)', () => {
     expect(decodeStream(encodeStream(stream))).toEqual(stream)
   })
 
+  // Scene: one Pokémon is left for two empty places, and B in the left list leaves that place empty.
+  it("takes a way back at the near left of a switch's list alone (#261)", () => {
+    const stream = streamWithLeads([{ ...(CHOOSE_SWITCH as Choose), back: true }, END])
+    expect(decodeStream(encodeStream(stream))).toEqual(stream)
+    expect(() => encodeInstruction({ ...(CHOOSE_REVIVE as Choose), back: true })).toThrow(
+      "choose back stands at the near left, where only a switch's list may have it",
+    )
+  })
+
   it('refuses a CHOOSE of size 28 and of size 32', () => {
     const operands = chooseBytes(CHOOSE_TURN as Choose)
     expect(OP_SIZE.choose).toBe(31)
@@ -201,10 +210,10 @@ describe('CHOOSE in the stream (#191)', () => {
       /^choose taken 7 is outside 0 to 6$/,
     ],
     [
-      'a way back at the near left, which is asked first',
+      "a way back at the near left of a turn's menu",
       turnWith({ back: true }),
       patchedTurn(CHOOSE_OFFSET.back, [1]),
-      /^choose back stands at the near left, which has none before it$/,
+      /^choose back stands at the near left, where only a switch's list may have it$/,
     ],
     [
       'the near right position in a single',

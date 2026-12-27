@@ -1,10 +1,12 @@
 // Every sentence of live play in Emerald (#193) that the shared words in
 // src/web/practice/live-said.ts lack: the page's status line, and the lines of ours that Emerald
 // prints in its text box before a menu opens again.
+import { FirstUnknownError } from '../../live/first-unknown'
 import { GameTypeRefusal } from '../../script/errors'
 import { LATE_LINE, LIVE_ENDED, LIVE_WAITING, SAID } from '../practice/live-said'
 import { type EmeraldRefusal, EmeraldRefusalError, LIVE_GEN } from './emerald-start'
 import { KEY_TABLE } from './keys'
+import { catchingUpLine, lateLine, waitsLine } from './late-words'
 
 /** The status line while live play goes on. */
 export const EMERALD = {
@@ -13,8 +15,10 @@ export const EMERALD = {
     'Your dump is US Emerald, and the page built the game from it. ' +
     'Press Join my battle once your battle is under way in your Showdown tab.',
   waiting: LIVE_WAITING,
-  noDump: 'Your battle is at turn 1. Pick your Emerald dump to play it here.',
+  noDump: 'Your battle is ready. Pick your Emerald dump to play it here.',
   starting: 'Your battle is ready. Starting Emerald.',
+  catchingUp: catchingUpLine('Emerald'),
+  waitsLate: waitsLine('Emerald'),
   playing: 'Emerald plays your battle.',
   late: LATE_LINE,
   revive: 'Pick the Pokémon to revive in the game.',
@@ -27,15 +31,20 @@ const BACK_KEY = KEY_TABLE.find(({ key }) => key === 'B')?.shown ?? 'B'
 
 const PLAY_THERE = 'Play it in your Showdown tab.'
 
+/** The generation of which Emerald plays the Random Battle alone (#259). */
+const RANDOM_GEN = 8
+
+/** What the battle is, where its generation rules it out. */
+const generationOf = (gen: number): string =>
+  gen === RANDOM_GEN ? `another Gen ${String(gen)} format` : `Gen ${String(gen)}`
+
 /** Why Emerald does not play a battle live, before the game starts. */
 function refusedLine(refusal: EmeraldRefusal): string {
   switch (refusal.kind) {
     case 'gen':
-      return `Emerald plays Gen ${String(LIVE_GEN)} battles live, and this one is Gen ${String(refusal.gen)}. ${PLAY_THERE}`
+      return `Emerald plays Gen ${String(LIVE_GEN)} battles and Gen ${String(RANDOM_GEN)}'s Random Battle live, and this one is ${generationOf(refusal.gen)}. ${PLAY_THERE}`
     case 'preview':
-      return `Emerald plays live battles with Team Preview only. ${PLAY_THERE}`
-    case 'illusion':
-      return `Emerald cannot follow ${refusal.name}: Illusion hides it in the log. ${PLAY_THERE}`
+      return `Emerald plays Gen ${String(LIVE_GEN)} battles with Team Preview, Random Battles and Random Doubles. ${PLAY_THERE}`
   }
 }
 
@@ -47,6 +56,7 @@ const sentenceOf = (message: string): string =>
  * battle already. */
 export function errorLine(error: unknown, started: boolean): string {
   if (error instanceof EmeraldRefusalError) return refusedLine(error.refusal)
+  if (error instanceof FirstUnknownError) return lateLine('Emerald', error)
   if (error instanceof GameTypeRefusal) {
     return `Emerald plays single and double battles live, and this one is of the type ${error.gameType}. ${PLAY_THERE}`
   }
@@ -79,6 +89,9 @@ export function askLine(name: string, { first, forced }: { first?: string; force
   const asks = forced ? `Pick who comes in for ${name}.` : `Pick for ${name}.`
   return first === undefined ? asks : `${asks} ${BACK_KEY} goes back to ${first}.`
 }
+
+/** The status line of the left place's list when one Pokémon is left for both places (#261). */
+export const LEFT_OR_EMPTY = `Pick who comes in on the left. ${BACK_KEY} leaves the left place empty.`
 
 /** The status line while a menu is open that shows `shown` of the `count` moves of `name`. */
 export const moreMovesLine = (name: string, shown: number, count: number) =>

@@ -122,8 +122,9 @@ export function runFaults({ aborted, stray, refused, pageErrors, page }: RunTraf
 /** The gimmicks beside Tera that a run picks in the game (#252), each with its line of the log and
  * its name. */
 const GIMMICK_LINES = {
-  mega: { line: '|-mega|p1', said: 'a Mega Evolution' },
-  zmove: { line: '|-zpower|p1', said: 'a Z-Move' },
+  mega: { line: /^\|-mega\|p1/, said: 'a Mega Evolution' },
+  zmove: { line: /^\|-zpower\|p1/, said: 'a Z-Move' },
+  max: { line: /^\|-start\|p1[a-c]: [^|]*\|Dynamax(?:\||$)/, said: 'a Dynamax' },
 } as const
 export type PickedGimmick = keyof typeof GIMMICK_LINES
 
@@ -132,7 +133,7 @@ export const isPicked = (gimmick: string | undefined): gimmick is PickedGimmick 
 
 /** Whether the battle's log shows the gimmick on the player's side. */
 export const gimmickShown = (gimmick: PickedGimmick, log: readonly string[]): boolean =>
-  log.some((line) => line.startsWith(GIMMICK_LINES[gimmick].line))
+  log.some((line) => GIMMICK_LINES[gimmick].line.test(line))
 
 /** A run of a format with gimmicks must pick one in the game, and the log must show each. */
 export function gimmickFaults(

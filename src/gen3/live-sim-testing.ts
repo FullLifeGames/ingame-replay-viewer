@@ -74,6 +74,12 @@ export class Gen9Game {
     return (sides.find(({ name }) => name === winner)?.id as Player | undefined) ?? 'tie'
   }
 
+  /** Whom each Pokémon in place on `player`'s side shows as by Illusion, the left one first. */
+  posesOf(player: Player): (string | undefined)[] {
+    const side = this.battle.sides.find(({ id }) => id === player)
+    return (side?.active ?? []).map((mon) => mon.illusion?.name)
+  }
+
   /** Whether the simulator waits for `player`'s choice. */
   waitsFor(player: Player): boolean {
     const side = this.battle.sides.find(({ id }) => id === player)

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { beginLive } from '../../gen3/live'
 import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
 import type { LiveMirror } from '../wasm/live-channel'
+import { partySpecies } from '../../gen3/live-pick'
 import { buildBattleScript } from '../../script/build'
 import { type Menu, stepAfter } from './emerald-menus'
 
@@ -29,13 +30,13 @@ describe('a pick in a battle with four of six (#251)', () => {
   const choose = stream.whole.at(-1)
   if (choose?.op !== 'choose' || request === undefined) throw new Error('no menu is open')
   const menu: Menu = { choose, round: { request, log, picks: [] }, spent: true }
-  const nearTeam = { near: script.teams.near, brought: stream.start.brought }
+  const species = partySpecies(stream.start, script)
 
   it.each([
     [1, 'Snorlax'],
     [2, 'Gengar'],
   ])('reads party slot %i as %s', (slot, name) => {
-    const step = stepAfter(menu, { ...ENDED, slot }, nearTeam)
+    const step = stepAfter(menu, { ...ENDED, slot }, species)
     const [pick] = 'picks' in step ? step.picks : []
     if (pick?.kind !== 'switch') throw new Error(JSON.stringify(step))
     expect(request.side?.pokemon[pick.slot]?.speciesForme).toBe(name)

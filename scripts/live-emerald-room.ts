@@ -6,6 +6,12 @@
 // file and, for the sound's counts of the worker's way, the page in a tab of its own
 // (live-emerald-room-end.ts). The report names each check; a miss gives exit 1.
 //
+// With --whole the run is one battle instead, played at random by both sides until it has a winner
+// (live-emerald-room-whole-turns.ts, #258).
+//
+// With --reload <turn> it is one battle with a reload of Red's Showdown tab at that turn's menu
+// (live-emerald-room-reload.ts, #260).
+//
 // With --https the proxy of the runs stands before Showdown's client and our page. Firefox runs
 // with a window, under `xvfb-run` and `LIBGL_ALWAYS_SOFTWARE=1`; its sound is judged where the
 // machine gives it a sound output. The pictures and the report (report.txt) go to --frames, out of
@@ -40,9 +46,11 @@ import {
   type EmeraldCheck,
   figureLine,
   figuresOf,
+  RELOAD_RUN,
   soundVerdict,
   tabLines,
   wantedChecks,
+  wholeChecks,
 } from './live-emerald-room-checks.ts'
 import {
   endBattle,
@@ -51,10 +59,12 @@ import {
   SETTLE_MS,
   workerWay,
 } from './live-emerald-room-end.ts'
+import { playReload } from './live-emerald-room-reload.ts'
 import { DOUBLE_TURNS } from './live-emerald-room-double.ts'
 import { listenFor } from './live-emerald-room-game.ts'
 import { type EmeraldStack, servedAddon, startEmeraldStack } from './live-emerald-room-stack.ts'
 import { playTurns, SINGLE_TURNS, type TurnsWay } from './live-emerald-room-turns.ts'
+import { playWhole } from './live-emerald-room-whole-turns.ts'
 import { pause } from './gen5-live-waits.ts'
 import { DESKTOP, startBrowser } from './live-room-browser.ts'
 import { watchMemory } from './live-room-memory.ts'
@@ -109,6 +119,28 @@ async function firstBattle(run: EmeraldRun, https: boolean): Promise<string> {
     throw error
   }
   return room
+}
+
+/** One battle from the press to the end that `play` gives it: its winner, both sides at random
+ * (#258), or a reload of Red's Showdown tab and the turns after it (#260). */
+async function oneBattle(
+  run: EmeraldRun,
+  play: (battle: Battle, menu: PageMenu) => Promise<void>,
+): Promise<void> {
+  const room = await challengeFirst(run)
+  const pressed = Date.now()
+  const battle = await pressPlay(run, room)
+  try {
+    await pickFile(battle)
+    const menu = await firstMenu(battle, pressed, true)
+    run.report.check('menu', true, `${room}: one press`)
+    await shot(run, 'first-menu')
+    checkLoads(battle)
+    await play(battle, menu)
+  } catch (error) {
+    await atFault(battle)
+    throw error
+  }
 }
 
 /** The second battle up to its first pick; then its end, so that the next has no frame. */
@@ -168,9 +200,15 @@ async function openRun(
 /** The battles of the run; a step that throws is a miss by its words. */
 async function battles(run: EmeraldRun, tabs: Tabs, { way, stack }: Start): Promise<void> {
   try {
-    const first = await firstBattle(run, way.https)
-    const second = await lastBattle(run, first)
-    await workerWay(run, tabs, stack.page, second)
+    const { whole, reload } = way
+    if (whole === true) await oneBattle(run, playWhole)
+    else if (reload !== undefined)
+      await oneBattle(run, (battle, menu) => playReload(battle, menu, reload, turnsOf(run)))
+    else {
+      const first = await firstBattle(run, way.https)
+      const second = await lastBattle(run, first)
+      await workerWay(run, tabs, stack.page, second)
+    }
   } catch (error) {
     run.report.misses.push(String(error))
   }
@@ -215,6 +253,13 @@ async function windowsIn(
   }
 }
 
+/** What the report must hold of the run. */
+function checksOf({ format }: RunOptions, { https, whole, reload }: RoomWay) {
+  const offers = runFormat(format)
+  if (whole === true) return wholeChecks(offers.gimmicks)
+  return reload === undefined ? wantedChecks(https, offers.doubles, offers) : RELOAD_RUN
+}
+
 /** Plays the run in the battle room; the exit code. */
 export async function runRoom(options: RunOptions, way: RoomWay): Promise<number> {
   const deadline = Date.now() + options.minutes * 60_000
@@ -239,8 +284,7 @@ export async function runRoom(options: RunOptions, way: RoomWay): Promise<number
   }
   if (configHash() !== before) report.misses.push('the fetched checkout’s config changed')
   log(sampleLine())
-  const offers = runFormat(options.format)
-  const code = report.end(wantedChecks(way.https, offers.doubles, offers))
+  const code = report.end(checksOf(options, way))
   writeFileSync(join(options.frames, 'report.txt'), `${lines.join('\n')}\n`)
   return code
 }

@@ -1,6 +1,7 @@
 // The end of a battle in the run in Showdown's battle room (#247): Blue forfeits, the game tells the
 // end, "Close the game" takes the frame down, and Showdown's view stands as before the press. Then a
-// second battle in the same browser, whose press starts the game from the kept file.
+// second battle in the same browser, whose press starts the game from the kept file and opens in
+// the view and stand that the first battle was left in (#257).
 import { seen } from '../e2e/live-room-seen.ts'
 import { livePage } from './gen5-live-page.ts'
 import { ENDED } from './gen5-live-practice-verdict.ts'
@@ -12,6 +13,7 @@ import {
   type RoomRun,
   startGame,
 } from './gen5-room-battle.ts'
+import { type View, viewFault } from './gen5-room-views.ts'
 import { endLine, waitFor } from './live-room-game.ts'
 import { challengeAgain, viewFaults } from './live-room-view.ts'
 import type { PackedTeam } from './live-teams.ts'
@@ -38,17 +40,26 @@ export async function endBattle({ run, room, game, friend, before }: RoomBattle)
   await shots.red('closed')
 }
 
-/** A second battle up to its first menu: the press starts the game, with no question for the file. */
-export async function secondBattle(run: RoomRun, team: PackedTeam, last: string): Promise<void> {
+/** What the second battle takes over from the first. */
+export interface Left {
+  readonly room: string
+  readonly view: View
+}
+
+/** A second battle up to its first menu: the press starts the game, with no question for the file,
+ * and the view is the one the first battle was left in. */
+export async function secondBattle(run: RoomRun, team: PackedTeam, left: Left): Promise<void> {
   const room = await challengeAgain(
     { red: run.red, blue: run.blue, client: run.options.client },
     team,
-    last,
+    left.room,
   )
   const battle = await startGame(run, room, false)
   try {
     const { took } = await firstMenu(battle)
     run.report.check('second', true, `its first menu ${took} after the press`)
+    const fault = await viewFault(battle, left.view)
+    run.report.check('secondView', fault === undefined, fault ?? `it opens ${left.view}`)
     checkLoads(battle, 'at the first menu')
     await run.shots.red('second-battle')
   } catch (error) {

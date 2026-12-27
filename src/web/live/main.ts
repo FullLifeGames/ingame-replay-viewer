@@ -20,6 +20,7 @@ import { runChannel } from './run-channel'
 import { newSession, type Session } from './emerald-session'
 import { type EmeraldView, findEmeraldView } from './emerald-view'
 import { EMERALD } from './emerald-words'
+import { firstKept } from './first-kept'
 import { joinGame, type JoinedGame } from './join'
 import { keyHolder } from './keys'
 import { type OverLine, overLine } from './over-line'
@@ -57,6 +58,7 @@ function newState(page: Page): State {
 function begin({ view, words, room }: Page, state: Held): Session {
   return newSession({
     words,
+    kept: room && firstKept(() => sessionStorage),
     say: view.status,
     chose: (choice) => state.joined?.chose(choice),
     notShown: view.notShown,
@@ -115,6 +117,9 @@ function wireJoin(page: Page, state: State, release: () => void, result: OverLin
     },
     own: (request: number | undefined) => {
       state.session.player.own(request)
+    },
+    undone: (request: number | undefined) => {
+      state.session.player.undone(request)
     },
     unread: () => {
       state.session.player.unread()
@@ -179,8 +184,8 @@ function start(page: Page): State {
   wireJoin(page, state, release, result)
   // The battle room's prompt says it there.
   if (room === undefined) view.status(EMERALD.ready)
-  // The browser runs read where the player stands, what it handed out, the run's status and the
-  // game's own outcome.
+  // The browser runs read where the player stands, what it handed out, the run's status, the
+  // game's own outcome and both parties at its last menu.
   Object.assign(window, {
     irvEmeraldLive: {
       progress: () => state.session.player.progress(),
@@ -190,6 +195,7 @@ function start(page: Page): State {
         return run === undefined ? undefined : hookStatus(run)
       },
       outcome: () => state.session.outcome(),
+      parties: () => state.session.parties(),
     },
   })
   return state

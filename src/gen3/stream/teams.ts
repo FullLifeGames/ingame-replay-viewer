@@ -19,13 +19,24 @@ export function checkTeams({ trainers, parties, instructions }: Stream): void {
       throw new Gen3Error(`the ${side} party holds no mon`)
     }
   }
+  checkSlots(parties, instructions)
+}
+
+/** Each operand that names a party slot names one that holds a mon: the table's, or that of a MON
+ * before it (#258). */
+function checkSlots(parties: Stream['parties'], instructions: Stream['instructions']): void {
+  const filled = new Set<string>()
   instructions.forEach((instruction, at) => {
+    if (instruction.op === 'mon') {
+      filled.add(`${instruction.side} ${String(instruction.slot)}`)
+      return
+    }
     if (!('slot' in instruction)) return
     const { op, side, slot } = instruction
-    if ((parties[sideOf(side)][slot] ?? null) === null) {
-      const party = `the ${POSITION_WORDS[side]} position's party`
-      const where = `names slot ${String(slot + 1)} of ${party}, which holds no Pokémon`
-      throw new Gen3Error(`${instructionAt(at, op)} ${where}`)
-    }
+    const party = sideOf(side)
+    if ((parties[party][slot] ?? null) !== null || filled.has(`${party} ${String(slot)}`)) return
+    const named = `the ${POSITION_WORDS[side]} position's party`
+    const where = `names slot ${String(slot + 1)} of ${named}, which holds no Pokémon`
+    throw new Gen3Error(`${instructionAt(at, op)} ${where}`)
   })
 }

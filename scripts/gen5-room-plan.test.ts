@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { RoomPlan, type RoomScene } from './gen5-room-plan'
+import { bothPlan, type RoomScene, type TopScene, topPlan } from './gen5-room-plan'
 
 /** The scenes of a run whose picks all show, at menus that allow a switch or not. */
 function scenes(turns: number, canSwitch: readonly boolean[] = []): (RoomScene | undefined)[] {
-  const plan = new RoomPlan(turns)
+  const plan = bothPlan(turns)
   const list: (RoomScene | undefined)[] = []
   for (let at = 0; at < 12; at += 1) {
     const scene = plan.next(canSwitch[at] ?? true)
@@ -24,7 +24,7 @@ describe("the scenes of the run in Showdown's battle room (#247)", () => {
 
   // Scene: the Pokémon flinched, so the log shows no move of it.
   it('plays a scene again whose pick the log cannot show, twice at most', () => {
-    const plan = new RoomPlan(1)
+    const plan = bothPlan(1)
     for (let at = 0; at < 3; at += 1) {
       expect(plan.next(true)).toBe('tap')
       plan.played('tap', false)
@@ -37,5 +37,18 @@ describe("the scenes of the run in Showdown's battle room (#247)", () => {
     expect(scenes(3, [true, false])).toEqual(['tap', 'keys', 'replaced', undefined])
     expect(scenes(2, [true, false, true])).toEqual(['tap', 'more', 'replaced', undefined])
     expect(scenes(2, [true, false, false, false])).toEqual(['tap', 'more', 'more', undefined])
+  })
+
+  // Scene: the run in the top screen, whose switch waits where the foe traps the front.
+  it('plays the top screen’s scenes, the switch last', () => {
+    const plan = topPlan(6)
+    const list: (TopScene | undefined)[] = []
+    for (const canSwitch of [true, true, true, true, false, true, true]) {
+      const scene = plan.next(canSwitch)
+      list.push(scene)
+      if (scene === undefined) break
+      plan.played(scene, true)
+    }
+    expect(list).toEqual(['own', 'shut', 'cancel', 'turn', 'more', 'swap', undefined])
   })
 })

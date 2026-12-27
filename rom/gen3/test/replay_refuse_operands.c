@@ -500,9 +500,18 @@ TEST("Replay: a CHOOSE with a taken slot past REPLAY_CHOOSE_TAKEN_NONE is refuse
     EXPECT_EQ(CHECK_PLACE(REPLAY_POSITION_NEAR, REPLAY_CHOOSE_TAKEN_NONE + 1, FALSE), REPLAY_ERROR_OPERAND);
 }
 
-TEST("Replay: a CHOOSE with a way back at the near left position is refused")
+// A CHOOSE of this menu kind for the near left battler, with no moves and a way back.
+#define CHECK_LEFT_LIST_BACK(menu) CHECK_OP(REPLAY_OP_CHOOSE, menu, NO_MOVE, NO_MOVE, NO_MOVE, NO_MOVE, REPLAY_GIMMICK_NONE, FALSE, TURN_ORDER, REPLAY_POSITION_NEAR, REPLAY_CHOOSE_TAKEN_NONE, TRUE, NO_VALUE)
+
+TEST("Replay: a turn's or a revival's CHOOSE with a way back at the near left position is refused")
 {
     EXPECT_EQ(CHECK_PLACE(REPLAY_POSITION_NEAR, REPLAY_CHOOSE_TAKEN_NONE, TRUE), REPLAY_ERROR_OPERAND);
+    EXPECT_EQ(CHECK_LEFT_LIST_BACK(REPLAY_CHOOSE_MENU_REVIVE), REPLAY_ERROR_OPERAND);
+}
+
+TEST("Replay: a switch's CHOOSE with a way back at the near left position passes (#261)")
+{
+    EXPECT_EQ(CHECK_LEFT_LIST_BACK(REPLAY_CHOOSE_MENU_SWITCH), REPLAY_ERROR_NONE);
 }
 
 TEST("Replay: a CHOOSE with each gimmick and the value it takes passes (#252)")

@@ -30,6 +30,8 @@ export interface GameManager extends SaveManager {
 
 export interface Emulator extends LiveEmulator, SpeedGame {
   gameManager?: GameManager
+  /** EmulatorJS's reader of the gamepads, which it asks on a timer (room-input.ts). */
+  gamepad?: { getGamepads(): ArrayLike<unknown> }
   /** EmulatorJS's own pause and mute. */
   paused?: boolean
   play?: () => void

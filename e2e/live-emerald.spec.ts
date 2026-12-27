@@ -24,8 +24,8 @@ const joined = async (...args: Parameters<typeof opened>): Promise<Page> =>
   (await opened(...args)).page
 
 /** Alice's battle at her first request for a move. */
-function battle(format: string, p1 = teams().p1): Gen9Game {
-  const game = new Gen9Game({ ...teams(), p1 }, format)
+function battle(format: string): Gen9Game {
+  const game = new Gen9Game(teams(), format)
   game.choose('team 1', 'team 1')
   return game
 }
@@ -41,8 +41,10 @@ test('shows the steps, the keys and a line before any battle', async ({ page }) 
     'Pick your US Emerald dump, then press Join my battle.',
   )
   const steps = page.locator('#live-steps')
-  await expect(steps).toContainText('Pick your lead there too, or both leads of a double')
-  await expect(steps).toContainText('It plays Gen 9 singles and doubles with Team Preview.')
+  await expect(steps).toContainText('pick your lead there too, or both leads of a double')
+  await expect(steps).toContainText(
+    "It plays Gen 9 singles and doubles with Team Preview, Gen 9 Random Battles and Random Doubles, and Gen 8's Random Battle.",
+  )
   await expect(page.locator('#join')).toBeDisabled()
 })
 
@@ -84,19 +86,21 @@ test('ends a file that is no Emerald in a sentence on the page', async ({ page }
   )
 })
 
-test('refuses a Gen 8 battle at turn 1 by its number', async ({ browser }) => {
+test('refuses a Gen 8 format but the Random Battle at turn 1', async ({ browser }) => {
   const page = await joined(browser, battle('gen8ou'))
   await expect(page.locator('#status')).toHaveText(
-    `Emerald plays Gen 9 battles live, and this one is Gen 8. ${REFUSAL_PLAY_THERE}`,
+    `Emerald plays Gen 9 battles and Gen 8's Random Battle live, and this one is another Gen 8 format. ${REFUSAL_PLAY_THERE}`,
     { timeout: 20_000 },
   )
 })
 
-test('refuses a team with Illusion by the Pokémon that hides', async ({ browser }) => {
-  const fox = { ...setOf('Zoroark', ['Splash']), ability: 'Illusion' }
-  const page = await joined(browser, battle('gen9customgame', [setOf('Mewtwo', ['Splash']), fox]))
+// Scene: a format without Team Preview that is no Random Battle of the list (#258).
+test('refuses a Baby Random Battle by the formats it plays', async ({ browser }) => {
+  const game = new Gen9Game(teams(), 'gen9babyrandombattle')
+  // The page reads the format from the room's name.
+  const page = await joined(browser, game, 'click', 'battle-gen9babyrandombattle-1')
   await expect(page.locator('#status')).toHaveText(
-    `Emerald cannot follow Zoroark: Illusion hides it in the log. ${REFUSAL_PLAY_THERE}`,
+    `Emerald plays Gen 9 battles with Team Preview, Random Battles and Random Doubles. ${REFUSAL_PLAY_THERE}`,
     { timeout: 20_000 },
   )
 })
@@ -104,7 +108,7 @@ test('refuses a team with Illusion by the Pokémon that hides', async ({ browser
 test('asks for the dump when a battle at turn 1 starts before it', async ({ browser }) => {
   const page = await joined(browser, battle('gen9ou'))
   await expect(page.locator('#status')).toHaveText(
-    'Your battle is at turn 1. Pick your Emerald dump to play it here.',
+    'Your battle is ready. Pick your Emerald dump to play it here.',
     { timeout: 20_000 },
   )
 })
@@ -112,7 +116,9 @@ test('asks for the dump when a battle at turn 1 starts before it', async ({ brow
 // Scene: no game runs, so Enter on the focused Join button is the browser's and presses it.
 test('lets Enter press the Join button while no game runs', async ({ browser }) => {
   const page = await joined(browser, battle('gen8ou'), 'enter')
-  await expect(page.locator('#status')).toContainText('Gen 8', { timeout: 20_000 })
+  await expect(page.locator('#status')).toContainText('another Gen 8 format', {
+    timeout: 20_000,
+  })
 })
 
 // Scene: the battle came before the dump, and the dump's field kept the focus after the pick.

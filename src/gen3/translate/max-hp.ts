@@ -1,13 +1,14 @@
-// A replay's real HP on screen (#218): the ROM keeps every HP within a maximum it holds, so each
-// maximum the log changes goes ahead of the op that shows it, as MAX_HP. That op draws nothing. The
-// redraw of DYNAMAX, DYNAMAX_END or FORM_CHANGE, or the next HP's bar, shows both numbers. A side
-// on percentages keeps 100 and gets none, nor does a live battle, whose start fixes its scale: the
-// look ahead could change what the game has played.
+// The real HP on screen of a replay (#218) and of a live battle's near side (#258): the ROM keeps
+// every HP within a maximum it holds, so each maximum the log changes goes ahead of the op that
+// shows it, as MAX_HP. That op draws nothing. The redraw of DYNAMAX, DYNAMAX_END or FORM_CHANGE,
+// or the next HP's bar, shows both numbers. A side on percentages keeps 100 and gets none, as a
+// live battle's far side does.
 //
 // - An entry takes the maximum its own line logs, since a Pokémon can enter by the slot that a
 //   disguised Zoroark played by.
 // - A Dynamax and a form with more HP log it in the silent heal after their line, which
-//   `newMaxAhead` finds.
+//   `newMaxAhead` finds. Showdown sends both lines before it asks the player again, so a live
+//   battle has them in one part.
 // - Any other HP line writes it right before its HP, unless a TOGETHER holds the HP (`moveBar`).
 import type { ScriptEvent } from '../../script/events'
 import { scaleHp } from '../../script/hp-scale'
@@ -48,12 +49,16 @@ export function newMaxAhead(who: PokemonRef, ctx: Context): void {
   if (isSilentHeal(heal, who)) newMax(heal, ctx)
 }
 
-/** The Pokémon of an entry comes in at its position, on the maximum its line logs. */
+/** The Pokémon of an entry comes in at its position, on the maximum its line logs, and under the
+ * disguise that the line shows: DISGUISE holds for the entry right behind it (#258). */
 export function bringIn(op: 'sendOut' | 'switchIn', event: EventOf<'switchIn'>, ctx: Context) {
   const { who, line, status = 'none' } = event
   newMax(event, ctx)
   const hp = scaleHp(event.hp, ctx.hpScale(who))
-  ctx.emit(line, { op, side: ctx.positionOf(who), slot: who.index, hp, status })
+  const side = ctx.positionOf(who)
+  const copied = ctx.posesAs(who)
+  if (copied !== undefined) ctx.emit(line, { op: 'disguise', side, slot: copied })
+  ctx.emit(line, { op, side, slot: who.index, hp, status })
 }
 
 /** HP on the maximum the ROM holds: a TOGETHER plays HPs alone, so no MAX_HP may stand between. */

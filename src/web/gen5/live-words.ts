@@ -10,7 +10,9 @@ import {
 } from '../../gen5/backend/live-refusal.ts'
 import { MAX_EVS } from '../../gen5/backend/live-spread.ts'
 import type { PlaceReason } from '../../live/answer.ts'
+import { FirstUnknownError } from '../../live/first-unknown.ts'
 import { GameTypeRefusal } from '../../script/errors.ts'
+import { catchingUpLine, lateLine } from '../live/late-words.ts'
 import { LATE_LINE } from '../practice/live-said.ts'
 
 // The lines both games' live pages say.
@@ -21,11 +23,19 @@ export {
   OWN_LINE,
   SENT_LINE,
   showdownLine,
+  UNDONE_LINE,
 } from '../practice/live-said.ts'
 
 export const LIVE_LOADING = 'Loading the numbers for live play.'
 export const LIVE_STARTING = 'Your battle is ready. Starting Black 2.'
 export const LIVE_PLAYING = 'Black 2 plays your battle.'
+/** The battle is ready, and the game file alone is missing (#260). */
+export const NO_DUMP = 'Your battle is ready. Pick your Black 2 dump to play it here.'
+
+/** Over the game while it boots. */
+export const STARTS = 'Starting Black 2'
+/** The status line while the game goes to the turn of a battle past turn 1 (#260). */
+export const CATCHING_UP = catchingUpLine('Black 2')
 
 /** The status line while a round plays: the late line while the round prints it (D7). */
 export const playingLine = (print: string | undefined): string =>
@@ -58,8 +68,6 @@ export function refusedLine(refusal: Refusal): string {
       return `Black 2 plays battles with Team Preview only. ${play}`
     case 'gen':
       return `Black 2 plays Gen 5 battles only, and this one is Gen ${String(refusal.gen)}. ${play}`
-    case 'turn':
-      return `Black 2 joins a battle at its first turn only, and this one is at turn ${String(refusal.turn)}. ${play}`
     case 'move':
       return `Black 2 does not know the move ${refusal.id} of your team. ${play}`
     case 'spread':
@@ -85,6 +93,7 @@ const gameTypeLine = (gameType: string) =>
  * the stop with the error's message. */
 export function errorLine(error: unknown): string {
   if (error instanceof GameTypeRefusal) return gameTypeLine(error.gameType)
+  if (error instanceof FirstUnknownError) return lateLine('Black 2', error)
   if (error instanceof LiveRefusalError) return refusedLine(error.refusal)
   if (error instanceof LiveStopError) return stopLine(stopWhy(error.stop))
   return stopLine((error as Error).message)

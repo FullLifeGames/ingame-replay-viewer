@@ -63,6 +63,8 @@ export interface Battle {
   readonly keys: Page
   readonly friend: Friend
   readonly watch: EmeraldWatch
+  /** The species of the near party's slots, asked at each menu. */
+  readonly party: ReturnType<typeof Picks.partyOf>
   readonly store: Map<string, unknown>
   /** Showdown's view and the count of loads before the press. */
   readonly before: { readonly view: Seen; readonly loads: number }
@@ -115,7 +117,8 @@ export async function pressPlay(run: EmeraldRun, room: string): Promise<Battle> 
   const friend = friendOf(run, room)
   const keys = keysPage(red, game.frame)
   const watch = new EmeraldWatch()
-  return { run, room, game, keys, friend, watch, store: new Map(), before }
+  const party = run.picks.partyOf(run.options.format)
+  return { run, room, game, keys, friend, watch, party, store: new Map(), before }
 }
 
 /** Hands the prompt the game file. */

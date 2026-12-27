@@ -1,7 +1,8 @@
 // The status line of Emerald's live play (#193, #247): which line stands, the one that stands under
-// the line of a pick on Showdown, and the one of the open menu, which goes with that menu. The
-// player (emerald-play.ts) decides what to say.
-import { OWN_LINE, SENT_LINE } from '../practice/live-said'
+// the line of a pick on Showdown, the one of the open menu, which goes with that menu, and the one
+// that a Cancel on Showdown put the line of its own over (#260). The player (emerald-play.ts)
+// decides what to say.
+import { OWN_LINE, OWN_WAITS, SENT_LINE, UNDONE_LINE } from '../practice/live-said'
 import { EMERALD } from './emerald-words'
 
 export class StatusLine {
@@ -9,6 +10,8 @@ export class StatusLine {
   private line: string | undefined
   private under: string = EMERALD.playing
   private menuLine: string | undefined
+  /** What a refused Cancel brings back. */
+  private beforeUndone: string | undefined
   private readonly write: (line: string) => void
 
   constructor(write: (line: string) => void) {
@@ -27,21 +30,44 @@ export class StatusLine {
     this.line = undefined
   }
 
+  /** The line of a pick on Showdown. A game that catches up has no menu, so no pick there replaces
+   * it. */
+  private get ownLine(): string {
+    return this.under === EMERALD.catchingUp ? OWN_WAITS : OWN_LINE
+  }
+
   /** Writes `line`, or the line of a pick on Showdown over it while one is `owned`. */
   tell(line: string, owned: boolean): void {
     this.under = line
-    this.say(owned ? OWN_LINE : line)
+    this.say(owned ? this.ownLine : line)
   }
 
   /** Puts the line of a pick on Showdown over the one that stands, or takes it away. */
   own(owned: boolean): void {
-    if (owned) this.say(OWN_LINE)
-    else if (this.line === OWN_LINE) this.say(this.under)
+    if (owned) this.say(this.ownLine)
+    else if (this.line === this.ownLine) this.say(this.under)
   }
 
-  /** The game shows its opening, so the line of its start goes. */
-  opens(owned: boolean): void {
-    if (this.under === EMERALD.starting) this.tell(EMERALD.playing, owned)
+  /** The pick of the game went out. */
+  sent(): void {
+    if (this.line === UNDONE_LINE) this.beforeUndone = SENT_LINE
+    else this.say(SENT_LINE)
+  }
+
+  /** Says where to pick again while the game's pick is `undone` on Showdown. A refused Cancel
+   * brings back what stood, unless another line replaced this one. */
+  takenBack(undone: boolean): void {
+    if (undone && this.line !== UNDONE_LINE) {
+      this.beforeUndone = this.line
+      this.say(UNDONE_LINE)
+    } else if (!undone && this.line === UNDONE_LINE) this.say(this.beforeUndone ?? this.under)
+  }
+
+  /** The game shows its opening, or the turn it went to, so the line of its start gives way to
+   * `line`, which says whether the battle is over by now. */
+  opens(line: string, owned: boolean): void {
+    if (this.under !== EMERALD.starting && this.under !== EMERALD.catchingUp) return
+    this.tell(line, owned)
   }
 
   /** A menu opened, with a line of its own or none. */
@@ -58,6 +84,6 @@ export class StatusLine {
 
   /** The pick that went out was refused. */
   refused(): void {
-    if (this.line === SENT_LINE) this.say(EMERALD.playing)
+    if (this.line === SENT_LINE || this.line === UNDONE_LINE) this.say(EMERALD.playing)
   }
 }

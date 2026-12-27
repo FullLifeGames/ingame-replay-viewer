@@ -146,9 +146,7 @@ test('deletes a kept file that fails the check, and asks', async ({ page }) => {
   await spoil(page)
   await nextBattle(room)
   await expect(room.game.locator('#room-pick')).toBeVisible()
-  await expect(room.game.locator('#room-pick #status')).toHaveText(
-    'Waiting for your battle to reach turn 1.',
-  )
+  await expect(room.game.locator('#room-pick #status')).toHaveText('')
   await expect(nameButton(room)).toBeDisabled()
   expect(room.faults).toEqual([])
 })

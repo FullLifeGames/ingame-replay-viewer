@@ -87,8 +87,13 @@ describe('Emerald in the battle room (#248)', () => {
 
   it('draws the picture at twice its size in the frame over the scene', async () => {
     const { page, canvas } = inFrame()
-    Object.assign(page.get('stage'), { clientWidth: 640, clientHeight: 320 })
+    // The whole page: the picture stands under its bar of 44 px.
+    Object.assign(page.root, { clientWidth: 640, clientHeight: 364 })
     await looks()
+    expect([page.root.classes.has('bar-beside'), page.get('stage').style.width]).toEqual([
+      false,
+      '',
+    ])
     expect(canvas.style).toMatchObject({
       left: '80px',
       top: '0px',
@@ -96,9 +101,20 @@ describe('Emerald in the battle room (#248)', () => {
       height: '320px',
     })
     // Out of sight without a size, the picture keeps its place.
-    Object.assign(page.get('stage'), { clientWidth: 0, clientHeight: 0 })
+    Object.assign(page.root, { clientWidth: 0, clientHeight: 0 })
     await looks()
     expect(canvas.style.width).toBe('480px')
+  })
+
+  it('puts the bar beside the picture where only that keeps it twice its size', async () => {
+    const { page, canvas } = inFrame()
+    Object.assign(page.root, { clientWidth: 636, clientHeight: 363 })
+    await looks()
+    expect([page.root.classes.has('bar-beside'), page.get('stage').style.width]).toEqual([
+      true,
+      '480px',
+    ])
+    expect(canvas.style).toMatchObject({ left: '0px', top: '21px', height: '320px' })
   })
 
   // An empty canvas is a black box on the stage, across the prompt's sentence.
@@ -109,6 +125,31 @@ describe('Emerald in the battle room (#248)', () => {
     starts()
     await looks()
     expect(canvas.style.opacity).toBe('')
+  })
+
+  // Scene: the player reloaded Showdown's tab in turn 8 (#260).
+  it('names the turn it goes to in the game’s place until the game stands there', async () => {
+    const { canvas, now, starts, note } = inFrame()
+    starts()
+    now.progress = { phase: 'playing', going: 8 }
+    await looks()
+    expect(note()).toEqual(['going', 'Going to turn 8'])
+    expect(canvas.style.opacity).toBe('0')
+    now.progress = { phase: 'playing' }
+    await looks()
+    expect(note()?.[0]).not.toBe('going')
+    expect(canvas.style.opacity).toBe('')
+  })
+
+  // Scene: your foe forfeits while the game is on its way to turn 8 (#260).
+  it('offers to close a game that catches up with a battle that is over', async () => {
+    const { page, now, starts } = inFrame()
+    const { say } = page.connect()
+    starts()
+    now.progress = { phase: 'playing', going: 8 }
+    say('ended')
+    await looks()
+    expect(page.get('room-back').textContent).toBe('Close the game')
   })
 
   // Scene: a browser that cannot suspend the module. The add-on waits ten seconds for the port.
@@ -122,8 +163,9 @@ describe('Emerald in the battle room (#248)', () => {
     if (problem === undefined) throw new Error('the page could play')
     room.failed(environmentLine(problem, { host: 'play.example', pathname: '/' }).line)
     const { heard } = page.connect()
-    expect(heard).toEqual([{ content: [] }])
+    expect(heard).toEqual([{ content: [] }, { room: 'waiting' }])
     await looks()
+    expect(heard.at(-1)).toEqual({ room: 'show' })
     expect(note()).toEqual(['failed', problem.detail])
     expect(page.get('room-back').textContent).toBe('Close the game')
     page.get('room-back').click()

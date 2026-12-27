@@ -23,7 +23,7 @@ enum ReplayError
     REPLAY_ERROR_SIZE,    // a size byte other than the op's own
     REPLAY_ERROR_OVERRUN, // an instruction running past the end of the instructions
     REPLAY_ERROR_NO_END,  // the instructions do not end with their only END, or a live stream's or its part's with CHOOSE
-    REPLAY_ERROR_OPERAND, // an operand outside its range, a party slot without a mon, or a PRINT text that is not glyphs and one EOS
+    REPLAY_ERROR_OPERAND, // an operand outside its range, a party slot without a mon, a MON's record that is no mon, or a PRINT text that is not glyphs and one EOS
     REPLAY_ERROR_TEAM,    // a trainer or team table entry outside its range, a trainer pic its side cannot draw, or a side without a mon
     REPLAY_ERROR_ORDER,   // an instruction that breaks the order rules (replay_stream.h)
 };
@@ -97,6 +97,7 @@ enum ReplayError Replay_Start(const volatile u8 *stream, u32 length, enum Replay
 
 // The seed of the generator Replay_Start draws the replay mons' personalities from (#103);
 // replay_setup.c says why it is 129600.
+// MON draws its mon's from a generator of the slot's own, whose seed counts on from it.
 #define REPLAY_PERSONALITY_SEED 129600
 
 // Called at the end of BeginBattleIntro (patch 0001): takes over gBattleMainFunc while a replay is
@@ -123,6 +124,11 @@ u32 Replay_GetForcedEnvironment(void);
 // healthbox again from its party slot in Ally Switch's animation: while a replay is loaded, a slot
 // that both allies share gets the battler's own numbers first. Does nothing in any other battle.
 void Replay_BeforeBattlerReload(u32 battler);
+
+// Called by the summary's move page (patch 0008): the max PP that SET gave the move at place (0 to 3)
+// of the mon in this row of the party list, while a replay is loaded. fallback is the game's own
+// count, for a mon that no SET named and for every other battle.
+u32 Replay_GetSummaryMaxPp(u32 row, u32 place, u32 fallback);
 
 // Called by UpdateHpTextInHealthbox (patch 0002): TRUE while a replay is loaded whose
 // header does not set REPLAY_STREAM_FLAG_HP_NUMBERS, so the near side's healthbox shows its HP bar
@@ -169,6 +175,8 @@ struct ReplayStreamFacts
     u8 presence[4];       // where the battler of each REPLAY_POSITION_* is, for the order rules
     bool8 introduced;     // the first instruction is INTRO
     bool8 ended;          // the last instruction is END
+    u8 held[2];           // for each side, a bit for each party slot that holds a mon: the table's or a MON's
+    u8 shown[2];          // for each side, a bit for each party slot that an op brought to the field, for MON
 };
 
 // For the interpreter: Replay_Validate, which also gives the stream's facts (replay_stream_check.c).
@@ -187,7 +195,7 @@ bool32 Replay_IsDouble(const volatile u8 *stream);
 bool32 Replay_IsLive(const volatile u8 *stream);
 bool32 Replay_HasHpNumbers(const volatile u8 *stream);
 const volatile u8 *Replay_GetTrainer(const volatile u8 *stream, u32 side);
-const volatile u8 *Replay_GetMon(const volatile u8 *stream, u32 side, u32 slot);
+const volatile u8 *Replay_GetMon(const volatile u8 *stream, u32 side, u32 slot); // the table's record
 bool32 Replay_HoldsMon(const volatile u8 *stream, u32 side, u32 slot);
 
 #endif // GUARD_REPLAY_INTERPRETER_H

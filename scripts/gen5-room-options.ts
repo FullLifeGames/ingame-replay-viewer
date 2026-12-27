@@ -1,18 +1,29 @@
 // The options of the run with the real game in Showdown's battle room (#247,
-// scripts/gen5-room-run.ts): the browser, Showdown's client, the menus the player picks at, the seed,
-// the frames' folder, the minutes, the screen's pixel ratio, and the pace comparison in place of the
-// battle's scenes.
+// scripts/gen5-room-run.ts): the browser, Showdown's client, the view the battle is played in
+// (#257), the format, the menus the player picks at, the seed, the frames' folder, the minutes, the
+// screen's pixel ratio, and in place of the battle's scenes the pace comparison or a reload of
+// Showdown's tab (#260).
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { parseClient, type RealClient } from './gen5-live-practice-driver.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 import { ROOM_SCENES } from './gen5-room-plan.ts'
+import { DOUBLES_FORMAT, PRACTICE_FORMAT } from '../src/web/practice/live-names.ts'
 import { ROOM_BROWSERS, type RoomBrowser } from './live-room-browser.ts'
+
+/** The top screen over Showdown's scene, where the player picks on Showdown's buttons, or both
+ * screens, where the player picks in the game. */
+const VIEWS = ['top', 'both'] as const
+const FORMATS = [PRACTICE_FORMAT, DOUBLES_FORMAT] as const
+/** The turns of a double: two picks of both places. */
+const DOUBLE_TURNS = 2
 
 export interface RoomOptions {
   readonly browser: RoomBrowser
   readonly client: RealClient
+  readonly view: (typeof VIEWS)[number]
+  readonly format: (typeof FORMATS)[number]
   /** The menus of a turn at which the player picks before the battle's end. */
   readonly turns: number
   readonly seed: number
@@ -22,6 +33,8 @@ export interface RoomOptions {
   readonly ratio: number
   /** Compare the game's pace in a tab and in the frame; play no scene. */
   readonly pace: boolean
+  /** The turn at whose menu the player reloads Showdown's tab, in place of the battle's scenes. */
+  readonly reload?: number | undefined
 }
 
 const fault = (text: string) => new RangeError(`gen5-room-run: ${text}`)
@@ -45,6 +58,40 @@ function clientOf(value: string): RealClient {
   return client
 }
 
+/** `value` as one of `known`, or a fault that names them. */
+function oneOf<Value extends string>(
+  option: string,
+  value: string,
+  known: readonly Value[],
+): Value {
+  const found = known.find((each) => each === value)
+  if (found === undefined) throw fault(`${option} takes ${known.join(' or ')}, not "${value}"`)
+  return found
+}
+
+/** The view and the format, which fix the menus the run plays by default. */
+function battleOf(view: string, format: string, turns: string | undefined) {
+  const made = {
+    view: oneOf('--view', view, VIEWS),
+    format: oneOf('--format', format, FORMATS),
+  }
+  const doubles = made.format === DOUBLES_FORMAT
+  if (doubles && made.view === 'both') throw fault('--view both plays a single alone')
+  const standard = doubles ? DOUBLE_TURNS : ROOM_SCENES.length
+  return { ...made, turns: turns === undefined ? standard : whole('--turns', turns) }
+}
+
+/** The turn of `--reload`, whose button after turn 1 is that of a tab that came late. It plays both
+ * views and its own picks, so the options of the other scenes make no sense with it. */
+function reloadOf(value: string | undefined, args: readonly string[]): number | undefined {
+  if (value === undefined) return undefined
+  const turn = whole('--reload', value)
+  if (turn < 2) throw fault(`--reload takes a turn from 2, not "${value}"`)
+  const other = ['--view', '--turns', '--pace'].find((name) => args.includes(name))
+  if (other !== undefined) throw fault(`--reload plays its own picks, without ${other}`)
+  return turn
+}
+
 /** The run's options from its command line `args`. */
 export function roomOptions(args: readonly string[]): RoomOptions {
   const { values } = parseArgs({
@@ -52,12 +99,15 @@ export function roomOptions(args: readonly string[]): RoomOptions {
     options: {
       browser: { type: 'string', default: 'firefox' },
       client: { type: 'string', default: 'old' },
-      turns: { type: 'string', default: String(ROOM_SCENES.length) },
+      view: { type: 'string', default: 'top' },
+      format: { type: 'string', default: PRACTICE_FORMAT },
+      turns: { type: 'string' },
       seed: { type: 'string', default: '7' },
       frames: { type: 'string', default: join(GEN5_PATHS.frames, 'room') },
       minutes: { type: 'string', default: '45' },
       ratio: { type: 'string', default: '1' },
       pace: { type: 'boolean', default: false },
+      reload: { type: 'string' },
     },
   })
   const browser = browserOf(values.browser)
@@ -66,11 +116,12 @@ export function roomOptions(args: readonly string[]): RoomOptions {
   return {
     browser,
     client: clientOf(values.client),
-    turns: whole('--turns', values.turns),
+    ...battleOf(values.view, values.format, values.turns),
     seed: whole('--seed', values.seed),
     frames: values.frames,
     minutes: whole('--minutes', values.minutes),
     ratio,
     pace: values.pace,
+    reload: reloadOf(values.reload, args),
   }
 }

@@ -2,11 +2,13 @@
 // validator holds them (ValidateOrder, replay_stream_check.c), and the positions a single has. The
 // encoder and the decoder both check them here. ORDER's masks say which ops and anims the rules
 // cover; LAYOUT says which of an op's operands name a position.
+import type { Side } from '../../script/types'
 import { Gen3Error } from '../errors'
 import type { ChooseOperands } from './choose'
 import type { Kind } from './fields'
 import { ANIM, type BattlerPosition, OP, type Op, ORDER, POSITION, sideOf } from './format'
 import { type FixedOp, type Instruction, LAYOUT, type Stream, TARGET } from './instructions'
+import type { MonOperands } from './mon'
 
 /**
  * Where a position's battler is: none sent out yet, one in its ball until its partner's SEND_OUT
@@ -78,12 +80,13 @@ function placesOf(instruction: Instruction): { at: BattlerPosition; target: bool
 const positionsOf = (instruction: Instruction): BattlerPosition[] =>
   placesOf(instruction).map(({ at }) => at)
 
-type Checked = Pick<Stream, 'battleType' | 'instructions'>
+type Checked = Pick<Stream, 'battleType' | 'live' | 'instructions'>
 
-export function checkOrder({ battleType, instructions }: Checked): void {
+export function checkOrder({ battleType, live, instructions }: Checked): void {
   const right = battleType === 'double' ? 'none' : 'lacking'
   const presences: Presences = { near: 'none', far: 'none', nearRight: right, farRight: right }
   const introduced = instructions[0]?.op === 'intro'
+  const shown = new Set<string>()
   instructions.forEach((instruction, at) => {
     const where = instructionAt(at, instruction.op)
     if (instruction.op === 'intro' && at !== 0) {
@@ -97,6 +100,9 @@ export function checkOrder({ battleType, instructions }: Checked): void {
       checkTogether(instructions.slice(at + 1, at + 1 + instruction.count), where)
     }
     if (instruction.op === 'printWait') checkPrintWait(instructions[at + 1], where)
+    if (instruction.op === 'disguise') checkDisguise(instruction, instructions[at + 1], where)
+    if (instruction.op === 'mon') checkArrival(instruction, shown, { live, where })
+    noteShown(instruction, shown)
     checkPresence(instruction, where, presences)
   })
 }
@@ -123,6 +129,49 @@ function checkPrintWait(next: Instruction | undefined, where: string): void {
   const op = next?.op ?? 'end'
   if (op !== 'print')
     throw new Gen3Error(`${where} stands before ${opName(op)}, not before a PRINT`)
+}
+
+const slotKey = (side: Side, slot: number): string => `${side} ${String(slot)}`
+
+/** The party slots that an op brought to the field, for rule 10. */
+function noteShown(instruction: Instruction, shown: Set<string>): void {
+  const { op } = instruction
+  if (op !== 'sendOut' && op !== 'switchIn' && op !== 'illusionOff') return
+  shown.add(slotKey(sideOf(instruction.side), instruction.slot))
+}
+
+// Rule 10 (#258): MON is a live stream's, for a slot that nothing on the field came from yet.
+function checkArrival(
+  { side, slot }: MonOperands,
+  shown: ReadonlySet<string>,
+  { live, where }: { readonly live: boolean | undefined; readonly where: string },
+): void {
+  if (live !== true) {
+    throw new Gen3Error(`${where} stands in a replay, and MON is for a live stream alone`)
+  }
+  if (!shown.has(slotKey(side, slot))) return
+  const named = `slot ${String(slot + 1)} of the ${side} party`
+  throw new Gen3Error(`${where} names ${named}, which was on the field already`)
+}
+
+// Rule 11 (#258): DISGUISE is for the entry right after it, of a near position and of another slot.
+function checkDisguise(
+  { side, slot }: Extract<Instruction, { op: 'disguise' }>,
+  next: Instruction | undefined,
+  where: string,
+): void {
+  if (sideOf(side) !== 'near') {
+    const why = "and the far side's disguise is its copied slot's entry"
+    throw new Gen3Error(`${where} names the ${POSITION_WORDS[side]} position, ${why}`)
+  }
+  if ((next?.op !== 'sendOut' && next?.op !== 'switchIn') || next.side !== side) {
+    const found = opName(next?.op ?? 'end')
+    const wanted = 'the SEND_OUT or SWITCH_IN of its position'
+    throw new Gen3Error(`${where} stands before ${found}, not before ${wanted}`)
+  }
+  if (next.slot === slot) {
+    throw new Gen3Error(`${where} names the slot of the Pokémon that comes in`)
+  }
 }
 
 // A single's battlers stand at the left positions, which share their sides' names.

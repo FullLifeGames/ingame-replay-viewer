@@ -59,6 +59,103 @@ REPLAY_TEST("MAX_HP before DYNAMAX doubles the maximum, and the HP stays above t
     }
 }
 
+// Live play (#258): the player's own Pokémon Dynamaxes with its real numbers, and a menu opens before
+// the Dynamax and while it lasts.
+static void ChooseTackle(void)
+{
+    struct ReplayStreamChoose choose = { .menu = REPLAY_CHOOSE_MENU_TURN, .moves = { { MOVE_TACKLE, 35, 35 } }, .order = { 0, 1, 2, 3, 4, 5 }, .taken = REPLAY_CHOOSE_TAKEN_NONE };
+    ReplayStream_Choose(REPLAY_POSITION_NEAR, &choose);
+    ReplayStream_Part();
+}
+
+static const u16 sTackleKeys[] = { A_BUTTON, A_BUTTON, A_BUTTON, A_BUTTON };
+
+static void StartLiveDynamax(void)
+{
+    ReplayStream_Live();
+    StartCradily(200);
+    ChooseTackle();
+    ReplayStream_MaxHp(REPLAY_SIDE_NEAR, 0, 2 * CRADILY_HP, 400);
+    ReplayStream_Dynamax(REPLAY_SIDE_NEAR);
+    ChooseTackle();
+    ReplayTest_PressKeys(sTackleKeys, ARRAY_COUNT(sTackleKeys));
+}
+
+static void EndLiveDynamax(void)
+{
+    ReplayStream_Print(COMPOUND_STRING("The menus are done."));
+    ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    ReplayStream_Part();
+}
+
+REPLAY_TEST("Live: MAX_HP before DYNAMAX keeps the doubled numbers through the next menu")
+{
+    STREAM
+    {
+        StartLiveDynamax();
+        EndLiveDynamax();
+    }
+    THEN
+    {
+        EXPECT_EQ(gReplayLive.menu, 2);
+        EXPECT_EQ(nearMon->maxHP, 2 * CRADILY_HP);
+        EXPECT_EQ(nearMon->hp, 400);
+        EXPECT_EQ(GetMonData(PartyMon(REPLAY_SIDE_NEAR, 0), MON_DATA_MAX_HP), 2 * CRADILY_HP);
+        EXPECT_EQ(GetMonData(PartyMon(REPLAY_SIDE_NEAR, 0), MON_DATA_HP), 400);
+        EXPECT(ReplayTest_IsHealthboxCurrent(REPLAY_SIDE_NEAR));
+    }
+}
+
+REPLAY_TEST("Live: MAX_HP before DYNAMAX_END brings the old numbers back after a menu")
+{
+    STREAM
+    {
+        StartLiveDynamax();
+        ReplayStream_MaxHp(REPLAY_SIDE_NEAR, 0, CRADILY_HP, 200);
+        ReplayStream_DynamaxEnd(REPLAY_SIDE_NEAR);
+        EndLiveDynamax();
+    }
+    THEN
+    {
+        EXPECT_EQ(gReplayLive.menu, 2);
+        EXPECT_EQ(GetActiveGimmick(GetBattlerAtPosition(REPLAY_SIDE_NEAR)), GIMMICK_NONE);
+        EXPECT_EQ(nearMon->maxHP, CRADILY_HP);
+        EXPECT_EQ(nearMon->hp, 200);
+        EXPECT_EQ(GetMonData(PartyMon(REPLAY_SIDE_NEAR, 0), MON_DATA_MAX_HP), CRADILY_HP);
+        EXPECT(ReplayTest_IsHealthboxCurrent(REPLAY_SIDE_NEAR));
+    }
+}
+
+// The page writes a benched mon's heal that the log does not name, Regenerator's or Natural Cure's,
+// ahead of the next menu (#261).
+REPLAY_TEST("Live: MAX_HP and STATUS of a benched mon show in the next CHOOSE's list")
+{
+    static const u16 keys[] = { REPLAY_TEST_KEY_LOOK(0), DPAD_DOWN, A_BUTTON, A_BUTTON };
+    struct ReplayStreamChoose choose = { .menu = REPLAY_CHOOSE_MENU_SWITCH, .order = { 0, 1, 2, 3, 4, 5 }, .taken = REPLAY_CHOOSE_TAKEN_NONE };
+
+    STREAM
+    {
+        StartCradily(200);
+        ReplayStream_MaxHp(REPLAY_SIDE_NEAR, 1, LATIOS_HP, 100);
+        ReplayStream_Status(REPLAY_SIDE_NEAR, 1, REPLAY_STATUS_PSN);
+        ReplayStream_Faint(REPLAY_SIDE_NEAR);
+        ReplayStream_MaxHp(REPLAY_SIDE_NEAR, 1, LATIOS_HP, 200);
+        ReplayStream_Status(REPLAY_SIDE_NEAR, 1, REPLAY_STATUS_NONE);
+        ReplayStream_Choose(REPLAY_POSITION_NEAR, &choose);
+        ReplayStream_Print(COMPOUND_STRING("The menu is done."));
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        EXPECT_EQ(ReplayTest_Look(0)->partySpecies[1], SPECIES_LATIOS);
+        EXPECT_EQ(ReplayTest_Look(0)->partyHp[1], 200);
+        EXPECT_EQ(ReplayTest_Look(0)->partyStatus[1], 0);
+        EXPECT_EQ(gReplayLive.end, REPLAY_LIVE_END_SWITCH);
+        EXPECT_EQ(gReplayLive.slot, 1);
+    }
+}
+
 REPLAY_TEST("HP after MAX_HP moves the bar up to the new maximum")
 {
     STREAM
