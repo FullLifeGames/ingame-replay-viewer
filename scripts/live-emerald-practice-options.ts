@@ -3,8 +3,9 @@
 // for a short run that shows the setup works. With --room the run plays in Showdown's battle room
 // instead (live-emerald-room.ts, #248), in the browser of --browser and, with --https, behind the
 // https proxy of the runs; with --whole it plays one battle there to its end
-// (live-emerald-room-whole-turns.ts, #258), and with --reload it reloads the Showdown tab at a turn's
-// menu (live-emerald-room-reload.ts, #260).
+// (live-emerald-room-whole-turns.ts, #258), with --reload it reloads the Showdown tab at a turn's
+// menu (live-emerald-room-reload.ts, #260), and with --held it stands at held knock-outs
+// (live-emerald-room-held.ts, #265).
 import { parseArgs } from 'node:util'
 
 import { Dex } from '@pkmn/sim'
@@ -116,6 +117,8 @@ export interface RoomWay {
   readonly whole?: true
   /** The turn at whose menu the run reloads the player's Showdown tab (#260). */
   readonly reload?: number
+  /** The run stands at knock-outs of the foe that wait for its next Pokémon (#265). */
+  readonly held?: true
 }
 
 const fault = (text: string) => new RangeError(`live-emerald-practice: ${text}`)
@@ -132,6 +135,8 @@ interface RoomValues {
   readonly whole: boolean
   readonly turns?: string | undefined
   readonly reload?: string | undefined
+  readonly held: boolean
+  readonly format: string
 }
 
 /** The formats the run plays where it stands, with the words that say where. */
@@ -156,9 +161,17 @@ function reloadTurn(value: string, whole: boolean): number {
 }
 
 /** Refuses the options of the battle room in a run without it. */
-function noRoom({ browser, https, whole, reload }: RoomValues): void {
-  if (browser !== undefined || https || whole || reload !== undefined)
-    throw fault('--browser, --https, --whole and --reload need --room')
+function noRoom({ browser, https, whole, reload, held }: RoomValues): void {
+  if (browser !== undefined || https || whole || held || reload !== undefined)
+    throw fault('--browser, --https, --whole, --held and --reload need --room')
+}
+
+/** The run at held knock-outs plays Gen 9 OU against a team of its own, and picks by itself. */
+function heldWay({ held, whole, reload, format }: RoomValues): Pick<RoomWay, 'held'> {
+  if (!held) return {}
+  if (whole || reload !== undefined) throw fault('--held plays without --whole and --reload')
+  if (format !== 'gen9ou') throw fault(`--held plays gen9ou alone, not "${format}"`)
+  return { held }
 }
 
 function roomWay(values: RoomValues): RoomWay | undefined {
@@ -176,6 +189,7 @@ function roomWay(values: RoomValues): RoomWay | undefined {
     https,
     ...(whole ? { whole } : {}),
     ...(reload === undefined ? {} : { reload: reloadTurn(reload, whole) }),
+    ...heldWay(values),
   }
 }
 
@@ -195,6 +209,7 @@ export function runOptions(args: readonly string[]): RunOptions {
       https: { type: 'boolean', default: false },
       whole: { type: 'boolean', default: false },
       reload: { type: 'string' },
+      held: { type: 'boolean', default: false },
     },
   })
   const client = parseClient(values.client)

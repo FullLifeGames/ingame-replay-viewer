@@ -37,6 +37,12 @@ export const EMERALD_CHECKS = {
     'on the way the status line says that Emerald catches up, and the turn stands in the game’s place',
   reloadSilent: 'on the way the game writes no sound',
   reloadGame: 'a pick by the keys after the reload stands in the server’s log',
+  heldKo: 'the game plays the knock-out and stands at it while Blue picks',
+  heldWords: 'the bar says the wait once the game stands, and not while the move plays',
+  heldNext: 'after Blue’s pick the next menu opens, the line is gone and both parties match',
+  heldReload:
+    'after a reload at such a wait the game comes to the same picture and line, while Blue still picks',
+  heldReloadNext: 'after Blue’s pick the reloaded game opens the next menu with both parties',
 } as const
 
 export type EmeraldCheck = keyof typeof EMERALD_CHECKS
@@ -94,6 +100,28 @@ export const RELOAD_RUN: readonly EmeraldCheck[] = [
   'store',
 ]
 
+/** The checks that the run at held knock-outs alone makes (#265). */
+const HELD_ONLY = [
+  'heldKo',
+  'heldWords',
+  'heldNext',
+  'heldReload',
+  'heldReloadNext',
+] as const satisfies readonly EmeraldCheck[]
+
+/** The checks of that run. */
+export const HELD_RUN: readonly EmeraldCheck[] = [
+  'menu',
+  'loads',
+  ...HELD_ONLY,
+  'words',
+  'end',
+  'close',
+  'errors',
+  'requests',
+  'store',
+]
+
 /** What a format's battle can show: Terastallization, and the gimmicks beside it (#252). */
 export interface Offers {
   readonly tera: boolean
@@ -113,6 +141,7 @@ export function wantedChecks(
   const unwanted: ReadonlySet<EmeraldCheck> = new Set([
     ...WHOLE_ONLY,
     ...RELOAD_ONLY,
+    ...HELD_ONLY,
     ...(https ? [] : (['secure'] as const)),
     ...(doubles ? [] : DOUBLE_CHECKS),
     // A run's leads hold the Mega Stone or the Z-Crystal and take it first, so no Tera is planned.

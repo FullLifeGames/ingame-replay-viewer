@@ -1,0 +1,82 @@
+// The judging of the battle room's run at held knock-outs (#265), its team of Blue's, its options
+// and its checks.
+import { Teams, TeamValidator } from '@pkmn/sim'
+import { describe, expect, it } from 'vitest'
+
+import { runOptions } from './live-emerald-practice-options'
+import { RELOAD_RUN, wantedChecks, HELD_RUN } from './live-emerald-room-checks'
+import { foeFainted, HELD_FOE, HELD_SETS, type Sample, waitVerdict } from './live-emerald-room-held'
+import { ReportOf } from './live-room-report'
+
+const WAITS = 'Waiting for the other player to pick a Pokémon.'
+const PLAYS = 'Emerald plays your battle.'
+const at = (done: number, line = PLAYS): Sample => ({ done, line })
+
+describe('the wait line of a run at a held knock-out', () => {
+  const verdict = (samples: readonly Sample[]) => waitVerdict(samples, WAITS).ok
+
+  it('passes a line that comes once the game has played all it holds', () => {
+    expect(verdict([at(4), at(9), at(12), at(12, WAITS)])).toBe(true)
+  })
+
+  it('misses a line that says the wait while the move still plays', () => {
+    expect(verdict([at(4), at(9, WAITS), at(12, WAITS)])).toBe(false)
+  })
+
+  it('misses a line that never says the wait', () => {
+    expect(verdict([at(4), at(12)])).toBe(false)
+  })
+
+  it('misses a run that never saw the game play', () => {
+    expect(verdict([at(12, WAITS)])).toBe(false)
+    expect(verdict([])).toBe(false)
+  })
+})
+
+describe('a faint of the foe in the log', () => {
+  const lines = ['|faint|p2a: Magikarp', '|turn|2', '|faint|p1a: Great Tusk']
+
+  it('counts the lines after the pick alone', () => {
+    expect(foeFainted(lines, 0)).toBe(true)
+    expect(foeFainted(lines, 1)).toBe(false)
+  })
+})
+
+describe('the team of Blue in the run', () => {
+  it('passes the format, and stands at level 1', () => {
+    expect(new TeamValidator('gen9ou').validateTeam(Teams.unpack(HELD_FOE.team))).toBeNull()
+    expect(HELD_SETS.map(({ level }) => level)).toEqual([1, 1, 1, 1, 1, 1])
+  })
+})
+
+describe('the option --held', () => {
+  const of = (args: string) => () => runOptions(args.split(' '))
+
+  it('asks for the run at held knock-outs in the battle room', () => {
+    expect(runOptions('--frames out --room --held'.split(' ')).room?.held).toBe(true)
+    expect(runOptions('--frames out --room'.split(' ')).room?.held).toBeUndefined()
+  })
+
+  it('needs the room, gen9ou and no other shape of run', () => {
+    expect(of('--frames out --held')).toThrow('need --room')
+    expect(of('--frames out --room --held --whole')).toThrow('without --whole and --reload')
+    expect(of('--frames out --room --held --reload 3')).toThrow('without --whole and --reload')
+    expect(of('--frames out --room --held --format gen9doublesou')).toThrow('gen9ou alone')
+  })
+})
+
+describe('the checks of the run at held knock-outs', () => {
+  const HELD = ['heldKo', 'heldWords', 'heldNext', 'heldReload', 'heldReloadNext'] as const
+
+  it('are its own, and no other run wants them', () => {
+    expect(HELD_RUN).toEqual(expect.arrayContaining([...HELD]))
+    for (const name of HELD) expect([...wantedChecks(true), ...RELOAD_RUN]).not.toContain(name)
+  })
+
+  it('fail a run that never stood at a knock-out or never reloaded', () => {
+    const names = Object.fromEntries(HELD_RUN.map((name) => [name, name])) as Record<string, string>
+    const report = new ReportOf(names, () => undefined)
+    for (const name of HELD_RUN) if (!name.startsWith('held')) report.check(name, true, 'ran')
+    expect(report.end(HELD_RUN)).toBe(1)
+  })
+})
