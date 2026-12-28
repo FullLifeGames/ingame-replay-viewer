@@ -1,18 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  BUILDS,
   checkoutFault,
   coreJson,
-  type CoreBuild,
-  coreMake,
-  frontMake,
-  PACKED,
+  jobOf,
   packFault,
-  packSteps,
   SOURCES_BUILT,
   toolsFault,
 } from './gen5-core-build'
+import { BUILDS, type CoreBuild, coreMake, frontMake, PACKED, packSteps } from './gen5-core-flags'
 import { MELONDS_SOURCE, RETROARCH_SOURCE } from './gen5-pins'
 import { GEN5_PATHS } from './gen5-paths'
 
@@ -100,6 +96,19 @@ describe('the command lines', () => {
       expect(coreMake(build, EMCC)).toContain('-j4')
       expect(frontMake(build, EMCC)).toContain('-j4')
     }
+  })
+})
+
+describe('jobOf', () => {
+  // Scene: the server's 404 names the script without an argument.
+  it('builds and serves the fast core when the command names nothing', () => {
+    expect(jobOf([])).toEqual({ builds: [BUILDS.wait], served: BUILDS.wait })
+  })
+
+  it('builds what the command names and serves what --serve names, or refuses the name', () => {
+    expect(jobOf(['stock', 'lto'])).toEqual({ builds: [BUILDS.stock, BUILDS.lto] })
+    expect(jobOf(['--serve', 'lto'])).toEqual({ builds: [], served: BUILDS.lto })
+    expect(() => jobOf(['other'])).toThrow('no build other')
   })
 })
 

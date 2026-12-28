@@ -1,11 +1,13 @@
 // Our own build of the Gen 5 page's core (#266): EmulatorJS's melonDS and RetroArch at the pins the
 // licences page names (scripts/gen5-pins.ts), with EmulatorJS's own make arguments and other flags
 // for Emscripten's Asyncify, whose checks cost EmulatorJS's published build speed. No source file
-// changes. Each build lands packed in build/gen5/core/<build>/; --serve copies one to where the
-// servers answer it. Nothing of it is committed.
+// changes; scripts/gen5-core-flags.ts holds the flags. Each build lands packed in
+// build/gen5/core/<build>/, and --serve copies one to where the servers answer it. Nothing of it is
+// committed.
 // Needs git's repositories of scripts/gen5-sources.ts, make, python3 and 7z. The compiler comes
 // from Emscripten's own release archive, pinned by its hash, into .cache/gen5/emsdk/.
-// Usage: node scripts/gen5-core-build.ts <build>... [--serve <build>]
+// Without an argument it builds and serves the fast one, `wait`.
+// Usage: node scripts/gen5-core-build.ts [<build>...] [--serve <build>]
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -26,6 +28,18 @@ import { pipeline } from 'node:stream/promises'
 import { parseArgs } from 'node:util'
 
 import { type SevenZipEntry, unpack7z } from '../src/gen5/seven-zip.ts'
+import {
+  BUILDS,
+  checkoutOf,
+  type CoreBuild,
+  coreMake,
+  folderOf,
+  frontMake,
+  namesFile,
+  PACKED,
+  packSteps,
+  TARGET,
+} from './gen5-core-flags.ts'
 import { gitReader } from './gen5-licences-git.ts'
 import type { Source } from './gen5-manifest.ts'
 import { BUILD_SOURCE, MELONDS_SOURCE, RETROARCH_SOURCE } from './gen5-pins.ts'
@@ -40,73 +54,6 @@ const EMSCRIPTEN = {
 
 export const SOURCES_BUILT: readonly Source[] = [MELONDS_SOURCE, RETROARCH_SOURCE]
 
-export interface CoreBuild {
-  readonly id: string
-  /** Names or patterns for Asyncify's list, in the setting that takes it. */
-  readonly names?: { readonly setting: string; readonly list: readonly string[] }
-  /** Emscripten's further settings for the linker. */
-  readonly settings?: readonly string[]
-  /** melonDS compiled for link-time optimisation, in a checkout of its own, and linked with it. */
-  readonly lto?: boolean
-}
-
-/** The functions on the stack while the core waits for the sound: read in a running battle from
- * the calls of Emscripten's sleep, by the names of the build's own symbol list. No other call
- * sleeps in the plain core. The linker finds no way through the calls by pointer among them. */
-const SOUND_WAIT = [
-  'dynCall_*',
-  'emscripten_mainloop',
-  'core_run',
-  'retro_run',
-  'audio_driver_sample',
-  'audio_driver_sample_batch',
-  'audio_driver_flush',
-  'al_write',
-]
-
-/** The emulated console's classes, which run hot and never wait. */
-const CONSOLE = ['ARM*', 'NDS::*', 'GPU*', 'void GPU*', 'SPU::*', 'DMA::*', 'void DMA::*']
-
-export const BUILDS = {
-  /** EmulatorJS's own flags: full Asyncify. */
-  stock: { id: 'stock' },
-  /** Full Asyncify without the emulated console. */
-  hot: { id: 'hot', names: { setting: 'ASYNCIFY_REMOVE', list: CONSOLE } },
-  /** Asyncify on the wait for the sound alone. */
-  wait: {
-    id: 'wait',
-    names: { setting: 'ASYNCIFY_ADD', list: SOUND_WAIT },
-    settings: ['ASYNCIFY_IGNORE_INDIRECT=1'],
-  },
-  /** The same with link-time optimisation of the core. */
-  lto: {
-    id: 'lto',
-    names: { setting: 'ASYNCIFY_ADD', list: SOUND_WAIT },
-    settings: ['ASYNCIFY_IGNORE_INDIRECT=1'],
-    lto: true,
-  },
-} as const satisfies Readonly<Record<string, CoreBuild>>
-
-const JOBS = '-j4'
-const TARGET = 'melonds_libretro'
-/** What EmulatorJS's core archive holds, in its order. */
-export const PACKED = [
-  `${TARGET}.js`,
-  `${TARGET}.wasm`,
-  'build.json',
-  'core.json',
-  'license.txt',
-] as const
-
-const folderOf = (build: CoreBuild) => join(GEN5_PATHS.core, build.id)
-const namesFile = (build: CoreBuild) => join(folderOf(build), 'names.json')
-const checkoutOf = (build: CoreBuild, source: Source) =>
-  join(
-    GEN5_PATHS.core,
-    build.lto === true && source === MELONDS_SOURCE ? 'src-lto' : 'src',
-    source.name,
-  )
-
 /** What is wrong with a checkout of `source` at `head` with `changed`, git's list of changes. */
 export function checkoutFault(source: Source, head: string, changed: string): string | undefined {
   if (head !== source.commit)
@@ -120,48 +67,6 @@ export function toolsFault(sha256: string): string | undefined {
   return sha256 === EMSCRIPTEN.sha256
     ? undefined
     : `emscripten 4.0.8: the archive has ${sha256}, not the pinned ${EMSCRIPTEN.sha256}`
-}
-
-/** melonDS's make, as EmulatorJS's build.sh calls it. */
-export function coreMake(build: CoreBuild, emcc: string): string[] {
-  const lto =
-    build.lto === true ? [`CC=${emcc} -flto`, `CXX=${emcc.replace(/cc$/, '++')} -flto`] : []
-  return ['make', JOBS, '-f', 'Makefile', 'platform=emscripten', ...lto]
-}
-
-/** RetroArch's make, as its build-emulatorjs.sh calls it for a plain core; what a build adds goes
- * to the linker. */
-export function frontMake(build: CoreBuild, emcc: string): string[] {
-  const names = build.names ? [`-s${build.names.setting}=@${namesFile(build)}`] : []
-  const settings = (build.settings ?? []).map((setting) => `-s${setting}`)
-  return [
-    'make',
-    JOBS,
-    '-f',
-    'Makefile.emulatorjs',
-    'HAVE_CHD=1',
-    'HAVE_THREADS=0',
-    'PTHREAD_POOL_SIZE=0',
-    'ASYNC=1',
-    'HAVE_OPENGLES3=1',
-    'STACK_SIZE=4194304',
-    'INITIAL_HEAP=134217728',
-    `TARGET=${TARGET}.js`,
-    ...(build.lto === true ? ['LTO=1'] : []),
-    `LD=${[emcc, '--emit-symbol-map', ...settings, ...names].join(' ')}`,
-  ]
-}
-
-/** 7z's two calls, as EmulatorJS's scripts pack a core. */
-export function packSteps(build: CoreBuild): string[][] {
-  const folder = folderOf(build)
-  const add = (files: readonly string[]) => [
-    'a',
-    '-t7z',
-    join(folder, 'melonds-wasm.data'),
-    ...files.map((file) => join(folder, file)),
-  ]
-  return [add(PACKED.slice(0, 2)), add(PACKED.slice(2))]
 }
 
 /** Names the first of PACKED that `files`, read by the page's decoder, lacks or holds empty. */
@@ -279,13 +184,20 @@ function buildOf(id: string): CoreBuild {
   return build
 }
 
-async function main(): Promise<void> {
+/** What a command line builds, and which build it hands to the servers. */
+export function jobOf(args: readonly string[]): { builds: CoreBuild[]; served?: CoreBuild } {
+  if (args.length === 0) return { builds: [BUILDS.wait], served: BUILDS.wait }
   const { positionals, values } = parseArgs({
+    args: [...args],
     allowPositionals: true,
     options: { serve: { type: 'string' } },
   })
   const builds = positionals.map(buildOf)
-  const served = values.serve === undefined ? undefined : buildOf(values.serve)
+  return values.serve === undefined ? { builds } : { builds, served: buildOf(values.serve) }
+}
+
+async function main(): Promise<void> {
+  const { builds, served } = jobOf(process.argv.slice(2))
   await placeTools()
   for (const build of builds) {
     compile(build)
