@@ -10,7 +10,8 @@ import {
   type Source,
   VIEWER_REPOSITORY,
 } from './gen5-manifest'
-import { UNPACKER_PATH } from '../src/gen5/unpacker'
+import { OWN_CORE_PATH, UNPACKER_PATH } from '../src/gen5/unpacker'
+import type { CoreStamp } from './gen5-own-core'
 
 // Invented inputs: two sources, three components, invented texts.
 const CORE: Source = {
@@ -86,6 +87,15 @@ const INPUT: LicencesInput = {
   unfound: [{ component: 'melonds', part: 'Runtime', says: 'No pinned source holds it.' }],
   gpl: 'GNU GENERAL PUBLIC LICENSE\nVersion 3 <invented>',
   viewerLicence: 'MIT License\n\nCopyright (c) invented',
+  ownCore: undefined,
+}
+const BUILT_AT = '2'.repeat(40)
+const STAMP: CoreStamp = {
+  build: 'wait',
+  flags: ['-sONE=1', '-sTWO=<a>,b'],
+  commit: BUILT_AT,
+  date: '2026-11-20',
+  dirty: false,
 }
 
 const textOf = (html: string) => html.replace(/<[^>]*>/g, '')
@@ -196,5 +206,41 @@ describe('licencesHtml', () => {
     )
     expect(order.every((at) => at > 0)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
+  })
+})
+
+// Scene (#266): the build machine compiled the core itself and sends it beside the published one.
+describe('licencesHtml with our own build of the core', () => {
+  const real = { ...INPUT, components: COMPONENTS, files: SITE_FILES }
+  const page = (ownCore: CoreStamp | undefined) => licencesHtml({ ...real, ownCore })
+  const html = page(STAMP)
+  const rowOf = (path: string) =>
+    html.split('\n').find((line) => line.startsWith(`<tr data-path="${path}">`)) ?? ''
+  const own = textOf(/<p id="own-core">.*?<\/p>/s.exec(html)?.[0] ?? '')
+
+  it('names our build only when the page sends it', () => {
+    expect(page(undefined)).not.toContain('own-core')
+    expect(page(undefined)).not.toContain(OWN_CORE_PATH)
+    expect(own).toContain(OWN_CORE_PATH)
+  })
+
+  it('says when, at which commit, by which script and with which flags we built it', () => {
+    expect(own).toContain('on 2026-11-20')
+    expect(own).toContain(`scripts/gen5-core-build.ts at commit ${BUILT_AT}`)
+    expect(html).toContain(`href="${VIEWER_REPOSITORY}/tree/${BUILT_AT}"`)
+    expect(own).toContain('-sONE=1 -sTWO=&lt;a&gt;,b')
+    expect(own).not.toContain('had changes')
+    expect(page({ ...STAMP, dirty: true })).toContain('its tree had changes that commit lacks')
+  })
+
+  it('names the commits it comes from, which the source list offers', () => {
+    for (const id of ['melonds', 'retroarch', 'build'] as const)
+      expect(own).toContain(COMPONENTS[id].source.commit.slice(0, 7))
+  })
+
+  it("gives its row every component, licence and source of EmulatorJS's published core", () => {
+    const cells = (path: string) => rowOf(path).split('<td').slice(2)
+    expect(cells(OWN_CORE_PATH)).toEqual(cells('/emulatorjs/data/cores/melonds-wasm.data'))
+    expect(rowOf(OWN_CORE_PATH)).toContain(COMPONENTS.emscripten.name)
   })
 })

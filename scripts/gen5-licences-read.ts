@@ -32,6 +32,7 @@ import {
 import { groupNotices, type ReadTree, type TreeFile } from './gen5-notice-groups.ts'
 import { GPL_TEXT, type Notice, NOTICE_TREES, type NoticeTree, UNFOUND } from './gen5-notices.ts'
 import { LICENCES_PAGE } from './gen5-files.ts'
+import { readOwnCore } from './gen5-own-core.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
 /** The lines of `text` a notice names, or the whole text; throws when the file is too short. */
@@ -120,13 +121,17 @@ export function buildStamp(git: RepoGit, now: Date): BuildStamp {
   }
 }
 
-/** The licences page's inputs from the archives and bare repositories in `sources`. */
+/** The viewer's own commit now, for the page's build and the core's (scripts/gen5-core-build.ts). */
+export const viewerStamp = (): BuildStamp => buildStamp(repoGit, new Date())
+
+/** The licences page's inputs from the archives and bare repositories in `sources`, and the stamp of
+ * our own core where the build machine holds one. */
 export function readLicencesInput(sources: string): LicencesInput {
   const archives = archivesIn(sources)
   const read = gitReader(sources)
   const trees = readNoticeTrees(COMPONENTS, NOTICE_TREES, gitTreeReader(sources))
   return {
-    build: buildStamp(repoGit, new Date()),
+    build: viewerStamp(),
     components: COMPONENTS,
     files: SITE_FILES,
     archives,
@@ -135,6 +140,7 @@ export function readLicencesInput(sources: string): LicencesInput {
     unfound: UNFOUND,
     gpl: read(COMPONENTS[GPL_TEXT.component].source, GPL_TEXT.path),
     viewerLicence: readFileSync(join(GEN5_PATHS.repo, 'LICENSE'), 'utf8'),
+    ownCore: readOwnCore(),
   }
 }
 

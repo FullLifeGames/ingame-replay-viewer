@@ -8,8 +8,17 @@ import {
   SOURCES_BUILT,
   toolsFault,
 } from './gen5-core-build'
-import { BUILDS, type CoreBuild, coreMake, frontMake, PACKED, packSteps } from './gen5-core-flags'
+import {
+  addedFlags,
+  BUILDS,
+  type CoreBuild,
+  coreMake,
+  frontMake,
+  PACKED,
+  packSteps,
+} from './gen5-core-flags'
 import { MELONDS_SOURCE, RETROARCH_SOURCE } from './gen5-pins'
+import { STAMP_FILE } from './gen5-own-core'
 import { GEN5_PATHS } from './gen5-paths'
 
 const EMCC = '/tools/emcc'
@@ -91,6 +100,19 @@ describe('the command lines', () => {
     expect(linkOf(BUILDS.lto)).toBe(linkOf(BUILDS.wait)?.replace('/wait/', '/lto/'))
   })
 
+  // Scene (#266): the licences page prints them, so they hold no path of the build machine.
+  it('states what each build adds to those arguments, the lists by their names', () => {
+    expect(addedFlags(BUILDS.stock)).toEqual(['--emit-symbol-map'])
+    expect(addedFlags(BUILDS.wait)).toEqual([
+      '--emit-symbol-map',
+      '-sASYNCIFY_IGNORE_INDIRECT=1',
+      `-sASYNCIFY_ADD=${BUILDS.wait.names.list.join(',')}`,
+    ])
+    expect(addedFlags(BUILDS.lto)).toEqual([...addedFlags(BUILDS.wait), '-flto', 'LTO=1'])
+    const all = Object.values(BUILDS).flatMap(addedFlags).join(' ')
+    expect(all).not.toContain(GEN5_PATHS.repo)
+  })
+
   it('runs at most four jobs in every build', () => {
     for (const build of Object.values(BUILDS)) {
       expect(coreMake(build, EMCC)).toContain('-j4')
@@ -125,7 +147,7 @@ describe('where a build writes', () => {
 })
 
 describe('the pack', () => {
-  it("adds the core first, then the three texts, as EmulatorJS's scripts do", () => {
+  it("adds the core first, then the texts, as EmulatorJS's scripts do", () => {
     const [core, texts] = packSteps(BUILDS.stock)
     expect(core?.slice(0, 2)).toEqual(['a', '-t7z'])
     expect([...(core ?? []), ...(texts ?? [])].map((path) => path.split('/').pop())).toEqual(
@@ -133,9 +155,13 @@ describe('the pack', () => {
     )
   })
 
+  it("adds the build's stamp to the files the servers send", () => {
+    expect(PACKED).toContain(STAMP_FILE)
+  })
+
   const files = PACKED.map((name) => ({ name, bytes: new Uint8Array(1), directory: false }))
 
-  it('passes with the five files and names one that is missing or empty', () => {
+  it('passes with every file and names one that is missing or empty', () => {
     expect(packFault(files)).toBeUndefined()
     expect(packFault(files.slice(1))).toContain(PACKED[0])
     expect(packFault([{ name: PACKED[0], bytes: new Uint8Array(0), directory: false }])).toContain(

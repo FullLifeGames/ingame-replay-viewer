@@ -11,9 +11,11 @@ import { join } from 'node:path'
 
 import { chromium, type Page } from '@playwright/test'
 
+import { OWN_CORE_PATH } from '../src/gen5/unpacker.ts'
 import { LICENCES_PAGE, SITE_PREFIX, SOURCE_PREFIX } from './gen5-files.ts'
 import { archiveName, COMPONENTS, type ComponentId } from './gen5-manifest.ts'
 import { log } from './gen5-page.ts'
+import { readOwnCore } from './gen5-own-core.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 import { watchRequests } from './gen5-requests.ts'
 import { CHROMIUM_ARGS, PAGE_HOST, serve } from './gen5-shot-browser.ts'
@@ -61,8 +63,9 @@ interface Licences {
   hrefs: string[]
 }
 
-/** The core the page loads (the manifest's logged core file): its row names its five components. */
-const CORE_ROW = `${SITE_PREFIX}data/cores/melonds-wasm.data`
+/** The core the page loads, ours where the build machine holds one: its row names its five components. */
+const OWN = readOwnCore() !== undefined
+const CORE_ROW = OWN ? OWN_CORE_PATH : `${SITE_PREFIX}data/cores/melonds-wasm.data`
 
 /** A component's notice heading, under the notices' heading (the licence texts repeat it). */
 const noticeOf = (id: ComponentId) => `#notices ~ h3:text-is("${COMPONENTS[id].name}")`
@@ -78,6 +81,7 @@ const archiveOf = (id: ComponentId) =>
 const SECTIONS: readonly (readonly [string, string])[] = [
   ['files', '#files'],
   ['sources', '#sources'],
+  ...(OWN ? [['own-core', '#own-core'] as const] : []),
   ['core', `tr[data-path="${CORE_ROW}"]`],
   ['unpacker', 'tr[data-own="unpacker"]'],
   ['emscripten', noticeOf('emscripten')],

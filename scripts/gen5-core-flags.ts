@@ -4,6 +4,7 @@ import { join } from 'node:path'
 
 import type { Source } from './gen5-manifest.ts'
 import { MELONDS_SOURCE } from './gen5-pins.ts'
+import { STAMP_FILE } from './gen5-own-core.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
 export interface CoreBuild {
@@ -55,13 +56,14 @@ export const BUILDS = {
 
 const JOBS = '-j4'
 export const TARGET = 'melonds_libretro'
-/** What EmulatorJS's core archive holds, in its order. */
+/** What EmulatorJS's core archive holds, in its order, and the build's stamp (gen5-own-core.ts). */
 export const PACKED = [
   `${TARGET}.js`,
   `${TARGET}.wasm`,
   'build.json',
   'core.json',
   'license.txt',
+  STAMP_FILE,
 ] as const
 
 export const folderOf = (build: CoreBuild) => join(GEN5_PATHS.core, build.id)
@@ -100,6 +102,19 @@ export function frontMake(build: CoreBuild, emcc: string): string[] {
     `TARGET=${TARGET}.js`,
     ...(build.lto === true ? ['LTO=1'] : []),
     `LD=${[emcc, '--emit-symbol-map', ...settings, ...names].join(' ')}`,
+  ]
+}
+
+/** What a build adds to EmulatorJS's own arguments, as the licences page prints it: the lists by
+ * their names in place of the file that hands them to the linker. */
+export function addedFlags(build: CoreBuild): string[] {
+  const names = build.names ? [`-s${build.names.setting}=${build.names.list.join(',')}`] : []
+  const settings = (build.settings ?? []).map((setting) => `-s${setting}`)
+  return [
+    '--emit-symbol-map',
+    ...settings,
+    ...names,
+    ...(build.lto === true ? ['-flto', 'LTO=1'] : []),
   ]
 }
 

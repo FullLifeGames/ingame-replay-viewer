@@ -137,7 +137,6 @@ describe('startBuiltServer', () => {
     sources: join(root, 'sources'),
     bw2Json: join(root, 'build', 'bw2.json'),
     routineJson: join(root, 'build', 'routine.json'),
-    ownCore: join(root, 'build', 'melonds-wasm.data'),
   }
   const archive = archiveName(COMPONENTS.melonds.source)
   let server: Server | undefined
@@ -159,7 +158,6 @@ describe('startBuiltServer', () => {
     mkdirSync(join(root, 'build'))
     writeFileSync(folders.bw2Json, '{"numbers":"invented"}')
     writeFileSync(folders.routineJson, '{"routine":"invented"}')
-    writeFileSync(folders.ownCore, 'our own core')
     writeLicencesPage(folders.built, {
       build: { commit: '1'.repeat(40), date: '2026-11-25', dirty: false },
       components: COMPONENTS,
@@ -168,6 +166,7 @@ describe('startBuiltServer', () => {
       notices: [],
       trees: [],
       unfound: [],
+      ownCore: undefined,
       gpl: 'invented',
       viewerLicence: 'invented',
     })
@@ -233,14 +232,6 @@ describe('startBuiltServer', () => {
       expect(response.headers.get('content-type'), path).toBe('application/json')
       expect(await response.text(), path).toBe(readFileSync(file, 'utf8'))
     }
-  })
-
-  it('answers our own core from outside the built page (#266)', async () => {
-    const response = await fetch(`${base()}/gen5-core/melonds-wasm.data`)
-    expect(response.status).toBe(200)
-    expect(await response.text()).toBe('our own core')
-    // A rebuilt core reaches a browser that ran the old one.
-    expect(response.headers.get('cache-control')).toBe('no-store')
   })
 
   it('answers 404 for both build files at the root, where the built page holds neither', async () => {

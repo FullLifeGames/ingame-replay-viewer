@@ -32,8 +32,7 @@ describe('fileFor', () => {
     bw2Json: '/repo/build/gen5/bw2.json',
     routineJson: '/repo/build/gen5/routine.json',
   }
-  const ownCore = '/repo/build/gen5/core/melonds-wasm.data'
-  const folders = { built: page, site, saves, sources, ownCore, ...build }
+  const folders = { built: page, site, saves, sources, ...build }
 
   it('serves the page folder, with index.html at /', () => {
     expect(fileFor('/', folders)).toBe(`${page}/index.html`)
@@ -87,8 +86,11 @@ describe('fileFor', () => {
     expect(fileFor('/gen5-build/index.html', folders)).toBeUndefined()
   })
 
-  it('serves /gen5-core/ from our own core alone', () => {
-    expect(fileFor('/gen5-core/melonds-wasm.data', folders)).toBe(ownCore)
+  // The build put it there, beside the licences page that describes it.
+  it('serves /gen5-core/ from our own core in the built page alone', () => {
+    expect(fileFor('/gen5-core/melonds-wasm.data', folders)).toBe(
+      `${page}/gen5-core/melonds-wasm.data`,
+    )
     expect(fileFor('/gen5-core/index.html', folders)).toBeUndefined()
   })
 

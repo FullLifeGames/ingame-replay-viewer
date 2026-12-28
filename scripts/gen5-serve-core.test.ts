@@ -11,6 +11,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import { coresFor, OWN_CORE_PATH } from '../src/gen5/unpacker'
 import { startBuiltServer } from './gen5-built'
+import { placeOwnCore } from './gen5-own-core'
 import { ownCoreMount } from './gen5-serve'
 
 const PUBLISHED = coresFor({ threads: false, core: 'emulatorjs' }).tries[0]?.path ?? ''
@@ -37,13 +38,14 @@ const at = (server: Server, path: string) => {
 function built(own: boolean): Promise<Server> {
   const machine = join(root, own ? 'with' : 'without')
   written(join(machine, 'site/data/cores/melonds-wasm.data'), 'published')
-  const ownCore = join(machine, 'core/melonds-wasm.data')
-  if (own) written(ownCore, 'ours')
   const [page, site, saves, sources] = ['page', 'site', 'saves', 'sources'].map((folder) =>
     join(machine, folder),
   ) as [string, string, string, string]
+  const core = join(machine, 'core.data')
+  if (own) written(core, 'ours')
+  placeOwnCore(page, core)
   const build = { bw2Json: join(machine, 'bw2.json'), routineJson: join(machine, 'routine.json') }
-  const folders = { built: page, site, saves, sources, ownCore, ...build }
+  const folders = { built: page, site, saves, sources, ...build }
   return startBuiltServer({ host: false, port: 0, live: false }, folders)
 }
 

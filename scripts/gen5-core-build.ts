@@ -2,8 +2,9 @@
 // licences page names (scripts/gen5-pins.ts), with EmulatorJS's own make arguments and other flags
 // for Emscripten's Asyncify, whose checks cost EmulatorJS's published build speed. No source file
 // changes; scripts/gen5-core-flags.ts holds the flags. Each build lands packed in
-// build/gen5/core/<build>/, and --serve copies one to where the servers answer it. Nothing of it is
-// committed.
+// build/gen5/core/<build>/ with a stamp of its flags, commit and day (scripts/gen5-own-core.ts), and
+// --serve copies one to where the servers take it from. Nothing of it is committed. Commit first: the
+// licences page names the commit, and says so when the tree had changes.
 // Needs git's repositories of scripts/gen5-sources.ts, make, python3 and 7z. The compiler comes
 // from Emscripten's own release archive, pinned by its hash, into .cache/gen5/emsdk/.
 // Without an argument it builds and serves the fast one, `wait`.
@@ -29,6 +30,7 @@ import { parseArgs } from 'node:util'
 
 import { type SevenZipEntry, unpack7z } from '../src/gen5/seven-zip.ts'
 import {
+  addedFlags,
   BUILDS,
   checkoutOf,
   type CoreBuild,
@@ -41,7 +43,9 @@ import {
   TARGET,
 } from './gen5-core-flags.ts'
 import { gitReader } from './gen5-licences-git.ts'
+import { viewerStamp } from './gen5-licences-read.ts'
 import type { Source } from './gen5-manifest.ts'
+import { type CoreStamp, STAMP_FILE } from './gen5-own-core.ts'
 import { BUILD_SOURCE, MELONDS_SOURCE, RETROARCH_SOURCE } from './gen5-pins.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
@@ -170,6 +174,8 @@ function pack(build: CoreBuild): void {
   const folder = folderOf(build)
   writeFileSync(join(folder, 'core.json'), coreJson(read(BUILD_SOURCE, 'cores.json')))
   writeFileSync(join(folder, 'build.json'), read(BUILD_SOURCE, 'build.json'))
+  const stamp: CoreStamp = { build: build.id, flags: addedFlags(build), ...viewerStamp() }
+  writeFileSync(join(folder, STAMP_FILE), JSON.stringify(stamp))
   const packed = join(folder, 'melonds-wasm.data')
   rmSync(packed, { force: true })
   for (const step of packSteps(build)) execFileSync('7z', step, { stdio: 'ignore' })

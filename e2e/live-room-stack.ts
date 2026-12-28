@@ -8,6 +8,7 @@ import type { BrowserContext } from '@playwright/test'
 import { build } from 'vite'
 
 import { startBuiltServer, writeUnpackerScript } from '../scripts/gen5-built.ts'
+import { placeOwnCore } from '../scripts/gen5-own-core.ts'
 import { GEN5_PATHS } from '../scripts/gen5-paths.ts'
 import { prepareEmerald } from '../scripts/live-emerald-build.ts'
 import { emeraldFolders } from '../scripts/live-emerald-files.ts'
@@ -92,6 +93,7 @@ export async function startRoomStack({
     build: { outDir: built, emptyOutDir: true },
   })
   await writeUnpackerScript(built)
+  placeOwnCore(built)
   await buildLivePages(folder)
   const addresses = { also, alsoClient }
   const served = { host: false, ports: PORTS, seed: 5, folder, gen5Folder: built, ...addresses }

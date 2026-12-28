@@ -5,7 +5,8 @@
 // fetched site (#79) only the files scripts/gen5-manifest.ts lists as served, /source/ only
 // the archives it names (scripts/gen5-sources.ts places them), and /gen5-build/ the two files of
 // build/gen5/ that the page reads (src/gen5/build-files.ts, #111), and /gen5-core/ our own build of
-// the core alone (scripts/gen5-core-build.ts, #266).
+// the core alone (scripts/gen5-core-build.ts, #266), which the built page holds beside the licences
+// page that describes it (scripts/gen5-own-core.ts).
 // scripts/gen5-serve.ts (Vite, for the shot script) and scripts/gen5-built.ts (the built page,
 // for the user's own check) import it. Showdown's client's server (scripts/live-client-serve.ts,
 // #185) sends its files through sendFile with answers of its own.
@@ -189,12 +190,11 @@ export interface ServedFolders extends BuildFolders {
   site: string
   saves: string
   sources: string
-  ownCore: string
 }
 
 /** The built page's file for a request: SITE_PREFIX from the fetched site, SAVES_PREFIX from the
  * saves, SOURCE_PREFIX from the source archives, BUILD_PREFIX from the build files, OWN_CORE_PREFIX
- * our own core, the rest from the built page. */
+ * our own core alone, the rest from the built page. */
 export function fileFor(url: string, folders: ServedFolders): string | undefined {
   const path = decodedPath(url)
   if (path === undefined) return undefined
@@ -202,7 +202,8 @@ export function fileFor(url: string, folders: ServedFolders): string | undefined
   if (path.startsWith(SAVES_PREFIX)) return savesFileFor(url, folders.saves)
   if (path.startsWith(SOURCE_PREFIX)) return sourceFileFor(url, folders.sources)
   if (path.startsWith(BUILD_PREFIX)) return buildFileFor(url, folders)
-  if (path.startsWith(OWN_CORE_PREFIX)) return ownCoreFileFor(url, folders.ownCore)
+  if (path.startsWith(OWN_CORE_PREFIX))
+    return ownCoreFileFor(url, join(folders.built, OWN_CORE_PATH))
   return inFolder(folders.built, path.replace(/^\/+/, ''))
 }
 

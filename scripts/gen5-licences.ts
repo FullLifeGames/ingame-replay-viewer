@@ -8,6 +8,7 @@ import {
   type ComponentId,
   type Licence,
   type LicenceInWords,
+  OWN_CORE_FILE,
   OWN_FILES,
   type SiteFile,
   type Source,
@@ -16,6 +17,7 @@ import {
 import { archiveHref, SITE_PREFIX } from './gen5-files.ts'
 import { escapeHtml, link, pre, short } from './gen5-html.ts'
 import { type ReadTree, treeHtml } from './gen5-notice-groups.ts'
+import type { CoreStamp } from './gen5-own-core.ts'
 import type { Notice, Unfound } from './gen5-notices.ts'
 
 /** The build's commit and date, and whether the tree had changes the commit lacks (D9). */
@@ -50,6 +52,8 @@ export interface LicencesInput {
   gpl: string
   /** The viewer repository's LICENSE. */
   viewerLicence: string
+  /** How we built the core the page sends, where it sends one of ours (#266). */
+  ownCore: CoreStamp | undefined
 }
 
 const treeOf = (repository: string, commit: string) => `${repository}/tree/${commit}`
@@ -90,21 +94,36 @@ function sourceCell(input: LicencesInput, parts: readonly Component[]): string {
     .join('<br>')
 }
 
-function fileRow(input: LicencesInput, file: SiteFile): string {
-  const parts = file.components.map((id) => input.components[id])
+function fileRow(
+  input: LicencesInput,
+  { path, components }: { path: string; components: readonly ComponentId[] },
+): string {
+  const parts = components.map((id) => input.components[id])
   const cells = [
-    `<code>${escapeHtml(`${SITE_PREFIX}${file.path}`)}</code>`,
+    `<code>${escapeHtml(path)}</code>`,
     parts.map((part) => escapeHtml(part.name)).join('<br>'),
     parts.map((part) => escapeHtml(part.version)).join('<br>'),
     parts.map((part) => escapeHtml(licenceWords(part.licence))).join('<br>'),
     sourceCell(input, parts),
   ]
-  const path = escapeHtml(`${SITE_PREFIX}${file.path}`)
-  return `<tr data-path="${path}">${cellsOf(cells)}</tr>`
+  return `<tr data-path="${escapeHtml(path)}">${cellsOf(cells)}</tr>`
+}
+
+/** How we built the core the page sends; nothing where it sends EmulatorJS's alone. */
+function ownCoreText(input: LicencesInput): string {
+  const core = input.ownCore
+  if (core === undefined) return ''
+  const { melonds, retroarch, build, emscripten } = input.components
+  const at = ({ name, source }: Component) => `${escapeHtml(name)} ${short(source.commit)}`
+  const changes = core.dirty ? ' The script ran while its tree had changes that commit lacks.' : ''
+  return `
+<p id="own-core">We built the emulator's core at <code>${OWN_CORE_FILE.path}</code> ourselves on ${escapeHtml(core.date)}, with scripts/gen5-core-build.ts at commit ${escapeHtml(core.commit)} of the viewer's repository (${link(treeOf(VIEWER_REPOSITORY, core.commit), 'the repository at that commit')}).${changes} Its sources are those of EmulatorJS's published core, with no file changed: ${at(melonds)}, ${at(retroarch)} and ${at(build)}. The script calls the same make files with EmulatorJS's own arguments, compiles with Emscripten ${escapeHtml(emscripten.version)} and adds these flags: <code>${escapeHtml(core.flags.join(' '))}</code>. The page runs this core. It runs EmulatorJS's published one when its address asks for that or when it cannot get ours.</p>`
 }
 
 function filesTable(input: LicencesInput): string {
-  const sent = input.files.filter((file) => file.presence === 'served')
+  const site = input.files.filter((file) => file.presence === 'served')
+  const sent = site.map(({ path, components }) => ({ path: `${SITE_PREFIX}${path}`, components }))
+  if (input.ownCore) sent.unshift(OWN_CORE_FILE)
   const tree = treeOf(VIEWER_REPOSITORY, input.build.commit)
   const own = OWN_FILES.map(
     (rule) =>
@@ -116,7 +135,7 @@ function filesTable(input: LicencesInput): string {
         link(tree, rule.source),
       ])}</tr>`,
   )
-  return `<h2 id="files">Files this page sends</h2>
+  return `<h2 id="files">Files this page sends</h2>${ownCoreText(input)}
 <table>
 <thead><tr>${COLUMNS.map((column) => `<th>${column}</th>`).join('')}</tr></thead>
 <tbody>
