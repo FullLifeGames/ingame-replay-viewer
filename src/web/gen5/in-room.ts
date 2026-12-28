@@ -18,6 +18,7 @@ import type { GameSound } from './jump-sound.ts'
 import { roomInput } from './room-input.ts'
 import { aboveLine, pickLine } from './room-lines.ts'
 import { isOver, type Look, roomNote } from './room-note.ts'
+import { roomSpeed } from './room-speed.ts'
 
 /** The core's option for the place of the two screens, and its value for each layout and for the
  * top screen alone. */
@@ -49,8 +50,11 @@ function layOut(area: Size, { view, asked }: Shown): { layout: Layout | 'top'; p
 }
 
 /** Fits the screens into the stage at each size of the frame and each view; `look` hands the layout
- * to the core once it runs, and again after each change. */
-function fitGame(shownNow: () => Shown): { look: () => void } {
+ * to the core once it runs, and again after each change. `laid` hears the layout it fits. */
+function fitGame(
+  shownNow: () => Shown,
+  laid: (layout: Layout | 'top') => void,
+): { look: () => void } {
   let layout: Layout | 'top' | undefined
   let told: Layout | 'top' | undefined
   const tell = () => {
@@ -66,6 +70,7 @@ function fitGame(shownNow: () => Shown): { look: () => void } {
     if (width === 0 || height === 0) return
     const fit = layOut({ width, height }, shownNow())
     layout = fit.layout
+    laid(layout)
     for (const side of ['left', 'top', 'width', 'height'] as const) {
       box('screen').style[side] = `${String(Math.floor(fit.picture[side]))}px`
     }
@@ -154,6 +159,8 @@ export interface Black2Room extends Room {
   readonly above: (line: string) => void
   /** The player picks among Showdown's own buttons, and the game's menu does not show. */
   readonly picksElsewhere: () => boolean
+  /** The layout of the screens as the page fitted them last. */
+  readonly layout: () => Layout | 'top'
 }
 
 /** The player's presses, shut off where `view` or live play asks for it. */
@@ -171,6 +178,7 @@ const inputTo = (hidden: () => boolean) =>
 export function inRoom(sound: GameSound): Black2Room | undefined {
   let shown: Shown = { view: 'both', asked: undefined }
   let away = false
+  let laid: Layout | 'top' = 'top'
   const viewNow = () => shown.view
   const lines = roomLines(viewNow)
   const { look, wake } = watchGame()
@@ -192,7 +200,13 @@ export function inRoom(sound: GameSound): Black2Room | undefined {
       away = on
     },
     sound,
-    fit: () => fitGame(() => shown),
+    fit: () =>
+      fitGame(
+        () => shown,
+        (layout) => {
+          laid = layout
+        },
+      ),
     views: {
       place: box('game'),
       turned: (view, asked) => {
@@ -212,5 +226,11 @@ export function inRoom(sound: GameSound): Black2Room | undefined {
   })
   if (room === undefined) return undefined
   lines.enter()
-  return { ...room, above: lines.above, picksElsewhere: () => viewNow() === 'top' }
+  roomSpeed(box('room-kept'), box('room-name'), () => window.gen5.figures())
+  return {
+    ...room,
+    above: lines.above,
+    picksElsewhere: () => viewNow() === 'top',
+    layout: () => laid,
+  }
 }

@@ -162,7 +162,8 @@ export interface Gen5Hook {
   fastForward: (ratio: number | undefined) => void
   /** Vsync on (each core frame waits for requestAnimationFrame) or off (src/gen5/pacing.ts). */
   vsync: (on: boolean) => void
-  /** The line that the page's "Copy figures" button copies (src/gen5/figures.ts). */
+  /** The line that the page's "Copy figures" button copies, and "Copy the speed" in the battle
+   * room (src/gen5/figures.ts). */
   figures: () => string
   /** Scans the heap for main RAM and keeps the base for the calls below. */
   findMainRam: () => MainRamReport

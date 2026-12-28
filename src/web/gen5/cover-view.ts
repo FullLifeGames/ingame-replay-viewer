@@ -12,9 +12,12 @@ export interface CoverViewParts {
   sound: GameSound
   /** Whether the box "Run without the speed cap" leaves the cap on. */
   capped: () => boolean
+  /** Hears the cap lifted under the cover and given back, for the speed's figures (#266). */
+  opened: (open: boolean) => void
 }
 
-export function coverView({ emulator, picture, sound, capped }: CoverViewParts): CoverPage {
+export function coverView(parts: CoverViewParts): CoverPage {
+  const { emulator, picture, sound, capped, opened } = parts
   const over = document.querySelector<HTMLElement>('#cover')
   const said = document.querySelector<HTMLElement>('#cover-words')
   const game = document.querySelector<HTMLElement>('#game')
@@ -50,10 +53,12 @@ export function coverView({ emulator, picture, sound, capped }: CoverViewParts):
     rush: () => {
       sound.hush()
       setSpeed(emulator(), true)
+      opened(true)
     },
     calm: () => {
       sound.restore()
       setSpeed(emulator(), !capped())
+      opened(false)
     },
     resume: () => {
       const game = emulator()

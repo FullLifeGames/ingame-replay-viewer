@@ -56,7 +56,7 @@ import type { Picked } from './replay-pick.ts'
 import { replayPlayer } from './replay-player.ts'
 import { fetchSave, wrapGameManager } from './save-load.ts'
 import { turnsView } from './turns-view.ts'
-import { calibrate, calibrationLine, type Rates, watchSpeed } from './speed.ts'
+import { calibrate, calibrationLine, speedMeter, watchSpeed } from './speed.ts'
 import { dumpRefusal } from './wrong-file.ts'
 
 const statusLine = document.querySelector<HTMLElement>('#status')
@@ -66,7 +66,6 @@ const settings = runnableSettings(asked, window.isSecureContext)
 // The lines the page writes say other words in Showdown's battle room (#247).
 const words = wordsHere(window)
 const pacing = { capped: true, vsync: settings.vsync }
-let rates: Rates = { fps5: undefined, fps60: undefined }
 let started = false
 let calibration: Calibration | undefined
 let facts: MainRamFacts | undefined
@@ -89,7 +88,8 @@ const ram = ramHook(
   () => facts,
 )
 const frames = frameHook(manager, ram.ram)
-wrapRuntime(frames.preMainLoop)
+const speed = speedMeter(() => manager()?.getFrameNum())
+wrapRuntime(frames.preMainLoop, speed.loop)
 wrapGameManager(
   window,
   () => save,
@@ -115,6 +115,7 @@ const overGame = cover(
     picture: frames.picture,
     sound: soundFor(),
     capped: () => pacing.capped,
+    opened: speed.open,
   }),
 )
 
@@ -178,8 +179,7 @@ function gameStarted(): void {
   overGame.started()
   const box = document.querySelector<HTMLInputElement>('#uncapped')
   if (box) box.disabled = false
-  watchSpeed(window.gen5.frames, (latest, line) => {
-    rates = latest
+  watchSpeed(window.gen5.frames, (line) => {
     show('#speed', line)
   })
 }
@@ -223,7 +223,8 @@ window.gen5 = pageHook({
   settings,
   pacing,
   calibration: () => calibration,
-  rates: () => rates,
+  seen: speed.seen,
+  layout: () => room?.layout() ?? chosenLayout(),
   queueSave: (bytes) => {
     save = bytes
   },
@@ -232,6 +233,13 @@ window.gen5 = pageHook({
   ram: ram.hook,
   frames: frames.calls,
 })
+
+/** The layout of a page in a tab of its own, where the emulator's menu chooses it. */
+function chosenLayout(): 'top' | 'stacked' | 'side' {
+  const chosen = window.EJS_emulator?.getSettingValue?.('melonds_screen_layout')
+  if (chosen === 'Top Only') return 'top'
+  return chosen === 'Left/Right' ? 'side' : 'stacked'
+}
 
 /** Fetches the save the address names, if any; false, with the sentence said, when there is none
  * to load, so the emulator does not start. */

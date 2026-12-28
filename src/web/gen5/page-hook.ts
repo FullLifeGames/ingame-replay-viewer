@@ -1,13 +1,13 @@
 // The Gen 5 spike page's `window.gen5` (#72), which scripts/gen5-*.ts and the specs read, built from
 // the parts main.ts holds; and the parts of EmulatorJS it calls.
-import { figuresLine } from '../../gen5/figures.ts'
+import { type Figures, figuresLine } from '../../gen5/figures.ts'
 import type { Calibration, Gen5Hook, SaveReport } from '../../gen5/hook.ts'
 import type { PageSettings } from '../../gen5/pacing.ts'
 import { fromBase64, sha256, toBase64 } from './codec.ts'
 import { setSpeed, type SpeedGame } from './jump-speed.ts'
 import type { LiveEmulator } from './live-pointer.ts'
 import { type SaveManager, takeSave } from './save-load.ts'
-import type { Rates } from './speed.ts'
+import type { SpeedMeter } from './speed.ts'
 import type { StateGame } from './state-load.ts'
 
 export interface GameManager extends SaveManager {
@@ -61,7 +61,8 @@ export interface PageParts {
   settings: PageSettings
   pacing: { capped: boolean; vsync: boolean }
   calibration: () => Calibration | undefined
-  rates: () => Rates
+  seen: SpeedMeter['seen']
+  layout: () => Figures['layout']
   queueSave: (bytes: Uint8Array) => void
   replay: Gen5Hook['replay']
   live: Gen5Hook['live']
@@ -81,7 +82,7 @@ async function saveReport(game: GameManager): Promise<SaveReport> {
 
 export function pageHook(page: PageParts): Gen5Hook {
   const { manager, settings, pacing } = page
-  const core = () => (settings.threads ? 'thread' : 'plain')
+  const core = (): Figures['core'] => (settings.threads ? 'thread' : 'plain')
   return {
     status: () => page.status(),
     started: page.started,
@@ -114,9 +115,11 @@ export function pageHook(page: PageParts): Gen5Hook {
     figures: () =>
       figuresLine({
         core: core(),
+        build: 'EmulatorJS',
         ...pacing,
+        layout: page.layout(),
+        ...page.seen(),
         calibration: page.calibration(),
-        ...page.rates(),
         frames: manager()?.getFrameNum() ?? 0,
         userAgent: navigator.userAgent,
       }),
