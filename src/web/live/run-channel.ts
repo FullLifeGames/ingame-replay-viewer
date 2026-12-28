@@ -54,6 +54,7 @@ export function runChannel({ built, sound, failed }: RunChannelDeps) {
       watchRun(run, failed)
     },
     opening: () => run !== undefined && readOpening(run.control) > 0,
+    played: () => (run === undefined ? 0 : readStatus(run.control).done),
     append: (part) => {
       if (live !== undefined) appendPart(live, part)
     },

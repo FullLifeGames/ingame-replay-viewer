@@ -5,8 +5,9 @@
 import { expect, test } from '@playwright/test'
 
 import { roomWords } from '../src/web/live/room-words.ts'
-import { SAID, STATE_SAID } from '../src/web/practice/live-said.ts'
+import { OWN_LINE, SAID, STATE_SAID } from '../src/web/practice/live-said.ts'
 import { openEmerald, PICK_LINE, startEmeraldParent } from './live-room-emerald-page.ts'
+import { rowsOf } from './live-room-page.ts'
 import {
   chooseFile,
   frameWord,
@@ -70,6 +71,20 @@ test("shows Emerald's bar and prompt, and asks again for a file of another game"
   expect(await values(page)).toEqual({})
   await page.reload()
   await asks(room)
+  expect(room.faults).toEqual([])
+})
+
+test("holds the line of a pick on Showdown whole in Emerald's bar", async ({ page }) => {
+  const room = await openEmerald(page, showdown.origin)
+  const link = room.game.locator('#room-lines #link')
+  await link.evaluate((element, line) => {
+    ;(element as unknown as { textContent: string }).textContent = line
+  }, roomWords(OWN_LINE))
+  const seen = await rowsOf(room, '#link')
+  expect(seen.rows).toBeLessThanOrEqual(3)
+  expect(seen.above).toBeLessThanOrEqual(0)
+  expect(seen.below).toBeLessThanOrEqual(0)
+  expect(seen.inBar).toBe(true)
   expect(room.faults).toEqual([])
 })
 

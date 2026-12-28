@@ -177,6 +177,7 @@ export class LiveDuel {
         started.push(stream)
       },
       opening: () => this.done < this.opening,
+      played: () => this.done,
       append: (part) => this.parts.push(part),
       close: (menu) => (this.closing = menu),
       mirror: () => this.mirror,

@@ -76,6 +76,12 @@ function held({ mine = alice(), theirs, before = [], turn }: Scene) {
   return page
 }
 
+/** The game has played all it holds, and the page looks. */
+function stands(page: ReturnType<typeof held>) {
+  page.game.plays()
+  page.live.tick()
+}
+
 /** The foe answers, and the page hears of it. */
 function answers(page: ReturnType<typeof held>, choice: string) {
   expect(page.battle.offer('p2', choice)).toBe(true)
@@ -88,6 +94,10 @@ describe('a request that says to wait', () => {
     expect(page.battle.live.p1.request?.requestType).toBe('wait')
     expect(page.game.lastOps().at(-1)).toBe('partEnd')
     expect(page.game.lastOps()).toContain('move')
+    // The move still plays, so the line does not give it away.
+    page.live.tick()
+    expect(page.said.at(-1)).toBe(EMERALD.playing)
+    stands(page)
     expect(page.said.at(-1)).toBe(PICK_WAITS)
     const parts = page.game.parts.length
     page.live.tick()
@@ -119,6 +129,7 @@ describe('a request that says to wait', () => {
     answers(page, 'switch 2')
     page.play('move 2', 'move 1')
     expect(page.game.lastOps().at(-1)).toBe('partEnd')
+    stands(page)
     expect(page.said.at(-1)).toBe(PICK_WAITS)
     answers(page, 'switch 2')
     expect(page.game.lastOps().at(-1)).toBe('choose')
@@ -157,6 +168,7 @@ describe('a request that says to wait', () => {
     page.play(mine, 'move 1, move 1')
     expect(page.game.lastOps().filter((op) => op === 'faint')).toHaveLength(down)
     expect(page.game.lastOps().at(-1)).toBe('partEnd')
+    stands(page)
     expect(page.said.at(-1)).toBe(PICK_WAITS)
     answers(page, theirs)
     expect(page.game.lastOps().filter((op) => op === 'switchIn')).toHaveLength(down)
@@ -180,6 +192,7 @@ describe('a request that says to wait', () => {
     answers(page, 'switch 2')
     expect(page.game.lastOps()).toContain('faint')
     expect(page.game.lastOps().at(-1)).toBe('partEnd')
+    stands(page)
     expect(page.said.at(-1)).toBe(PICK_WAITS)
     answers(page, 'switch 3')
     expect(page.game.lastOps().at(-1)).toBe('choose')
@@ -188,7 +201,11 @@ describe('a request that says to wait', () => {
 })
 
 describe('what else reaches the page during a wait', () => {
-  const ko = () => held(SCENES[0] as Scene)
+  const ko = () => {
+    const page = held(SCENES[0] as Scene)
+    stands(page)
+    return page
+  }
 
   it('ends the battle at a forfeit', () => {
     const page = ko()
@@ -216,6 +233,7 @@ describe('what else reaches the page during a wait', () => {
     page.picks('move', 0)
     page.live.answered(1)
     page.play('move 1', 'move 1')
+    stands(page)
     expect(page.said.at(-1)).toBe(PICK_WAITS)
     page.live.answered(1)
     expect(page.said.at(-1)).toBe(PICK_WAITS)
@@ -233,6 +251,8 @@ describe('what else reaches the page during a wait', () => {
     page.live.tick()
     expect(page.game.asked).toEqual(['start', 'close 1', 'append'])
     expect(page.game.lastOps().at(-1)).toBe('partEnd')
+    page.game.plays()
+    page.live.tick()
     expect(page.said.at(-1)).toBe(PICK_WAITS)
   })
 })

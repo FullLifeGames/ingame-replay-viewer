@@ -67,7 +67,9 @@ describe('the words of the battle room', () => {
 
   it('says Showdown for the page and Showdown’s view for where the player goes on', () => {
     expect(roomWords(shared.LATE_LINE)).toBe('You picked on Showdown first.')
-    expect(roomWords(shared.OWN_LINE)).toBe('You picked on Showdown. A pick here replaces it.')
+    expect(roomWords(shared.OWN_LINE)).toBe(
+      'You picked on Showdown. Waiting for the other player. A pick here replaces it.',
+    )
     expect(roomWords(shared.UNDONE_LINE)).toBe(
       "You took your pick back. Pick again on Showdown's buttons.",
     )

@@ -25,7 +25,7 @@ const IN_ROOM: readonly (readonly [string, string])[] = [
   [SAID.lapsed, "The game got no battle. Go on in Showdown's view."],
   [SAID.noAnswer, "Showdown has not answered your pick. Pick in Showdown's view."],
   [SAID.lost, 'Showdown missed that pick. Pick again in the game.'],
-  [OWN_LINE, 'You picked on Showdown. A pick here replaces it.'],
+  [OWN_LINE, 'You picked on Showdown. Waiting for the other player. A pick here replaces it.'],
   [UNDONE_LINE, "You took your pick back. Pick again on Showdown's buttons."],
   [SAID.leadInShowdown, "Pick your lead in Showdown's view."],
   [SAID.refusals.repeat, 'Showdown has that pick already.'],

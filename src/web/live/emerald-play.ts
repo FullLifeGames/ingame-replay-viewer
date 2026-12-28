@@ -276,7 +276,7 @@ class EmeraldPlayer {
 
   /** The line while the game plays the stream so far, with `plays` for a turn in sight. */
   private playingLine(plays: string = EMERALD.playing): string {
-    return playingLine(this.stream, this.parts.going, plays)
+    return playingLine(this.stream, this.parts.going, plays, this.parts.played)
   }
 
   /** Whether the last menu serves the request of `round` as well: Showdown sends a new request for a

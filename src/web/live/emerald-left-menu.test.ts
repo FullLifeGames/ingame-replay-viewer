@@ -38,6 +38,8 @@ describe('a menu left behind while the foe decides (#231)', () => {
     page.live.tick()
     expect(page.game.asked).toContain('close 4')
     expect(page.game.parts).toHaveLength(parts + 1)
+    page.game.plays()
+    page.live.tick()
     expect(page.said.at(-1)).toBe(PICK_WAITS)
   })
 
@@ -55,6 +57,8 @@ describe('a menu left behind while the foe decides (#231)', () => {
     chooses(page, 'move 1', 'move 1')
     page.live.tick()
     expect(page.game.asked).toContain('close 1')
+    page.game.plays()
+    page.live.tick()
     expect(page.said.at(-1)).toBe(PICK_WAITS)
   })
 

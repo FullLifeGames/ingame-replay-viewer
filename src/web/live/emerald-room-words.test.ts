@@ -147,7 +147,7 @@ describe('the words of Emerald in the battle room (#248)', () => {
 
   it('has the room’s words for what both games say, such as a pick on Showdown (W11-27)', () => {
     expect(emeraldRoomWords(shared.OWN_LINE)).toBe(
-      'You picked on Showdown. A pick here replaces it.',
+      'You picked on Showdown. Waiting for the other player. A pick here replaces it.',
     )
     expect(emeraldRoomWords(said.errorLine(new GameTypeRefusal(3, 'multi'), false))).toBe(
       "Emerald plays single and double battles live, and this one is of the type multi. Play it in Showdown's view.",

@@ -246,6 +246,10 @@ describe('where a late page stands (#260)', () => {
     expect(said.at(-1)).toBe(EMERALD.catchingUpWaits)
     game.arrives()
     live.tick()
+    // The turn's last lines play in sight.
+    expect(said.at(-1)).toBe(EMERALD.playing)
+    game.plays()
+    live.tick()
     expect(said.at(-1)).toBe(PICK_WAITS)
     battle.offer('p2', 'switch 2')
     news()
@@ -264,6 +268,7 @@ describe('where a late page stands (#260)', () => {
       expect(game.opening()).toBe(0)
       expect(game.lastOps().at(-1)).toBe('partEnd')
       expect(live.progress()).toEqual({ phase: 'playing' })
+      game.plays()
       live.tick()
       expect(said.at(-1)).toBe(PICK_WAITS)
     },
