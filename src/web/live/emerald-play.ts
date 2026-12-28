@@ -1,8 +1,8 @@
 // Live play on the Emerald page (#193), without the page: the add-on hands in each message of the
 // battle's server, and Emerald plays the battle in parts as it arrives. At the player's first
 // request for a move the first part is fixed (emerald-start.ts); the game starts once it exists and
-// the dump's module is ready, in either order. Each later request that opens a menu, and the
-// battle's end, append a part. Parts are written as the messages come, outside the frame loop, since
+// the dump's module is ready, in either order. Each later request that opens a menu or says to
+// wait, and the battle's end, append a part. Parts are written as the messages come, outside the frame loop, since
 // a hidden tab runs no frames; `tick` then looks at the live block each frame. The menus the game
 // opens are the CHOOSEs of the parts (emerald-menus.ts). In a double each asked Pokémon gets a menu
 // of its own, and the choice goes out after the last one (emerald-round.ts). A pick with no answer

@@ -203,7 +203,8 @@ export type Party = readonly (StreamMon | null)[]
 
 export interface Stream {
   readonly battleType: BattleType
-  /** A live stream (`STREAM_FLAG.live`): it may end with CHOOSE and wait for its next part. */
+  /** A live stream (`STREAM_FLAG.live`): it may end with CHOOSE or PART_END and wait for its next
+   * part. */
   readonly live?: boolean
   /** The near healthbox prints its HP numbers (`STREAM_FLAG.hpNumbers`). */
   readonly hpNumbers?: boolean

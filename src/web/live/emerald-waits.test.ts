@@ -175,6 +175,34 @@ describe('a request that says to wait', () => {
     expect(page.said.at(-1)).toBe(EMERALD.playing)
   })
 
+  // Scene: Dazzling Gleam hits both foes, and the Gengar's Eject Button takes it out before
+  // Smeargle and the foes move, so the turn stops in its middle.
+  it('ends a part in the middle of a double’s turn after a spread move', () => {
+    const [gengar, ...others] = ['Gengar', 'Umbreon', 'Clefable', 'Chansey'].map((name) =>
+      mk(name, ['Splash']),
+    )
+    const page = atDouble(
+      doubleGame({
+        p1: [
+          mk('Mewtwo', ['Dazzling Gleam']),
+          mk('Smeargle', ['Splash']),
+          mk('Snorlax', ['Splash']),
+          mk('Blissey', ['Splash']),
+        ],
+        p2: [holding(gengar as PokemonSet, { item: 'Eject Button' }), ...others],
+      }),
+    )
+    page.play('move 1, move 1', 'move 1, move 1')
+    expect(page.battle.live.p1.request?.requestType).toBe('wait')
+    expect(page.game.lastOps().at(-1)).toBe('partEnd')
+    stands(page)
+    expect(page.said.at(-1)).toBe(PICK_WAITS)
+    answers(page, 'switch 3, pass')
+    expect(page.game.lastOps()).toContain('switchIn')
+    expect(page.game.lastOps().at(-1)).toBe('choose')
+    expect(page.said.at(-1)).toBe(EMERALD.playing)
+  })
+
   // Scene: Spikes lie on the foe's side. Its lead falls, and the Shedinja it sends in faints on
   // entry, so it picks again.
   it('ends a part at each of two waits in a row', () => {

@@ -367,8 +367,8 @@ struct ReplayStreamChoose
 // side is a near position.
 void ReplayStream_Choose(u32 side, const struct ReplayStreamChoose *choose);
 // A live stream (#192) grows while the battle plays. ReplayStream_Live sets the header's live flag;
-// ReplayStream_Part ends a part, which ends with CHOOSE or the stream's END (order rule 9). The
-// runner starts the battle with the first part held: the header's instructions length is the
+// ReplayStream_Part ends a part, which ends with CHOOSE, PART_END or the stream's END (order rule
+// 9). The runner starts the battle with the first part held: the header's instructions length is the
 // first part's end, and the room is the writer's whole buffer (ReplayStream_Room), as the boot
 // gives a live stream the whole slot. Each time the interpreter waits at the held end, the runner
 // raises the header's length to the next part's end, as the page writes the length after the

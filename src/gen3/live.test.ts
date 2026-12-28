@@ -127,11 +127,13 @@ describe('a part for a request that says to wait', () => {
   })
 
   it('adds no second one at the same wait, sent again', () => {
-    expect(nextPart(held?.stream ?? first, scriptOf(game), wait)).toBeUndefined()
+    if (held === undefined) throw new Error('no held part')
+    expect(nextPart(held.stream, scriptOf(game), wait)).toBeUndefined()
   })
 
   it('opens the menu after the answer with what the game holds unchanged', () => {
-    const before = held?.stream ?? first
+    if (held === undefined) throw new Error('no held part')
+    const before = held.stream
     expect(game.offer('p2', 'switch 2')).toBe(true)
     const next = nextPart(before, scriptOf(game), moveRequest(game))
     const ops = addedTo(before, next).map(({ op }) => op)
