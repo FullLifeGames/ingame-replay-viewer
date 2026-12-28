@@ -64,7 +64,10 @@ describe('the plans of the module run (#192)', () => {
       expect(plan.count.tera).toBe(1)
       expect(plan.count.forced).toBeGreaterThan(0)
       expect(plan.menus.at(-1)?.next).toBeDefined()
-      expect(decodeStream(wholeOf(plan)).instructions.at(-1)?.op).toBe('end')
+      const ops = decodeStream(wholeOf(plan)).instructions.map(({ op }) => op)
+      // The part of a stand-in wait follows a menu before that menu's next part (#265).
+      expect(ops).toContain('partEnd')
+      expect(ops.at(-1)).toBe('end')
     },
   )
 })

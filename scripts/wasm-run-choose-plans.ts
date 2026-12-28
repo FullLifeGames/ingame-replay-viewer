@@ -179,8 +179,9 @@ function grow(state: Growing, script: BattleScript, log: string, next: string | 
     const grown = nextPart(state.stream, script, request)
     if (grown === undefined) return
     part = { stream: grown.stream, bytes: grown.part }
+    // A stand-in wait's part (PART_END) and the part after it both follow the menu before them.
     const open = state.menus.at(-1)
-    if (open !== undefined) open.next = grown.part
+    if (open !== undefined) open.next = new Uint8Array([...(open.next ?? []), ...grown.part])
   }
   state.stream = part.stream
   const chosen = lastChoose(part.stream)
