@@ -48,7 +48,8 @@ describe('frameMeter', () => {
     expect(measured.startFps).toBeUndefined()
   })
 
-  // Scene: a browser that rounds its clock to a millisecond. Most hooks read 0, one in four reads 1.
+  // Scene: a browser that rounds its clock to a millisecond. Most hooks read 0, one in four reads
+  // 1.
   it('takes the hook’s time from the sum of whole milliseconds', () => {
     const { run, read } = loop(frameMeter())
     for (let n = 0; n < 100; n += 1) {
@@ -91,6 +92,22 @@ describe('frameMeter', () => {
     expect(measured.hiddenSeconds).toBeCloseTo(3, 5)
     expect(measured.fpsLong).toBeCloseTo(50, 5)
     expect(measured.gaps).toBe(0)
+  })
+
+  // Scene (#266): a pause of the game stops the loop, and the next pass comes long after the last.
+  it('leaves a pause of the loop out of the rate and the gaps', () => {
+    const meter = frameMeter()
+    const { state, run, read } = loop(meter)
+    run(200)
+    meter.rest()
+    state.at += 20_000
+    meter.rest()
+    run(201)
+    const measured = read()
+    expect(measured.fpsLong).toBeCloseTo(50, 5)
+    expect(measured.longSeconds).toBeCloseTo(8, 5)
+    expect(measured.gaps).toBe(0)
+    expect(measured.hiddenSeconds).toBe(0)
   })
 
   it('forgets what lies more than a minute back', () => {

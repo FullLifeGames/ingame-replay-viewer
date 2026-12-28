@@ -1,6 +1,6 @@
-// The core on both servers (#266): our own build at its path where the machine holds one, a 404 where
-// it holds none, and the published core of the fetched site either way, which the page then takes
-// (src/web/gen5/core-fetch.ts).
+// The core on both servers (#266): our own build at its path where the machine holds one, a 404
+// where it holds none, and the published core of the fetched site either way, which the page then
+// takes (src/web/gen5/core-fetch.ts).
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -14,7 +14,8 @@ import { startBuiltServer } from './gen5-built'
 import { placeOwnCore } from './gen5-own-core'
 import { ownCoreMount } from './gen5-serve'
 
-const PUBLISHED = coresFor({ threads: false, core: 'emulatorjs' }).tries[0]?.path ?? ''
+const PUBLISHED =
+  coresFor({ threads: false, core: 'emulatorjs', webgl2: true }).tries[0]?.path ?? ''
 const root = mkdtempSync(join(tmpdir(), 'gen5-serve-core-'))
 const servers: Server[] = []
 

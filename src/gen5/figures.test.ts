@@ -3,8 +3,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest'
 import { type Figures, figuresLine, graphicsKind } from './figures'
 
 const MEASURED: Figures = {
-  core: 'plain',
-  build: 'EmulatorJS',
+  core: { kind: 'plain', builder: 'emulatorjs' },
   capped: true,
   vsync: false,
   layout: 'top',
@@ -34,7 +33,7 @@ const MEASURED: Figures = {
 
 const NOTHING: Figures = {
   ...MEASURED,
-  core: 'thread',
+  core: { kind: 'thread', builder: 'emulatorjs' },
   capped: false,
   vsync: true,
   layout: 'stacked',
@@ -79,6 +78,11 @@ describe('figuresLine', () => {
     }[keyof T]
     expectTypeOf<FreeText<Figures>>().toEqualTypeOf<'userAgent'>()
     expectTypeOf<FreeText<Figures['speed']>>().toEqualTypeOf<never>()
+  })
+
+  // Scene (#266): the line is copied while the core loads.
+  it('names no core before the page has one', () => {
+    expect(figuresLine({ ...MEASURED, core: undefined })).toContain('; no core yet; speed cap on; ')
   })
 
   it('keeps to one line', () => {

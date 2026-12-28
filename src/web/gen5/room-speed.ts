@@ -1,8 +1,8 @@
 // The speed in Showdown's battle room (#266): in the panel under the name "Black 2", one line of
 // figures (src/gen5/figures.ts) and a button that copies it. The line follows the game while the
 // panel is open. The frame has no `clipboard-write` of its own (../addon/room-frame.ts), so where
-// the browser refuses the clipboard, the button selects the line, copies the selection and lets it go;
-// where it refuses that too, the line stays selected for the player's own keys.
+// the browser refuses the clipboard, the button selects the line, copies the selection and lets it
+// go; where it refuses that too, the line stays selected for the player's own keys.
 
 const REFRESH_MS = 1000
 export const COPIED = 'Copied.'

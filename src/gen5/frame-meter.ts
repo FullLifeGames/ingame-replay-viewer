@@ -1,8 +1,9 @@
 // How fast the game runs as the player sees it (#266): the core's loop tells the meter each pass,
-// before our hook, after it, and after the core's iteration with the core's frame counter. The meter
-// sums over seconds and never judges a single frame, since a browser may round its clock to a
+// before our hook, after it, and after the core's iteration with the core's frame counter. The
+// meter sums over seconds and never judges a single frame, since a browser may round its clock to a
 // millisecond. It keeps one row of numbers per second in an array of its own, so a pass allocates
-// nothing. Time while the page is out of sight counts apart. The times come in from the page.
+// nothing. Time while the page is out of sight counts apart, and time while the game is paused not
+// at all. The times come in from the page.
 import { DS_FRAME_RATE } from './pace.ts'
 
 /** A pause between two frames that is longer than the sound's buffer (EmulatorJS's
@@ -53,6 +54,8 @@ export interface FrameMeter {
   after(ms: number, frame: number | undefined): void
   /** The page goes out of sight or comes back. */
   sight(hidden: boolean, ms: number): void
+  /** The loop stops for a pause of the game, or goes on after one. */
+  rest(): void
   /** The cover lifts the speed cap, or gives it back. */
   open(open: boolean): void
   read(ms: number): Measured
@@ -133,7 +136,11 @@ class Meter implements FrameMeter {
     if (hidden === (this.hiddenAt !== undefined)) return
     if (this.hiddenAt !== undefined) this.hiddenMs += ms - this.hiddenAt
     this.hiddenAt = hidden ? ms : undefined
-    // No pass, frame or pause reaches across the time out of sight.
+    this.rest()
+  }
+
+  rest(): void {
+    // No pass, frame or gap reaches across a pause or the time out of sight.
     this.lastAt = undefined
     this.frameAt = undefined
   }

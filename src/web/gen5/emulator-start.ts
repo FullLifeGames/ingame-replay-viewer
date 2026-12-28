@@ -1,13 +1,16 @@
 // EmulatorJS's start on the picked dump, its controls in live play (#230), and the pause of a game
 // that live play stopped following (#185). The dump stays in the browser as a Blob URL, and
 // EmulatorJS's databases are off, so it keeps no core either. The core is in hand before EmulatorJS
-// starts (core-fetch.ts, #266). What the battle room keeps of the file is ../live/room-kept.ts's (#247).
+// starts (core-fetch.ts, #266), and EmulatorJS has no other to ask for (one-core.ts). What the
+// battle room keeps of the file is ../live/room-kept.ts's (#247).
 import { emulatorOptions, type PageSettings } from '../../gen5/pacing.ts'
 import { CONTENT_NAME } from '../../gen5/save-file.ts'
-import { type CoreBuilder, EMULATOR_DATA, emulatorPaths } from '../../gen5/unpacker.ts'
-import { fetchCore } from './core-fetch.ts'
+import { EMULATOR_DATA, emulatorPaths, type RunningCore } from '../../gen5/unpacker.ts'
+import { type FetchedCore, fetchCore } from './core-fetch.ts'
 import { LIVE_HIDDEN, liveGame } from './live-pointer.ts'
+import { CORE_SETTINGS, oneCore, settleCore, type SettingsStore } from './one-core.ts'
 import type { Emulator } from './page-hook.ts'
+import { pickFailedLine } from './pick-guard.ts'
 import { lockSaveButtons } from './save-load.ts'
 
 /** The elements whose text the visitor types: the page's fields. A picker or a button that holds
@@ -26,10 +29,17 @@ function focusAtStart(emulator: Emulator | undefined): void {
   if (document.activeElement?.matches(TYPED) !== true) emulator?.elements?.parent.focus()
 }
 
+/** EmulatorJS's own start, which reads the settings on the window. */
+function runLoader(): void {
+  const loader = document.createElement('script')
+  loader.src = `${EMULATOR_DATA}loader.js`
+  document.body.append(loader)
+}
+
 export interface EmulatorStart {
   start: (file: File) => void
-  /** Whose build of the core runs; undefined until the page has it. */
-  builder: () => CoreBuilder | undefined
+  /** The core that EmulatorJS starts with; undefined until the page has it. */
+  core: () => RunningCore | undefined
   /** Pauses the game's main loop: at once, or as soon as a game that still loads starts. */
   halt: () => void
 }
@@ -38,31 +48,36 @@ export interface EmulatorStart {
 interface StartParts {
   /** EmulatorJS reported that the game started. */
   started: () => void
-  /** The page's server gave no core, so the emulator does not start. */
-  noCore: (sentence: string) => void
+  /** The emulator does not start: the page's server gave no core, or the page broke. */
+  failed: (sentence: string) => void
   /** The page's request to its own server. */
   fetcher: Parameters<typeof fetchCore>[1]
+  /** Whether the browser draws with WebGL 2, as EmulatorJS asks it. */
+  webgl2: () => boolean
+  /** The browser's localStorage, a function since reading it may throw. */
+  store: () => SettingsStore
 }
 
-/** In live play (`live`) a click on the game brings up no bar, and the bar offers nothing that would
- * break the battle. */
+/** In live play (`live`) a click on the game brings up no bar, and the bar offers nothing that
+ * would break the battle. */
 export function emulatorStart(
   settings: PageSettings,
-  { started, noCore, fetcher }: StartParts,
+  { started, failed, fetcher, webgl2, store }: StartParts,
   live: boolean,
 ): EmulatorStart {
-  let builder: CoreBuilder | undefined
+  let got: RunningCore | undefined
   let running = false
   let halted = false
   const pause = () => {
     // `true` leaves EmulatorJS's buttons as they are: its pause would bring the Play button back.
     if (running && halted) window.EJS_emulator?.pause(true)
   }
-  const load = (file: File, paths: Record<string, string>) => {
+  const load = (file: File, core: FetchedCore) => {
+    settleCore(store(), core.kind)
     window.EJS_player = '#game'
     window.EJS_core = 'melonds'
     window.EJS_pathtodata = EMULATOR_DATA
-    window.EJS_paths = paths
+    window.EJS_paths = emulatorPaths(core)
     window.EJS_gameUrl = URL.createObjectURL(file)
     window.EJS_gameName = CONTENT_NAME
     window.EJS_startOnLoaded = true
@@ -70,7 +85,8 @@ export function emulatorStart(
     window.EJS_disableDatabases = true
     lockSaveButtons(window, live ? LIVE_HIDDEN : {})
     window.EJS_threads = settings.threads
-    window.EJS_defaultOptions = emulatorOptions(settings)
+    window.EJS_defaultOptions = { ...emulatorOptions(settings), ...oneCore(core.kind) }
+    window.EJS_hideSettings = CORE_SETTINGS
     window.EJS_onGameStart = () => {
       running = true
       focusAtStart(window.EJS_emulator)
@@ -80,22 +96,24 @@ export function emulatorStart(
       started()
       pause()
     }
-    const loader = document.createElement('script')
-    loader.src = `${EMULATOR_DATA}loader.js`
-    document.body.append(loader)
+    runLoader()
   }
   const begin = async (file: File) => {
-    const core = await fetchCore(settings, fetcher)
-    if ('problem' in core) {
-      noCore(core.problem)
-      return
+    try {
+      const core = await fetchCore({ ...settings, webgl2: webgl2() }, fetcher)
+      if ('problem' in core) {
+        failed(core.problem)
+        return
+      }
+      load(file, core)
+      got = core
+    } catch (error) {
+      failed(pickFailedLine(error))
     }
-    builder = core.builder
-    load(file, emulatorPaths(core))
   }
   return {
     start: (file) => void begin(file),
-    builder: () => builder,
+    core: () => got,
     halt: () => {
       halted = true
       pause()

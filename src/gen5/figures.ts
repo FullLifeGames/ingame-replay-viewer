@@ -5,6 +5,7 @@
 import { GAP_MS, type Measured } from './frame-meter.ts'
 import type { Calibration } from './hook.ts'
 import { DS_FRAME_RATE } from './pace.ts'
+import type { RunningCore } from './unpacker.ts'
 
 interface Size {
   width: number
@@ -12,9 +13,9 @@ interface Size {
 }
 
 export interface Figures {
-  core: 'plain' | 'thread'
-  /** Whose build of the core runs: EmulatorJS's published one, or ours (#266). */
-  build: 'EmulatorJS' | 'our own'
+  /** The core that runs, and whether we built it or EmulatorJS did (#266); undefined until the
+   * page has it. */
+  core: RunningCore | undefined
   /** False while the page runs without the speed cap. */
   capped: boolean
   vsync: boolean
@@ -91,6 +92,12 @@ function machine({ cores, calibration }: Figures): string[] {
   return [counted, `${millions} million loop turns in ${String(calibration.loopMs / 1000)} s`]
 }
 
+/** The line's words on the core, which the runs in the battle room read back (#266). */
+export function coreWords(core: RunningCore | undefined): string {
+  if (core === undefined) return 'no core yet'
+  return `${core.kind} core, ${core.builder === 'own' ? 'our own' : 'EmulatorJS'} build`
+}
+
 export function figuresLine(figures: Figures): string {
   const { speed } = figures
   return [
@@ -98,7 +105,7 @@ export function figuresLine(figures: Figures): string {
     times(speed),
     ...pauses(speed),
     ...soundAndStart(speed),
-    `${figures.core} core, ${figures.build} build`,
+    coreWords(figures.core),
     `speed cap ${onOff(figures.capped)}`,
     `vsync ${onOff(figures.vsync)}`,
     ...picture(figures),

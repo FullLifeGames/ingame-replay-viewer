@@ -27,6 +27,7 @@ import { nearClientAt } from '../../gen5/jump-run.ts'
 import { MAIN_RAM_SIZE, MAIN_RAM_START, type MainRamFacts } from '../../gen5/main-ram.ts'
 import { pageSettings, runnableSettings } from '../../gen5/pacing.ts'
 import { saveName, saveQueryProblem } from '../../gen5/save-file.ts'
+import { coreSentence } from '../../gen5/unpacker.ts'
 import { LIVE_PAGE_PATH } from '../practice/live-names.ts'
 import { fetchBuildFiles } from './build-load.ts'
 import { wireControls } from './controls.ts'
@@ -54,6 +55,7 @@ import { ramHook, readFacts } from './ram-hook.ts'
 import { replayControls } from './replay-controls.ts'
 import type { Picked } from './replay-pick.ts'
 import { replayPlayer } from './replay-player.ts'
+import { failedStart } from './room-watch.ts'
 import { fetchSave, wrapGameManager } from './save-load.ts'
 import { turnsView } from './turns-view.ts'
 import { calibrate, calibrationLine, speedMeter, watchSpeed } from './speed.ts'
@@ -168,9 +170,12 @@ const controls = replayControls({
 
 function gameStarted(): void {
   started = true
+  const game = manager()
+  if (game) speed.watchPauses(game)
   // Live play's own line stays (#185).
   if (live === undefined) {
-    say(`Black 2 is running on the ${window.gen5.core()} core.`)
+    const core = emulator.core()
+    if (core) say(coreSentence(core, settings.core))
     // After the start's own line, so that a turn pressed while the game loaded and one past the
     // end are said and stay (#223). The turn in the field and a cover asked for come only now.
     player.started()
@@ -183,12 +188,17 @@ function gameStarted(): void {
     show('#speed', line)
   })
 }
-const noCore = (sentence: string) => {
-  say(sentence)
-  room?.noStart()
-}
-const fetcher = (url: string) => fetch(url)
-const emulator = emulatorStart(settings, { started: gameStarted, noCore, fetcher }, isLive)
+const emulator = emulatorStart(
+  settings,
+  {
+    started: gameStarted,
+    failed: failedStart(say, () => room),
+    fetcher: (url) => fetch(url),
+    webgl2: () => document.createElement('canvas').getContext('webgl2') !== null,
+    store: () => localStorage,
+  },
+  isLive,
+)
 const aboveGame = document.querySelector<HTMLElement>('#above-game')
 if (aboveGame) aboveGame.hidden = !isLive
 const panel = isLive ? livePanel(words) : undefined
@@ -226,7 +236,7 @@ window.gen5 = pageHook({
   status: () => statusLine?.textContent ?? '',
   started: () => started,
   settings,
-  builder: emulator.builder,
+  core: emulator.core,
   pacing,
   calibration: () => calibration,
   seen: speed.seen,

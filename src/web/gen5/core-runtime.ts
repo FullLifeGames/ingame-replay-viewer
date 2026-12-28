@@ -2,8 +2,8 @@
 // before each iteration and `Module.postMainLoop` after it, and takes both at its start alone.
 // EmulatorJS builds the Module itself, so the page wraps the core's factory `EJS_Runtime` as the
 // core's script defines it and adds the calls (frame-hook.ts plays the frames, and speed.ts meters
-// them, #266). `Date.now` follows the emulated frame, so the core's real-time clock reads the page's
-// fixed clock (src/gen5/clock.ts).
+// them, #266). `Date.now` follows the emulated frame, so the core's real-time clock reads the
+// page's fixed clock (src/gen5/clock.ts).
 import { CLOCK_START, clockMs } from '../../gen5/clock.ts'
 
 /** What times each iteration of the core's loop. A call that throws costs the figures alone. */

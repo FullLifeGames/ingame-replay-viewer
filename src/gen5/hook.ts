@@ -152,7 +152,8 @@ export interface Gen5Hook {
   screenshot: () => Promise<string>
   /** Holds a RetroPad button (libretro's joypad index) down for `ms` milliseconds. */
   press: (button: number, ms: number) => void
-  /** Which core build runs: 'plain' or 'thread'. */
+  /** The kind of the core that runs (CoreKind in unpacker.ts), or of the one the address asks for
+   * until the page has it. */
   core: () => string
   /** The page's calibration once it ran. */
   calibration: () => Calibration | undefined

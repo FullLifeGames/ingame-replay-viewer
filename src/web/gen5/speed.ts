@@ -56,11 +56,18 @@ type Seen = Pick<
   'speed' | 'canvas' | 'shown' | 'window' | 'pixelRatio' | 'graphics' | 'cores'
 >
 
+/** The part of EmulatorJS's GameManager by which it stops the core's loop and lets it go on. */
+interface LoopSwitch {
+  toggleMainLoop(playing: number): void
+}
+
 export interface SpeedMeter {
   /** What core-runtime.ts calls in the core's loop. */
   loop: LoopMeter
   /** The cover lifts the speed cap, or gives it back. */
   open: (open: boolean) => void
+  /** Hears each pause of the game that `manager` runs, which is not slowness. */
+  watchPauses: (manager: LoopSwitch) => void
   /** What the figures line says of the speed, the picture and the machine. */
   seen: () => Seen
 }
@@ -89,6 +96,13 @@ export function speedMeter(frames: () => number | undefined): SpeedMeter {
     },
     open: (open) => {
       meter.open(open)
+    },
+    watchPauses: (manager) => {
+      const toggle = manager.toggleMainLoop.bind(manager)
+      manager.toggleMainLoop = (playing) => {
+        meter.rest()
+        toggle(playing)
+      }
     },
     seen: () => {
       const canvas = document.querySelector<HTMLCanvasElement>('#game canvas')
