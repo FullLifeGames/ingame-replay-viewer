@@ -2,13 +2,13 @@
 // battle's server, and Emerald plays the battle in parts as it arrives. At the player's first
 // request for a move the first part is fixed (emerald-start.ts); the game starts once it exists and
 // the dump's module is ready, in either order. Each later request that opens a menu or says to
-// wait, and the battle's end, append a part. Parts are written as the messages come, outside the frame loop, since
-// a hidden tab runs no frames; `tick` then looks at the live block each frame. The menus the game
-// opens are the CHOOSEs of the parts (emerald-menus.ts). In a double each asked Pokémon gets a menu
-// of its own, and the choice goes out after the last one (emerald-round.ts). A pick with no answer
-// prints why and opens its menu again. A choice that the add-on or Showdown refused prints why and
-// asks for each pick of the open request again. An error of the build, of the channel or in a
-// message stops the play with its sentence.
+// wait, and the battle's end, append a part. Parts are written as the messages come, outside the
+// frame loop, since a hidden tab runs no frames; `tick` then looks at the live block each frame. The
+// menus the game opens are the CHOOSEs of the parts (emerald-menus.ts). In a double each asked
+// Pokémon gets a menu of its own, and the choice goes out after the last one (emerald-round.ts). A
+// pick with no answer prints why and opens its menu again. A choice that the add-on or Showdown
+// refused prints why and asks for each pick of the open request again. An error of the build, of the
+// channel or in a message stops the play with its sentence.
 // The battle's script comes from live-script.ts, which knows who stands under a Zoroark's disguise.
 // Where the log leaves that open, the part waits for the request.
 // A request that says to wait, as after a knock-out of the foe or its U-turn, gives a part that ends

@@ -49,8 +49,14 @@ export const HELD_FOE: PackedTeam = {
 
 /** The menus within which a knock-out of the foe has to come. */
 const MENUS = 12
-/** The frames the game has to stand at the end of what it holds. */
+/** The frames without a further instruction that the game has to stand once the bar says the wait. */
 const STILL = 120
+/** Without that line the run takes the game as standing after this many, so that its checks can say
+ * what is wrong. A move's animation is one instruction and lasts longer than `STILL`. */
+const SILENT = 900
+/** The instructions that the game plays at least for a turn with a knock-out: a line, the move, the
+ * HP and the faint. */
+const KNOCK_OUT = 4
 const WAIT_MS = 5 * 60_000
 const LOOK_MS = 250
 const SAMPLE_MS = 50
@@ -155,19 +161,35 @@ async function toHeld(battle: Battle, menu: PageMenu): Promise<{ turn: number; f
   throw new Error(`no knock-out of the foe in ${String(MENUS)} menus`)
 }
 
-/** Waits until the game stands: no op for `STILL` frames, and no way to a turn. Gives the
- * instruction it stands at, and whether a menu is open there. */
-async function stands({ run, keys }: Battle): Promise<{ done: number; menu: boolean }> {
+/** The instruction the game stands at, and the frame at which a look first found it there. */
+export interface Still {
+  readonly done: number
+  readonly frame: number
+}
+
+/** One more look at the game, `now`, with the status line beside it: the new `since`, and whether
+ * the game stands by now. */
+export function stillAt(since: Still, now: Still & { readonly line: string }) {
+  if (now.done !== since.done) return { since: now, stands: false }
+  const need = now.line === PICK_WAITS ? STILL : SILENT
+  return { since, stands: now.frame - since.frame >= need }
+}
+
+/** Waits until the game stands: no further instruction for `STILL` frames under the bar's wait, or
+ * for `SILENT` frames without it, and no way to a turn. Gives the instruction it stands at, and
+ * whether a menu is open there. */
+async function stands({ run, game, keys }: Battle): Promise<{ done: number; menu: boolean }> {
   const until = Date.now() + WAIT_MS
-  let since = { done: -1, frame: 0 }
+  let since: Still = { done: -1, frame: 0 }
   for (;;) {
     const { progress, status } = await look(keys)
     if (status?.failure !== undefined) throw new Error(`the game failed: ${status.failure}`)
     const arrived = progress.phase !== 'waiting' && progress.going === undefined
     if (status !== undefined && arrived) {
       const { done, frame } = status
-      if (done !== since.done) since = { done, frame }
-      else if (frame - since.frame >= STILL) return { done, menu: progress.phase === 'menu' }
+      const look = stillAt(since, { done, frame, line: await shownText(game, '#status') })
+      if (look.stands) return { done, menu: progress.phase === 'menu' }
+      since = look.since
     }
     if (Date.now() > Math.min(until, run.deadline)) throw new Error('the game did not stand still')
     await pause(LOOK_MS)
@@ -203,13 +225,16 @@ async function firstHeld(battle: Judged, menu: PageMenu): Promise<PageMenu> {
   const { run } = battle
   const { turn, from } = await toHeld(battle, menu)
   const at = await stands(battle)
-  const words = waitVerdict(await samplesIn(battle), PICK_WAITS)
+  const samples = await samplesIn(battle)
+  const words = waitVerdict(samples, PICK_WAITS)
   run.report.check('heldWords', words.ok, words.saw)
   const fainted = foeFainted(await battle.friend.log(), from)
+  const played = at.done - (samples[0]?.done ?? at.done)
   const saw =
-    `turn ${String(turn)}: the log ${fainted ? 'shows' : 'lacks'} the faint, the game stood ` +
-    `${String(STILL)} frames at instruction ${String(at.done)}, ${at.menu ? 'at a menu' : 'no menu'}`
-  run.report.check('heldKo', fainted && !at.menu, saw)
+    `turn ${String(turn)}: the log ${fainted ? 'shows' : 'lacks'} the faint, the game played ` +
+    `${String(played)} instructions from the pick and stands at instruction ${String(at.done)}, ` +
+    (at.menu ? 'at a menu' : 'no menu')
+  run.report.check('heldKo', fainted && !at.menu && played >= KNOCK_OUT, saw)
   await shot(run, 'held-ko')
   return goesOn(battle, 'heldNext')
 }
@@ -232,6 +257,8 @@ async function reloadHeld(battle: Judged, menu: PageMenu): Promise<Battle> {
   const { run } = battle
   const { turn, from } = await toHeld(battle, menu)
   const at = await stands(battle)
+  const words = waitVerdict(await samplesIn(battle), PICK_WAITS)
+  run.report.check('heldWords', words.ok, words.saw)
   const fainted = foeFainted(await battle.friend.log(), from)
   const before = await picture(battle)
   await shot(run, 'held-before-the-reload')

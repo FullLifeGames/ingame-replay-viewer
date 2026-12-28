@@ -5,7 +5,14 @@ import { describe, expect, it } from 'vitest'
 
 import { runOptions } from './live-emerald-practice-options'
 import { RELOAD_RUN, wantedChecks, HELD_RUN } from './live-emerald-room-checks'
-import { foeFainted, HELD_FOE, HELD_SETS, type Sample, waitVerdict } from './live-emerald-room-held'
+import {
+  foeFainted,
+  HELD_FOE,
+  HELD_SETS,
+  type Sample,
+  stillAt,
+  waitVerdict,
+} from './live-emerald-room-held'
 import { ReportOf } from './live-room-report'
 
 const WAITS = 'Waiting for the other player to pick a Pokémon.'
@@ -30,6 +37,35 @@ describe('the wait line of a run at a held knock-out', () => {
   it('misses a run that never saw the game play', () => {
     expect(verdict([at(12, WAITS)])).toBe(false)
     expect(verdict([])).toBe(false)
+  })
+})
+
+describe('the rule for a game that stands', () => {
+  const since = { done: 21, frame: 1000 }
+  const after = (frames: number, line = PLAYS, done = 21) =>
+    stillAt(since, { done, frame: 1000 + frames, line })
+
+  it('takes 120 frames under the wait line', () => {
+    expect(after(119, WAITS).stands).toBe(false)
+    expect(after(120, WAITS).stands).toBe(true)
+  })
+
+  // A move's animation is one instruction, so no new one comes while it plays.
+  it('does not take an animation longer than 120 frames for standing', () => {
+    expect(after(121).stands).toBe(false)
+    expect(after(600).stands).toBe(false)
+  })
+
+  it('takes 900 frames without the line, so the checks can say what is wrong', () => {
+    expect(after(899).stands).toBe(false)
+    expect(after(900).stands).toBe(true)
+  })
+
+  it('counts anew from each instruction', () => {
+    expect(after(500, WAITS, 22)).toEqual({
+      since: { done: 22, frame: 1500, line: WAITS },
+      stands: false,
+    })
   })
 })
 

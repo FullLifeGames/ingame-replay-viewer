@@ -260,8 +260,9 @@ export type BattleType = keyof typeof BATTLE_TYPE
 
 /**
  * The stream header's flags byte (#192). A live stream grows while the battle plays: it may end
- * with CHOOSE or PART_END, and the page appends the next part. `hpNumbers` (#218) says that the near side's HP
- * are the Pokémon's own numbers, so its healthbox prints them. Any other bit is unknown and refused.
+ * with CHOOSE or PART_END, and the page appends the next part. `hpNumbers` (#218) says that the near
+ * side's HP are the Pokémon's own numbers, so its healthbox prints them. Any other bit is unknown and
+ * refused.
  */
 export const STREAM_FLAG = { live: 0x01, hpNumbers: 0x02 } as const
 

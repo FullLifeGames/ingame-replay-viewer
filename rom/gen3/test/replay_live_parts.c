@@ -16,8 +16,9 @@
 
 // A live stream grows while the battle plays (#192). Each part ends with CHOOSE, with the stream's
 // END or, where the player has nothing to pick, with PART_END (#265, order rule 9). The interpreter
-// waits at the end of what the stream holds, and checks each part the page appends with what the parts before it left: the positions out, the count.
-// A part it refuses stops the battle on the refusal screen.
+// waits at the end of what the stream holds, and checks each part the page appends with what the
+// parts before it left: the positions out, the count. A part it refuses stops the battle on the
+// refusal screen.
 
 #define LIVE gReplayLive
 #define FIGHT A_BUTTON
