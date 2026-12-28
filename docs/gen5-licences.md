@@ -1,6 +1,6 @@
 # The Gen 5 page's licences and sources
 
-The Gen 5 page runs Black 2 in EmulatorJS 4.2.3, its melonDS core and RetroArch (#79). All three are under the GNU General Public License, version 3 (GPL-3.0). This file records how we read that licence, where the parts that carry it live, and what a public page still needs. It is our reading, not legal advice.
+The Gen 5 page runs Black 2 in EmulatorJS 4.2.3, its melonDS core and RetroArch (#79). Since #266 it runs a build of that core that we compile ourselves ("Our own build of the core"). All three are under the GNU General Public License, version 3 (GPL-3.0). This file records how we read that licence, where the parts that carry it live, and what a public page still needs. It is our reading, not legal advice.
 
 ## The reading
 
@@ -27,10 +27,11 @@ The licences page holds, in this order:
 
 1. what the page runs and how it is licensed, and that the viewer unpacks the core with its own code;
 2. the build's date and commit, with a link to the repository at that commit, and a sentence when the build machine had changes the commit lacks;
-3. a table of every file the page sends, with its component, version, licence and source, and the viewer's own files by rule: the page, its unpacker of the core and the saves;
-4. one line per source archive: its commit and how we know that commit, its size, the SHA-256 of its tar, a link to the archive and one to the upstream repository at that commit;
-5. the copyright notices, each quoted whole from its file at the pin;
-6. the licence texts: the GPL, the MIT texts and the licences of the parts the core compiles in.
+3. where the build machine holds our own build of the core: the day we built it, the commit and the script, the sources it comes from and the flags we add;
+4. a table of every file the page sends, with its component, version, licence and source, and the viewer's own files by rule: the page, its unpacker of the core and the saves;
+5. one line per source archive: its commit and how we know that commit, its size, the SHA-256 of its tar, a link to the archive and one to the upstream repository at that commit;
+6. the copyright notices, each quoted whole from its file at the pin;
+7. the licence texts: the GPL, the MIT texts and the licences of the parts the core compiles in.
 
 ## Where it lives
 
@@ -38,6 +39,7 @@ The licences page holds, in this order:
 - `scripts/gen5-notices.ts` names, for each component, the files at its pin that hold its notices and those of the parts its build compiles in, and the folders whose files each carry their own notice. It quotes nothing. The list comes from the build files at the pins: RetroArch's `Makefile.emulatorjs` and `Makefile.common`, melonDS's `Makefile.common`. Emscripten's parts follow the link flags in `Makefile.emulatorjs`.
 - `scripts/gen5-sources.ts` fetches each source's commit into a bare repository under `.cache/gen5/sources/git/`. It keeps a ref under `refs/pins/` on that commit, writes the archive with `git archive` and checks the tar's SHA-256 against the pin before it places the file.
 - `scripts/gen5-licences-read.ts` reads each notice and the GPL's text from the bare repositories with `git show <commit>:<path>`, and every file of such a folder in one `git cat-file --batch`. `scripts/gen5-notice-groups.ts` groups those files by their opening comment. `scripts/gen5-licences.ts` turns them into the page and escapes every string it got from a file.
+- `scripts/gen5-core-build.ts` builds our core, and `scripts/gen5-own-core.ts` reads the stamp in it and puts it into the built page.
 - `scripts/gen5-built.ts` writes `licences.html` beside the built page. The dev server (`scripts/gen5-serve.ts`) makes it on each request. Both answer `/source/<archive>` for the manifest's archives alone.
 - `src/gen5/unpacker.ts` names the page's unpacker and its path, which the page, the build, the manifest and both servers read (see "The core's unpacker").
 - `scripts/gen5-licences-shot.ts` checks it all in a browser: the notice above the file input at 360 px, the licences page, and a `HEAD` to every source link.
@@ -46,9 +48,24 @@ Run `node scripts/gen5-sources.ts` once before you build. Without the archives t
 
 Nothing fetched is committed: not the archives, not the bare repositories, not the built page. The GPL's text comes from melonDS's `LICENSE` at its pin, the same text the core ships as `license.txt`.
 
+## Our own build of the core
+
+EmulatorJS publishes the core with Emscripten's Asyncify on 5,028 of its 8,215 functions, so that the core can sleep while it waits for the sound. Those checks cost time in every frame. `node scripts/gen5-core-build.ts` builds the core from the same commits and leaves the checks on the 795 functions that can stand on the stack at such a wait (`docs/gen5-spike.md`, "Our own build of the core").
+
+- **The sources.** The script checks out melonDS and RetroArch at the pins of `scripts/gen5-pins.ts`, from the bare repositories that the archives come from. It refuses a checkout at another commit or with a changed file. So the archives under `/source/` are the source of both cores, ours and the published one.
+- **The build.** It calls the make files with the arguments of EmulatorJS's build scripts and compiles with Emscripten 4.0.8, whose release archive it pins by its SHA-256. `scripts/gen5-core-flags.ts` holds the flags we add.
+- **The stamp.** The script writes the build's name, those flags, the viewer's commit and the day into the core's archive as `viewer.json`. EmulatorJS passes over the file. The licences page reads it from the core the page sends. Commit before you build: a stamp from a tree with changes makes the page say so.
+- **The components.** Our core's row names the five components of the published one, Emscripten's runtime and zlib among them, with the same licences, notices and sources.
+- **The snapshot.** The build of the page copies the core into `build/gen5/page/`, beside the licences page that describes it. A core you build later reaches the visitor with the next build of the page. The dev server takes the newest core and writes its licences page at each request.
+- **Without it.** Where nobody has built our core, the page runs the published one from our own server, the speed line says "EmulatorJS build", and the licences page does not name ours. A core without a stamp stops the build of the page with the script's name.
+
+CI builds no core. `scripts/gen5-core-commits.test.ts` finds the commits of melonDS and RetroArch, the compiler's LLVM commit and zlib's version in our core's bytes too, on a machine that holds it.
+
+EmulatorJS asks its public CDN for a core that its own request does not get. So the page fetches the core from its own server first (`src/web/gen5/core-fetch.ts`) and hands it to EmulatorJS as a Blob URL. Without a core the game does not start and the page says why.
+
 ## The commits behind the core
 
-The core's package names no commit of melonDS or RetroArch. The core's own bytes do: its wasm holds melonDS's version string `0.9.3 18a057d` and RetroArch's git hash `6dd4353`. Both resolve in EmulatorJS's forks.
+The published core's package names no commit of melonDS or RetroArch. The core's own bytes do: its wasm holds melonDS's version string `0.9.3 18a057d` and RetroArch's git hash `6dd4353`. Both resolve in EmulatorJS's forks.
 
 The build scripts' commit is an inference from dates. Each core's `build.json` names the scripts' version 2.0.2, and `b24e5b5` was the head of EmulatorJS/build's main branch around the core's build day. Nothing in the core's bytes names that commit.
 
@@ -56,11 +73,11 @@ The build scripts' commit is an inference from dates. Each core's `build.json` n
 
 ## The compiler's runtime and zlib
 
-Emscripten compiled and linked the core, and RetroArch's web build links zlib through Emscripten's port (`-s USE_ZLIB=1` in `Makefile.emulatorjs`); RetroArch's copy in `deps/libz` is not compiled in. Both are components of the core with a pinned source of their own, so the licences page quotes their notices from their own trees.
+Emscripten compiled and linked both builds of the core, and RetroArch's web build links zlib through Emscripten's port (`-s USE_ZLIB=1` in `Makefile.emulatorjs`); RetroArch's copy in `deps/libz` is not compiled in. Both are components of the core with a pinned source of their own, so the licences page quotes their notices from their own trees.
 
 Which Emscripten:
 
-- The core's wasm names its compiler as `21.0.0git (https:/github.com/llvm/llvm-project 23e3cbb2e82b62586266116c8ab77ce68e412cf8)`. A spec finds that commit in all four cores.
+- The published core's wasm names its compiler as `21.0.0git (https:/github.com/llvm/llvm-project 23e3cbb2e82b62586266116c8ab77ce68e412cf8)`. A spec finds that commit in all four cores, and in ours, which we compile with 4.0.8.
 - Each Emscripten release pins its LLVM commit in the `DEPS` file of emscripten-releases. Of the tagged releases, only 4.0.8 and 4.0.8-asserts name `23e3cbb`, and both name the emscripten commit `70404ef`, the tag 4.0.8.
 - The build scripts' `build_env.sh` names emsdk 3.1.74 for a local build, and their CI took the version from a setting the pin does not hold. So the release is an inference, and the licences page says so beside the archive.
 - The repository emscripten-releases held that LLVM commit for 13 days, across 47 emscripten commits. None of them changed `LICENSE`, the library notices below or the zlib port, so the notices are the same whichever of those commits built the core.
