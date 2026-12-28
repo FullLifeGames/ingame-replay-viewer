@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  checkoutFault,
-  coreJson,
-  jobOf,
-  packFault,
-  SOURCES_BUILT,
-  toolsFault,
-} from './gen5-core-build'
+import { checkoutFault, coreJson, jobOf, packFault, SOURCES_BUILT } from './gen5-core-build'
 import {
   addedFlags,
   BUILDS,
@@ -35,12 +28,6 @@ describe('checkoutFault', () => {
   it('names the source that stands elsewhere or holds a change', () => {
     expect(at(RETROARCH_SOURCE.commit)).toMatch(/^melonds: .*not the pinned 18a057d/)
     expect(at(MELONDS_SOURCE.commit, ' M Makefile')).toMatch(/^melonds: .*changed.*Makefile/)
-  })
-})
-
-describe('toolsFault', () => {
-  it('takes the pinned archive alone', () => {
-    expect(toolsFault('00')).toMatch(/^emscripten 4\.0\.8: .*00, not the pinned/)
   })
 })
 

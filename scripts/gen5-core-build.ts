@@ -2,19 +2,17 @@
 // licences page names (scripts/gen5-pins.ts), with EmulatorJS's own make arguments and other flags
 // for Emscripten's Asyncify, whose checks cost EmulatorJS's published build speed. No source file
 // changes; scripts/gen5-core-flags.ts holds the flags. Each build lands packed in
-// build/gen5/core/<build>/ with a stamp of its flags, commit and day (scripts/gen5-own-core.ts), and
-// --serve copies one to where the servers take it from. Nothing of it is committed. Commit first: the
-// licences page names the commit, and says so when the tree had changes.
-// Needs git's repositories of scripts/gen5-sources.ts, make, python3 and 7z. The compiler comes
-// from Emscripten's own release archive, pinned by its hash, into .cache/gen5/emsdk/.
+// build/gen5/core/<build>/ with a stamp of its flags, commit and day (scripts/gen5-own-core.ts),
+// and --serve copies one to where the servers take it from. Nothing of it is committed. Commit
+// first: the licences page names the commit, and says so when the tree had changes. Each build
+// starts from clean checkouts, since the builds share them.
+// Needs git's repositories of scripts/gen5-sources.ts, make, python3 and 7z, on Linux x86-64.
+// scripts/gen5-core-tools.ts places the compiler.
 // Without an argument it builds and serves the fast one, `wait`.
 // Usage: node scripts/gen5-core-build.ts [<build>...] [--serve <build>]
 import { execFileSync, spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import {
   copyFileSync,
-  createReadStream,
-  createWriteStream,
   existsSync,
   mkdirSync,
   openSync,
@@ -24,8 +22,6 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { join } from 'node:path'
-import { Readable } from 'node:stream'
-import { pipeline } from 'node:stream/promises'
 import { parseArgs } from 'node:util'
 
 import { type SevenZipEntry, unpack7z } from '../src/gen5/seven-zip.ts'
@@ -42,19 +38,13 @@ import {
   packSteps,
   TARGET,
 } from './gen5-core-flags.ts'
+import { cleanCheckout, EM_CONFIG, EMSCRIPTEN_DIR, placeTools } from './gen5-core-tools.ts'
 import { gitReader } from './gen5-licences-git.ts'
 import { viewerStamp } from './gen5-licences-read.ts'
 import type { Source } from './gen5-manifest.ts'
 import { type CoreStamp, STAMP_FILE } from './gen5-own-core.ts'
 import { BUILD_SOURCE, MELONDS_SOURCE, RETROARCH_SOURCE } from './gen5-pins.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
-
-/** Emscripten 4.0.8 for Linux: the release whose LLVM commit the published core names
- * (scripts/gen5-pins.ts). The hash was read on 28.12.2026. */
-const EMSCRIPTEN = {
-  url: 'https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/56f86607aeb458086e72f23188789be2ee0e971a/wasm-binaries.tar.xz',
-  sha256: '7b50b2b40f80d4531ae29a0a5b902eca41552e04815f59880a122ac81e8f269d',
-}
 
 export const SOURCES_BUILT: readonly Source[] = [MELONDS_SOURCE, RETROARCH_SOURCE]
 
@@ -65,12 +55,6 @@ export function checkoutFault(source: Source, head: string, changed: string): st
   return changed.trim() === ''
     ? undefined
     : `${source.name}: the checkout has changed files: ${changed}`
-}
-
-export function toolsFault(sha256: string): string | undefined {
-  return sha256 === EMSCRIPTEN.sha256
-    ? undefined
-    : `emscripten 4.0.8: the archive has ${sha256}, not the pinned ${EMSCRIPTEN.sha256}`
 }
 
 /** Names the first of PACKED that `files`, read by the page's decoder, lacks or holds empty. */
@@ -92,40 +76,10 @@ const refuse = (fault: string | undefined) => {
 }
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 
-const EMSCRIPTEN_DIR = join(GEN5_PATHS.emsdk, 'install/emscripten')
 const EMCC = join(EMSCRIPTEN_DIR, 'emcc')
-const EM_CONFIG = join(GEN5_PATHS.emsdk, 'config')
 
-async function sha256Of(file: string): Promise<string> {
-  const hash = createHash('sha256')
-  await pipeline(createReadStream(file), hash)
-  return hash.digest('hex')
-}
-
-/** Fetches, checks and unpacks the compiler once; its own tests stay in the archive. */
-async function placeTools(): Promise<void> {
-  if (existsSync(EM_CONFIG)) return
-  mkdirSync(GEN5_PATHS.emsdk, { recursive: true })
-  const archive = join(GEN5_PATHS.emsdk, 'wasm-binaries.tar.xz')
-  if (!existsSync(archive)) {
-    const { ok, status, body } = await fetch(EMSCRIPTEN.url)
-    if (!ok || !body) throw new Error(`gen5-core-build: ${String(status)} for ${EMSCRIPTEN.url}`)
-    await pipeline(Readable.fromWeb(body), createWriteStream(archive))
-  }
-  refuse(toolsFault(await sha256Of(archive)))
-  const without = ['test', 'docs', '.github'].map((d) => `--exclude=install/emscripten/${d}`)
-  execFileSync('tar', ['-xJf', archive, '-C', GEN5_PATHS.emsdk, ...without])
-  rmSync(archive)
-  const install = join(GEN5_PATHS.emsdk, 'install')
-  const lines = [
-    `LLVM_ROOT = '${install}/bin'`,
-    `BINARYEN_ROOT = '${install}'`,
-    `NODE_JS = '${process.execPath}'`,
-  ]
-  writeFileSync(EM_CONFIG, `${lines.join('\n')}\n`)
-}
-
-/** `source` checked out at its pin from its bare repository, or refused when it is not clean. */
+/** `source` checked out at its pin from its bare repository, with nothing an earlier build left, or
+ * refused when a file of it changed. */
 function placeCheckout(build: CoreBuild, source: Source): string {
   const dir = checkoutOf(build, source)
   if (!existsSync(dir)) {
@@ -134,8 +88,9 @@ function placeCheckout(build: CoreBuild, source: Source): string {
     git('-C', dir, 'fetch', '-q', '--depth', '1', bare, `refs/pins/${source.name}`)
     git('-C', dir, 'checkout', '-q', '--detach', 'FETCH_HEAD')
   }
-  const changed = git('-C', dir, 'status', '--porcelain', '--untracked-files=no')
-  refuse(checkoutFault(source, git('-C', dir, 'rev-parse', 'HEAD'), changed))
+  const status = git('-C', dir, 'status', '--porcelain', '--untracked-files=no')
+  refuse(checkoutFault(source, git('-C', dir, 'rev-parse', 'HEAD'), status))
+  cleanCheckout(dir)
   return dir
 }
 
