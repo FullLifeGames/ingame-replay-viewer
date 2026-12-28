@@ -70,7 +70,8 @@ describe('a choice made first in the Showdown tab (#193)', () => {
   it('closes a menu whose battle goes on without a new menu', () => {
     const page = atFirstMenu(new Gen9Game({ ...teams(), p2: teams().p2.toReversed() }))
     page.play('move 1', 'move 1')
-    expect(page.game.asked).toEqual(['start', 'close 1'])
+    expect(page.game.asked).toEqual(['start', 'close 1', 'append'])
+    expect(page.game.lastOps().at(-1)).toBe('partEnd')
   })
 })
 

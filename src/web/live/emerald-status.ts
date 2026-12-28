@@ -2,8 +2,27 @@
 // the line of a pick on Showdown, the one of the open menu, which goes with that menu, and the one
 // that a Cancel on Showdown put the line of its own over (#260). The player (emerald-play.ts)
 // decides what to say.
+import type { LiveStream } from '../../gen3/live'
 import { OWN_LINE, OWN_WAITS, SENT_LINE, UNDONE_LINE } from '../practice/live-said'
 import { EMERALD } from './emerald-words'
+
+/** The lines while the game goes to the battle's turn out of sight. */
+const ON_THE_WAY: ReadonlySet<string> = new Set([EMERALD.catchingUp, EMERALD.catchingUpWaits])
+
+/** The line while the game plays `stream` so far, with `going` the turn it goes to out of sight and
+ * `plays` for a turn in sight. A stream that ends with PART_END waits for the other player's pick
+ * (#265). A battle that is over says so also while the game is on its way, since no pick is left to
+ * make. */
+export function playingLine(
+  stream: LiveStream | undefined,
+  going: number | undefined,
+  plays: string,
+): string {
+  if (stream?.ended === true) return EMERALD.ended
+  const waits = stream?.whole.at(-1)?.op === 'partEnd'
+  if (going !== undefined) return waits ? EMERALD.catchingUpWaits : EMERALD.catchingUp
+  return waits && plays === EMERALD.playing ? EMERALD.waits : plays
+}
 
 export class StatusLine {
   /** The line written last, the one that stands without a pick on Showdown, and the open menu's. */
@@ -33,7 +52,7 @@ export class StatusLine {
   /** The line of a pick on Showdown. A game that catches up has no menu, so no pick there replaces
    * it. */
   private get ownLine(): string {
-    return this.under === EMERALD.catchingUp ? OWN_WAITS : OWN_LINE
+    return ON_THE_WAY.has(this.under) ? OWN_WAITS : OWN_LINE
   }
 
   /** Writes `line`, or the line of a pick on Showdown over it while one is `owned`. */
@@ -66,7 +85,7 @@ export class StatusLine {
   /** The game shows its opening, or the turn it went to, so the line of its start gives way to
    * `line`, which says whether the battle is over by now. */
   opens(line: string, owned: boolean): void {
-    if (this.under !== EMERALD.starting && this.under !== EMERALD.catchingUp) return
+    if (this.under !== EMERALD.starting && !ON_THE_WAY.has(this.under)) return
     this.tell(line, owned)
   }
 

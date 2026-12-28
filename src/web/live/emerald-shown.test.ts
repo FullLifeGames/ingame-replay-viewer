@@ -50,8 +50,8 @@ describe('the rows of a live battle', () => {
   })
 
   // Scene: Alice's move knocks the foe out. The lines of that turn reach her tab while Bob picks
-  // his next Pokémon, and no part holds them yet.
-  it('stay back while the foe decides, and come with the part that plays those lines', () => {
+  // his next Pokémon, and the part that ends at the wait plays them (#265).
+  it('come with the part that ends at a held KO', () => {
     const page = atFirstMenu(koGame())
     const first = newest(page.listed)
     const lines = () => page.battle.live.p1.log.split('\n').length
@@ -61,12 +61,12 @@ describe('the rows of a live battle', () => {
     expect(page.battle.offer('p2', 'move 1')).toBe(true)
     page.feed()
     expect(lines()).toBeGreaterThan(before)
-    expect(newest(page.listed)).toEqual(first)
-    expect(page.battle.offer('p2', 'switch 2')).toBe(true)
-    page.feed()
     const second = newest(page.listed)
     expect(second.length).toBeGreaterThan(first.length)
     expect(second.some(({ line }) => line > before)).toBe(true)
+    expect(page.battle.offer('p2', 'switch 2')).toBe(true)
+    page.feed()
+    expect(newest(page.listed).slice(0, second.length)).toEqual(second)
   })
 
   // Scene: Alice's Mewtwo is nicknamed with a character the game's font lacks.
@@ -83,20 +83,16 @@ describe('the rows of a live battle', () => {
     )
   })
 
-  // Scene: the dump comes late. The first part waits, and the foe's knocked-out Pokémon puts lines
-  // in Alice's tab that no part holds until the foe has chosen.
-  it('leave out the lines no waiting part holds when the game gets the waiting one', () => {
+  // Scene: the dump comes late. The first part waits, and so does the one that plays the KO.
+  it('list the lines of each waiting part when the game gets them', () => {
     const page = emeraldPage(koGame())
     const lines = () => page.battle.live.p1.log.split('\n').length
     page.play('team 123', 'team 1')
-    const held = lines()
+    const before = lines()
     expect(page.battle.offer('p1', 'move 1')).toBe(true)
     expect(page.battle.offer('p2', 'move 1')).toBe(true)
     page.feed()
-    expect(lines()).toBeGreaterThan(held)
     page.live.picked(page.game.channel)
-    const rows = newest(page.listed)
-    expect(rows.length).toBeGreaterThan(0)
-    expect(rows.filter(({ line }) => line >= held)).toEqual([])
+    expect(newest(page.listed).some(({ line }) => line > before)).toBe(true)
   })
 })

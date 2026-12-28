@@ -63,6 +63,12 @@ describe('the live stream of a battle (#192)', () => {
     expect(decodeStream(second.stream.bytes).instructions.at(-1)?.op).toBe('choose')
   })
 
+  it('appends nothing at a wait with no new line, or with no request open', () => {
+    if (second === undefined) throw new Error('no second part')
+    expect(nextPart(second.stream, scriptOf(game), WAIT)).toBeUndefined()
+    expect(nextPart(second.stream, scriptOf(game), undefined)).toBeUndefined()
+  })
+
   it('stops by name on a held instruction the new translation changes', () => {
     if (second === undefined) throw new Error('no second part')
     const [one, ...rest] = second.stream.held
@@ -78,12 +84,6 @@ describe('the live stream of a battle (#192)', () => {
     if (second === undefined) throw new Error('no second part')
     const earlier = buildBattleScript(game.live.p1.log.split('|turn|2')[0] ?? '', 'p1')
     expect(() => nextPart(second.stream, earlier, moveRequest(game))).toThrow(/dropped/)
-  })
-
-  it('appends nothing when the request opens no menu or none is open', () => {
-    if (second === undefined) throw new Error('no second part')
-    expect(nextPart(second.stream, scriptOf(game), WAIT)).toBeUndefined()
-    expect(nextPart(second.stream, scriptOf(game), undefined)).toBeUndefined()
   })
 
   it('ends with the result’s END and no CHOOSE once the log holds a result', () => {
@@ -104,6 +104,42 @@ describe('the live stream of a battle (#192)', () => {
 /** The instructions `next` appends after the ones of `before`. */
 const addedTo = (before: LiveStream, next: LivePart | undefined) =>
   decodeStream(next?.stream.bytes ?? new Uint8Array()).instructions.slice(before.whole.length)
+
+// Scene: Mewtwo's Psystrike knocks out a level-1 Gengar, and the foe picks whom to send in while
+// the player's request says to wait (#265).
+describe('a part for a request that says to wait', () => {
+  const game = new Gen9Game({
+    p1: [setOf('Mewtwo', MOVES), setOf('Snorlax', MOVES)],
+    p2: [setOf('Gengar', MOVES, 1), setOf('Snorlax', MOVES)],
+  })
+  game.choose('team 12', 'team 12')
+  const first = beginLive(scriptOf(game), moveRequest(game)).stream
+  game.choose('move 2', 'move 1')
+  const wait = game.live.p1.request
+  const held = nextPart(first, scriptOf(game), wait)
+
+  it('ends with PART_END and holds the lines up to the decision', () => {
+    expect(wait?.requestType).toBe('wait')
+    const ops = addedTo(first, held).map(({ op }) => op)
+    expect(ops).toContain('faint')
+    expect(ops.at(-1)).toBe('partEnd')
+    expect(ops).not.toContain('choose')
+  })
+
+  it('adds no second one at the same wait, sent again', () => {
+    expect(nextPart(held?.stream ?? first, scriptOf(game), wait)).toBeUndefined()
+  })
+
+  it('opens the menu after the answer with what the game holds unchanged', () => {
+    const before = held?.stream ?? first
+    expect(game.offer('p2', 'switch 2')).toBe(true)
+    const next = nextPart(before, scriptOf(game), moveRequest(game))
+    const ops = addedTo(before, next).map(({ op }) => op)
+    expect(ops).toContain('switchIn')
+    expect(ops.at(-1)).toBe('choose')
+    expect(next?.stream.held.slice(0, before.held.length)).toEqual(before.held)
+  })
+})
 
 // Scene: the player opened the Bag at turn 1. The page says why a Showdown battle has none, and the
 // same menu opens again; then the battle goes on.

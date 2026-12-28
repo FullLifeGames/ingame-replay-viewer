@@ -1,6 +1,6 @@
 // Emergency Exit in a live battle (#240): the player's own exit ends a part of the stream at the
-// party menu, so the silent withdraw comes in a later part; the foe's exit comes with the turn's
-// part, after the foe chose. Neither may change what the game played.
+// party menu, so the silent withdraw comes in a later part; the foe's exit ends a part while the foe
+// chooses (#265), and the withdraw comes after. Neither may change what the game played.
 import type { Protocol } from '@pkmn/protocol'
 import { describe, expect, it } from 'vitest'
 
@@ -50,10 +50,12 @@ describe('Emergency Exit in a live battle (#240)', { timeout: 30_000 }, () => {
 
   it('sends the foe out again in the part after its choice, with no line of a withdrawal', () => {
     const { game, second } = toTheExit({ p1: other(), p2: holder() }, 'move 1', 'move 1')
-    expect(nextPart(second, scriptOf(game), request(game))).toBeUndefined()
+    const exit = nextPart(second, scriptOf(game), request(game))
+    expect(added(second, exit).at(-1)?.op).toBe('partEnd')
+    if (exit === undefined) throw new Error('no part while the foe picks')
     expect(game.offer('p2', 'switch 2')).toBe(true)
-    const turn = nextPart(second, scriptOf(game), request(game))
-    const ops = added(second, turn)
+    const turn = nextPart(exit.stream, scriptOf(game), request(game))
+    const ops = [...added(second, exit), ...added(exit.stream, turn)]
     expect(ops.filter(({ op }) => op === 'ability')).toHaveLength(2)
     expect(ops.map(({ op }) => op)).toContain('withdraw')
     expect(textsOf(ops).filter((text) => text.includes('withdrew'))).toEqual([])

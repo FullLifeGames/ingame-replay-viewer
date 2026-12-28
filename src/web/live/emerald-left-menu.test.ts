@@ -1,10 +1,11 @@
-// The status line once the page closes a menu that the battle left behind with no part to follow
-// (#231): the player chose in the Showdown tab, and the foe still has a decision. The line that
-// belonged to the menu goes with it.
+// The status line once the page closes a menu that the battle left behind (#231): the player chose in
+// the Showdown tab, and the foe still has a decision, so the bar says the wait (#265). The line that
+// belonged to the menu goes with it, also where no part follows.
 import { describe, expect, it } from 'vitest'
 
 import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
-import { atFirstMenu } from './emerald-testing'
+import { PICK_WAITS } from '../practice/live-said'
+import { atFirstMenu, ROOM } from './emerald-testing'
 import { EMERALD, moreMovesLine } from './emerald-words'
 
 /** Hands both players' choices to the simulator, one after the other, and the page its messages. */
@@ -35,9 +36,9 @@ describe('a menu left behind while the foe decides (#231)', () => {
     const parts = page.game.parts.length
     chooses(page, 'switch 2')
     page.live.tick()
-    expect(page.game.asked.at(-1)).toBe('close 4')
-    expect(page.game.parts).toHaveLength(parts)
-    expect(page.said.at(-1)).toBe(EMERALD.playing)
+    expect(page.game.asked).toContain('close 4')
+    expect(page.game.parts).toHaveLength(parts + 1)
+    expect(page.said.at(-1)).toBe(PICK_WAITS)
   })
 
   // Scene: a custom game's Mewtwo with five moves knocks the foe out by a pick in the tab.
@@ -53,7 +54,19 @@ describe('a menu left behind while the foe decides (#231)', () => {
     expect(page.said.at(-1)).toBe(line)
     chooses(page, 'move 1', 'move 1')
     page.live.tick()
-    expect(page.game.asked.at(-1)).toBe('close 1')
+    expect(page.game.asked).toContain('close 1')
+    expect(page.said.at(-1)).toBe(PICK_WAITS)
+  })
+
+  // Scene: the Showdown tab rejoins with no request open, so no part follows the closed menu.
+  it('takes the line away when no part follows', () => {
+    const five = ['Psystrike', 'Splash', 'Protect', 'Recover', 'Amnesia']
+    const page = atFirstMenu(
+      new Gen9Game({ p1: [setOf('Mewtwo', five)], p2: [setOf('Snorlax', ['Splash'])] }),
+    )
+    expect(page.said.at(-1)).toBe(moreMovesLine('Mewtwo', 4, 5))
+    page.live.rejoin(ROOM, { ...page.battle.live.p1, request: undefined })
+    expect(page.game.asked).toEqual(['start', 'close 1'])
     expect(page.said.at(-1)).toBe(EMERALD.playing)
   })
 })
