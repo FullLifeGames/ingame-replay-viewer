@@ -49,10 +49,11 @@ export const HELD_FOE: PackedTeam = {
 
 /** The menus within which a knock-out of the foe has to come. */
 const MENUS = 12
-/** The frames without a further instruction that the game has to stand once the bar says the wait. */
+/** The frames without a further instruction that the game has to stand once it has played all it
+ * holds and the bar says the wait. */
 const STILL = 120
-/** Without that line the run takes the game as standing after this many, so that its checks can say
- * what is wrong. A move's animation is one instruction and lasts longer than `STILL`. */
+/** Without that line, or short of the end, the run takes the game as standing after this many, so
+ * that its checks can say what is wrong. A move's animation is one instruction and lasts longer than `STILL`. */
 const SILENT = 900
 /** The instructions that the game plays at least for a turn with a knock-out: a line, the move, the
  * HP and the faint. */
@@ -61,24 +62,29 @@ const WAIT_MS = 5 * 60_000
 const LOOK_MS = 250
 const SAMPLE_MS = 50
 
-/** The instructions the game had played, and the status line beside them. */
+/** The instructions the game had played and held, and the status line beside them. */
 export interface Sample {
   readonly done: number
+  readonly total: number
   readonly line: string
 }
 
-/** Holds the line `waits` to the game: it stands only once the game has played all it holds, and the
- * run saw the game play before that. `samples` run from the pick to the game's stand. */
+/** Holds the line `waits` to the game: it comes only once the game has played all it holds by the
+ * end, and the run saw the game play before that. `samples` start before the pick and end at the
+ * game's stand. */
 export function waitVerdict(samples: readonly Sample[], waits: string) {
-  const end = samples.at(-1)?.done ?? 0
+  const last = samples.at(-1) ?? { done: 0, total: 0, line: '' }
+  const end = last.total
+  const start = samples[0]?.done ?? 0
   const said = samples.filter(({ line }) => line === waits)
   const early = said.filter(({ done }) => done < end)
-  const played = samples.filter(({ done }) => done < end).length
-  const ok = samples.at(-1)?.line === waits && early.length === 0 && played > 0
+  const played = samples.filter(({ done }) => done > start && done < end).length
+  const ok = last.done === end && last.line === waits && early.length === 0 && played > 0
   const saw =
-    `the game came to instruction ${String(end)}, ${String(played)} looks while it played; ` +
+    `the game came to instruction ${String(last.done)} of ${String(end)}, ` +
+    `${String(played)} looks while it played; ` +
     `the line said the wait in ${String(said.length)} looks, ${String(early.length)} of them early; ` +
-    `at the end "${samples.at(-1)?.line ?? ''}"`
+    `at the end "${last.line}"`
   return { ok, saw }
 }
 
@@ -87,7 +93,7 @@ export const foeFainted = (lines: readonly string[], from: number): boolean =>
   lines.slice(from).some((line) => line.startsWith('|faint|p2a: '))
 
 interface HeldScope {
-  irvEmeraldLive: { status(): { done: number } | undefined }
+  irvEmeraldLive: { status(): { done: number; total: number } | undefined }
   irvHeld: Sample[]
   irvHeldTimer?: ReturnType<typeof setInterval>
   document: { querySelector(selector: string): { textContent: string } | null }
@@ -99,10 +105,11 @@ function watchLine(every: number): void {
   if (scope.irvHeldTimer !== undefined) clearInterval(scope.irvHeldTimer)
   scope.irvHeld = []
   scope.irvHeldTimer = setInterval(() => {
-    const done = scope.irvEmeraldLive.status()?.done ?? 0
+    const { done, total } = scope.irvEmeraldLive.status() ?? { done: 0, total: 0 }
     const line = scope.document.querySelector('#status')?.textContent ?? ''
     const last = scope.irvHeld.at(-1)
-    if (last?.done !== done || last.line !== line) scope.irvHeld.push({ done, line })
+    const same = last?.done === done && last.total === total && last.line === line
+    if (!same) scope.irvHeld.push({ done, total, line })
   }, every)
 }
 
@@ -169,14 +176,14 @@ export interface Still {
 
 /** One more look at the game, `now`, with the status line beside it: the new `since`, and whether
  * the game stands by now. */
-export function stillAt(since: Still, now: Still & { readonly line: string }) {
+export function stillAt(since: Still, now: Still & Sample) {
   if (now.done !== since.done) return { since: now, stands: false }
-  const need = now.line === PICK_WAITS ? STILL : SILENT
+  const need = now.done === now.total && now.line === PICK_WAITS ? STILL : SILENT
   return { since, stands: now.frame - since.frame >= need }
 }
 
-/** Waits until the game stands: no further instruction for `STILL` frames under the bar's wait, or
- * for `SILENT` frames without it, and no way to a turn. Gives the instruction it stands at, and
+/** Waits until the game stands: no further instruction for `STILL` frames with all it holds played
+ * and the bar's wait said, or for `SILENT` frames otherwise, and no way to a turn. Gives the instruction it stands at, and
  * whether a menu is open there. */
 async function stands({ run, game, keys }: Battle): Promise<{ done: number; menu: boolean }> {
   const until = Date.now() + WAIT_MS
@@ -186,9 +193,8 @@ async function stands({ run, game, keys }: Battle): Promise<{ done: number; menu
     if (status?.failure !== undefined) throw new Error(`the game failed: ${status.failure}`)
     const arrived = progress.phase !== 'waiting' && progress.going === undefined
     if (status !== undefined && arrived) {
-      const { done, frame } = status
-      const look = stillAt(since, { done, frame, line: await shownText(game, '#status') })
-      if (look.stands) return { done, menu: progress.phase === 'menu' }
+      const look = stillAt(since, { ...status, line: await shownText(game, '#status') })
+      if (look.stands) return { done: status.done, menu: progress.phase === 'menu' }
       since = look.since
     }
     if (Date.now() > Math.min(until, run.deadline)) throw new Error('the game did not stand still')

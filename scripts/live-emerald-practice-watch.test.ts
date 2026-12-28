@@ -7,7 +7,7 @@ import { STALL_FRAMES } from './wasm-run-watch.ts'
 const at = (frame: number, progress: PageProgress, status: object = {}): PageLook => ({
   progress,
   choices: [],
-  status: { frame, done: 7, finished: false, finishedAt: 0, paused: false, ...status },
+  status: { frame, done: 7, total: 7, finished: false, finishedAt: 0, paused: false, ...status },
   outcome: 'none',
 })
 const PLAYING: PageProgress = { phase: 'playing' }

@@ -17,7 +17,7 @@ import { ReportOf } from './live-room-report'
 
 const WAITS = 'Waiting for the other player to pick a Pokémon.'
 const PLAYS = 'Emerald plays your battle.'
-const at = (done: number, line = PLAYS): Sample => ({ done, line })
+const at = (done: number, line = PLAYS, total = 12): Sample => ({ done, total, line })
 
 describe('the wait line of a run at a held knock-out', () => {
   const verdict = (samples: readonly Sample[]) => waitVerdict(samples, WAITS).ok
@@ -34,16 +34,30 @@ describe('the wait line of a run at a held knock-out', () => {
     expect(verdict([at(4), at(12)])).toBe(false)
   })
 
+  // The line comes inside the last animation, and the game stays there for the length of a look.
+  it('misses a line that says the wait before the game has played all it holds', () => {
+    expect(verdict([at(19, PLAYS, 31), at(20, PLAYS, 31), at(21, WAITS, 31)])).toBe(false)
+  })
+
+  it('misses a wait said before the part arrived', () => {
+    expect(verdict([at(4, WAITS, 4), at(9), at(12, WAITS)])).toBe(false)
+  })
+
   it('misses a run that never saw the game play', () => {
     expect(verdict([at(12, WAITS)])).toBe(false)
     expect(verdict([])).toBe(false)
+  })
+
+  // The run takes its first sample before the pick.
+  it('does not take the sample before the pick as the game at play', () => {
+    expect(verdict([at(19, PLAYS, 19), at(31, WAITS, 31)])).toBe(false)
   })
 })
 
 describe('the rule for a game that stands', () => {
   const since = { done: 21, frame: 1000 }
-  const after = (frames: number, line = PLAYS, done = 21) =>
-    stillAt(since, { done, frame: 1000 + frames, line })
+  const after = (frames: number, line = PLAYS, done = 21, total = 21) =>
+    stillAt(since, { done, total, frame: 1000 + frames, line })
 
   it('takes 120 frames under the wait line', () => {
     expect(after(119, WAITS).stands).toBe(false)
@@ -56,14 +70,20 @@ describe('the rule for a game that stands', () => {
     expect(after(600).stands).toBe(false)
   })
 
-  it('takes 900 frames without the line, so the checks can say what is wrong', () => {
+  it('does not take the game as standing while it holds more, whatever the line says', () => {
+    expect(after(120, WAITS, 21, 31).stands).toBe(false)
+    expect(after(899, WAITS, 21, 31).stands).toBe(false)
+  })
+
+  it('takes 900 frames without the line or short of the end, so the checks can say why', () => {
     expect(after(899).stands).toBe(false)
     expect(after(900).stands).toBe(true)
+    expect(after(900, WAITS, 21, 31).stands).toBe(true)
   })
 
   it('counts anew from each instruction', () => {
-    expect(after(500, WAITS, 22)).toEqual({
-      since: { done: 22, frame: 1500, line: WAITS },
+    expect(after(500, WAITS, 22, 22)).toMatchObject({
+      since: { done: 22, frame: 1500 },
       stands: false,
     })
   })

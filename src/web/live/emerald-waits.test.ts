@@ -97,6 +97,10 @@ describe('a request that says to wait', () => {
     // The move still plays, so the line does not give it away.
     page.live.tick()
     expect(page.said.at(-1)).toBe(EMERALD.playing)
+    // One instruction before the end.
+    page.game.plays(page.game.parts.flat().length - 1)
+    page.live.tick()
+    expect(page.said.at(-1)).toBe(EMERALD.playing)
     stands(page)
     expect(page.said.at(-1)).toBe(PICK_WAITS)
     const parts = page.game.parts.length
@@ -217,9 +221,14 @@ describe('a request that says to wait', () => {
     )
     page.play('move 2', 'move 1')
     page.play('move 1', 'move 1')
+    stands(page)
+    expect(page.said.at(-1)).toBe(PICK_WAITS)
     answers(page, 'switch 2')
     expect(page.game.lastOps()).toContain('faint')
     expect(page.game.lastOps().at(-1)).toBe('partEnd')
+    // The game has played the first part, not the second.
+    page.live.tick()
+    expect(page.said.at(-1)).toBe(EMERALD.playing)
     stands(page)
     expect(page.said.at(-1)).toBe(PICK_WAITS)
     answers(page, 'switch 3')
