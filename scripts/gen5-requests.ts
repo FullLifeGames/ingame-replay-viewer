@@ -8,7 +8,8 @@
 import type { Page } from '@playwright/test'
 
 import { SAVE_FOLDER } from '../src/gen5/save-file.ts'
-import { SITE_PREFIX, sitePathOf } from './gen5-files.ts'
+import { OWN_CORE_PATH } from '../src/gen5/unpacker.ts'
+import { decodedPath, OWN_CORE_PREFIX, SITE_PREFIX, sitePathOf } from './gen5-files.ts'
 import { isListed } from './gen5-manifest.ts'
 import { log } from './gen5-page.ts'
 
@@ -25,8 +26,10 @@ export interface SeenRequest {
 }
 
 /** True for a request to the origin's EmulatorJS site that scripts/gen5-manifest.ts does not
- * list, served or absent. */
+ * list, served or absent, and for one beside our own core (#266). */
 function outsideManifest(url: string, origin: string): boolean {
+  if (url.startsWith(`${origin}${OWN_CORE_PREFIX}`))
+    return decodedPath(url.slice(origin.length)) !== OWN_CORE_PATH
   if (!url.startsWith(`${origin}${SITE_PREFIX}`)) return false
   const inside = sitePathOf(url.slice(origin.length))
   return inside === undefined || !isListed(inside)

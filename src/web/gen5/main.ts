@@ -183,7 +183,12 @@ function gameStarted(): void {
     show('#speed', line)
   })
 }
-const emulator = emulatorStart(settings, gameStarted, isLive)
+const noCore = (sentence: string) => {
+  say(sentence)
+  room?.noStart()
+}
+const fetcher = (url: string) => fetch(url)
+const emulator = emulatorStart(settings, { started: gameStarted, noCore, fetcher }, isLive)
 const aboveGame = document.querySelector<HTMLElement>('#above-game')
 if (aboveGame) aboveGame.hidden = !isLive
 const panel = isLive ? livePanel(words) : undefined
@@ -221,6 +226,7 @@ window.gen5 = pageHook({
   status: () => statusLine?.textContent ?? '',
   started: () => started,
   settings,
+  builder: emulator.builder,
   pacing,
   calibration: () => calibration,
   seen: speed.seen,

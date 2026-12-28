@@ -2,7 +2,7 @@ import type * as Fs from 'node:fs'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { readNumbers } from './gen5-moment-session.ts'
+import { coreQuery, readNumbers } from './gen5-moment-session.ts'
 
 // The generated file as a refused one: numbers of another pokebw2 commit. Every other file reads
 // as it is.
@@ -13,6 +13,19 @@ vi.mock('node:fs', async (importOriginal) => {
       ? JSON.stringify({ pokebw2: { commit: 'another' } })
       : fs.readFileSync(path, ...rest)) as typeof fs.readFileSync
   return { ...fs, readFileSync, default: { ...fs, readFileSync } }
+})
+
+// Scene (#266): the same run on our own core and on the published one, to compare their marks.
+describe('coreQuery', () => {
+  it('asks for the published core beside what the run asks for, and leaves our own unnamed', () => {
+    expect(coreQuery('', 'emulatorjs')).toBe('?core=emulatorjs')
+    expect(coreQuery('?live=1', 'emulatorjs')).toBe('?live=1&core=emulatorjs')
+    expect(coreQuery('?live=1', undefined)).toBe('?live=1')
+  })
+
+  it('refuses another name, which the page would take for our own', () => {
+    expect(() => coreQuery('', 'stock')).toThrow('GEN5_CORE takes emulatorjs, not "stock"')
+  })
 })
 
 // Scene: a run script that refuses the numbers names itself by its file, so the line says which

@@ -10,7 +10,7 @@ import { chromium, type Page } from '@playwright/test'
 import { battleRefs } from '../src/gen5/battle-check.ts'
 import { checkedNumbers } from '../src/gen5/build-files.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
-import type { RunPlan } from '../src/gen5/hook.ts'
+import type { Gen5Global, RunPlan } from '../src/gen5/hook.ts'
 import type { RamRef } from '../src/gen5/ram-check.ts'
 import type { RoutineBuild } from '../src/gen5/routine-order.ts'
 import { listedReader } from './gen5-bw2-source.ts'
@@ -84,9 +84,16 @@ export async function bootRun(page: Page, dump: string, plan: RunPlan, until: Ru
   return follow(page, until.label, until.deadlineMs)
 }
 
+/** `query` with the core the run asks for (#266): GEN5_CORE=emulatorjs takes the published one. */
+export function coreQuery(query: string, core: string | undefined): string {
+  if (core === undefined) return query
+  if (core !== 'emulatorjs') throw new Error(`GEN5_CORE takes emulatorjs, not "${core}"`)
+  return `${query}${query === '' ? '?' : '&'}core=emulatorjs`
+}
+
 /** The page frame of a run: serves the page, opens it in headless Chromium at `query`, and runs
- * `run`, whose answer is the exit code; then logs the save and the storage, closes, and logs the
- * load and the requests. A request the page must not make or storage left behind sets exit 1. */
+ * `run`, whose answer is the exit code; then logs the page's figures, which name the core, the save and
+ * the storage, closes, and logs the load and the requests. A request the page must not make or storage left behind sets exit 1. */
 export async function withGen5Page(query: string, run: (page: Page) => Promise<number>) {
   const served = await serve(false)
   const origin = `http://${PAGE_HOST}:${String(served.port)}`
@@ -95,8 +102,9 @@ export async function withGen5Page(query: string, run: (page: Page) => Promise<n
   try {
     const page = await (await browser.newContext({ viewport: RUN_VIEWPORT })).newPage()
     requests = watchRequests(page, origin, false)
-    await page.goto(`${origin}/${query}`)
+    await page.goto(`${origin}/${coreQuery(query, process.env.GEN5_CORE)}`)
     process.exitCode = await run(page)
+    log(await page.evaluate(() => (globalThis as unknown as Gen5Global).gen5.figures()))
     await logSave(page, 'at the end')
     if (!(await logStorage(page))) process.exitCode = 1
   } finally {

@@ -37,7 +37,7 @@ const ALLOWED: Readonly<Record<string, { uses: readonly string[]; why: string }>
   },
   './main.ts': {
     uses: ['localStorage', 'sessionStorage', 'fetch('],
-    why: 'the disc option, the first requests of the battle in the battle room (../live/first-kept.ts), and the build files and the save that the address names',
+    why: 'the disc option, the first requests of the battle in the battle room (../live/first-kept.ts), the build files, the save that the address names and the emulator’s core',
   },
   './replay-controls.ts': { uses: ['sessionStorage'], why: 'the side the visitor chose' },
   '../live/room-views.ts': {

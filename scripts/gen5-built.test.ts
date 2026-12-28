@@ -239,6 +239,8 @@ describe('startBuiltServer', () => {
     const response = await fetch(`${base()}/gen5-core/melonds-wasm.data`)
     expect(response.status).toBe(200)
     expect(await response.text()).toBe('our own core')
+    // A rebuilt core reaches a browser that ran the old one.
+    expect(response.headers.get('cache-control')).toBe('no-store')
   })
 
   it('answers 404 for both build files at the root, where the built page holds neither', async () => {
@@ -350,7 +352,7 @@ describe('the unpacker script', () => {
 
   it('is the script the page names for extract7z.js through window.EJS_paths', () => {
     const start = readFileSync(`${GEN5_PATHS.page}/emulator-start.ts`, 'utf8')
-    expect(start).toContain('window.EJS_paths = emulatorPaths(settings.core)')
-    expect(start.indexOf('window.EJS_paths')).toBeLessThan(start.indexOf('loader.js'))
+    expect(start).toContain('load(file, emulatorPaths(core))')
+    expect(start.indexOf('window.EJS_paths = paths')).toBeLessThan(start.indexOf('loader.js'))
   })
 })

@@ -107,7 +107,7 @@ function lookAt(failed: Look['failed'], alone: boolean): Look {
 }
 
 /** The note by the last two looks at the game, and the press that a held sound waits for. */
-function watchGame(): Pick<GameInRoom, 'look' | 'wake'> {
+function watchGame(): Pick<GameInRoom, 'look' | 'wake'> & Pick<Black2Room, 'noStart'> {
   let last: Look | undefined
   let failed: Look['failed']
   return {
@@ -117,6 +117,9 @@ function watchGame(): Pick<GameInRoom, 'look' | 'wake'> {
       const note = roomNote(now, last)
       last = now
       return { note, over: isOver(window.gen5.live?.progress().phase, failed) }
+    },
+    noStart: () => {
+      failed ??= 'other'
     },
     wake: () => {
       last = undefined
@@ -161,6 +164,8 @@ export interface Black2Room extends Room {
   readonly picksElsewhere: () => boolean
   /** The layout of the screens as the page fitted them last. */
   readonly layout: () => Layout | 'top'
+  /** The emulator does not start: the page got no core for it. */
+  readonly noStart: () => void
 }
 
 /** The player's presses, shut off where `view` or live play asks for it. */
@@ -181,7 +186,7 @@ export function inRoom(sound: GameSound): Black2Room | undefined {
   let laid: Layout | 'top' = 'top'
   const viewNow = () => shown.view
   const lines = roomLines(viewNow)
-  const { look, wake } = watchGame()
+  const { look, wake, noStart } = watchGame()
   const input = inputTo(() => away || viewNow() === 'top')
   const room = roomPage({
     name: BLACK2.name,
@@ -232,5 +237,6 @@ export function inRoom(sound: GameSound): Black2Room | undefined {
     above: lines.above,
     picksElsewhere: () => viewNow() === 'top',
     layout: () => laid,
+    noStart,
   }
 }

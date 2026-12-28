@@ -133,6 +133,10 @@ export const unpackerMount = (script: () => Promise<string>): Middleware =>
 export const buildMount = (folders: BuildFolders = GEN5_PATHS): Middleware =>
   mount(BUILD_PREFIX, (url) => buildFileFor(url, folders))
 
+/** Answers our own core alone under its folder, or a 404 where nobody built it (#266). */
+export const ownCoreMount = (ownCore: string = GEN5_PATHS.ownCore): Middleware =>
+  mount(OWN_CORE_PREFIX, (url) => ownCoreFileFor(url, ownCore))
+
 /** The seven mounts answer before Vite's own middlewares. */
 const emulatorjsMount: Plugin = {
   name: 'gen5-emulatorjs',
@@ -141,7 +145,7 @@ const emulatorjsMount: Plugin = {
     server.middlewares.use(mount(SAVES_PREFIX, (url) => savesFileFor(url, GEN5_PATHS.saves)))
     server.middlewares.use(mount(SOURCE_PREFIX, (url) => sourceFileFor(url, GEN5_PATHS.sources)))
     server.middlewares.use(buildMount())
-    server.middlewares.use(mount(OWN_CORE_PREFIX, (url) => ownCoreFileFor(url, GEN5_PATHS.ownCore)))
+    server.middlewares.use(ownCoreMount())
     server.middlewares.use(licencesMount(() => licencesHtml(readLicencesInput(GEN5_PATHS.sources))))
     server.middlewares.use(unpackerMount(bundleUnpacker))
   },

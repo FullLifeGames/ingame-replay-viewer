@@ -4,7 +4,7 @@
 // "platform_emscripten_set_main_loop_interval"). With vsync off it runs on setImmediate instead,
 // and a core slower than the display no longer waits for the next one. `?vsync=1` brings the
 // wait back; `?threads=1` starts the thread core, and `?core=emulatorjs` the build of the core that
-// EmulatorJS publishes in place of our own (#266).
+// EmulatorJS publishes in place of our own (#266), which also runs where the server holds none of ours.
 import type { CoreBuilder } from './unpacker.ts'
 
 export interface PageSettings {

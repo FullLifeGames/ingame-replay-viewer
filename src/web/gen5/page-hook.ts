@@ -3,6 +3,7 @@
 import { type Figures, figuresLine } from '../../gen5/figures.ts'
 import type { Calibration, Gen5Hook, SaveReport } from '../../gen5/hook.ts'
 import type { PageSettings } from '../../gen5/pacing.ts'
+import { type CoreBuilder, coresFor } from '../../gen5/unpacker.ts'
 import { fromBase64, sha256, toBase64 } from './codec.ts'
 import { setSpeed, type SpeedGame } from './jump-speed.ts'
 import type { LiveEmulator } from './live-pointer.ts'
@@ -59,6 +60,8 @@ export interface PageParts {
   status: () => string
   started: () => boolean
   settings: PageSettings
+  /** Whose build of the core runs; undefined until the page has it. */
+  builder: () => CoreBuilder | undefined
   pacing: { capped: boolean; vsync: boolean }
   calibration: () => Calibration | undefined
   seen: SpeedMeter['seen']
@@ -115,7 +118,10 @@ export function pageHook(page: PageParts): Gen5Hook {
     figures: () =>
       figuresLine({
         core: core(),
-        build: !settings.threads && settings.core === 'own' ? 'our own' : 'EmulatorJS',
+        build:
+          (page.builder() ?? coresFor(settings).tries[0]?.builder) === 'own'
+            ? 'our own'
+            : 'EmulatorJS',
         ...pacing,
         layout: page.layout(),
         ...page.seen(),
