@@ -87,6 +87,15 @@ Calibration: the page reads `navigator.hardwareConcurrency` and counts the turns
 
 PC and phone (N3): the user has a link to the Gen 5 page, served from the build machine over their private network, with the speed line, the device line and "Copy figures". No figures have come back, so the spike cannot say whether a visitor's device runs Black 2 at real time. In those figures, fps over 60 s near 59.8 means the game ran at the DS's pace; a reload or a blank tab after the pick means the browser ran out of memory, and that is a result too.
 
+Since #266 the page meters each pass of the core's loop (`src/gen5/frame-meter.ts`), and "Copy figures" copies the line that "Copy the speed" copies in Showdown's battle room (`src/gen5/figures.ts`):
+
+- frames a second over 10 s and 60 s;
+- milliseconds a frame in the core's iteration and in the page's hook before it, summed over a minute, since a browser may round its clock to a millisecond;
+- the gaps of more than 64 ms between two frames in the last minute, and the longest, and the share of passes that ran no frame;
+- the sound lost, computed from the rate: a frame of the game makes a frame of sound, so what is short of 59.8 a second is missing;
+- the rate under the first cover, which runs without the speed cap and so shows what a device has to spare;
+- the core and whose build it is, the speed cap, vsync, the layout, the canvas and window sizes, the pixel ratio, whether WebGL draws on a graphics card or in software, the logical cores, the seconds out of sight, the frame counter and the browser.
+
 ## Download size
 
 Bytes of the files a start of the Gen 5 page fetched in S2b's built run (`gen5-built.log`), measured on 24.11.2026 with `scripts/patch-sizes.ts` (Node's zlib, gzip at level 9, brotli at quality 11; S7, `s7-sizes.log`). The page's own files are the build of S2b's sources; the frame hook that S5 and S6 added since is not in it, and adds a few kilobytes.
