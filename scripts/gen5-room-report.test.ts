@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ROOM_CHECKS, RoomReport, wantedChecks } from './gen5-room-report'
+import { ranCore, ROOM_CHECKS, RoomReport, wantedChecks } from './gen5-room-report'
 
 function report() {
   const lines: string[] = []
@@ -126,5 +126,28 @@ describe("the report of the run in Showdown's battle room (#247)", () => {
     }
     const plain = wantedChecks({ turns: 5, view: 'top', format: 'gen5ou' })
     expect(plain.filter((name) => name.startsWith('reload'))).toEqual([])
+  })
+})
+
+// Scene (#266): the frame's request for our core fails, and the game plays on the published one.
+describe('ranCore', () => {
+  const line = (core: string) => `Black 2 speed: not measured yet; ${core}; speed cap on`
+
+  it('passes on the core the page was built with alone', () => {
+    const own = line('plain core, our own build')
+    const published = line('plain core, EmulatorJS build')
+    expect(ranCore(own, true).ok).toBe(true)
+    expect(ranCore(published, false).ok).toBe(true)
+    expect(ranCore(own, false).ok).toBe(false)
+    expect(ranCore(published, true)).toEqual({
+      ok: false,
+      saw: 'plain core, EmulatorJS build; the page holds plain core, our own build',
+    })
+    for (const other of ['legacy core, EmulatorJS build', 'no core yet', 'speed cap off'])
+      expect(ranCore(line(other), false).ok).toBe(false)
+  })
+
+  it('is wanted in every run', () => {
+    expect(wantedChecks({ turns: 1, view: 'top', format: 'gen5doublesou' })).toContain('core')
   })
 })
