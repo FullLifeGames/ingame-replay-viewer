@@ -163,12 +163,16 @@ What the game shows for an instruction stream it refuses: the reason in words an
 _Avoid_: error screen, red screen
 
 **Live stream**:
-An instruction stream whose header carries the live flag, for live play in Emerald. It grows while the battle plays: it ends with CHOOSE or END, and after each request the page appends the instructions of the next part, which again end with CHOOSE or END. The ROM interpreter waits at the end of what it holds and checks each appended part before it plays it; a part it refuses stops the battle on the refusal screen (#192).
+An instruction stream whose header carries the live flag, for live play in Emerald. It grows while the battle plays: it ends with CHOOSE, PART_END or END, and after each request the page appends the instructions of the next part, which again end with one of the three. The ROM interpreter waits at the end of what it holds and checks each appended part before it plays it; a part it refuses stops the battle on the refusal screen (#192).
 _Avoid_: growing replay, open stream
 
 **CHOOSE**:
 The instruction that opens one near Pokémon's own menus for the player: a turn's action menu with its move menu and party list, the party list alone after a faint, or Revival Blessing's list of the fainted (#231). It carries the moves with their PP, the gimmick on offer with its Tera type or Z-Crystal, and the list's row order from the request (#191, #252). In a double each asked place gets its own, the left one first, and it also names that place, the party slot the other one took and whether Z may go back (#251). In the right one's first menu Z goes back to the left one. In the left one's list after two faints with one Pokémon left, Z leaves that place empty (#261).
 _Avoid_: prompt op, menu op
+
+**PART_END**:
+The instruction that ends a part of a live stream where the player has nothing to pick, from stream version 21 on (#265), such as the lines up to a foe's faint or its Volt Switch while the foe picks. It draws nothing, and the ROM interpreter waits there for the next part. A replay holds none.
+_Avoid_: hold op, wait op
 
 **Gimmick**:
 What a turn can switch on beside its move: Mega Evolution, Ultra Burst, a Z-Move, Dynamax or Terastallization. Showdown offers a Pokémon one of them at a time, and so does the game's move menu, where Start switches it on and off.
@@ -325,7 +329,7 @@ A format in which Showdown draws both teams and which has no Team Preview. Live 
 _Avoid_: rand bats, random mode
 
 **Part**:
-The lines of a running battle's log that Showdown's server sends at once: the players and teams, the first send-outs, or what followed the players' last choices. In a live stream, a part is also the instructions the page appends for those lines, ending with CHOOSE or END. The part for a double's second menu holds its CHOOSE alone.
+The lines of a running battle's log that Showdown's server sends at once: the players and teams, the first send-outs, or what followed the players' last choices. In a live stream, a part is also the instructions the page appends for those lines, ending with CHOOSE, PART_END or END. The part for a double's second menu holds its CHOOSE alone.
 _Avoid_: chunk, update
 
 **Request**:
