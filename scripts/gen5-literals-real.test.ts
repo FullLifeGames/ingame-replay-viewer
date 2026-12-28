@@ -34,9 +34,9 @@ import { GEN5_PATHS } from './gen5-paths.ts'
 
 const FILE = GEN5_PATHS.bw2Json
 
-// The compiler reads the specs and their imports, about 900 files: 6 to 7 s alone and 15 s for the
-// whole walk here, twice that under a second heavy run.
-const PROGRAM_LIMIT = 120_000
+// The compiler reads the specs and their imports, about 1,900 files. That took 104 to 171 s in the
+// last full runs with coverage on the build machine.
+const PROGRAM_LIMIT = 300_000
 
 /** A finding as the spec prints it: the file, the line and the member path, never a value. */
 const shown = ({ file, line, name }: LiteralFinding) => `${file}:${String(line)} ${name}`
