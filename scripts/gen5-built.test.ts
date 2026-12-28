@@ -137,6 +137,7 @@ describe('startBuiltServer', () => {
     sources: join(root, 'sources'),
     bw2Json: join(root, 'build', 'bw2.json'),
     routineJson: join(root, 'build', 'routine.json'),
+    ownCore: join(root, 'build', 'melonds-wasm.data'),
   }
   const archive = archiveName(COMPONENTS.melonds.source)
   let server: Server | undefined
@@ -158,6 +159,7 @@ describe('startBuiltServer', () => {
     mkdirSync(join(root, 'build'))
     writeFileSync(folders.bw2Json, '{"numbers":"invented"}')
     writeFileSync(folders.routineJson, '{"routine":"invented"}')
+    writeFileSync(folders.ownCore, 'our own core')
     writeLicencesPage(folders.built, {
       build: { commit: '1'.repeat(40), date: '2026-11-25', dirty: false },
       components: COMPONENTS,
@@ -231,6 +233,12 @@ describe('startBuiltServer', () => {
       expect(response.headers.get('content-type'), path).toBe('application/json')
       expect(await response.text(), path).toBe(readFileSync(file, 'utf8'))
     }
+  })
+
+  it('answers our own core from outside the built page (#266)', async () => {
+    const response = await fetch(`${base()}/gen5-core/melonds-wasm.data`)
+    expect(response.status).toBe(200)
+    expect(await response.text()).toBe('our own core')
   })
 
   it('answers 404 for both build files at the root, where the built page holds neither', async () => {
@@ -342,7 +350,7 @@ describe('the unpacker script', () => {
 
   it('is the script the page names for extract7z.js through window.EJS_paths', () => {
     const start = readFileSync(`${GEN5_PATHS.page}/emulator-start.ts`, 'utf8')
-    expect(start).toContain('window.EJS_paths = emulatorPaths()')
+    expect(start).toContain('window.EJS_paths = emulatorPaths(settings.core)')
     expect(start.indexOf('window.EJS_paths')).toBeLessThan(start.indexOf('loader.js'))
   })
 })

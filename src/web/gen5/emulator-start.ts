@@ -50,7 +50,7 @@ export function emulatorStart(
       window.EJS_player = '#game'
       window.EJS_core = 'melonds'
       window.EJS_pathtodata = DATA_PATH
-      window.EJS_paths = emulatorPaths()
+      window.EJS_paths = emulatorPaths(settings.core)
       window.EJS_gameUrl = URL.createObjectURL(file)
       window.EJS_gameName = CONTENT_NAME
       window.EJS_startOnLoaded = true

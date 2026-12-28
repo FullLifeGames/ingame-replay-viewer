@@ -25,7 +25,7 @@ function starting(live = false) {
     querySelector: () => opener,
   })
   const started = vi.fn<() => void>()
-  const emulator = emulatorStart({ threads: false, vsync: false }, started, live)
+  const emulator = emulatorStart({ threads: false, vsync: false, core: 'own' }, started, live)
   emulator.start(new File([], 'game'))
   const gameStarted = () => {
     ;(page.EJS_onGameStart as () => void)()

@@ -13,8 +13,8 @@ interface Size {
 
 export interface Figures {
   core: 'plain' | 'thread'
-  /** Whose build of the core runs: EmulatorJS's published one. */
-  build: 'EmulatorJS'
+  /** Whose build of the core runs: EmulatorJS's published one, or ours (#266). */
+  build: 'EmulatorJS' | 'our own'
   /** False while the page runs without the speed cap. */
   capped: boolean
   vsync: boolean

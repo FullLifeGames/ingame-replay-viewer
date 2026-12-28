@@ -12,6 +12,7 @@ import {
   fileFor,
   type FileAnswers,
   inFolder,
+  ownCoreFileFor,
   savesFileFor,
   sendFile,
   siteFileFor,
@@ -31,7 +32,8 @@ describe('fileFor', () => {
     bw2Json: '/repo/build/gen5/bw2.json',
     routineJson: '/repo/build/gen5/routine.json',
   }
-  const folders = { built: page, site, saves, sources, ...build }
+  const ownCore = '/repo/build/gen5/core/melonds-wasm.data'
+  const folders = { built: page, site, saves, sources, ownCore, ...build }
 
   it('serves the page folder, with index.html at /', () => {
     expect(fileFor('/', folders)).toBe(`${page}/index.html`)
@@ -83,6 +85,11 @@ describe('fileFor', () => {
     expect(fileFor('/gen5-build/bw2.json', folders)).toBe(build.bw2Json)
     expect(fileFor('/gen5-build/routine.json?v=1', folders)).toBe(build.routineJson)
     expect(fileFor('/gen5-build/index.html', folders)).toBeUndefined()
+  })
+
+  it('serves /gen5-core/ from our own core alone', () => {
+    expect(fileFor('/gen5-core/melonds-wasm.data', folders)).toBe(ownCore)
+    expect(fileFor('/gen5-core/index.html', folders)).toBeUndefined()
   })
 
   it('refuses a malformed escape and a NUL byte', () => {
@@ -211,6 +218,29 @@ describe('buildFileFor', () => {
   })
 })
 
+// Scene (#266): the page asks for our own build of the core.
+describe('ownCoreFileFor', () => {
+  const ownCore = '/repo/build/gen5/core/melonds-wasm.data'
+
+  it('answers the one path, with or without a query', () => {
+    expect(ownCoreFileFor('/gen5-core/melonds-wasm.data', ownCore)).toBe(ownCore)
+    expect(ownCoreFileFor('/gen5-core/melonds-wasm.data?v=1', ownCore)).toBe(ownCore)
+  })
+
+  it('refuses the checkouts, the builds beside it, a climb and another case', () => {
+    for (const url of [
+      '/gen5-core/',
+      '/gen5-core/src/melonds/Makefile',
+      '/gen5-core/stock/melonds-wasm.data',
+      '/gen5-core/../melonds-wasm.data',
+      '/gen5-core/sub/%2e%2e/melonds-wasm.data',
+      '/GEN5-CORE/melonds-wasm.data',
+      '/gen5-core/%E0%A4%A',
+    ])
+      expect(ownCoreFileFor(url, ownCore), url).toBeUndefined()
+  })
+})
+
 describe('sendFile', () => {
   const folder = mkdtempSync(join(tmpdir(), 'gen5-files-'))
   afterAll(() => {
@@ -243,6 +273,14 @@ describe('sendFile', () => {
     expect(missing.status).toBe(404)
     expect(missing.headers.get('cross-origin-embedder-policy')).toBe('require-corp')
     expect(missing.body).toBe('gen5: no /none.js')
+  })
+
+  it('names the script that makes our own core when it is missing', async () => {
+    const missing = await answerOf('gen5-core/melonds-wasm.data')
+    expect(missing.status).toBe(404)
+    expect(missing.body).toBe(
+      'gen5: no /gen5-core/melonds-wasm.data; node scripts/gen5-core-build.ts makes it',
+    )
   })
 
   it("answers the client's files with their types and without isolation", async () => {

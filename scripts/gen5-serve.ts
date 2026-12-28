@@ -3,7 +3,8 @@
 // (scripts/gen5-fetch.ts), /saves/* from src/web/gen5/saves/ alone and /source/* from the source
 // archives in .cache/gen5/sources/ (scripts/gen5-sources.ts), /licences.html made from them
 // (scripts/gen5-licences-read.ts), /gen5-build/* the two files of build/gen5/ that the page reads
-// (src/gen5/build-files.ts, #111), and the page's unpacker bundled into one classic script
+// (src/gen5/build-files.ts, #111), /gen5-core/* our own build of the core
+// (scripts/gen5-core-build.ts, #266), and the page's unpacker bundled into one classic script
 // (scripts/gen5-built.ts, #79). With --built it builds the page and serves the build instead,
 // for the user's own check (scripts/gen5-built.ts). Every answer is cross-origin isolated, which
 // the core's thread build needs. Both bind to 127.0.0.1 unless the command line says --host.
@@ -41,6 +42,8 @@ import {
   buildFileFor,
   ISOLATION,
   LICENCES_PAGE,
+  OWN_CORE_PREFIX,
+  ownCoreFileFor,
   savesFileFor,
   sendFile,
   SITE_PREFIX,
@@ -130,7 +133,7 @@ export const unpackerMount = (script: () => Promise<string>): Middleware =>
 export const buildMount = (folders: BuildFolders = GEN5_PATHS): Middleware =>
   mount(BUILD_PREFIX, (url) => buildFileFor(url, folders))
 
-/** The six mounts answer before Vite's own middlewares. */
+/** The seven mounts answer before Vite's own middlewares. */
 const emulatorjsMount: Plugin = {
   name: 'gen5-emulatorjs',
   configureServer(server) {
@@ -138,6 +141,7 @@ const emulatorjsMount: Plugin = {
     server.middlewares.use(mount(SAVES_PREFIX, (url) => savesFileFor(url, GEN5_PATHS.saves)))
     server.middlewares.use(mount(SOURCE_PREFIX, (url) => sourceFileFor(url, GEN5_PATHS.sources)))
     server.middlewares.use(buildMount())
+    server.middlewares.use(mount(OWN_CORE_PREFIX, (url) => ownCoreFileFor(url, GEN5_PATHS.ownCore)))
     server.middlewares.use(licencesMount(() => licencesHtml(readLicencesInput(GEN5_PATHS.sources))))
     server.middlewares.use(unpackerMount(bundleUnpacker))
   },

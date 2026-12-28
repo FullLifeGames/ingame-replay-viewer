@@ -115,7 +115,7 @@ export function pageHook(page: PageParts): Gen5Hook {
     figures: () =>
       figuresLine({
         core: core(),
-        build: 'EmulatorJS',
+        build: !settings.threads && settings.core === 'own' ? 'our own' : 'EmulatorJS',
         ...pacing,
         layout: page.layout(),
         ...page.seen(),
