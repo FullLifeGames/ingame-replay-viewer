@@ -224,6 +224,18 @@ describe('licencesHtml with our own build of the core', () => {
     expect(own).toContain(OWN_CORE_PATH)
   })
 
+  it('says at the top that the build adds our core, where it does', () => {
+    const intro = (from: string) => /<h1>.*?<h2/s.exec(from)?.[0] ?? ''
+    expect(intro(html)).toContain("our own build of the emulator's core")
+    expect(intro(html)).toContain('href="#own-core"')
+    expect(intro(page(undefined))).not.toContain('our own build')
+  })
+
+  // Scene: a browser without WebGL 2 gets the published legacy core (src/gen5/unpacker.ts).
+  it('says when the page runs a published core all the same', () => {
+    expect(own).toContain('when its address asks for that, when the browser has no WebGL 2, or')
+  })
+
   it('says when, at which commit, by which script and with which flags we built it', () => {
     expect(own).toContain('on 2026-11-20')
     expect(own).toContain(`scripts/gen5-core-build.ts at commit ${BUILT_AT}`)

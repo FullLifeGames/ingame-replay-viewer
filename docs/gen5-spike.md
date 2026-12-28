@@ -111,7 +111,7 @@ The user played live battles in Black 2 and called it laggy (#266). A profile on
 
 `stock` and EmulatorJS's published core differ by 3.2 % or less, so the gain comes from the flags. The build machine never reaches the DS's 59.8 frames a second in a battle, so these runs do not show how the sound's wait paces a game at full speed.
 
-The page runs our core where the build machine holds it and the published one otherwise; `?core=emulatorjs` asks for the published one. `docs/gen5-licences.md` ("Our own build of the core") says how the page gets it and what the licences page names. The figures above this section and the download sizes below are the published core's.
+The page runs our core where the build machine holds it and the published one otherwise; `?core=emulatorjs` asks for the published one. The thread core and the legacy core, for a browser without WebGL 2, are EmulatorJS's own. `docs/gen5-licences.md` ("Our own build of the core") says how the page gets it and what the licences page names. The figures above this section and the download sizes below are the published core's.
 
 ## Download size
 

@@ -50,18 +50,22 @@ Nothing fetched is committed: not the archives, not the bare repositories, not t
 
 ## Our own build of the core
 
-EmulatorJS publishes the core with Emscripten's Asyncify on 5,028 of its 8,215 functions, so that the core can sleep while it waits for the sound. Those checks cost time in every frame. `node scripts/gen5-core-build.ts` builds the core from the same commits and leaves the checks on the 795 functions that can stand on the stack at such a wait (`docs/gen5-spike.md`, "Our own build of the core").
+EmulatorJS publishes the core with Emscripten's Asyncify on 5,028 of its 8,215 functions, so that the core can sleep while it waits for the sound. Those checks cost time in every frame. `node scripts/gen5-core-build.ts` builds the core from the same commits and leaves the checks on 795 functions: the ones seen on the stack at such a wait, and every function that reaches the sleep by direct calls. The linker finds no way through calls by pointer. For those we rely on the runs: the core slept on one path alone in a battle (`docs/gen5-spike.md`, "Our own build of the core"), and a whole replay and whole battles in Showdown's room played through on it.
 
-- **The sources.** The script checks out melonDS and RetroArch at the pins of `scripts/gen5-pins.ts`, from the bare repositories that the archives come from. It refuses a checkout at another commit or with a changed file. So the archives under `/source/` are the source of both cores, ours and the published one.
+The script needs `make`, `python3` and `7z` on Linux x86-64, and the repositories that `node scripts/gen5-sources.ts` fetches. It fetches the compiler itself.
+
+- **The sources.** The script checks out melonDS and RetroArch at the pins of `scripts/gen5-pins.ts`, from the bare repositories that the archives come from. It refuses a checkout at another commit or with a changed file, and removes what an earlier build left there. So the archives under `/source/` are the source of both cores, ours and the published one.
 - **The build.** It calls the make files with the arguments of EmulatorJS's build scripts and compiles with Emscripten 4.0.8, whose release archive it pins by its SHA-256. `scripts/gen5-core-flags.ts` holds the flags we add.
 - **The stamp.** The script writes the build's name, those flags, the viewer's commit and the day into the core's archive as `viewer.json`. EmulatorJS passes over the file. The licences page reads it from the core the page sends. Commit before you build: a stamp from a tree with changes makes the page say so.
 - **The components.** Our core's row names the five components of the published one, Emscripten's runtime and zlib among them, with the same licences, notices and sources.
 - **The snapshot.** The build of the page copies the core into `build/gen5/page/`, beside the licences page that describes it. A core you build later reaches the visitor with the next build of the page. The dev server takes the newest core and writes its licences page at each request.
-- **Without it.** Where nobody has built our core, the page runs the published one from our own server, the speed line says "EmulatorJS build", and the licences page does not name ours. A core without a stamp stops the build of the page with the script's name.
+- **Without it.** Where nobody has built our core, the page runs the published one from our own server. The status line and the speed line say so, and the licences page does not name ours. A core without a stamp stops the build of the page with the script's name.
 
 CI builds no core. `scripts/gen5-core-commits.test.ts` finds the commits of melonDS and RetroArch, the compiler's LLVM commit and zlib's version in our core's bytes too, on a machine that holds it.
 
 EmulatorJS asks its public CDN for a core that its own request does not get. So the page fetches the core from its own server first (`src/web/gen5/core-fetch.ts`) and hands it to EmulatorJS as a Blob URL. Without a core the game does not start and the page says why.
+
+EmulatorJS would also pick among its cores by itself: by WebGL 2, by its menu's settings of an earlier visit and by a report it fetches. `src/web/gen5/one-core.ts` writes the settings that pick the core at each start and takes them out of the menu, so EmulatorJS asks for the core the page has fetched. The address picks the thread core. A browser without WebGL 2 gets the legacy core that EmulatorJS publishes, from our own server. We build the plain core alone. `scripts/gen5-one-core-real.test.ts` runs the pinned `emulator.js` on each of these states.
 
 ## The commits behind the core
 
@@ -106,7 +110,7 @@ The files of libretro-common carry notices of their own, and they differ. Two fi
 
 The page now runs on the build machine alone. Before it goes public:
 
-- The host serves an archive of our own repository at the build's commit beside the other archives. Today the page links the repository at that commit.
+- The host serves an archive of our own repository at the build's commit beside the other archives, and one at the commit in our core's stamp where that is another: the script and the flags that built the core are part of its source. Today the page links the repository at both commits.
 - The host keeps every archive for as long as it serves the build that needs it.
 - The deploy copies exactly the manifest's files, the built page and the archives, and refuses a tree with local changes.
 - A request log of the live page shows each archive answering 200.

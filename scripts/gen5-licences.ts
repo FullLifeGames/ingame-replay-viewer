@@ -72,9 +72,12 @@ function intro(input: LicencesInput): string {
   const version = escapeHtml(input.components.emulatorjs.version)
   const { commit, date, dirty } = input.build
   const changes = dirty ? ' The build machine had changes that are not in that commit.' : ''
+  const core = input.ownCore
+    ? ` It adds our own build of the emulator's core too, which ${link('#own-core', 'the list of files')} describes.`
+    : ''
   return `<h1>Licences and source code</h1>
 <p>This page runs EmulatorJS ${version}, its melonDS core and RetroArch. All three are under the GNU General Public License, version 3 (GPL-3.0). The viewer's own code drives the emulator in the same tab, so we treat the page and the emulator as one program and license the page as a whole to you under GPL-3.0. The viewer's repository stays under the MIT licence, which GPL-3.0 allows.</p>
-<p>Built on ${escapeHtml(date)} from commit ${escapeHtml(commit)} of the viewer's repository. The build adds the viewer's code to EmulatorJS ${version} and changes none of EmulatorJS's files. The viewer unpacks the emulator's core with its own code, in place of EmulatorJS's 7z unpacker.${changes} ${link(treeOf(VIEWER_REPOSITORY, commit), "The viewer's repository at that commit")}.</p>
+<p>Built on ${escapeHtml(date)} from commit ${escapeHtml(commit)} of the viewer's repository. The build adds the viewer's code to EmulatorJS ${version} and changes none of EmulatorJS's files.${core} The viewer unpacks the emulator's core with its own code, in place of EmulatorJS's 7z unpacker.${changes} ${link(treeOf(VIEWER_REPOSITORY, commit), "The viewer's repository at that commit")}.</p>
 <p>${link('./', 'Back to the page')}</p>`
 }
 
@@ -117,7 +120,7 @@ function ownCoreText(input: LicencesInput): string {
   const at = ({ name, source }: Component) => `${escapeHtml(name)} ${short(source.commit)}`
   const changes = core.dirty ? ' The script ran while its tree had changes that commit lacks.' : ''
   return `
-<p id="own-core">We built the emulator's core at <code>${OWN_CORE_FILE.path}</code> ourselves on ${escapeHtml(core.date)}, with scripts/gen5-core-build.ts at commit ${escapeHtml(core.commit)} of the viewer's repository (${link(treeOf(VIEWER_REPOSITORY, core.commit), 'the repository at that commit')}).${changes} Its sources are those of EmulatorJS's published core, with no file changed: ${at(melonds)}, ${at(retroarch)} and ${at(build)}. The script calls the same make files with EmulatorJS's own arguments, compiles with Emscripten ${escapeHtml(emscripten.version)} and adds these flags: <code>${escapeHtml(core.flags.join(' '))}</code>. The page runs this core. It runs EmulatorJS's published one when its address asks for that or when it cannot get ours.</p>`
+<p id="own-core">We built the emulator's core at <code>${OWN_CORE_FILE.path}</code> ourselves on ${escapeHtml(core.date)}, with scripts/gen5-core-build.ts at commit ${escapeHtml(core.commit)} of the viewer's repository (${link(treeOf(VIEWER_REPOSITORY, core.commit), 'the repository at that commit')}).${changes} Its sources are those of EmulatorJS's published core, with no file changed: ${at(melonds)}, ${at(retroarch)} and ${at(build)}. The script calls the same make files with EmulatorJS's own arguments, compiles with Emscripten ${escapeHtml(emscripten.version)} and adds these flags: <code>${escapeHtml(core.flags.join(' '))}</code>. The page runs this core. It runs one of the cores EmulatorJS publishes when its address asks for that, when the browser has no WebGL 2, or when it cannot get ours.</p>`
 }
 
 function filesTable(input: LicencesInput): string {
