@@ -69,6 +69,9 @@ function page({ refuses = false, refusesBoth = false }: Browser = {}) {
       selectAllChildren: (node: Fake) => {
         selected = node
       },
+      removeAllRanges: () => {
+        selected = undefined
+      },
     }),
     setInterval,
   })
@@ -113,12 +116,16 @@ describe('roomSpeed', () => {
     expect(said.textContent).toBe(COPIED)
   })
 
-  it('selects the line and copies the selection where the clipboard is refused', async () => {
-    const { press, copied, line, said, selected } = page({ refuses: true })
+  // Scene: a line left selected would look unfinished, and it would stop following the game.
+  it('copies a selection where the clipboard is refused, and lets the line go again', async () => {
+    const { panel, press, copied, line, said, selected } = page({ refuses: true })
+    panel.open = true
     await press()
-    expect(selected()).toBe(line)
     expect(copied).toEqual(['speed 1'])
     expect(said.textContent).toBe(COPIED)
+    expect(selected()).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(line.textContent).toBe('speed 2')
   })
 
   it('says what to do where both are refused, and leaves the selected line alone', async () => {
