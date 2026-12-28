@@ -1,5 +1,6 @@
 // What a run of the module's live battle (scripts/wasm-live.ts, #194) says at its end, and the
 // scenes it must have held (#230).
+import { HELD_FRAMES } from './wasm-live-held.ts'
 import type { LiveResult } from './wasm-live-run.ts'
 
 /** The turn at which each scene came first, for a run that names them. */
@@ -29,6 +30,16 @@ function alsoLeftOut({ stale = 0 }: LiveResult['parties']): string[] {
   ]
 }
 
+/** Each held moment with its turn (#265), and what the run compared there. */
+function stoodAt(stood: NonNullable<LiveResult['stood']>): string[] {
+  const moments = stood.map(({ moment, turn }) => `${moment} at turn ${String(turn)}`)
+  return [
+    `held moments: ${moments.join(', ') || 'none'}`,
+    `at each, the game stood ${String(HELD_FRAMES)} frames with no op played, and its parties and ` +
+      'positions equalled the battle’s before the other side picked',
+  ]
+}
+
 /** What the run played, what it compared, and what it could not. */
 export function report({ scenes, parties, ...result }: LiveResult): string[] {
   const { menus, turns, winner, outcome, finishedAt } = result
@@ -37,6 +48,7 @@ export function report({ scenes, parties, ...result }: LiveResult): string[] {
     `${String(turns)} turns, ${String(menus)} menus, ${JSON.stringify(scenes)}`,
     ...(missing.length === 0 ? [] : [`NOT IN THIS BATTLE: ${missing.join(', ')}`]),
     ...(result.when === undefined ? [] : [turnsOf(result.when)]),
+    ...(result.stood === undefined ? [] : stoodAt(result.stood)),
     `the parties equal Showdown’s requests at all ${String(parties.menus)} menus: ` +
       `${String(parties.compared)} Pokémon by species, HP, maximum HP and status`,
     `the ${String(parties.positions)} positions on the field equal the requests’ too`,

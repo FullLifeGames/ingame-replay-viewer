@@ -1,7 +1,7 @@
 // node scripts/wasm-live.ts near|far|revive|doubles-near|doubles-far|vgc|doubles-last|natdex-near|
 // natdex-far|natdex-doubles-near|natdex-doubles-far|dynamax|random-near|random-far|
 // random-doubles-near|random-doubles-far|random-fox|random-foe-fox|random-forme|random8-near|random8-far|
-// random8-types|random8-fox|late|late8|<seed> --out <dir>
+// random8-types|random8-fox|late|late8|held|held-doubles|late-held|<seed> --out <dir>
 // [--suspend] (#194): plays a whole battle live in the WebAssembly build
 // (build/wasm/irv-emerald.js) in Node, by keys alone. The practice battle's two sample teams meet
 // in @pkmn/sim, and the page's own player writes the parts and takes the picks
@@ -16,7 +16,9 @@
 // `dynamax` is a Gen 8 battle with a Gigantamax (#252, wasm-live-gimmick-setups.ts). The `random`
 // runs are Gen 9 Random Battles without Team Preview (#258), and the `random8` runs Gen 8's with
 // Dynamax (#259, both wasm-live-random.ts). In `late` and `late8` the player's Showdown tab reloads
-// at a turn, and the game goes there out of sight first (#260).
+// at a turn, and the game goes there out of sight first (#260). In the `held` runs the foe picks
+// after its Pokémon fainted or left only once the game played everything it holds, and the run
+// compares and keeps a frame there (#265, wasm-live-held.ts).
 // A dry run without the module comes first: it counts the menus, which bound the frames, and the
 // module's run must give the same choices. At each menu the run compares both parties of the game
 // with Showdown's requests, and at the END the game's outcome with the simulator's winner. It

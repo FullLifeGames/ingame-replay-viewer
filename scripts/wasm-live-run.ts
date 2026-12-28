@@ -6,6 +6,8 @@
 import type { Player } from '../src/script/types.ts'
 import type { readOutcome } from '../src/web/wasm/reads.ts'
 import { LiveDuel, type MenuAct, type NearSide, type Setup } from './wasm-live-battle.ts'
+import { HeldWatch, type Stood } from './wasm-live-held.ts'
+import { isDoubles } from './wasm-live-near.ts'
 import { compareParty, type MonRead } from './wasm-live-parties.ts'
 import { AFTER_END } from './wasm-run-choose-driver.ts'
 import type { Pick } from './wasm-run-choose-keys.ts'
@@ -28,6 +30,9 @@ export interface GameReads {
   onField(position: number): number | undefined
   outcome(): Outcome
 }
+
+/** TypeScript's Pick, whose name a menu's pick has here. */
+type Picked<T, K extends keyof T> = { [key in K]: T[key] }
 
 const SIDES = ['near', 'far'] as const
 const SLOTS = [0, 1, 2, 3, 4, 5] as const
@@ -72,6 +77,8 @@ export interface LiveResult extends End {
   readonly when?: NearSide['when']
   readonly turns: number
   readonly parties: Parties
+  /** The moments the run stood at, in a run that holds the other side's pick (#265). */
+  readonly stood?: readonly Stood[]
 }
 
 export class LiveRun {
@@ -84,12 +91,14 @@ export class LiveRun {
   private readonly due: { name: string; frame: number }[] = []
   private kind: MenuAct['kind'] | undefined
   private end: End | undefined
+  private readonly held: HeldWatch | undefined
 
   /** A run of at most `menus` menus' frames. */
   constructor(seed: number, menus: number, setup?: Setup) {
     this.duel = new LiveDuel(seed, setup)
     this.stream = this.duel.stream
     this.limit = frameLimit(menus)
+    this.held = setup?.held && new HeldWatch(setup.held, isDoubles(setup.format ?? 'gen9ou'))
   }
 
   /** The pick the open menu waits for, its keys pressed. */
@@ -99,20 +108,29 @@ export class LiveRun {
 
   get result(): LiveResult {
     if (this.end === undefined) throw new Error('the battle has not ended')
-    const { choices, scenes, when, turn } = this.duel
+    const { choices, turn } = this.duel
     const { parties, end } = this
-    const named = when === undefined ? {} : { when }
-    return { menus: parties.menus, choices, scenes, ...named, turns: turn, parties, ...end }
+    const scenes = this.sceneCounts()
+    return { menus: parties.menus, choices, ...scenes, turns: turn, parties, ...end }
+  }
+
+  /** The scenes of a run: its held moments where it has them, else the near side's picks. */
+  private sceneCounts(): Picked<LiveResult, 'scenes' | 'when' | 'stood'> {
+    if (this.held) return { scenes: this.held.scenes, stood: this.held.stood }
+    const { scenes, when } = this.duel
+    return { scenes, ...(when === undefined ? {} : { when }) }
   }
 
   step(view: FrameView, reads: GameReads): Act {
     const act: Act = { held: 0, shots: [], done: false }
     this.checkLimits(view)
+    this.atHeld(view, reads, act)
     const { refusals } = this.duel
     const { menu, append, close } = this.duel.look(view.mirror, view.progress.done)
     if (append !== undefined) act.append = append
     if (menu !== undefined) {
-      this.compareParties(menu.number, reads)
+      this.parties.menus += 1
+      this.compareParties(`menu ${String(menu.number)}`, reads)
       this.kind = menu.kind
       this.keys.begin(menu.number, menu.keys, view.frame)
     }
@@ -134,8 +152,26 @@ export class LiveRun {
     )
   }
 
-  private compareParties(menu: number, reads: GameReads): void {
-    const differences: string[] = []
+  /** At a moment the game has stood at: compares it as at a menu, keeps its frame and lets the
+   * other side pick. */
+  private atHeld(view: FrameView, reads: GameReads, act: Act): void {
+    const stood = this.held?.look(view, this.duel, this.parties.menus)
+    if (stood === undefined) return
+    const name = `held-${String(this.held?.stood.length ?? 0)}-${stood.moment}`
+    const empty = this.duel.emptied().flatMap((position) => {
+      const slot = reads.onField(position)
+      if (slot === undefined) return []
+      return [
+        `position ${String(position)}: slot ${String(slot)} in the game, fainted in Showdown’s`,
+      ]
+    })
+    this.compareParties(name, reads, empty)
+    act.shots.push(name)
+    this.duel.release()
+  }
+
+  private compareParties(at: string, reads: GameReads, found: readonly string[] = []): void {
+    const differences: string[] = [...found]
     for (const side of SIDES) {
       const game = SLOTS.map((slot) => reads.mon(side, slot))
       const report = compareParty(side, game, this.duel.party(side))
@@ -147,10 +183,7 @@ export class LiveRun {
       }
     }
     differences.push(...this.fieldDifferences(reads))
-    this.parties.menus += 1
-    if (differences.length > 0) {
-      throw new ChooseError(`menu ${String(menu)}: ${differences.join('; ')}`)
-    }
+    if (differences.length > 0) throw new ChooseError(`${at}: ${differences.join('; ')}`)
   }
 
   /** Each standing position whose party slot in the game is another than the request's. */

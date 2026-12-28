@@ -19,6 +19,7 @@ import { pickChoice, seededRandom } from './live-opponent.ts'
 import { GEN9_TEAM_A, GEN9_TEAM_B } from './live-teams-gen9.ts'
 import type { NearAct } from './wasm-live-acts.ts'
 import type { Gimmicks } from './wasm-live-gimmicks.ts'
+import type { HeldScene } from './wasm-live-held.ts'
 import { isDoubles, nearSide } from './wasm-live-near.ts'
 import { type PartyNow, hiddenIn, partyOf, slotOfMember } from './wasm-live-parties.ts'
 import { RandomJudge, scenesOfRun } from './wasm-live-random.ts'
@@ -51,6 +52,9 @@ export interface Setup {
   /** The turn at which the player's Showdown tab reloads: the game starts there (#260). Both sides
    * answer at random until then. */
   readonly late?: number
+  /** The held moments the run must stand at (#265, wasm-live-held.ts): the other side's pick
+   * waits for the game while it picks alone. */
+  readonly held?: readonly HeldScene[]
 }
 
 /** The practice battle's two sample teams. */
@@ -122,6 +126,7 @@ export class LiveDuel {
   private readonly teams: Setup['teams']
   /** The Pokémon of a side on the field. */
   private readonly places: number
+  private readonly holding: boolean
   private readonly room: string
   private readonly sim: Gen9Game
   private readonly near: NearSide
@@ -150,6 +155,7 @@ export class LiveDuel {
     this.teams = sets
     this.room = `battle-${format.split('@@@')[0] ?? ''}-1`
     this.places = isDoubles(format) ? 2 : 1
+    this.holding = setup.held !== undefined
     this.player = emeraldPlayer({
       say: () => undefined,
       chose: ({ choice }) => this.sent.push(choice),
@@ -220,6 +226,24 @@ export class LiveDuel {
     return { ...party, hidden: hiddenIn(log, party.team) }
   }
 
+  /** What the other side is asked for while it picks alone, in a run that keeps its pick back. */
+  get waiting(): Protocol.SwitchRequest | undefined {
+    if (!this.holding || this.sim.live.p1.request?.requestType !== 'wait') return undefined
+    const request = this.sim.waitsFor('p2') ? this.sim.live.p2.request : undefined
+    return request?.requestType === 'switch' ? request : undefined
+  }
+
+  /** Every instruction the page wrote so far. */
+  instructions(): ReturnType<GrowingStream['instructions']> {
+    return this.held.instructions()
+  }
+
+  /** The other side picks, and what follows reaches the page. */
+  release(): void {
+    this.foeChooses()
+    this.settle()
+  }
+
   /** One look of the page after a frame, at the live block `mirror`, with `done` instructions
    * played. */
   look(mirror: LiveMirror, done: number): Look {
@@ -261,14 +285,25 @@ export class LiveDuel {
   /** Each position with a Pokémon standing and its party slot, by both requests: a side lists
    * those on the field first, the left one before the right one. */
   field(): { position: number; slot: number }[] {
+    return this.listed().flatMap(({ position, team, member }) =>
+      member.fainted ? [] : [{ position, slot: slotOfMember(team, member.speciesForme) }],
+    )
+  }
+
+  /** Each position whose Pokémon fainted and has no successor yet. */
+  emptied(): number[] {
+    return this.listed().flatMap(({ position, member }) => (member.fainted ? [position] : []))
+  }
+
+  /** The member that each side's request lists at each position. */
+  private listed() {
     const places = this.sim.live.p1.request
     const count = places?.requestType === 'move' ? places.active.length : this.places
     return SIDES.flatMap((side) => {
       const { team, members } = this.party(side)
       return FIELD[side].slice(0, count).flatMap((position, place) => {
         const member = members[place]
-        if (member === undefined || member.fainted) return []
-        return [{ position, slot: slotOfMember(team, member.speciesForme) }]
+        return member === undefined ? [] : [{ position, team, member }]
       })
     })
   }
@@ -310,28 +345,33 @@ export class LiveDuel {
     else this.reloads(late, random)
   }
 
-  /** Both sides answer at random up to turn `turn`; then the page after the reload gets the battle
-   * as it stands. */
+  /** Both sides answer at random up to turn `turn`, in a run that holds up to the first moment
+   * from there on; then the page after the reload gets the battle as it stands. */
   private reloads(turn: number, random: () => number): void {
     this.foeAnswers()
     this.first = this.request('p1')
-    while (this.turn < turn) {
+    while (this.turn < turn || (this.holding && this.waiting === undefined)) {
       if (this.sim.winner !== undefined) throw new Error(`no turn ${String(turn)} in this battle`)
-      const choice = pickChoice(this.request('p1'), random) ?? ''
-      if (!this.sim.offer('p1', withoutId(choice))) this.sim.offer('p1', 'default')
+      if (this.waiting !== undefined) this.foeChooses()
+      else {
+        const choice = pickChoice(this.request('p1'), random) ?? ''
+        if (!this.sim.offer('p1', withoutId(choice))) this.sim.offer('p1', 'default')
+      }
       this.foeAnswers()
     }
     this.fed = this.sim.messages.p1.length
     this.player.rejoin(this.room, this.sim.live.p1)
   }
 
-  /** The foe answers each request it has. */
+  /** The foe answers each request it has, up to one that a run keeps back. */
   private foeAnswers(): void {
-    while (this.sim.waitsFor('p2')) {
-      const choice = pickChoice(this.request('p2'), this.foe) ?? ''
-      if (!this.sim.offer('p2', withoutId(choice))) this.sim.offer('p2', 'default')
-      this.noteDisguise()
-    }
+    while (this.sim.waitsFor('p2') && this.waiting === undefined) this.foeChooses()
+    this.noteDisguise()
+  }
+
+  private foeChooses(): void {
+    const choice = pickChoice(this.request('p2'), this.foe) ?? ''
+    if (!this.sim.offer('p2', withoutId(choice))) this.sim.offer('p2', 'default')
     this.noteDisguise()
   }
 
