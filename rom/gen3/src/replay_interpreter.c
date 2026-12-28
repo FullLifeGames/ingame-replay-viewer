@@ -37,8 +37,9 @@
 //
 // A live stream (#192) grows while the battle plays. The instructions it holds end with CHOOSE or
 // PART_END until its END (order rule 9), and the page appends the next part after the player's pick,
-// or after the other side's where the player has none (#265): its bytes first, then the header's instructions length. At the end of what it holds the interpreter
-// reads that length on each frame and takes a part once the length grows (Replay_TakePart).
+// or after the other side's where the player has none (#265): its bytes first, then the header's
+// instructions length. At the end of what it holds the interpreter reads that length on each frame
+// and takes a part once the length grows (Replay_TakePart).
 
 struct ReplayState
 {
