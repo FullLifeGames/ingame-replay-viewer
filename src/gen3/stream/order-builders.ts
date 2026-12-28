@@ -79,6 +79,7 @@ export const zPower = (side: BattlerPosition): Instruction => ({ op: 'zPower', s
 export const dynamax = (side: BattlerPosition): Instruction => ({ op: 'dynamax', side })
 export const dynamaxEnd = (side: BattlerPosition): Instruction => ({ op: 'dynamaxEnd', side })
 export const printWait: Instruction = { op: 'printWait', wait: 'none' }
+export const partEnd: Instruction = { op: 'partEnd' }
 
 /** The refusal of the stream's instruction `at`, counted from 1, by its op's name in C. */
 export const refusal = (at: number, op: string, why: string) =>

@@ -96,6 +96,11 @@ describe('the stream format in TypeScript and in replay_stream.h (F6)', () => {
     }
   })
 
+  it('holds PART_END as op 0x27 with no operands, as the header does (#265)', () => {
+    expect([format.OP.partEnd, format.OP_SIZE.partEnd]).toEqual([0x27, 0])
+    expect([c.get('REPLAY_OP_PART_END'), c.get('REPLAY_OP_PART_END_SIZE')]).toEqual([0x27, 0])
+  })
+
   it('places the tables one after another, even-aligned', () => {
     const { STREAM, TRAINER, MON } = format
     expect(STREAM.trainersOffset).toBe(STREAM.headerSize)

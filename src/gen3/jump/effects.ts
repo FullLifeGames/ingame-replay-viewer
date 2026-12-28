@@ -323,4 +323,6 @@ export const EFFECTS: { readonly [K in Op]: Effect<K> } = {
   disguise: (state, op) => (state.worn = op),
   /** Stats and moves, which the model does not keep: the ops of a battle move none of them. */
   set: leavesNothing,
+  /** A live part's end, where the game waits and nothing changes. */
+  partEnd: leavesNothing,
 }

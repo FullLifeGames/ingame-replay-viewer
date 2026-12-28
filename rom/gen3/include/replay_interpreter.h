@@ -22,7 +22,7 @@ enum ReplayError
     REPLAY_ERROR_OP,      // an op outside the format
     REPLAY_ERROR_SIZE,    // a size byte other than the op's own
     REPLAY_ERROR_OVERRUN, // an instruction running past the end of the instructions
-    REPLAY_ERROR_NO_END,  // the instructions do not end with their only END, or a live stream's or its part's with CHOOSE
+    REPLAY_ERROR_NO_END,  // the instructions do not end with their only END, or a live stream's or its part's with CHOOSE or PART_END
     REPLAY_ERROR_OPERAND, // an operand outside its range, a party slot without a mon, a MON's record that is no mon, or a PRINT text that is not glyphs and one EOS
     REPLAY_ERROR_TEAM,    // a trainer or team table entry outside its range, a trainer pic its side cannot draw, or a side without a mon
     REPLAY_ERROR_ORDER,   // an instruction that breaks the order rules (replay_stream.h)

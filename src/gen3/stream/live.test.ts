@@ -52,3 +52,30 @@ describe('a live stream (#192)', () => {
     expect(() => decodeStream(rawBytes(live))).toThrow(/does not end with END/)
   })
 })
+
+describe('a live part that ends with no menu (#265)', () => {
+  const partEnd: Instruction = { op: 'partEnd' }
+  const faint: Instruction = { op: 'faint', side: 'far' }
+  const held = (instructions: readonly Instruction[]) => ({
+    ...streamWithLeads(instructions),
+    live: true,
+  })
+
+  it('ends a live stream with PART_END, and reads it back, at the end and between parts', () => {
+    for (const stream of [held([faint, partEnd]), held([partEnd, END])]) {
+      expect(decodeStream(encodeStream(stream))).toEqual(stream)
+    }
+  })
+
+  it('refuses a replay that ends with PART_END, encoded or decoded', () => {
+    const replay = streamWithLeads([faint, partEnd])
+    expect(() => encodeStream(replay)).toThrow(/ends with its one END/)
+    expect(() => decodeStream(rawBytes(replay))).toThrow(/does not end with END/)
+  })
+
+  it('refuses a PART_END right behind a PRINT_WAIT', () => {
+    const waiting = held([{ op: 'printWait', wait: 'none' }, partEnd])
+    expect(() => encodeStream(waiting)).toThrow(/stands before PART_END, not before a PRINT/)
+    expect(() => decodeStream(rawBytes(waiting))).toThrow(/stands before PART_END/)
+  })
+})

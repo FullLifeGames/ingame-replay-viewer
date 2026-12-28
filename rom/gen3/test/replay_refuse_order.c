@@ -665,6 +665,55 @@ TEST("Replay: order: a PRINT_WAIT before END is refused")
     EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
 }
 
+// Rule 12 (#265): PART_END ends a part of a live stream, and rules 5, 7 and 11 refuse it as the op
+// that their own waits for.
+TEST("Replay: order: a PART_END in a replay is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_PartEnd();
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
+TEST("Replay: order: a PRINT_WAIT before PART_END is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_PrintWait(REPLAY_WAIT_NONE);
+    ReplayStream_PartEnd();
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
+TEST("Replay: order: a TOGETHER that runs into PART_END is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Together(2);
+    ReplayStream_Hit(REPLAY_SIDE_NEAR, REPLAY_EFFECTIVENESS_NORMAL);
+    ReplayStream_PartEnd();
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
+TEST("Replay: order: a DISGUISE before PART_END is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 1, SPECIES_STARMIE, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Withdraw(REPLAY_SIDE_NEAR);
+    ReplayStream_Disguise(REPLAY_SIDE_NEAR, 1);
+    ReplayStream_PartEnd();
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
 // Rule 8 (#191): a CHOOSE opens its menu for the battler of a near position (#251).
 static const struct ReplayStreamChoose sChooseTurn =
 {

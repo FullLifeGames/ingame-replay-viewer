@@ -1,16 +1,21 @@
 #include "global.h"
 #include "battle.h"
+#include "m4a.h"
 #include "main.h"
 #include "pokemon.h"
 #include "replay_progress.h"
+#include "sound.h"
+#include "sprite.h"
 #include "test/replay_test.h"
+#include "constants/battle.h"
 #include "constants/moves.h"
 #include "constants/pokemon.h"
 #include "constants/rgb.h"
+#include "constants/songs.h"
 #include "constants/species.h"
 
-// A live stream grows while the battle plays (#192). Each part ends with CHOOSE or with the
-// stream's END (order rule 9). The interpreter waits at the end of what the stream holds, and checks
+// A live stream grows while the battle plays (#192). Each part ends with CHOOSE, with the stream's
+// END or, where the player has nothing to pick, with PART_END (#265, order rule 9). The interpreter waits at the end of what the stream holds, and checks
 // each part the page appends with what the parts before it left: the positions out, the count.
 // A part it refuses stops the battle on the refusal screen.
 
@@ -117,7 +122,7 @@ REPLAY_TEST("Live parts: a part with an op past the format is refused as OP")
     STREAM
     {
         FirstPart();
-        ReplayStream_Op(REPLAY_OP_SET + 1, 0, NULL);
+        ReplayStream_Op(REPLAY_OP_PART_END + 1, 0, NULL);
         Choose(REPLAY_CHOOSE_MENU_TURN);
         ReplayStream_Part();
         ReplayTest_PressKeys(sMoveKeys, ARRAY_COUNT(sMoveKeys));
@@ -323,4 +328,232 @@ REPLAY_TEST("Live parts: a part that names a slot with no mon is refused as OPER
         EndParts();
     }
     THEN { ExpectRefused(REPLAY_ERROR_OPERAND); }
+}
+
+// A part that the player has nothing to pick at ends with PART_END (#265): the faint, the pivot or
+// the item that the other side answers plays at once, and the next part brings the answer. The
+// scenes below name their ops, counted from 0: the first part is ops 0 to 4, with its CHOOSE last.
+
+// The far side's second mon for the next part.
+static void StartWithFarBench(void)
+{
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_SNORLAX, 100);
+    FirstPart();
+}
+
+static void EndPartHeld(void)
+{
+    ReplayStream_PartEnd();
+    ReplayStream_Part();
+}
+
+// Ops 5 to 9: the near mon's move knocks the far one out.
+static void FarKo(void)
+{
+    ReplayStream_Move(REPLAY_SIDE_NEAR, REPLAY_SIDE_FAR, MOVE_TACKLE);
+    ReplayStream_Hit(REPLAY_SIDE_FAR, REPLAY_EFFECTIVENESS_NORMAL);
+    ReplayStream_Hp(REPLAY_SIDE_FAR, 0);
+    ReplayStream_Faint(REPLAY_SIDE_FAR);
+    ReplayStream_Print(COMPOUND_STRING("The foe's Wobbuffet fainted!"));
+}
+
+static bool32 IsFarOnScreen(void)
+{
+    u32 battler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+    const struct Sprite *mon = &gSprites[gBattlerSpriteIds[battler]];
+
+    return mon->inUse && !mon->invisible && !gSprites[gHealthboxSpriteIds[battler]].invisible;
+}
+
+// Both held ends played nothing: the one at the first part's menu and the one at PART_END.
+static void ExpectHeldTwice(u32 frames)
+{
+    EXPECT_EQ(ReplayTest_HeldEnds(), 2);
+    EXPECT(ReplayTest_HeldFrames() >= 2 * (frames + 1));
+    EXPECT(ReplayTest_HeldStill());
+    EXPECT_EQ(gReplayProgress.error, REPLAY_ERROR_NONE);
+    EXPECT_EQ(gReplayProgress.done, gReplayProgress.total);
+}
+
+REPLAY_TEST("Live parts: a foe's KO plays before the next part brings the next foe (#265)")
+{
+    STREAM
+    {
+        StartWithFarBench();
+        FarKo();
+        EndPartHeld();
+        ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 80, REPLAY_STATUS_NONE); // op 11
+        EndParts();
+        ReplayTest_DelayParts(30);
+    }
+    SCENE
+    {
+        HP_BAR(farMon, hp: 0);
+        MESSAGE("The foe's Wobbuffet fainted!");
+        MESSAGE("The parts are done.");
+    }
+    THEN
+    {
+        ExpectHeldTwice(30);
+        EXPECT(!ReplayTest_MonShownAtOpStart(11, REPLAY_SIDE_FAR));
+        EXPECT(!ReplayTest_HealthboxShownAtOpStart(11, REPLAY_SIDE_FAR));
+        EXPECT(ReplayTest_MonShownAtOpStart(11, REPLAY_SIDE_NEAR));
+        EXPECT_EQ(farMon->species, SPECIES_SNORLAX);
+        EXPECT_EQ(farMon->hp, 80);
+        EXPECT(IsFarOnScreen());
+    }
+}
+
+// PART_END waits for the KO animation of the mon that stays, as every op but the faint's PRINT does.
+REPLAY_TEST("Live parts: a part that ends during the KO animation holds once it has ended (#265)")
+{
+    STREAM
+    {
+        FORCE_MOVE_ANIM(TRUE);
+        StartWithFarBench();
+        FarKo(); // op 9 is the faint's PRINT
+        EndPartHeld(); // op 10
+        ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 100, REPLAY_STATUS_NONE);
+        EndParts();
+        ReplayTest_DelayParts(30);
+    }
+    THEN
+    {
+        ExpectHeldTwice(30);
+        EXPECT_NE(ReplayTest_KOAnimsAtOpStart(9), 0);
+        EXPECT_EQ(ReplayTest_KOAnimsAtOpStart(10), 0);
+        EXPECT(!ReplayTest_MonShownAtOpStart(11, REPLAY_SIDE_FAR));
+        EXPECT_EQ(farMon->species, SPECIES_SNORLAX);
+    }
+}
+
+// The far mon's pivot: it stays out while its side picks, and the next part withdraws it.
+REPLAY_TEST("Live parts: a foe's U-turn holds with its user out, and the next part brings the answer (#265)")
+{
+    STREAM
+    {
+        FORCE_MOVE_ANIM(TRUE);
+        StartWithFarBench();
+        ReplayStream_Move(REPLAY_SIDE_FAR, REPLAY_SIDE_NEAR, MOVE_U_TURN);
+        ReplayStream_Hit(REPLAY_SIDE_NEAR, REPLAY_EFFECTIVENESS_NORMAL);
+        ReplayStream_Hp(REPLAY_SIDE_NEAR, 70);
+        EndPartHeld();
+        ReplayStream_Withdraw(REPLAY_SIDE_FAR); // op 9
+        ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 100, REPLAY_STATUS_NONE);
+        EndParts();
+        ReplayTest_DelayParts(30);
+    }
+    THEN
+    {
+        ExpectHeldTwice(30);
+        EXPECT(ReplayTest_MonShownAtOpStart(9, REPLAY_SIDE_FAR));
+        EXPECT(ReplayTest_HealthboxShownAtOpStart(9, REPLAY_SIDE_FAR));
+        EXPECT_EQ(farMon->species, SPECIES_SNORLAX);
+        EXPECT(IsFarOnScreen());
+    }
+}
+
+// SWITCH_IN reads the move and its user (gCurrentMove, gBattlerAttacker), which a held end keeps.
+REPLAY_TEST("Live parts: Baton Pass over a part's end keeps the stages (#265)")
+{
+    STREAM
+    {
+        StartWithFarBench();
+        ReplayStream_Stat(REPLAY_SIDE_FAR, REPLAY_STAT_SPE, 2, REPLAY_ARROWS_NONE);
+        ReplayStream_Move(REPLAY_SIDE_FAR, REPLAY_SIDE_FAR, MOVE_BATON_PASS);
+        EndPartHeld();
+        ReplayStream_Withdraw(REPLAY_SIDE_FAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 100, REPLAY_STATUS_NONE);
+        EndParts();
+        ReplayTest_DelayParts(30);
+    }
+    THEN
+    {
+        ExpectHeldTwice(30);
+        EXPECT_EQ(farMon->species, SPECIES_SNORLAX);
+        EXPECT_EQ(farMon->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 2);
+    }
+}
+
+REPLAY_TEST("Live parts: Shed Tail over a part's end keeps the doll (#265)")
+{
+    STREAM
+    {
+        StartWithFarBench();
+        ReplayStream_Move(REPLAY_SIDE_FAR, REPLAY_SIDE_FAR, MOVE_SHED_TAIL);
+        ReplayStream_Hp(REPLAY_SIDE_FAR, 50);
+        ReplayStream_Volatile(REPLAY_SIDE_FAR, REPLAY_VOLATILE_SUBSTITUTE, TRUE);
+        EndPartHeld();
+        ReplayStream_Withdraw(REPLAY_SIDE_FAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 100, REPLAY_STATUS_NONE);
+        EndParts();
+        ReplayTest_DelayParts(30);
+    }
+    THEN
+    {
+        ExpectHeldTwice(30);
+        EXPECT_EQ(farMon->species, SPECIES_SNORLAX);
+        EXPECT(farMon->volatiles.substitute);
+        EXPECT(gBattleSpritesDataPtr->battlerData[GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)].behindSubstitute);
+    }
+}
+
+// A PRINT before PART_END is not the end line, whatever the next part brings. The forfeit's line
+// stands before END, and starts the victory music.
+REPLAY_TEST("Live parts: a PRINT before PART_END starts no victory music, and a forfeit after it does (#265)")
+{
+    STREAM
+    {
+        PlayBGM(MUS_VS_TRAINER);
+        StartWithFarBench();
+        FarKo();
+        EndPartHeld();
+        ReplayStream_Print(COMPOUND_STRING("The foe forfeited.")); // op 11
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+        ReplayStream_Part();
+        ReplayTest_PressKeys(sMoveKeys, ARRAY_COUNT(sMoveKeys));
+    }
+    THEN
+    {
+        EXPECT(ReplayTest_PlaysSongAtOpStart(11, MUS_VS_TRAINER));
+        EXPECT_EQ(gMPlayInfo_BGM.songHeader, gSongTable[MUS_VICTORY_TRAINER].header);
+    }
+}
+
+// A page that joins while the other side picks holds its first part with no menu.
+REPLAY_TEST("Live parts: a first part that ends with PART_END plays and waits for the next (#265)")
+{
+    STREAM
+    {
+        ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_SNORLAX, 100);
+        StartBattle();
+        ReplayStream_Hp(REPLAY_SIDE_FAR, 0);
+        ReplayStream_Faint(REPLAY_SIDE_FAR);
+        EndPartHeld();
+        ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 100, REPLAY_STATUS_NONE); // op 7
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+        ReplayStream_Part();
+        ReplayTest_DelayParts(30);
+    }
+    THEN
+    {
+        EXPECT_EQ(ReplayTest_HeldEnds(), 1);
+        EXPECT(ReplayTest_HeldFrames() >= 31);
+        EXPECT(ReplayTest_HeldStill());
+        EXPECT(!ReplayTest_MonShownAtOpStart(7, REPLAY_SIDE_FAR));
+        EXPECT_EQ(gReplayProgress.done, gReplayProgress.total);
+        EXPECT_EQ(farMon->species, SPECIES_SNORLAX);
+    }
+}
+
+REPLAY_TEST("Live parts: a PRINT_WAIT right before PART_END is refused as ORDER (#265)")
+{
+    STREAM
+    {
+        FirstPart();
+        ReplayStream_PrintWait(REPLAY_WAIT_NONE);
+        EndPartHeld();
+        ReplayTest_PressKeys(sMoveKeys, ARRAY_COUNT(sMoveKeys));
+    }
+    THEN { ExpectRefused(REPLAY_ERROR_ORDER); }
 }

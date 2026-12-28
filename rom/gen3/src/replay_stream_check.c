@@ -110,9 +110,10 @@ static const struct ReplayOpFormat sOpFormats[] =
     [REPLAY_OP_MON]            = { REPLAY_OP_MON_SIZE }, // ValidateMon checks its operands
     [REPLAY_OP_DISGUISE]       = { REPLAY_OP_DISGUISE_SIZE,       { OPERAND_POSITION, OPERAND_SLOT } },
     [REPLAY_OP_SET]            = { REPLAY_OP_SET_SIZE }, // ValidateSet checks its operands
+    [REPLAY_OP_PART_END]       = { REPLAY_OP_PART_END_SIZE },
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sOpFormats) == REPLAY_OP_SET + 1, ReplayOpFormatsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sOpFormats) == REPLAY_OP_PART_END + 1, ReplayOpFormatsCoverTheFormat);
 
 // The values each kind allows. The stream's own enums are numbered without gaps. A type is one of
 // the game's, TYPE_MYSTERY and TYPE_STELLAR included.
@@ -479,7 +480,8 @@ static const volatile u8 *GetInstructions(const volatile u8 *stream)
 }
 
 // The first pass over the instructions from byte from to byte to. Rule 9: a replay's instructions
-// end with their one END, and a live stream's, and each part of it, with CHOOSE or that END.
+// end with their one END, and a live stream's, and each part of it, with CHOOSE, PART_END or that
+// END.
 static enum ReplayError ValidateInstructions(const volatile u8 *stream, u32 from, u32 to, struct ReplayStreamFacts *facts)
 {
     const volatile u8 *instructions = GetInstructions(stream);
@@ -497,7 +499,7 @@ static enum ReplayError ValidateInstructions(const volatile u8 *stream, u32 from
         facts->ended = (last == REPLAY_OP_END);
         facts->count++;
     }
-    if (facts->ended || (last == REPLAY_OP_CHOOSE && Replay_IsLive(stream)))
+    if (facts->ended || ((last == REPLAY_OP_CHOOSE || last == REPLAY_OP_PART_END) && Replay_IsLive(stream)))
         return REPLAY_ERROR_NONE;
     return REPLAY_ERROR_NO_END;
 }
@@ -586,8 +588,9 @@ static enum ReplayError ValidateOnField(u8 *presence, u32 op, const volatile u8 
     return REPLAY_ERROR_NONE;
 }
 
-// The ops a TOGETHER plays: two or more, all HIT or all HP, each at a position of its own. END and
-// CHOOSE, which end what the stream holds (rule 9), are neither, so the walk stops before its end.
+// The ops a TOGETHER plays: two or more, all HIT or all HP, each at a position of its own. END,
+// CHOOSE and PART_END, which end what the stream holds (rule 9), are neither, so the walk stops
+// before its end.
 static enum ReplayError ValidateTogether(const volatile u8 *together)
 {
     const volatile u8 *instruction = together + REPLAY_INSTRUCTION_HEADER_SIZE + REPLAY_OP_TOGETHER_SIZE;
@@ -674,6 +677,9 @@ static enum ReplayError ValidateOrderOf(struct ReplayStreamFacts *facts, const v
         return ValidateMonOrder(facts, operands, live);
     if (op == REPLAY_OP_DISGUISE)
         return ValidateDisguise(operands);
+    // Rule 12 (#265).
+    if (op == REPLAY_OP_PART_END)
+        return live ? REPLAY_ERROR_NONE : REPLAY_ERROR_ORDER;
     // Rule 7. Rule 9 puts an instruction after every PRINT_WAIT.
     if (op == REPLAY_OP_PRINT_WAIT)
         return (operands[REPLAY_OP_PRINT_WAIT_SIZE] == REPLAY_OP_PRINT) ? REPLAY_ERROR_NONE : REPLAY_ERROR_ORDER;

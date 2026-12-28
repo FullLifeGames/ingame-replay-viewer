@@ -63,10 +63,10 @@ const patched = (instruction: Instruction, at: number, value: number) => () => {
   return decodeStream(bytes)
 }
 
-it('is version 20', () => {
-  expect(STREAM.version).toBe(20)
+it('is version 21', () => {
+  expect(STREAM.version).toBe(21)
   const bytes = encodeStream(streamOf([END]))
-  expect(new DataView(bytes.buffer).getUint16(STREAM_OFFSET.version, true)).toBe(20)
+  expect(new DataView(bytes.buffer).getUint16(STREAM_OFFSET.version, true)).toBe(21)
 })
 
 describe('MON', () => {

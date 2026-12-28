@@ -35,9 +35,9 @@
 // controller commands for one battler emits one, returns FALSE, and emits the other on its next
 // step. When an op returns TRUE, the next op starts on the next frame.
 //
-// A live stream (#192) grows while the battle plays. The instructions it holds end with CHOOSE
-// until its END (order rule 9), and the page appends the next part after the player's pick: its
-// bytes first, then the header's instructions length. At the end of what it holds the interpreter
+// A live stream (#192) grows while the battle plays. The instructions it holds end with CHOOSE or
+// PART_END until its END (order rule 9), and the page appends the next part after the player's pick,
+// or after the other side's where the player has none (#265): its bytes first, then the header's instructions length. At the end of what it holds the interpreter
 // reads that length on each frame and takes a part once the length grows (Replay_TakePart).
 
 struct ReplayState
@@ -71,6 +71,7 @@ static bool32 Op_PrintWait(const volatile u8 *operands, u32 step);
 static bool32 Op_Intro(const volatile u8 *operands, u32 step);
 static bool32 Op_SendOut(const volatile u8 *operands, u32 step);
 static bool32 Op_Together(const volatile u8 *operands, u32 step);
+static bool32 Op_PartEnd(const volatile u8 *operands, u32 step);
 static void Replay_RunBattle(void);
 static void Replay_Hold(void);
 static void Replay_Exit(void);
@@ -120,9 +121,10 @@ static const ReplayOpFunc sOps[] =
     [REPLAY_OP_MON]            = Replay_OpMon,
     [REPLAY_OP_DISGUISE]       = Replay_OpDisguise,
     [REPLAY_OP_SET]            = Replay_OpSet,
+    [REPLAY_OP_PART_END]       = Op_PartEnd,
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sOps) == REPLAY_OP_SET + 1, ReplayOpsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sOps) == REPLAY_OP_PART_END + 1, ReplayOpsCoverTheFormat);
 
 // The battle outcome of each REPLAY_OUTCOME_*. A tie and an unknown end are draws.
 static const u8 sOutcomes[] =
@@ -526,7 +528,7 @@ bool32 Replay_PrintText(const volatile u8 *text, u32 frames)
 }
 
 // The instruction after the current one. What the stream holds ends with END or, live, with CHOOSE
-// (order rule 9), so every other op has one.
+// or PART_END (order rule 9), so every other op has one.
 static const volatile u8 *GetNextInstruction(void)
 {
     const volatile u8 *instruction = sReplay.instructions + sReplay.at;
@@ -651,4 +653,13 @@ static bool32 Op_Together(const volatile u8 *operands, u32 step)
         sReplay.at += instruction - first;
     }
     return done;
+}
+
+// PART_END (#265): the end of a live part that the player has nothing to pick at. It draws nothing
+// and keeps what the ops before it left, such as the move that a Baton Pass's switch reads, and the
+// interpreter then waits at the end of what it holds (Replay_TakePart). As every op but a faint's
+// PRINT, it starts once the KO animation has ended.
+static bool32 Op_PartEnd(const volatile u8 *operands, u32 step)
+{
+    return TRUE;
 }

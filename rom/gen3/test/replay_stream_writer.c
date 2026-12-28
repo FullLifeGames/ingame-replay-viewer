@@ -185,6 +185,11 @@ void ReplayStream_End(u32 outcome)
     ReplayStream_Op(REPLAY_OP_END, REPLAY_OP_END_SIZE, operands);
 }
 
+void ReplayStream_PartEnd(void)
+{
+    ReplayStream_Op(REPLAY_OP_PART_END, REPLAY_OP_PART_END_SIZE, NULL);
+}
+
 void ReplayStream_Turn(u32 number)
 {
     const u8 operands[REPLAY_OP_TURN_SIZE] = { number, number >> 8 };

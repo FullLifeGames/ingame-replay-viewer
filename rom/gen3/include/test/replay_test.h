@@ -316,6 +316,8 @@ void ReplayStream_IllusionOff(u32 side, u32 slot);
 u32 ReplayStream_MonOp(u32 side, u32 slot, u32 species, u32 maxHp);
 // The mon that the next op brings to the near position side looks as the party mon in slot.
 void ReplayStream_Disguise(u32 side, u32 slot);
+// The end of a live part that opens no menu (#265).
+void ReplayStream_PartEnd(void);
 // A battle script's pause of wait (REPLAY_WAIT_*) and lead frames more before the next op.
 void ReplayStream_Pause(u32 wait, u32 lead);
 // The wait (REPLAY_WAIT_*) after the text of the next PRINT, in place of B_WAIT_TIME_LONG.
@@ -389,6 +391,13 @@ u32 ReplayTest_HeldEnds(void);
 void ReplayTest_DelayParts(u32 frames);
 u32 ReplayTest_HeldFrames(void);
 bool32 ReplayTest_HeldStill(void);
+
+// What the screen held for a side (REPLAY_SIDE_*, its left mon) when the interpreter started op
+// number op: the mon's sprite, its healthbox and the song of the music player, recorded as the KO
+// animation counter is. The first op behind a held end starts with the picture of that end (#265).
+bool32 ReplayTest_MonShownAtOpStart(u32 op, u32 side);
+bool32 ReplayTest_HealthboxShownAtOpStart(u32 op, u32 side);
+bool32 ReplayTest_PlaysSongAtOpStart(u32 op, u32 song);
 // Any op with any size byte, for streams the interpreter must refuse.
 void ReplayStream_Op(u32 op, u32 size, const u8 *operands);
 // Overwrites stream bytes, for streams the interpreter must refuse.

@@ -38,9 +38,9 @@ static void ExpectVersionRefused(u32 version)
 // numbers' flag and the background (#218, #219), version 15 the one before the primal weathers and
 // ITEM_POP_UP's flush flag (#227, #228), version 16 the one before CHOOSE's revival (#231),
 // version 17 the one before CHOOSE's position in a double (#251), version 18 the one before
-// CHOOSE's gimmick (#252), version 19 the one before MON, DISGUISE and SET (#258), as an older
-// backend writes them.
-TEST("Replay: a stream of version 1 to 19 or 21 is refused before a battle starts")
+// CHOOSE's gimmick (#252), version 19 the one before MON, DISGUISE and SET (#258), version 20 the one
+// before PART_END (#265), as an older backend writes them.
+TEST("Replay: a stream of version 1 to 20 or 22 is refused before a battle starts")
 {
     ExpectVersionRefused(1);
     ExpectVersionRefused(2);
@@ -61,7 +61,8 @@ TEST("Replay: a stream of version 1 to 19 or 21 is refused before a battle start
     ExpectVersionRefused(17);
     ExpectVersionRefused(18);
     ExpectVersionRefused(19);
-    ExpectVersionRefused(21);
+    ExpectVersionRefused(20);
+    ExpectVersionRefused(22);
 }
 
 TEST("Replay: a stream of no bytes is refused as empty")
@@ -150,11 +151,11 @@ TEST("Replay: instructions that lie outside the stream are refused")
     EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
 }
 
-// SET is the last op, from version 20 on (#258).
-TEST("Replay: op 0x27, the one after the last op, is refused")
+// PART_END is the last op, from version 21 on (#265).
+TEST("Replay: op 0x28, the one after the last op, is refused")
 {
     ReplayStream_Begin();
-    ReplayStream_Op(REPLAY_OP_SET + 1, 0, NULL);
+    ReplayStream_Op(REPLAY_OP_PART_END + 1, 0, NULL);
     ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
     EXPECT_EQ(Validate(), REPLAY_ERROR_OP);
 }

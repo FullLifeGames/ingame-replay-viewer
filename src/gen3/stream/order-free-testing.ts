@@ -1,5 +1,5 @@
-// The order cases of TOGETHER (rule 5) and of the free ops (rules 6 and 7), which order-testing.ts
-// lists with the others.
+// The order cases of TOGETHER (rule 5), of the free ops (rules 6 and 7) and of PART_END (rule 12),
+// which order-testing.ts lists with the others.
 import {
   faint,
   hit,
@@ -8,6 +8,7 @@ import {
   move,
   named,
   type OrderCase,
+  partEnd,
   printWait,
   refusal,
   switchIn,
@@ -92,5 +93,34 @@ export const TOGETHER_AND_FREE_CASES: readonly OrderCase[] = [
     name: 'a PRINT_WAIT before END is refused',
     instructions: [printWait],
     refused: refusal(1, 'PRINT_WAIT', 'stands before END, not before a PRINT'),
+  },
+  {
+    name: 'a PART_END in a replay is refused',
+    instructions: [...LEADS, partEnd],
+    refused: refusal(4, 'PART_END', 'stands in a replay, and PART_END is for a live stream alone'),
+  },
+  {
+    name: 'a PRINT_WAIT before PART_END is refused',
+    instructions: [printWait, partEnd],
+    refused: refusal(1, 'PRINT_WAIT', 'stands before PART_END, not before a PRINT'),
+  },
+  {
+    name: 'a TOGETHER that runs into PART_END is refused',
+    instructions: [...LEADS, together(2), hit('near'), partEnd],
+    refused: refusal(4, 'TOGETHER', 'holds HIT and PART_END, not HITs alone or HPs alone'),
+  },
+  {
+    name: 'a DISGUISE before PART_END is refused',
+    instructions: [
+      ...LEADS,
+      { op: 'withdraw', side: 'near' },
+      { op: 'disguise', side: 'near', slot: 1 },
+      partEnd,
+    ],
+    refused: refusal(
+      5,
+      'DISGUISE',
+      'stands before PART_END, not before the SEND_OUT or SWITCH_IN of its position',
+    ),
   },
 ]
