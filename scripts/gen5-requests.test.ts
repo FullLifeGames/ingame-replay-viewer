@@ -81,8 +81,8 @@ describe('requestFault and the manifest', () => {
     expect(fault(UNPACKER_PATH)).toBeUndefined()
   })
 
-  // Scene (#266): the page fetches our own build of the core, and the published one where the server
-  // holds none of ours; EmulatorJS's CDN is off the machine.
+  // Scene (#266): the page fetches our own build of the core, and the published one where the
+  // server holds none of ours; EmulatorJS's CDN is off the machine.
   it('passes our own core and the published one, and fails any other path beside ours', () => {
     expect(fault('/gen5-core/melonds-wasm.data')).toBeUndefined()
     expect(fault('/emulatorjs/data/cores/melonds-wasm.data')).toBeUndefined()

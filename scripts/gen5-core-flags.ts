@@ -1,5 +1,6 @@
-// The builds of the Gen 5 page's core that scripts/gen5-core-build.ts makes (#266): the flags of each,
-// the command lines of EmulatorJS's scripts with them, and the folders under build/gen5/core/.
+// The builds of the Gen 5 page's core that scripts/gen5-core-build.ts makes (#266): the flags of
+// each, the command lines of EmulatorJS's scripts with them, and the folders under
+// build/gen5/core/.
 import { join } from 'node:path'
 
 import type { Source } from './gen5-manifest.ts'

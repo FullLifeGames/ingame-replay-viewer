@@ -215,7 +215,8 @@ const LOCALES = ['af-FR', 'ar-AR', 'ben-BEN', 'de-GER', 'el-GR', 'es-ES', 'fa-AF
 export const SITE_FILES: readonly SiteFile[] = [...LOGGED, ...OTHER_CORES, ...LOCALES]
 
 /** Our own build of the plain core (scripts/gen5-core-build.ts, #266), which the servers answer
- * outside the site where the build machine holds one. It comes from the published core's sources. */
+ * outside the site where the build machine holds one. It comes from the published core's
+ * sources. */
 export const OWN_CORE_FILE = { path: OWN_CORE_PATH, components: CORE } as const
 
 /** The viewer's repository: the page's own source, under the MIT licence of its LICENSE. */

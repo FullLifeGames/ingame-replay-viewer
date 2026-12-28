@@ -121,11 +121,12 @@ export function buildStamp(git: RepoGit, now: Date): BuildStamp {
   }
 }
 
-/** The viewer's own commit now, for the page's build and the core's (scripts/gen5-core-build.ts). */
+/** The viewer's own commit now, for the page's build and the core's
+ * (scripts/gen5-core-build.ts). */
 export const viewerStamp = (): BuildStamp => buildStamp(repoGit, new Date())
 
-/** The licences page's inputs from the archives and bare repositories in `sources`, and the stamp of
- * our own core where the build machine holds one. */
+/** The licences page's inputs from the archives and bare repositories in `sources`, and the stamp
+ * of our own core where the build machine holds one. */
 export function readLicencesInput(sources: string): LicencesInput {
   const archives = archivesIn(sources)
   const read = gitReader(sources)

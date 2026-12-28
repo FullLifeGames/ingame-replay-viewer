@@ -1,8 +1,8 @@
 // Our own build of the Gen 5 page's core as the servers and the licences page find it (#266).
 // scripts/gen5-core-build.ts puts a stamp into the core's archive: which build it is, the flags it
-// adds to EmulatorJS's, and the viewer's commit and the day it was built. EmulatorJS passes over that
-// file. So the licences page reads what it says of the core from the bytes the page sends, and the
-// built page keeps the core that its licences page describes in its own folder.
+// adds to EmulatorJS's, and the viewer's commit and the day it was built. EmulatorJS passes over
+// that file. So the licences page reads what it says of the core from the bytes the page sends, and
+// the built page keeps the core that its licences page describes in its own folder.
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 

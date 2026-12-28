@@ -92,8 +92,9 @@ export function coreQuery(query: string, core: string | undefined): string {
 }
 
 /** The page frame of a run: serves the page, opens it in headless Chromium at `query`, and runs
- * `run`, whose answer is the exit code; then logs the page's figures, which name the core, the save and
- * the storage, closes, and logs the load and the requests. A request the page must not make or storage left behind sets exit 1. */
+ * `run`, whose answer is the exit code; then logs the page's figures, which name the core, the save
+ * and the storage, closes, and logs the load and the requests. A request the page must not make or
+ * storage left behind sets exit 1. */
 export async function withGen5Page(query: string, run: (page: Page) => Promise<number>) {
   const served = await serve(false)
   const origin = `http://${PAGE_HOST}:${String(served.port)}`

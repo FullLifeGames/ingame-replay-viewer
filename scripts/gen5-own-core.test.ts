@@ -22,8 +22,8 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true })
 })
 
-// Scene (#266): the licences page says when, from which commit and with which flags we built the core
-// it sends, and reads it from the core's own archive.
+// Scene (#266): the licences page says when, from which commit and with which flags we built the
+// core it sends, and reads it from the core's own archive.
 describe('stampIn', () => {
   it("reads the build's stamp from the archive's files", () => {
     expect(stampIn(stamped(JSON.stringify(STAMP)))).toEqual(STAMP)
@@ -47,8 +47,8 @@ describe('readOwnCore', () => {
   })
 })
 
-// Scene: the core is built anew while the built page's server runs. The page's folder keeps the core
-// its licences page describes.
+// Scene: the core is built anew while the built page's server runs. The page's folder keeps the
+// core its licences page describes.
 describe('placeOwnCore', () => {
   it('copies the core to its path in the built page, and nothing where there is none', () => {
     const core = join(root, 'core.data')

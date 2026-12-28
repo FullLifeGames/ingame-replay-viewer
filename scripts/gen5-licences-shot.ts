@@ -63,7 +63,8 @@ interface Licences {
   hrefs: string[]
 }
 
-/** The core the page loads, ours where the build machine holds one: its row names its five components. */
+/** The core the page loads, ours where the build machine holds one: its row names its five
+ * components. */
 const OWN = readOwnCore() !== undefined
 const CORE_ROW = OWN ? OWN_CORE_PATH : `${SITE_PREFIX}data/cores/melonds-wasm.data`
 

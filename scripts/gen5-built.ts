@@ -127,8 +127,8 @@ export async function writeUnpackerScript(dir: string): Promise<void> {
 }
 
 /** Builds the page into GEN5_PATHS.built with Vite's build and none of the repository's config,
- * writes the unpacker's script and our own core beside it, then the licences page from the pinned sources
- * (scripts/gen5-licences-read.ts); without them it stops. */
+ * writes the unpacker's script and our own core beside it, then the licences page from the pinned
+ * sources (scripts/gen5-licences-read.ts); without them it stops. */
 export async function buildGen5Page(): Promise<void> {
   const licences = readLicencesInput(GEN5_PATHS.sources)
   await build({
