@@ -13,7 +13,7 @@ import type { BattleScript } from '../../script/events.ts'
 import { HP_SCALE } from '../../script/hp-scale.ts'
 import { logLines } from '../../script/lines.ts'
 import type { TeamMember } from '../../script/types.ts'
-import { shownAbilities } from './live-abilities.ts'
+import { heldAbilities } from './live-abilities.ts'
 import { type LiveNumbers, liveTeams } from './live-party.ts'
 import { LiveRefusalError } from './live-refusal.ts'
 import { baseSpecie } from './names.ts'
@@ -137,11 +137,11 @@ export function liveStart(
 /** No send-in under another's name. */
 const NO_POSES: ReadonlyMap<number, string> = new Map()
 
-/** The Gen 5 replay of a live battle's script so far, on the parties of its `start`; a foe's
- * Pokémon that holds no ability there takes the one the log shows before its first pop-up
- * (live-abilities.ts), and one that uses Imprison the moves the log shows (shown-moves.ts).
- * `script` is the true log's, and `poses` the names Showdown shows the player's own Zoroark by
- * (true-log.ts). Throws by name as the replay's body does (replay.ts). */
+/** The Gen 5 replay of a live battle's script so far, on the parties of its `start`; each pop-up's
+ * Pokémon holds the ability its line of the log names (live-abilities.ts), and one that uses
+ * Imprison the moves the log shows (shown-moves.ts). `script` is the true log's, and `poses` the
+ * names Showdown shows the player's own Zoroark by (true-log.ts). Throws by name as the replay's
+ * body does (replay.ts). */
 export function buildLiveReplay(
   script: BattleScript,
   numbers: ReplayNumbers,
@@ -161,7 +161,7 @@ export function buildLiveReplay(
     // The player's own HP are the request's, which the near box shows (#177).
     hpNumbers: 'shown',
     start: { ...parties, illusions, farMoves: teams.parties.far.map(({ moves }) => moves) },
-    abilities: shownAbilities(script, teams.parties.far, parties, numbers.battle),
+    held: heldAbilities(teams.parties, numbers.battle),
   })
 }
 
