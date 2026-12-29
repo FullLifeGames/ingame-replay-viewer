@@ -36,8 +36,15 @@
 // request and the list beside the game against the log so far, the game refuses a copied move under
 // each seal and under the lock, and the run takes a frame of the page with the list. It plays no
 // battle to its end either, and exits 1 on any scene missed.
+// `--random` plays a scripted single of Gen 5's Random Battle (#269, gen5-live-random-battle.ts),
+// with no Team Preview: foes join as they show up, by Roar, by choice behind a Zoroark's disguise,
+// with Imposter and after knock-outs. At every menu it reads the foe's Pokémon from main RAM against
+// the server's and looks for a placeholder in front. `--team main` takes the Ditto for the Zoroark,
+// and with `--late <turns>` the page comes to the battle only then. It plays no battle to its end,
+// and exits 1 on any scene missed.
 // Usage: GEN5_DUMP=<path> node scripts/gen5-live.ts [--frames <dir>] [--seed <n>] [--minutes 90]
-//        [--double | --alike | --conditions | --bars | --targets | --transform]
+//        [--double | --alike | --conditions | --bars | --targets | --transform |
+//        --random [--team fox|main] [--late <turns>]]
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -54,6 +61,8 @@ import type * as DoubleBattle from './gen5-live-double-battle.ts'
 import { playDouble } from './gen5-live-double-steps.ts'
 import { playedOnLine, takeBarMisses, waitFrames } from './gen5-live-controls.ts'
 import { livePage, shot } from './gen5-live-page.ts'
+import type * as RandomBattle from './gen5-live-random-battle.ts'
+import { lastMenu, playRandom, type RandomCtx } from './gen5-live-random-steps.ts'
 import { play } from './gen5-live-single-acts.ts'
 import { type BaseCtx, type Ctx, feed, type RunLike } from './gen5-live-steps.ts'
 import type * as TargetsBattle from './gen5-live-targets-battle.ts'
@@ -165,6 +174,7 @@ interface Kind {
   readonly bars: boolean
   readonly targets: boolean
   readonly transform: boolean
+  readonly random: boolean
 }
 
 /** The context's fields that do not depend on the mode. */
@@ -261,6 +271,26 @@ async function transformMode(seed: string | undefined): Promise<Mode> {
   }
 }
 
+async function randomMode({ team, late }: { team: string; late: string }): Promise<Mode> {
+  const path = scriptPath('gen5-live-random-battle.ts')
+  const { module } = await runnerImport<typeof RandomBattle>(path, RUNNER)
+  if (team !== 'fox' && team !== 'main') throw new Error('gen5-live: --team takes fox or main')
+  const run = new module.RandomRun(team, Number(late))
+  const SCENES = module.scenesOf(team, Number(late) > 0)
+  return {
+    seed: run.seed,
+    whole: false,
+    start: (rest) => {
+      const ctx: RandomCtx = { ...rest, module: { ...module, SCENES }, run }
+      const drive = async () => {
+        await playAll(run, (act) => playRandom(ctx, act))
+        await lastMenu(ctx)
+      }
+      return { ctx, drive }
+    },
+  }
+}
+
 async function singleMode(alike: boolean, seed: string | undefined): Promise<Mode> {
   const { module } = await runnerImport<typeof LiveBattle>(
     scriptPath('gen5-live-battle.ts'),
@@ -280,7 +310,8 @@ async function singleMode(alike: boolean, seed: string | undefined): Promise<Mod
 }
 
 /** The mode of the run `kind` names; the seed from `--seed`, or the mode's own. */
-function modeOf(kind: Kind, seed: string | undefined) {
+function modeOf(kind: Kind & { team: string; late: string }, seed: string | undefined) {
+  if (kind.random) return randomMode(kind)
   if (kind.double) return doubleMode(seed)
   if (kind.conditions) return conditionsMode(seed)
   if (kind.targets) return targetsMode(seed)
@@ -289,7 +320,7 @@ function modeOf(kind: Kind, seed: string | undefined) {
 }
 
 /** The flags that name a kind of run. */
-const KINDS = ['double', 'alike', 'conditions', 'bars', 'targets', 'transform'] as const
+const KINDS = ['double', 'alike', 'conditions', 'bars', 'targets', 'transform', 'random'] as const
 
 /** The kind's flag as given on the command line, for the log's first line. */
 const kindName = (kind: Kind): string => {
@@ -309,12 +340,15 @@ async function main(): Promise<void> {
       bars: { type: 'boolean', default: false },
       targets: { type: 'boolean', default: false },
       transform: { type: 'boolean', default: false },
+      random: { type: 'boolean', default: false },
+      team: { type: 'string', default: 'fox' },
+      late: { type: 'string', default: '0' },
     },
   })
   const dump = process.env.GEN5_DUMP
   if (!dump) throw new Error('set GEN5_DUMP to the path of the Black 2 (USA) dump')
   if (KINDS.filter((kind) => values[kind]).length > 1) {
-    const flags = '--double, --alike, --conditions, --bars, --targets and --transform'
+    const flags = '--double, --alike, --conditions, --bars, --targets, --transform and --random'
     throw new Error(`gen5-live: ${flags} do not go together`)
   }
   const mode = await modeOf(values, values.seed)

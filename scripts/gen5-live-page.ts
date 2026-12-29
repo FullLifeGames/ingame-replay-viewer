@@ -86,7 +86,7 @@ export async function shot(page: GamePage, dir: string, name: string, ms = SHOT_
 }
 
 /** A reader over a copy of main RAM. */
-async function ramOf(page: GamePage): Promise<{ ram: Uint8Array; read: ReadRam }> {
+export async function ramOf(page: GamePage): Promise<{ ram: Uint8Array; read: ReadRam }> {
   const base64 = await hook(page).readBytes(MAIN_RAM_START, MAIN_RAM_SIZE)
   const ram = new Uint8Array(Buffer.from(base64, 'base64'))
   const view = new DataView(ram.buffer, ram.byteOffset, ram.byteLength)
