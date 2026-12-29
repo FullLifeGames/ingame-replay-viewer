@@ -14,7 +14,7 @@
 import type { Protocol } from '@pkmn/protocol'
 
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
-import type { LiveHook, RunReport } from '../../gen5/hook.ts'
+import type { RunReport } from '../../gen5/hook.ts'
 import { nearClientAt } from '../../gen5/jump-run.ts'
 import { liveAnswer, menuOf } from '../../gen5/live-round.ts'
 import type { LiveBattle } from '../../live/battle.ts'
@@ -24,14 +24,7 @@ import { LiveCatchUp } from './live-catch-up.ts'
 import type { LiveDeps } from './live-deps.ts'
 import { LiveFollow } from './live-follow.ts'
 import { type Files, LiveLoad } from './live-load.ts'
-import {
-  isAtPick,
-  isOutrun,
-  progressOf,
-  renewed,
-  type Running,
-  waitsForPick,
-} from './live-progress.ts'
+import { isAtPick, isOutrun, renewed, type Running, waitsForPick } from './live-progress.ts'
 import {
   errorLine,
   LATE_LINE,
@@ -46,9 +39,7 @@ import {
 import { LiveList } from './live-rows.ts'
 import { LiveRuns } from './live-runs.ts'
 
-export type { LiveDeps }
-
-class LivePlayer {
+export class LivePlayer {
   readonly battle: LiveFollow
   readonly choices: LiveChoice[] = []
   stopped: string | undefined
@@ -322,47 +313,5 @@ class LivePlayer {
       this.deps.say(LATE_LINE)
     } else this.answeredRqid = undefined
     this.step()
-  }
-}
-
-/** The page's live play; `load` runs when live play opens, `picked` once the dump is picked. */
-export function livePlayer(deps: LiveDeps): LiveHook & {
-  load: () => Promise<boolean>
-  picked: (launch: () => void) => void
-  refused: (sentence: string) => void
-  rejoin: (room: string, battle: LiveBattle) => void
-  unread: () => void
-  own: (request: number | undefined) => void
-  undone: (request: number | undefined) => void
-} {
-  const player = new LivePlayer(deps)
-  return {
-    load: () => player.load(),
-    picked: (launch: () => void) => {
-      player.picked(launch)
-    },
-    refused: (sentence: string) => {
-      player.refused(sentence)
-    },
-    receive: (room: string, text: string) => {
-      player.receive(room, text)
-    },
-    rejoin: (room: string, battle: LiveBattle) => {
-      player.rejoin(room, battle)
-    },
-    answered: (press: number, refusal?: string) => {
-      player.answered(press, refusal)
-    },
-    unread: () => {
-      player.unread()
-    },
-    own: (request: number | undefined) => {
-      player.own(request)
-    },
-    undone: (request: number | undefined) => {
-      player.undone(request)
-    },
-    progress: () => progressOf(player),
-    choices: () => [...player.choices],
   }
 }

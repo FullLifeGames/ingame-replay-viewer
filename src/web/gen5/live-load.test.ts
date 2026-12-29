@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ROUTINE } from '../../gen5/direct-entry.fixtures'
-import { type LiveDeps, livePlayer } from './live-player'
+import { type LiveDeps, livePlayer } from './live-hook'
 import { liveNumbers } from './live-testing'
 import { LIVE_LOADING, LIVE_WAITING, loadFailedLine } from './live-words'
 

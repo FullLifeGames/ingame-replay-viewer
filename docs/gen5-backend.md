@@ -389,7 +389,7 @@ The 60 replays by upload day:
 
 ## Live play in Black 2
 
-Since #177 the Gen 5 page plays a running Showdown battle as it arrives, and since #178 it plays the player's own battle through the add-on (ADRs 0010 and 0011). The page plays live at `/live/` on the page server, or with `?live=1` on the dev server. Each message of the battle's server goes to the live player (`src/web/gen5/live-player.ts`: `receive`, `progress`, `choices` and `answered`, which the runs reach through `window.gen5.live`). The player picks in Black 2's own battle menus, and the page hands the pick to the add-on as Showdown's choice with the request's ID.
+Since #177 the Gen 5 page plays a running Showdown battle as it arrives, and since #178 it plays the player's own battle through the add-on (ADRs 0010 and 0011). The page plays live at `/live/` on the page server, or with `?live=1` on the dev server. Each message of the battle's server goes to the live player (`src/web/gen5/live-player.ts`, behind the calls of `live-hook.ts`: `receive`, `progress`, `choices` and `answered`, which the runs reach through `window.gen5.live`). The player picks in Black 2's own battle menus, and the page hands the pick to the add-on as Showdown's choice with the request's ID.
 
 ### What works
 

@@ -12,7 +12,7 @@ import { SKIP } from '../../gen5/jump.fixtures'
 import { MENU_NUMBERS } from '../../gen5/menu.fixtures'
 import { pkmFormat } from '../../gen5/pkm-members'
 import { battleWords, memoryOf, procActionAt, SERVER_STEP } from './live-battle-testing'
-import { type LiveDeps, livePlayer } from './live-player'
+import { type LiveDeps, livePlayer } from './live-hook'
 import type { NotShownList } from '../not-shown-parts'
 
 const LAYOUTS = { ...ENTRY.layouts, ...pkmFormat(REPLAY_NUMBERS).pkm.layouts }
