@@ -19,7 +19,8 @@ function memory(first?: string) {
 }
 
 let store = memory()
-const WAIT_WORDS = ['waiting', 'show']
+// Those on its wait (room-waits.ts) and on the frame's size (room-size.ts) have their own specs.
+const OTHER_WORDS = ['waiting', 'show', 'larger', 'smaller']
 
 vi.mock('../kept-file.ts', () => ({
   indexedBox: () => undefined,
@@ -62,10 +63,10 @@ function tin({ views = true, browser = (): unknown => vi.stubGlobal('localStorag
   }
   roomPage(game)
   const { heard, say } = page.connect()
-  /** The page's words on its screens; those on its wait are room-waits.ts's. */
+  /** The page's words on its screens. */
   const words = () =>
     heard.flatMap((each) =>
-      isRecord(each) && typeof each.room === 'string' && !WAIT_WORDS.includes(each.room)
+      isRecord(each) && typeof each.room === 'string' && !OTHER_WORDS.includes(each.room)
         ? [each.room]
         : [],
     )

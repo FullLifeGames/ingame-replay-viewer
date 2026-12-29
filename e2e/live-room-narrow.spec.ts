@@ -203,6 +203,9 @@ test.describe('Black 2 on the stand-in', () => {
       const room = await openRoom(page, showdown.origin)
       await startGame(room)
       await say(page, 'under')
+      // The button of the size stands with the views (#268).
+      await say(page, 'grows')
+      await expect(room.game.locator('#room-size')).toBeVisible()
       if (view === 'both screens') {
         await room.game.getByRole('button', { name: 'Both screens' }).click()
         await say(page, 'over')
@@ -233,6 +236,8 @@ test.describe('Emerald on the stand-in', () => {
     if (frame === undefined) throw new Error('no frame holds our page')
     const lines = await frame.evaluate<string[]>(EMERALD_LINES)
     expect(lines.length).toBeGreaterThan(30)
+    await say(page, 'grows')
+    await expect(room.game.locator('#room-size')).toBeVisible()
     for (const width of FRAMES) {
       await expectWhole(room, { picture: '#screen', lines, width })
     }

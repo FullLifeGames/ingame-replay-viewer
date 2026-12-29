@@ -142,7 +142,7 @@ function viewState({ views, buttons }: Parts) {
     /** Keeps the player's choice, and takes it. */
     choose: (made: ViewChoice) => {
       choice = { ...choice, ...made }
-      memory.write(choice)
+      memory.write(made)
     },
     connect: (to: Pick<Port, 'postMessage'>) => {
       port = to

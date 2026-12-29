@@ -40,6 +40,7 @@ describe("the markup of a game's page in the battle room", () => {
       'room-bar',
       'room-name',
       'room-lines',
+      'room-size',
       'room-back',
       'room-not-shown',
       'room-sound',
@@ -57,22 +58,22 @@ describe("the markup of a game's page in the battle room", () => {
     ])
   })
 
-  // The button changes between the top screen and both, so it stands before the ways out.
-  it('has the button of the views for a game that has them, and is the same without it', () => {
+  // The buttons change what the player sees, so they stand before the ways out.
+  it('has the buttons of the views for a game that has them, and is the same without them', () => {
     expect(idsOf(withViews.bar)).toEqual([
       'room-bar',
       'room-name',
       'room-lines',
       'room-view',
       'room-stand',
+      'room-size',
       'room-back',
       'room-not-shown',
       'room-sound',
       'room-full',
     ])
-    const column =
-      /\s*<div class="room-column">(\s*<button id="room-(view|stand)"[^>]*><\/button>)+\s*<\/div>/
-    expect(withViews.bar.replace(column, '')).toBe(bar)
+    const views = /\s*<button id="room-(view|stand)"[^>]*><\/button>/g
+    expect(withViews.bar.replace(views, '')).toBe(bar)
     expect(withViews.stage).toBe(stage)
   })
 

@@ -19,6 +19,10 @@ export interface Seen {
   /** The chat with Showdown's controls begins right under the scene. */
   readonly flush?: boolean
   readonly frame: Box | undefined
+  /** What the add-on's style rule says of the larger frame (#268): the battle's column is `width`
+   * wide, and Showdown's buttons begin `buttons` px under the room's top. None while no rule
+   * stands. */
+  readonly larger?: { readonly width: number; readonly buttons?: number } | undefined
   readonly focus: 'game' | 'room' | 'elsewhere'
   /** The line around the frame shows. */
   readonly line: boolean
@@ -39,6 +43,7 @@ interface SeenScope {
   document: {
     activeElement: SeenElement | null
     querySelector(selector: string): SeenElement | null
+    querySelectorAll(selector: 'style'): Iterable<{ readonly textContent: string }>
   }
   getComputedStyle(element: unknown): { visibility: string }
   BattleSound: { muted: boolean }
@@ -59,12 +64,22 @@ function seenIn(room: string): Seen {
   const frame = document.querySelector('#irv-room')
   const shows = frame !== null && scope.getComputedStyle(frame).visibility === 'visible'
   const active = document.activeElement
+  const largerNow = (): Seen['larger'] => {
+    const rules = [...document.querySelectorAll('style')]
+      .map((each) => each.textContent)
+      .find((each) => each.startsWith(`#room-${room} :is(.battle-log`))
+    const width = /\.scrollable-battle-container \{ width: (\d+)px/.exec(rules ?? '')?.[1]
+    const buttons = /\.battle-controls \{ top: (\d+)px/.exec(rules ?? '')?.[1]
+    if (width === undefined) return undefined
+    return { width: Number(width), ...(buttons && { buttons: Number(buttons) }) }
+  }
   const game = active !== null && active === document.querySelector('#irv-room iframe')
   return {
     scene: boxOf(element?.querySelector('.battle')),
     room: boxOf(element),
     flush: Boolean(element?.querySelector('.battle-log .battle-controls')),
     frame: shows ? boxOf(frame) : undefined,
+    larger: largerNow(),
     focus: game ? 'game' : element?.contains(active) === true ? 'room' : 'elsewhere',
     line: frame?.className.split(' ').includes('irv-keys') === true,
     muted: scope.BattleSound.muted,
@@ -85,24 +100,47 @@ function underScene(screens: Screens, full: boolean, flush = false): number {
   return full && screens !== 'side' ? 7 : 0
 }
 
-/** Where the frame stands wrong, or none: it stands on the scene, else, for a game of two screens
- * after the lead, down to the room's foot. A game of one screen, as Black 2's top screen alone, reaches
- * as far under the scene as Showdown's buttons leave it (#257, #260). */
-export function frameFault(now: Seen, begun: boolean, screens: Screens = 2) {
-  const { scene, room, frame, window } = now
-  if (scene === undefined || room === undefined || frame === undefined) return 'out of sight'
-  const under = underScene(screens, scene.width >= 640, now.flush)
+/** The place of the larger frame: the column's width, and down to 3 px above the buttons, else to
+ * the room's foot. */
+function largerPlace({ scene, room, window }: Seen & { scene: Box; room: Box }, larger: Larger) {
+  const foot =
+    larger.buttons === undefined
+      ? Math.min(room.top + room.height, window.height)
+      : room.top + larger.buttons - 3
+  return [scene.left, scene.top, larger.width, foot - scene.top]
+}
+
+type Larger = NonNullable<Seen['larger']>
+
+/** Where today's frame stands. */
+function todaysPlace(
+  { scene, room, window, flush }: Seen & { scene: Box; room: Box },
+  begun: boolean,
+  screens: Screens,
+) {
+  const under = underScene(screens, scene.width >= 640, flush)
   const sceneFoot = scene.top + scene.height + under
   const reaches = begun && screens === 2
   const foot = reaches ? Math.max(sceneFoot, room.top + room.height) : sceneFoot
-  const wanted = [
+  return [
     scene.left,
     scene.top,
     Math.min(scene.width, window.width - scene.left),
     Math.min(foot, window.height) - scene.top,
   ]
+}
+
+/** Where the frame stands wrong, or none: it stands on the scene, else, for a game of two screens
+ * after the lead, down to the room's foot. A game of one screen, as Black 2's top screen alone, reaches
+ * as far under the scene as Showdown's buttons leave it (#257, #260). Where the add-on's rule moves
+ * the chat and the buttons, it stands as large as the rule says (#268). */
+export function frameFault(now: Seen, begun: boolean, screens: Screens = 2) {
+  const { scene, room, frame, larger } = now
+  if (scene === undefined || room === undefined || frame === undefined) return 'out of sight'
+  const at = { ...now, scene, room }
+  const wanted = larger ? largerPlace(at, larger) : todaysPlace(at, begun, screens)
   const got = [frame.left, frame.top, frame.width, frame.height]
-  const off = got.map((value, at) => Math.abs(value - (wanted[at] ?? 0)))
+  const off = got.map((value, index) => Math.abs(value - (wanted[index] ?? 0)))
   return Math.max(...off) <= 1 ? undefined : `${got.join(' ')}, not ${wanted.join(' ')}`
 }
 
