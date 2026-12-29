@@ -9,7 +9,7 @@ import { createContext, Script } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 
 import { coresFor } from '../src/gen5/unpacker.ts'
-import { oneCore, SAVED_SETTINGS, settleCore } from '../src/web/gen5/one-core.ts'
+import { hideStore, oneCore, SAVED_SETTINGS, settleCore } from '../src/web/gen5/one-core.ts'
 import { CONTENT_NAME } from '../src/gen5/save-file.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
@@ -23,6 +23,8 @@ interface State {
   shared: boolean
   saved: Record<string, string> | undefined
   report: boolean
+  /** The browser throws where a script reads its storage. */
+  refused?: boolean
 }
 
 const yesNo = [true, false]
@@ -40,6 +42,7 @@ const STATES: State[] = yesNo.flatMap((webgl2) =>
       { webgl2, saved, report, threads: false, shared: true },
       { webgl2, saved, report, threads: false, shared: false },
       { webgl2, saved, report, threads: true, shared: true },
+      { webgl2, saved, report, threads: false, shared: true, refused: true },
     ]),
   ),
 )
@@ -60,8 +63,14 @@ async function asked(state: State, settled = true): Promise<string[]> {
   }
   if (state.saved) localStorage.setItem(SAVED_SETTINGS, JSON.stringify({ settings: state.saved }))
   const { kind } = coresFor({ ...state, core: 'own' })
-  if (settled) settleCore(localStorage, kind)
-  const window = { localStorage, SharedArrayBuffer: state.shared ? () => undefined : undefined }
+  const window = {
+    get localStorage() {
+      if (state.refused === true) throw new Error('SecurityError')
+      return localStorage
+    },
+    SharedArrayBuffer: state.shared ? () => undefined : undefined,
+  }
+  if (settled && !settleCore(() => window.localStorage, kind)) hideStore(window)
   const quiet = { log: () => undefined, warn: () => undefined, error: () => undefined }
   const source = `${readFileSync(FILE, 'utf8')}\n;EmulatorJS`
   const context = createContext({ window, localStorage, console: quiet })

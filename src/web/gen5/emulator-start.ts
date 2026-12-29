@@ -8,7 +8,7 @@ import { CONTENT_NAME } from '../../gen5/save-file.ts'
 import { EMULATOR_DATA, emulatorPaths, type RunningCore } from '../../gen5/unpacker.ts'
 import { type FetchedCore, fetchCore } from './core-fetch.ts'
 import { LIVE_HIDDEN, liveGame } from './live-pointer.ts'
-import { CORE_SETTINGS, oneCore, settleCore, type SettingsStore } from './one-core.ts'
+import { CORE_SETTINGS, hideStore, oneCore, settleCore, type SettingsStore } from './one-core.ts'
 import type { Emulator, GameManager } from './page-hook.ts'
 import { pickFailedLine } from './pick-guard.ts'
 import { lockSaveButtons } from './save-load.ts'
@@ -81,7 +81,7 @@ export function emulatorStart(
     if (running && halted) window.EJS_emulator?.pause(true)
   }
   const load = (file: File, core: FetchedCore) => {
-    settleCore(store(), core.kind)
+    if (!settleCore(store, core.kind)) hideStore(window)
     window.EJS_player = '#game'
     window.EJS_core = 'melonds'
     window.EJS_pathtodata = EMULATOR_DATA

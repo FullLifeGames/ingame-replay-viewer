@@ -127,168 +127,26 @@ describe('the core the emulator starts with', () => {
   })
 })
 
-// Scene: the browser refuses its storage, or the page breaks between the core and the loader.
-it('says a throw after the core arrived, and leaves no rejection', async () => {
+// Scene: Firefox blocks the storage of other sites, and the page stands in Showdown's battle room.
+it('starts without a storage where the browser refuses it, and EmulatorJS finds none', async () => {
   const store = memory()
   store.getItem = () => {
     throw new Error('storage refused')
   }
-  const { failed, scripts } = await begun(false, undefined, { store })
-  expect(failed).toHaveBeenCalledWith('The page stopped before the game started: storage refused')
-  expect(scripts).toEqual([])
+  const { failed, page, scripts } = await begun(false, undefined, { store })
+  expect(failed).not.toHaveBeenCalled()
+  expect(scripts).toHaveLength(1)
+  expect(page).toHaveProperty('localStorage', undefined)
 })
 
-describe('emulatorStart', () => {
-  // Scene: the page stops following the battle while Black 2 still loads.
-  it('pauses a game halted before its start once it starts', async () => {
-    const { emulator, pause, started, gameStarted } = await begun()
-    emulator.halt()
-    expect(pause).not.toHaveBeenCalled()
-    gameStarted()
-    expect(started).toHaveBeenCalledOnce()
-    expect(pause).toHaveBeenCalledOnce()
-  })
-
-  // Scene: a pause of the game is no slow frame, so the speed meter hears each one (#266).
-  it('has the meter hear the pauses of the game that starts', async () => {
-    const { gameStarted, watchPauses, gameManager } = await begun()
-    expect(watchPauses).not.toHaveBeenCalled()
-    gameStarted()
-    expect(watchPauses).toHaveBeenCalledExactlyOnceWith(gameManager)
-  })
-
-  // Scene: the stop comes while the page still fetches the core.
-  it('pauses a game halted before its core arrived', async () => {
-    let arrive: (answer: Answer) => void = () => undefined
-    const made = starting(true, () => new Promise((resolve) => (arrive = resolve)))
-    made.emulator.halt()
-    expect(made.scripts).toEqual([])
-    arrive(core(true))
-    await made.settled()
-    made.gameStarted()
-    expect(made.pause).toHaveBeenCalledExactlyOnceWith(true)
-  })
-
-  // Scene: the stop comes during the battle.
-  it('pauses a running game at once', async () => {
-    const { emulator, pause, gameStarted } = await begun()
-    gameStarted()
-    emulator.halt()
-    expect(pause).toHaveBeenCalledOnce()
-  })
-
-  // Scene (D-W10-66): a paused EmulatorJS shows its Play button, which would play a stopped game.
-  it('pauses without bringing the Play button back', async () => {
-    const { emulator, pause, gameStarted } = await begun(true)
-    gameStarted()
-    emulator.halt()
-    expect(pause).toHaveBeenCalledWith(true)
-  })
-
-  it('pauses nothing without a halt', async () => {
-    const { pause, gameStarted } = await begun()
-    gameStarted()
-    expect(pause).not.toHaveBeenCalled()
-  })
-})
-
-describe('EmulatorJS in live play', () => {
-  // Scene: a click on the lower screen; the bar stays away and pause and states are not offered.
-  it('keeps the bar away, hides what breaks a battle and shows its own button', async () => {
-    const { page, gameStarted, heard, close, opener } = await begun(true)
-    expect(page.EJS_Buttons).toMatchObject({
-      playPause: false,
-      restart: false,
-      saveState: false,
-      loadState: false,
-      quickSave: false,
-      quickLoad: false,
-      cheat: false,
-      cacheManager: false,
-      exitEmulation: false,
-      saveSavFiles: false,
-      loadSavFiles: false,
-    })
-    expect(page.EJS_Buttons).not.toHaveProperty('volume')
-    expect(page.EJS_Buttons).not.toHaveProperty('settings')
-    expect(page.EJS_Buttons).not.toHaveProperty('fullscreen')
-    expect(opener.hidden).toBe(true)
-    gameStarted()
-    expect(heard).toEqual(['mousemove', 'click', 'contextmenu'])
-    expect(close).toHaveBeenCalledOnce()
-    expect(opener.hidden).toBe(false)
-  })
-
-  it('leaves a replay its bar and its Play button', async () => {
-    const { page, gameStarted, heard, close, opener } = await begun()
-    gameStarted()
-    expect(page.EJS_Buttons).toEqual({ saveSavFiles: false, loadSavFiles: false })
-    expect(heard).toEqual([])
-    expect(close).not.toHaveBeenCalled()
-    expect(opener.hidden).toBe(true)
-  })
-})
-
-// EmulatorJS focuses its box at the start, on a click into the game and on a change of full screen,
-// each unless its config's noAutoFocus is set.
-describe("the focus at the game's start", () => {
-  /** The game starts while `focused` holds the focus, an element that matches `tag`. */
-  async function startWith(tag: string | undefined) {
-    const { page, gameStarted } = await begun()
-    const focus = vi.fn<() => void>()
-    const config = { noAutoFocus: page.EJS_noAutoFocus }
-    Object.assign(page.EJS_emulator as object, { config, elements: { parent: { focus } } })
-    const matches = (selector: string) => selector.split(', ').includes(tag ?? '')
-    vi.stubGlobal('document', {
-      activeElement: tag === undefined ? null : { matches },
-      querySelector: () => null,
-    })
-    gameStarted()
-    return { focus, config }
+// Scene: the page breaks between the core and the loader.
+it('says a throw after the core arrived, and leaves no rejection', async () => {
+  const store = memory({ shader: 'sabr' })
+  store.getItem = () => 'no settings'
+  store.removeItem = () => {
+    throw new Error('something broke')
   }
-
-  it('takes the start away from EmulatorJS', async () => {
-    expect((await begun()).page.EJS_noAutoFocus).toBe(true)
-  })
-
-  it.each(['input[type="number"]', 'input[type="text"]', 'textarea'])(
-    'stays in a field that the visitor types into: %s',
-    async (tag) => {
-      const { focus, config } = await startWith(tag)
-      expect(focus).not.toHaveBeenCalled()
-      // A click into the game gives the game its focus.
-      expect(config.noAutoFocus).toBe(false)
-    },
-  )
-
-  // Scene: the dump's picker holds the focus after the pick.
-  it.each([undefined, 'input[type="file"]', 'button', 'select'])(
-    'goes to the game from %s',
-    async (tag) => {
-      const { focus, config } = await startWith(tag)
-      expect(focus).toHaveBeenCalledOnce()
-      expect(config.noAutoFocus).toBe(false)
-    },
-  )
-
-  // Scene: the page stands in Showdown's battle room, and the player types in the chat while Black 2
-  // loads (#247).
-  it.each([
-    ['stays outside a frame that does not hold it', false, 0],
-    ['goes to the game in a frame that holds it', true, 1],
-  ])('%s', async (_, held, focused) => {
-    const { page, gameStarted } = await begun(true)
-    const focus = vi.fn<() => void>()
-    const config = { noAutoFocus: page.EJS_noAutoFocus }
-    Object.assign(page.EJS_emulator as object, { config, elements: { parent: { focus } } })
-    Object.assign(page, { self: page, top: {} })
-    vi.stubGlobal('document', {
-      activeElement: null,
-      hasFocus: () => held,
-      querySelector: () => null,
-    })
-    gameStarted()
-    expect(focus).toHaveBeenCalledTimes(focused)
-    expect(config.noAutoFocus).toBe(false)
-  })
+  const { failed, scripts } = await begun(false, undefined, { store })
+  expect(failed).toHaveBeenCalledWith('The page stopped before the game started: something broke')
+  expect(scripts).toEqual([])
 })

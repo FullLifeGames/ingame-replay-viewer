@@ -32,12 +32,32 @@ export function oneCore(kind: CoreKind) {
 /** Their names, for window.EJS_hideSettings: the menu does not offer them. */
 export const CORE_SETTINGS: readonly string[] = Object.keys(oneCore('plain'))
 
+/** Hides the storage of the browser from EmulatorJS on the page `window`. A browser that blocks the
+ * storage of other sites, as for a frame in Showdown's page, throws where a script reads
+ * `localStorage`. EmulatorJS reads it at its start and then stops, and it plays with its defaults
+ * where the page has none. */
+export function hideStore(window: object): void {
+  Object.defineProperty(window, 'localStorage', { value: undefined, configurable: true })
+}
+
 /** Writes them into the settings EmulatorJS saved, which come before its defaults. Settings that
  * cannot be read go, and EmulatorJS starts from its defaults. Where the browser cannot store them
- * again, such as with its storage full, they stay: the player's volume and keys count more. */
-export function settleCore(store: SettingsStore, kind: CoreKind): void {
-  const text = store.getItem(SAVED_SETTINGS)
-  if (text === null) return
+ * again, such as with its storage full, they stay: the player's volume and keys count more. Gives
+ * false where the browser refuses its storage; reading it may throw, so `open` is a function. */
+export function settleCore(open: () => SettingsStore, kind: CoreKind): boolean {
+  let store: SettingsStore
+  let text: string | null
+  try {
+    store = open()
+    text = store.getItem(SAVED_SETTINGS)
+  } catch {
+    return false
+  }
+  if (text !== null) settle(store, text, kind)
+  return true
+}
+
+function settle(store: SettingsStore, text: string, kind: CoreKind): void {
   let saved: { settings?: object }
   try {
     saved = JSON.parse(text) as { settings?: object }
