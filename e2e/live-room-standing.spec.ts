@@ -62,7 +62,7 @@ for (const client of ['old', 'new'] as const) {
     const { moves, cancel } = SHOWDOWN_BUTTONS[client]
 
     await inShowdown(red, game, moves)
-    await expect(line).toHaveText(OWN, STEP)
+    await expect(line).toHaveText(OWN_TOP, STEP)
     await tabs.reload(red)
     await expect(red.locator('#irv-play')).toHaveText('Play in Black 2', STEP)
     await playAgain(red, game)
