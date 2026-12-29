@@ -161,6 +161,26 @@ describe('the battle the relay follows', () => {
     expect(relayed({ ...left, user: 'guest' }, inRoom(JOIN)).watched).toBe(true)
   })
 
+  // Scene: the player picked on Showdown and reloads. The server tells the choice it holds beside the
+  // request, and our page hears that there is one and never which (#270).
+  it('cuts the choice out of the line that names it', () => {
+    const chat = '|c|☆Alice|look: |sentchoice|move 1\n|c|☆Bob|\\n|sentchoice|move 2'
+    const held = `${MOVE}\n|sentchoice|move 1 terastallize`
+    expect(after(inRoom(JOIN), inRoom(held)).messages).toEqual([JOIN, `${MOVE}\n|sentchoice|`])
+    const told = [JOIN, MOVE, '|sentchoice|switch 3', chat, `${TURN}\n|sentchoice|move 2\n|`]
+    expect(after(...told.map(inRoom)).messages).toEqual([
+      JOIN,
+      MOVE,
+      '|sentchoice|',
+      chat,
+      `${TURN}\n|sentchoice|\n|`,
+    ])
+    const join = `${JOIN}\n${held}`
+    const cut = `${JOIN}\n${MOVE}\n|sentchoice|`
+    expect(after(inRoom(join))).toMatchObject({ messages: [cut], requestId: 7 })
+    expect(relayed(OPEN, inRoom(join))).toMatchObject({ messages: [cut], requestId: 7, joins: 2 })
+  })
+
   it('marks a battle ended at its win or tie, in a join too', () => {
     expect(OPEN.ended).toBe(false)
     expect(relayed(OPEN, inRoom(WIN)).ended).toBe(true)

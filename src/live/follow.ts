@@ -10,7 +10,7 @@
 
 import { messageOf } from './message'
 import type { Message } from './message'
-import { picksAfter } from './own-pick'
+import { picksAfter, withoutChoice } from './own-pick'
 import { BATTLE_ROOM, isRecord, NO_RELAY, sameBattle } from './relay'
 import type { Command, Relay, TabUser } from './relay'
 import type { LogLine } from '../script/lines'
@@ -98,7 +98,8 @@ const dueAfter = (relay: Relay, message: Message): Relay =>
     : relay
 
 /** The relay after a battle message of its own room: a join starts the list anew, the rest goes on it. */
-function messaged(relay: Relay, room: string, body: string): Relay {
+function messaged(relay: Relay, room: string, text: string): Relay {
+  const body = withoutChoice(text)
   const message = messageOf(body)
   const ended = endsIn(message)
   const mine = relay.mine || asksPlayer(message)

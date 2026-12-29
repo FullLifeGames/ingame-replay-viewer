@@ -51,6 +51,13 @@ export const ownRequest = (relay: Relay): number | undefined => openRequest(rela
 /** The open request whose pick the player took back on Showdown, or none. */
 export const undoneRequest = (relay: Relay): number | undefined => openRequest(relay, relay.undone)
 
+/** Behind the kind of the server's line that tells a joining player the choice it holds. */
+const HELD_CHOICE = /(?<=(?:^|\n)\|sentchoice\|)[^\n]+/g
+
+/** The server's message without the choice it holds for the player: the line stays, which says that
+ * there is one, and which it is stays in the Showdown tab (#270). */
+export const withoutChoice = (body: string): string => body.replace(HELD_CHOICE, '')
+
 type Picks = Pick<Relay, 'own' | 'undone'>
 
 /** The player's pick and Cancel after a message of the battle. */

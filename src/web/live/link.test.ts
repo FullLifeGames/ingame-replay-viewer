@@ -144,8 +144,12 @@ describe('the link between the relay and the game', () => {
     expect(
       linkOn(asked.link, reloaded(game.live.p1.log, lastRequest(game), TURN_TEXT)).lost,
     ).toBeUndefined()
-    const held = `${lastRequest(game)}\n|sentchoice|move 1|${rqid}`
-    expect(linkOn(joinAlone.link, reloaded(game.live.p1.log, held)).lost).toBeUndefined()
+    // The add-on cuts the choice out of the line (#270); one of an earlier build hands it on.
+    for (const choice of ['', `move 1|${rqid}`]) {
+      const held = `${lastRequest(game)}\n|sentchoice|${choice}`
+      const again = linkOn(joinAlone.link, reloaded(game.live.p1.log, held))
+      expect([again.lost, again.link.battle.choice]).toEqual([undefined, choice])
+    }
   })
 
   // Scene: the player reloads the Showdown tab while the game's menu stands open. The join with the
