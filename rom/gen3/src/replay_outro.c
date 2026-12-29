@@ -16,12 +16,12 @@
 // runs as gBattleMainFunc: every mon still out goes back into its ball, the loser's first, the
 // winner's trainer slides in, the scene holds for two seconds, and the screen and the music fade to
 // black. In a live stream the music alone fades, and the last picture stays: the player looks at it
-// until the page is left (#271). A tie or an unknown end has no winner: no trainer slides in, and the battle music plays on
-// until the fade. END stops the low-HP beep for every outcome. An unknown end, a log cut short,
-// empties the text box, while a tie keeps its tie line as a win keeps its win line. A mon that a
-// move left hidden shows again before the first mon goes back. END has counted as done and
-// finished before the outro starts, so every reader of gReplayProgress sees the end on the same
-// frame as before.
+// until the page is left (#271). A tie or an unknown end has no winner: no trainer slides in, and
+// the battle music plays on until the fade. END stops the low-HP beep for every outcome. An unknown
+// end, a log cut short, empties the text box, while a tie keeps its tie line as a win keeps its win
+// line. A mon that a move left hidden shows again before the first mon goes back. END has counted
+// as done and finished before the outro starts, so every reader of gReplayProgress sees the end on
+// the same frame as before.
 
 // Two seconds at 60 frames a second.
 #define OUTRO_HOLD_FRAMES 120
@@ -223,9 +223,11 @@ static bool32 Outro_Fade(void)
     return TRUE;
 }
 
+// A replay ends once the screen is black. A live stream has no fade to wait for, so it waits for the
+// music's.
 static bool32 Outro_End(void)
 {
-    if (gPaletteFade.active)
+    if (gPaletteFade.active || (sOutro.live && !IsBGMPausedOrStopped()))
         return FALSE;
     Replay_EndOutro();
     return TRUE;
