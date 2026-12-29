@@ -129,13 +129,14 @@ export function memoryStore() {
   })
 }
 
-/** What a spec sets beside the numbers: the page's option for the disc, and the battle's teams and
- * format. */
+/** What a spec sets beside the numbers: the page's option for the disc, and the battle's teams,
+ * format and seed. */
 interface PageOptions extends Partial<
   Pick<LiveDeps, 'disc' | 'words' | 'picksElsewhere' | 'kept' | 'asksFile' | 'scenery'>
 > {
   readonly teams?: Readonly<Record<'p1' | 'p2', ReturnType<typeof setOf>[]>>
   readonly format?: string
+  readonly seed?: ConstructorParameters<typeof LiveGame>[2]
 }
 
 /** A page with a fake hook and main RAM, and a battle of @pkmn/sim that feeds it p1's messages in
@@ -144,7 +145,7 @@ export function livePage(
   numbers: Bw2Numbers,
   room: string,
   addresses: LiveAddresses,
-  { disc = () => 'shown', kept, teams = LIVE_TEAMS, format, ...own }: PageOptions = {},
+  { disc = () => 'shown', kept, teams = LIVE_TEAMS, format, seed, ...own }: PageOptions = {},
 ) {
   const scenery = sceneryOption(memoryStore())
   const { adapters, adapter, actions } = addresses
@@ -169,7 +170,7 @@ export function livePage(
     ...own,
     kept,
   })
-  const game = new LiveGame(teams, format)
+  const game = new LiveGame(teams, format, seed)
   let fed = 0
   const feed = () => {
     for (const text of game.messages.p1.slice(fed)) live.receive(room, text)

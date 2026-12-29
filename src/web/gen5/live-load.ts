@@ -82,6 +82,7 @@ export class LiveLoad {
     if (files === undefined || replay === undefined || launch === undefined) return undefined
     const chosen = this.scenery.entry(replay)
     const { plan } = entryRun(chosen, files.numbers, files.routine, { disc: this.deps.disc() })
+    follow.joins.entered()
     // Its first menu asks the battle's first request, however far the battle is by now.
     return { kind: 'entry', plan, log: '', ...first }
   }

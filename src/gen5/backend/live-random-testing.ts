@@ -57,11 +57,17 @@ const FOES = {
 }
 
 export type Foe = keyof typeof FOES
-type Seed = `${number},${number},${number},${number}`
+export type Seed = `${number},${number},${number},${number}`
 
-/** A Random Battle of NEAR against `foes`, the first one leading. */
+/** The teams of a Random Battle of NEAR against `foes`, the first one leading. */
+export const randomTeams = (foes: readonly Foe[]) => ({
+  p1: NEAR,
+  p2: foes.map((foe) => FOES[foe]),
+})
+
+/** A Random Battle of NEAR against `foes`. */
 export const randomGame = (foes: readonly Foe[], seed: Seed = '1,2,3,4') =>
-  new LiveGame({ p1: NEAR, p2: foes.map((foe) => FOES[foe]) }, 'gen5randombattle', seed)
+  new LiveGame(randomTeams(foes), 'gen5randombattle', seed)
 
 /** One round by each player's choice, none where it has nothing to choose. */
 export function choose(game: LiveGame, near: string | undefined, far: string | undefined): void {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { REPLAY_NUMBERS } from './backend/replay.fixtures'
 import type { Bw2Numbers } from './bw2-numbers'
-import { closeRun, holdRun, PICK, pickStep, roundRun } from './live-plan'
+import { closeRun, holdRun, joinedRun, PICK, pickStep, roundRun } from './live-plan'
 import type { MacroStep } from './macro'
 import { MENU_NUMBERS } from './menu.fixtures'
 
@@ -119,5 +119,22 @@ describe('closeRun', () => {
     expect(close?.kind === 'write' && close.writes[0]).toMatchObject({ address: ACTIONS - 24 })
     expect(reopen?.kind === 'write' && reopen.writes[0]).toMatchObject({ bytes: [0, 0, 0, 0] })
     expect(untilOf(plan.steps, 'closed').limit).toBeLessThan(Number.POSITIVE_INFINITY)
+  })
+})
+
+// Scene: Roar drags out a foe that a Random Battle has not shown before (#269).
+describe('joinedRun', () => {
+  const run = roundRun(NUMBERS, ADAPTER, { blocks: [BLOCK], menu: 'turn' })
+  const writes = [{ kind: 'bytes', field: 'invented', address: ACTIONS, bytes: [7] }] as const
+
+  it('writes the foe before every step of the run, whose pick stays findable', () => {
+    const plan = joinedRun(run, writes)
+    expect(named(plan.steps)).toEqual(['write joins', ...named(run.steps)])
+    expect(plan.steps[0]).toMatchObject({ writes })
+    expect(pickStep(plan)).toBe((pickStep(run) ?? NaN) + 1)
+  })
+
+  it('leaves a run with no foe to write as it is', () => {
+    expect(joinedRun(run, [])).toBe(run)
   })
 })

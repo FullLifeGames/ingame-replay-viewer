@@ -224,7 +224,7 @@ describe('a battle with Team Preview', () => {
     )
   })
 
-  // The page's own play without Team Preview is a later stage's.
+  // The page starts the other battles with randomStart, by their format (live-joins.ts).
   it('is all that liveStart takes', () => {
     const { script, request } = scriptOf(randomGame(SIX))
     expect(refusalOf(() => liveStart(script, request, NUMBERS, ID))).toEqual({ kind: 'preview' })
