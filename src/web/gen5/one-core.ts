@@ -33,17 +33,24 @@ export function oneCore(kind: CoreKind) {
 export const CORE_SETTINGS: readonly string[] = Object.keys(oneCore('plain'))
 
 /** Writes them into the settings EmulatorJS saved, which come before its defaults. Settings that
- * cannot be read or written go, and EmulatorJS starts from its defaults. */
+ * cannot be read go, and EmulatorJS starts from its defaults. Where the browser cannot store them
+ * again, such as with its storage full, they stay: the player's volume and keys count more. */
 export function settleCore(store: SettingsStore, kind: CoreKind): void {
   const text = store.getItem(SAVED_SETTINGS)
   if (text === null) return
+  let saved: { settings?: object }
   try {
-    const saved = JSON.parse(text) as { settings?: object }
-    // EmulatorJS then goes by its defaults.
+    saved = JSON.parse(text) as { settings?: object }
+    // EmulatorJS then goes by its defaults. A text of `null` throws here.
     if (!saved.settings) return
-    const settings = { ...saved.settings, ...oneCore(kind) }
-    store.setItem(SAVED_SETTINGS, JSON.stringify({ ...saved, settings }))
   } catch {
     store.removeItem(SAVED_SETTINGS)
+    return
+  }
+  const settings = { ...saved.settings, ...oneCore(kind) }
+  try {
+    store.setItem(SAVED_SETTINGS, JSON.stringify({ ...saved, settings }))
+  } catch {
+    // The saved settings stay as they are.
   }
 }

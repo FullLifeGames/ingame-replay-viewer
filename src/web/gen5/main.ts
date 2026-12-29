@@ -170,8 +170,6 @@ const controls = replayControls({
 
 function gameStarted(): void {
   started = true
-  const game = manager()
-  if (game) speed.watchPauses(game)
   // Live play's own line stays (#185).
   if (live === undefined) {
     const core = emulator.core()
@@ -192,6 +190,7 @@ const emulator = emulatorStart(
   settings,
   {
     started: gameStarted,
+    watchPauses: speed.watchPauses,
     failed: failedStart(say, () => room),
     fetcher: (url) => fetch(url),
     webgl2: () => document.createElement('canvas').getContext('webgl2') !== null,
