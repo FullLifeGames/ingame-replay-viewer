@@ -120,6 +120,8 @@ Your move knocks out the foe's Pokémon, or the foe's U-turn or Volt Switch send
 
 The same holds after Baton Pass, Shed Tail, Parting Shot, Chilly Reception, Teleport and Healing Wish, after the foe's Eject Button, Eject Pack and Emergency Exit, while the foe picks whom to revive with Revival Blessing, and in a double with one or two knocked-out foes. When your own Pokémon leaves or faints, the game opens your party list and asks you instead.
 
+The end of a battle follows the same rule. The status line reads "Emerald plays your battle." until the game has played the last knock-out and its end, then "The battle is over." (#271). On the way back after a reload it says so at once.
+
 In the stream, a request that says to wait gives a part of the stream that ends with PART_END in place of CHOOSE, stream version 21 (#265, `rom/gen3/include/replay_stream.h`). The "Not shown in the game" list gets those lines with that part.
 
 ## A battle past turn 1

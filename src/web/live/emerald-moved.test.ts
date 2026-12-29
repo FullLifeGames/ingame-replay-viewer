@@ -255,7 +255,7 @@ describe('the end of live play (#193)', () => {
   })
 
   // Scene: Mewtwo's Psystrike ends the battle against Bob's one Gengar of level 1.
-  it('appends END at the win and says that the battle is over', () => {
+  it('appends END at the win and says that the battle is over once the game played it', () => {
     const page = atFirstMenu(
       new Gen9Game({ ...teams(), p2: [setOf('Gengar', ['Splash'], 1)] }, 'gen9ou'),
     )
@@ -263,9 +263,16 @@ describe('the end of live play (#193)', () => {
     page.play('move 1', 'move 1')
     expect(page.game.lastOps().at(-1)).toBe('end')
     expect(page.game.lastOps()).not.toContain('choose')
-    expect(page.said.at(-1)).toBe(EMERALD.ended)
-    // The game plays the END out first.
+    // The game plays the KO first.
+    expect(page.said.at(-1)).toBe(EMERALD.playing)
     expect(page.live.progress()).toEqual({ phase: 'playing' })
+    // All but the END.
+    page.game.plays(page.game.parts.flat().length - 1)
+    page.live.tick()
+    expect(page.said.at(-1)).toBe(EMERALD.playing)
+    page.game.plays()
+    page.live.tick()
+    expect(page.said.at(-1)).toBe(EMERALD.ended)
     page.game.finishes()
     expect(page.live.progress()).toEqual({ phase: 'ended' })
   })

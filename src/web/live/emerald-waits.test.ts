@@ -248,6 +248,9 @@ describe('what else reaches the page during a wait', () => {
     const page = ko()
     page.live.receive(ROOM, '|-message|Bob forfeited.\n|\n|win|Alice')
     expect(page.game.lastOps().at(-1)).toBe('end')
+    expect(page.said.at(-1)).toBe(EMERALD.playing)
+    page.game.plays()
+    page.live.tick()
     expect(page.said.at(-1)).toBe(EMERALD.ended)
   })
 
