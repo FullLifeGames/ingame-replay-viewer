@@ -50,7 +50,7 @@ export interface PartyNow {
    * filler, a whole copy of it, that the game shows as a ball (#258). */
   readonly filler?: string
   /** The base species in whose slot a disguise's numbers stand: its HP and status are left out
-   * until it is on the field again. */
+   * until it is on the field again, not fainted. */
   readonly stale?: ReadonlySet<string>
   /** What the log last showed of each foe's HP and status, by base species. A benched foe is
    * compared with it: Showdown writes what heals on the bench in no line (#261). */
@@ -282,7 +282,8 @@ function slotOff(side: Side, mon: MonRead, name: string, party: PartyNow): SlotF
     return { off: ['another species in the game'], member, compared: false }
   }
   const level = levelOff(mon, member)
-  if (member.active !== true && party.stale?.has(baseOf(member.speciesForme)) === true) {
+  const away = member.active !== true || member.fainted === true
+  if (away && party.stale?.has(baseOf(member.speciesForme)) === true) {
     return { off: level, member, compared: false, stale: true }
   }
   const measure = measureOf(side, member, party)
