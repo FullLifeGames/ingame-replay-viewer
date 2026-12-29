@@ -120,7 +120,7 @@ Your move knocks out the foe's Pokémon, or the foe's U-turn or Volt Switch send
 
 The same holds after Baton Pass, Shed Tail, Parting Shot, Chilly Reception, Teleport and Healing Wish, after the foe's Eject Button, Eject Pack and Emergency Exit, while the foe picks whom to revive with Revival Blessing, and in a double with one or two knocked-out foes. When your own Pokémon leaves or faints, the game opens your party list and asks you instead.
 
-The end of a battle follows the same rule. The status line reads "Emerald plays your battle." until the game has played the last knock-out and its end, then "The battle is over." (#271). On the way back after a reload it says so at once.
+The end of a battle follows the same rule. The status line reads "Emerald plays your battle." until the game has played the last knock-out and its end, then "The battle is over." (#271). On the way back after a reload it says so at once. The winner's trainer and the win line stay in the picture until you leave the page, in the battle room too, and the music fades out. A replay's end still fades to black.
 
 In the stream, a request that says to wait gives a part of the stream that ends with PART_END in place of CHOOSE, stream version 21 (#265, `rom/gen3/include/replay_stream.h`). The "Not shown in the game" list gets those lines with that part.
 
@@ -177,6 +177,7 @@ Gen 9 singles and doubles with Team Preview, also where you bring part of the te
 - A foe's forme that Team Preview hides, such as Urshifu's, shows as it comes in, and so do a shiny foe that Team Preview showed plain and a foe's nickname. The page sends the Pokémon ahead of the part that brings it in; one that the game has already shown keeps what it had.
 - Illusion in your own team. A Zoroark or Zorua plays under the game's own Illusion: the picture, the name and the lines are those of the Pokémon it copies, while the moves, the HP and the party list are Zoroark's.
 - A benched Pokémon that heals with no log line (Regenerator, Natural Cure). Ahead of each menu the page writes its HP and status from Showdown's request, so the party list shows them.
+- A Pokémon of yours that fainted in a forme of the battle: a Mega, an Ultra Necrozma, a Blade Forme, a Tera forme. Showdown takes the forme back at the faint, and the page writes the request's species ahead of the next menu, so the party list shows it. One that Revival Blessing brings back comes in with no Mega Evolution and no Terastallization.
 - Where the battle brings part of a team, each side's row of balls at the intro shows as many as come, in live play and in a replay.
 - Revival Blessing: after the turn's lines the game's own list for reviving opens, and the page says "Pick the Pokémon to revive in the game." A on a fainted Pokémon picks it. B does nothing there, and neither does A on a Pokémon that has not fainted.
 - National Dex's Return and Frustration, and Eevee's Extreme Evoboost, which also plays in a replay.
@@ -199,12 +200,10 @@ Emerald refuses these before the game starts, with a sentence that says to play 
 
 These stop or limit the battle later:
 
-- **A fainted Mega.** A Pokémon that fainted as a Mega or after its Ultra Burst keeps that form in the party list, while Showdown names its base form.
-- **A fainted forme.** A Pokémon that fainted in a forme of the battle, such as Aegislash's Blade Forme, keeps it in the party list.
 - **More than four moves** (custom games). Emerald shows the first four and says so; you pick the others in your Showdown tab.
 - **Under a disguise** the level in your Pokémon's box is Zoroark's, while Showdown prints the copied one's. The cry at a faint is Zoroark's too, and the page does not handle a change of form while the disguise stands.
 - **A foe's Zoroark in a custom game with mixed levels** that leads under a disguise leaves the Pokémon it copied at Zoroark's level in its box for the rest of a live battle.
-- **A Morpeko** that Terastallized in its Hangry forme, fainted and came back by Revival Blessing shows the wrong picture.
+- **A foe's forme of a Terastallization**, such as Ogerpon's, that fainted and came back by Revival Blessing stands in that forme again, while Showdown shows its own species. Your own Pokémon turns back at the faint.
 - **The summary's nature and ability** lines are the game's own, not Showdown's.
 - **Any other failed run** (the module's memory, a build that does not match, a game file that does not load, the worker) shows a sentence, such as "The game stopped during this battle. Report it with the link below.", and opens Join my battle again.
 - **A part the game refuses.** If the game's own check refuses a part the page wrote, the game stops on its refusal screen. The page says: "Emerald stopped: it refused a part of your battle. Finish it in your Showdown tab." Join opens again; a new Join starts a new game, which goes to the battle's newest turn.
@@ -298,7 +297,7 @@ Five runs pick every kind of #252 by keys (`scripts/wasm-live-gimmick-setups.ts`
 
 Six runs play Random Battles and Random Doubles with teams of Showdown's generator (`scripts/live-random-teams.ts`): `random-near`, `random-far`, `random-doubles-near` and `random-doubles-far` by the winner, `random-fox` with your own Zoroark, which hides, is hit out of its disguise and faints, and `random-foe-fox` with the foe's. A slot that held a disguise's numbers is not compared for HP and status until its Pokémon is on the field as itself. A seventh, `random-forme`, plays a Morpeko that leaves the field in its Hangry forme and faints in it.
 
-Four runs play Gen 8's Random Battle (#259): `random8-near`, `random8-far`, `random8-types` and `random8-fox`. Each holds a Dynamax of both sides and a menu in the second and in the third turn of yours. No seed of a search held every scene, so the runs share out the rest: a Gigantamax with its G-Max Move by the menu, a health box of four digits, your Dynamax's end by the turns, by a switch and by a faint, and your own Zoroark. `scripts/wasm-live-random8.test.ts` pins them. The judge takes the Gigantamax form while the log says the Gigantamax is on, and then alone. It takes a forme that `-formechange` gave in the same way, while the Pokémon is on the field or has fainted.
+Four runs play Gen 8's Random Battle (#259): `random8-near`, `random8-far`, `random8-types` and `random8-fox`. Each holds a Dynamax of both sides and a menu in the second and in the third turn of yours. No seed of a search held every scene, so the runs share out the rest: a Gigantamax with its G-Max Move by the menu, a health box of four digits, your Dynamax's end by the turns, by a switch and by a faint, and your own Zoroark. `scripts/wasm-live-random8.test.ts` pins them. The judge takes the Gigantamax form while the log says the Gigantamax is on, and then alone. It takes a forme that `-formechange` gave in the same way, while the Pokémon is on the field. A foe keeps it after its faint, and yours has to stand in the species that the request names (#271).
 
 Two runs start late (#260), as after a reload of the Showdown tab: `late` in a Random Battle in which your own Zoroark stands in its disguise at that turn, and `late8` in a Gen 8 one in the turns of a Dynamax. Both sides answer at random up to the turn, and the stream's first part goes there with the catch-up. The run compares the parties at that turn's menu and at each later one.
 
@@ -312,9 +311,9 @@ Three runs stop where the foe picks alone (#265, `scripts/wasm-live-held.ts`). T
 
 Seed 86 played 32 moves, 2 switches and 4 forced switches, one Tera, Bag, a locked move and Showdown's refusal. Both runs chose what their dry runs chose, and both parties matched at every menu. The module's run used about 630 MB.
 
-It fails by name on another pick than expected, a wrong species, HP or status, an outcome that differs from the simulator's winner, a menu that does not end within 600 frames of its last key, 3,600 frames with no new op while no menu is open, no END within 4,000 frames and 2,000 more per menu, a refused part, a child that prints no line for 180 seconds, and a scene its battle did not hold, whatever the seed.
+It fails by name on another pick than expected, a wrong species, HP or status, an outcome that differs from the simulator's winner, a menu that does not end within 600 frames of its last key, 3,600 frames with no new op while no menu is open, no END within 4,000 frames and 2,000 more per menu, a refused part, a last frame of one colour 600 frames after the END (#271), a child that prints no line for 180 seconds, and a scene its battle did not hold, whatever the seed.
 
-It does not compare the status and maximum HP of fainted Pokémon (the game keeps a status word at 0 HP where Showdown says `fnt`), the form of one that fainted after a Mega Evolution or an Ultra Burst, and the parties after the last menu (the requests close with the win). It prints what it left out. It compares a benched foe with the log, not with the foe's request.
+It does not compare the status and maximum HP of fainted Pokémon (the game keeps a status word at 0 HP where Showdown says `fnt`), the form of a foe that fainted after a Mega Evolution or an Ultra Burst, and the parties after the last menu (the requests close with the win). It prints what it left out. It compares a benched foe with the log, not with the foe's request.
 
 `--suspend` plays the same battle without shared memory, as a frame in another site's page does (`docs/wasm-spike.md`, "Without shared memory").
 
@@ -389,7 +388,7 @@ Plays a recorded battle live, with a stand-in request at each cut (`docs/wasm-sp
 
 ### What the runs do not compare or cover
 
-- The status and maximum HP of fainted Pokémon, the form of one that Mega Evolved or burst, and the parties after the last menu (`wasm:live`).
+- The status and maximum HP of fainted Pokémon, the form of a foe that fainted after it Mega Evolved or burst, and the parties after the last menu (`wasm:live`).
 - A foe's heal on the bench, which no log line tells: the runs hold the game to what the log last showed.
 - The source of your benched Pokémon's HP and status: the page corrects them from the request before the module's judge reads the game, so the judge cannot tell that correction from the translation's own values. The specs of `src/gen3/` check each correction in their pinned battles.
 - The parties and the four Pokémon on the field: `wasm:live` compares both parties and the four positions at every menu. `live:emerald --room --whole` compares both parties at every menu and no positions, and the other runs of `live:emerald` compare neither.
