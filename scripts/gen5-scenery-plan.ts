@@ -1,9 +1,45 @@
 // The pure part of scripts/gen5-scenery-run.ts (#273): which background shows at which place of the
 // battle, the run of one change between two marks, and what differs in the battle after it.
 import type { RunPlan } from '../src/gen5/hook.ts'
-import { mark, wait } from '../src/gen5/macro.ts'
+import { type MacroStep, mark, press, wait } from '../src/gen5/macro.ts'
+import type { MenuPick } from '../src/gen5/menu.ts'
+import { answered } from '../src/gen5/replay-plan.ts'
 import { type ChangeNumbers, type SceneryChange, scenerySteps } from '../src/gen5/scenery.ts'
 import type { SceneryBuild } from '../src/gen5/scenery-order.ts'
+
+/** The client's words that the routine copies aside and puts back: the command it runs, the step
+ * inside that command and its own step. */
+export const CLIENT_WORDS = ['cmdProc', 'cmdSeq', 'mainSeq'] as const
+
+/** Frames a list of the menu takes to slide in. */
+export const LIST_FRAMES = 40
+
+/** An A press at a menu whose cursor shows, with the time for what it opens. */
+export const pressed = (name: string): MacroStep[] => [press('A'), wait(LIST_FRAMES), mark(name)]
+
+/** Frames the client may take to answer the last menu: a double asks for a move and a target for
+ * each of two Pokémon. */
+export const PICK_LIMIT = 900
+
+/** Frames each A press of the last pick is held. */
+const HELD = 4
+
+/** From the last menu into the move list, then A until the client answered. */
+export function lastPickSteps(setup: Parameters<typeof answered>[0]): MacroStep[] {
+  const taken: MacroStep = {
+    kind: 'until',
+    name: 'taken',
+    checks: [answered(setup)],
+    holdFor: 1,
+    limit: PICK_LIMIT,
+    mash: { buttons: ['A'], every: LIST_FRAMES, hold: HELD },
+  }
+  return [...pressed('moves-again'), taken, mark('picked')]
+}
+
+/** What the answer of the last menu lacks: a move, so that the menu is known to have taken it. */
+export const pickProblems = (picks: readonly MenuPick[]): string[] =>
+  picks.some(({ kind }) => kind === 'move') ? [] : ['the last menu gave no move']
 
 /** The blocks played before each change of the last part. */
 export const PART_BLOCKS = 8

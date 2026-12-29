@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
+import { ADAPTER_NUMBERS } from '../src/gen5/adapter.fixtures.ts'
 import { ENTRY, ROUTINE } from '../src/gen5/direct-entry.fixtures.ts'
 import { STAGE } from '../src/gen5/disc.fixtures.ts'
+import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures.ts'
+import { answered } from '../src/gen5/replay-plan.ts'
 import { scenerySteps } from '../src/gen5/scenery.ts'
 import { SCENERY } from '../src/gen5/scenery.fixtures.ts'
 import { ROOMY_NUMBERS } from './gen5-moment-room.fixtures.ts'
 import {
+  CLIENT_WORDS,
+  lastPickSteps,
+  PICK_LIMIT,
+  pickProblems,
   changeFrames,
   changeProblems,
   changeRun,
@@ -96,5 +103,36 @@ describe('changeProblems', () => {
   it('names a word of the client that the routine did not put back', () => {
     const after = { ...read, client: { cmdProc: '01', mainSeq: '03' } }
     expect(changeProblems(read, after)).toEqual(["the client's mainSeq differs"])
+  })
+})
+
+// Scene: a menu that ignores every press must fail the run (#273), so the run waits for the
+// client's answer and reads what it holds.
+describe('the last pick', () => {
+  const setup = { adapterNumbers: ADAPTER_NUMBERS, table: REPLAY_NUMBERS, adapter: 0x02134000 }
+
+  it('presses A until the client answered, and no longer than the limit', () => {
+    const [wait] = lastPickSteps(setup).filter((step) => step.kind === 'until')
+    expect(wait).toMatchObject({ name: 'taken', checks: [answered(setup)], limit: PICK_LIMIT })
+    expect(wait).toHaveProperty('mash.buttons', ['A'])
+    expect(Number.isFinite(PICK_LIMIT)).toBe(true)
+  })
+
+  it('takes an answer with a move, beside a fainted Pokémon’s empty one too', () => {
+    expect(pickProblems([{ kind: 'move', move: 7 }])).toEqual([])
+    expect(pickProblems([{ kind: 'none' }, { kind: 'move', move: 7 }])).toEqual([])
+  })
+
+  it('names an answer with no move', () => {
+    expect(pickProblems([])).toEqual(['the last menu gave no move'])
+    expect(pickProblems([{ kind: 'switch', slot: 1, place: 0 }])).toEqual([
+      'the last menu gave no move',
+    ])
+  })
+})
+
+describe('the words of the client around a change', () => {
+  it('holds all three that the routine puts back', () => {
+    expect([...CLIENT_WORDS].sort()).toEqual(['cmdProc', 'cmdSeq', 'mainSeq'])
   })
 })
