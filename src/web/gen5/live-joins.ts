@@ -15,16 +15,17 @@ import { randomGame } from '../../live/random-formats.ts'
 import { formatOfRoom } from '../../live/relay.ts'
 import type { BattleScript } from '../../script/events.ts'
 
-/** The start of the battle in `room` from its script and the player's first request for a move: with
- * placeholders in a random format that Black 2 plays, else from Team Preview. Throws by name as both
- * do, on another battle without Team Preview too. */
+/** The start of the battle in `room` from its script and the player's first request for a move: from
+ * Team Preview, or with placeholders in a random format that Black 2 plays and whose battle has none
+ * (a custom rule can give it one, and the room keeps the format's ID). Throws by name as both do, on
+ * another battle without Team Preview too. */
 export function startIn(
   room: string,
   script: BattleScript,
   request: Protocol.MoveRequest,
   numbers: LiveNumbers,
 ): LiveStart {
-  const isRandom = randomGame(formatOfRoom(room)) === 'black2'
+  const isRandom = script.preview === undefined && randomGame(formatOfRoom(room)) === 'black2'
   return (isRandom ? randomStart : liveStart)(script, request, numbers, room)
 }
 
