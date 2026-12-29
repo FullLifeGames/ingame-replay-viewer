@@ -95,7 +95,7 @@ const listedOf = ({ heading, rows, apart }: NotShownList): Listed => ({
 
 /** The front's moves as `request` lists them, in the Pokémon's own order; a list of Struggle alone
  * carries no PP, so `held`, the simulator's slots, give them. */
-function movesOf(request: Protocol.MoveRequest, held: readonly SimSlot[]): HeldMove[] {
+export function movesOf(request: Protocol.MoveRequest, held: readonly SimSlot[]): HeldMove[] {
   const shown = request.active[0]?.moves ?? []
   if (isStruggle(shown)) {
     return held.map(({ id, pp, maxpp }) => ({ move: numberOf(id), pp, maxPp: maxpp }))
