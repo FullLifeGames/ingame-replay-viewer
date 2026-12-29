@@ -252,3 +252,20 @@ html.bar-beside #room-bar button {
   min-height: 22px;
   white-space: normal;
 }
+/* A narrow page (room-narrow.ts): the lines stand in a row of their own over the buttons, and under
+ * it the buttons take as many rows as they need. */
+html.bar-narrow #room-bar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-content: flex-start;
+  gap: 4px;
+  padding: 4px;
+}
+html.bar-narrow #room-lines {
+  order: -1;
+  flex: 0 0 100%;
+  min-height: 30px;
+}
+html.bar-narrow #room-bar button {
+  padding: 0 4px;
+}

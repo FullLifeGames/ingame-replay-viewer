@@ -9,8 +9,9 @@ import './in-room.css'
 
 import { BLACK2 } from '../addon/room-game.ts'
 import { type Box, fitScreens, fitTop, type Layout, type Size } from '../addon/room-place.ts'
+import { barFor, layBar } from '../live/room-narrow.ts'
 import { type Room, roomPage } from '../live/room-page.ts'
-import { ROOM_BAR, type ViewWord } from '../live/room-port.ts'
+import type { ViewWord } from '../live/room-port.ts'
 import { element } from '../practice/elements.ts'
 import { isBlack2 } from './dump-header.ts'
 import type { GameSound } from './jump-sound.ts'
@@ -40,12 +41,13 @@ interface Shown {
 /** Lays the bar and the stage out for `shown` in a page of `area`; the picture's place in the
  * stage. */
 function layOut(area: Size, { view, asked }: Shown): { layout: Layout | 'top'; picture: Box } {
-  const top = view === 'top' ? fitTop(area, TOP_SCREEN, ROOM_BAR) : undefined
-  document.documentElement.classList.toggle('bar-beside', top?.bar === 'beside')
+  const bar = barFor(area.width)
+  const top = view === 'top' ? fitTop(area, TOP_SCREEN, bar) : undefined
+  layBar(document.documentElement, area.width, top?.bar ?? 'above')
   const stage = box('stage')
   stage.style.width = top?.bar === 'beside' ? `${String(Math.floor(top.picture.width))}px` : ''
   if (top !== undefined) return { layout: 'top', picture: top.picture }
-  return fitScreens({ width: area.width, height: area.height - ROOM_BAR }, BLACK2.screens, asked)
+  return fitScreens({ width: area.width, height: area.height - bar }, BLACK2.screens, asked)
 }
 
 /** Fits the screens into the stage at each size of the frame and each view; `look` hands the layout

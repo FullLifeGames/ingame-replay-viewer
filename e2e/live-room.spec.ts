@@ -11,6 +11,7 @@ import type { ViteDevServer } from 'vite'
 import { startGen5Server } from '../scripts/gen5-serve.ts'
 import { HEADER_SIZE } from '../src/gen5/nds-header.ts'
 import { RELAY_KEYS } from '../src/live/relay.ts'
+import { barFor } from '../src/web/live/room-narrow.ts'
 import { ROOM_BAR, ROOM_QUERY } from '../src/web/live/room-port.ts'
 import { refusedLine } from '../src/web/gen5/live-words.ts'
 import { NO_WEBGL, START_SOUND } from '../src/web/gen5/room-note.ts'
@@ -150,9 +151,10 @@ test('shows both screens whole at every size, and changes their layout in play',
       .toBeLessThan(0.02)
     const box = await canvas.boundingBox()
     if (box === null) throw new Error('no canvas')
-    const area = { width: frame.width, height: frame.height - ROOM_BAR }
+    const bar = barFor(frame.width)
+    const area = { width: frame.width, height: frame.height - bar }
     expect(box.x, name).toBeGreaterThanOrEqual(frame.left)
-    expect(box.y, name).toBeGreaterThanOrEqual(frame.top + ROOM_BAR)
+    expect(box.y, name).toBeGreaterThanOrEqual(frame.top + bar)
     expect(box.x + box.width, name).toBeLessThanOrEqual(frame.left + frame.width)
     expect(box.y + box.height, name).toBeLessThanOrEqual(frame.top + frame.height)
     // As large as the area takes them, but for the cut to whole pixels.

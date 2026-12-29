@@ -117,6 +117,24 @@ describe('Emerald in the battle room (#248)', () => {
     expect(canvas.style).toMatchObject({ left: '0px', top: '21px', height: '320px' })
   })
 
+  // Scene: a window of 640 px, where the new client leaves a frame 360 px wide (#270).
+  it('shows the picture at the full width of a narrow frame, under a bar of two rows', async () => {
+    const { page, canvas } = inFrame()
+    Object.assign(page.root, { clientWidth: 356, clientHeight: 355 })
+    await looks()
+    expect([[...page.root.classes], page.properties.get('--room-bar')]).toEqual([
+      ['in-room', 'bar-narrow'],
+      '84px',
+    ])
+    expect(canvas.style.width).toBe('356px')
+    Object.assign(page.root, { clientWidth: 640, clientHeight: 364 })
+    await looks()
+    expect([[...page.root.classes], page.properties.get('--room-bar')]).toEqual([
+      ['in-room'],
+      '44px',
+    ])
+  })
+
   // An empty canvas is a black box on the stage, across the prompt's sentence.
   it('shows no picture before the game started', async () => {
     const { canvas, starts } = inFrame()
