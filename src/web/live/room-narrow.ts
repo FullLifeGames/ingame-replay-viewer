@@ -3,7 +3,8 @@
 // lines get a row of their own over the buttons, and the bar is higher; the picture is as wide as
 // the page, so it loses nothing there while the height has room. The height goes by the width alone,
 // so no line and no button moves the picture. Beside the picture the bar keeps its own form
-// (room.css). The add-on knows nothing of it and places the frame with ROOM_BAR.
+// (room.css). The add-on hides a frame no higher than ROOM_BAR, and reads the height here to size
+// the larger frame (../addon/room-large.ts).
 import { ROOM_BAR } from './room-port.ts'
 
 /** The widths of the page from which the bar takes one row, and two; under them it takes three. Under
