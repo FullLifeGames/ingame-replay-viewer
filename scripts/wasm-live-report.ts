@@ -1,7 +1,8 @@
-// What a run of the module's live battle (scripts/wasm-live.ts, #194) says at its end, and the
-// scenes it must have held (#230).
+// What a run of the module's live battle (scripts/wasm-live.ts, #194) says at its end, the scenes
+// it must have held (#230), and the picture that must stay after the end (#271).
+import type { Frame } from './rom-shot-probes.ts'
 import { HELD_FRAMES } from './wasm-live-held.ts'
-import type { LiveResult } from './wasm-live-run.ts'
+import { LAST_FRAME, type LiveResult } from './wasm-live-run.ts'
 
 /** The turn at which each scene came first, for a run that names them. */
 const turnsOf = (when: NonNullable<LiveResult['when']>): string =>
@@ -16,7 +17,7 @@ const missingIn = (scenes: LiveResult['scenes']): string[] =>
 function leftOut({ faintedStatuses }: LiveResult['parties']): string {
   return (
     `NOT COMPARED: the status and maximum HP of ${String(faintedStatuses)} fainted Pokémon, ` +
-    'the form of one that Mega Evolved or burst, and the parties after the last menu, which has ' +
+    'the form of a foe that fainted after it Mega Evolved or burst, and the parties after the last menu, which has ' +
     'no request'
   )
 }
@@ -63,4 +64,14 @@ export function report({ scenes, parties, ...result }: LiveResult): string[] {
 export function checkScenes(name: string, scenes: LiveResult['scenes']): void {
   const missing = missingIn(scenes)
   if (missing.length > 0) throw new Error(`${name}: the battle held no ${missing.join(', ')}`)
+}
+
+/** Throws when the frame long after the end is of one colour, as after a fade to black: in live play
+ * the winner's trainer stays in the picture (#271). */
+export function checkLastFrame(name: string, frames: ReadonlyMap<string, Frame>): void {
+  const last = frames.get(LAST_FRAME)?.rgb
+  if (last === undefined) throw new Error(`${name}: the run kept no last frame`)
+  if (last.every((value, at) => value === last[at % 3])) {
+    throw new Error(`${name}: the last frame is of one colour`)
+  }
 }
