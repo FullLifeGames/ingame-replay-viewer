@@ -44,7 +44,10 @@ export const isOutrun = ({ request, log }: Running, now: LiveBattle): boolean =>
 
 /** What the progress reads of the page's live play. */
 interface Standing {
-  readonly battle: { readonly builds: number }
+  readonly battle: {
+    readonly builds: number
+    readonly battle: Pick<LiveBattle, 'request'>
+  }
   readonly files: unknown
   readonly begun: boolean
   readonly ended: boolean
@@ -55,6 +58,16 @@ interface Standing {
   readonly preview: boolean
   /** Whether a run waits for the player's pick at its menu. */
   readonly atPick: (running: Running) => boolean
+}
+
+/** Whether the game stands still while the other player picks a Pokémon (#267): the battle runs,
+ * no run is in hand, and the open request asks the player to wait. So the game has played all it
+ * has, and a knock-out is over before anything says what follows. */
+export function waitsForPick(player: Standing): boolean {
+  const { stopped, ended, begun, running, going, battle } = player
+  const free = running === undefined && going === undefined
+  const runs = begun && !ended && stopped === undefined
+  return runs && free && battle.battle.request?.requestType === 'wait'
 }
 
 /** Where `player` stands once the entry ended: at a menu, or playing blocks. */
@@ -76,6 +89,7 @@ export function progressOf(player: Standing): LiveProgress {
     ...phaseOf(player),
     ...(pressing && { pressing }),
     ...(going !== undefined && { going }),
+    ...(waitsForPick(player) && { waits: true }),
   }
 }
 

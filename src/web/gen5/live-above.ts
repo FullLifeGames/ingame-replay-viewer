@@ -1,10 +1,11 @@
-// The line directly above the game in live play (#185): a stop, or the wait after a pick that went
-// to Showdown. A pick counts as sent once the add-on says so, and only while its turn has not
+// The line directly above the game in live play (#185): a stop, the wait after a pick that went
+// to Showdown, or the wait for the other player's next Pokémon (#267). A pick counts as sent once the add-on says so, and only while its turn has not
 // reached the game. While a pick made among Showdown's own buttons answers the open request (#247),
 // the line says that. Once the player took the game's pick back with Showdown's Cancel, the line
-// says where to pick again (#260), and a refused Cancel brings the line of the sent pick back.
+// says where to pick again (#260), and a refused Cancel brings the line of the sent pick back. The
+// player says when the game stands still at that wait, and the line goes once it no longer does.
 import { ownStands } from '../../live/own-pick.ts'
-import { OWN_LINE, SENT_LINE, UNDONE_LINE } from './live-words.ts'
+import { OWN_LINE, PICK_WAITS, SENT_LINE, UNDONE_LINE } from './live-words.ts'
 
 /** The IDs of the open request and of the one that the game's last pick answered. */
 interface Requests {
@@ -19,6 +20,8 @@ export class AboveGame {
   /** The requests that a pick on Showdown answers, and whose pick a Cancel there took back. */
   private ownRequest: number | undefined
   private undoneRequest: number | undefined
+  /** Whether the game stands still while the other player picks a Pokémon. */
+  private standing = false
   /** The line as it stands. */
   private shown = ''
   private halted = false
@@ -55,10 +58,17 @@ export class AboveGame {
     this.follow()
   }
 
+  /** The game stands still at the other player's pick, or no longer does. */
+  waits(standing: boolean): void {
+    this.standing = standing
+    this.follow()
+  }
+
   /** The game goes on: more blocks, a menu or the end. */
   clear(): void {
     this.press = undefined
     this.wasSent = false
+    this.standing = false
     this.show(this.line())
   }
 
@@ -79,7 +89,8 @@ export class AboveGame {
     const { undoneRequest: undone } = this
     if (undone !== undefined && undone === open && undone === handed) return UNDONE_LINE
     if (this.wasSent) return SENT_LINE
-    return ownStands(this.ownRequest, open, handed) ? OWN_LINE : ''
+    if (ownStands(this.ownRequest, open, handed)) return OWN_LINE
+    return this.standing ? PICK_WAITS : ''
   }
 
   private show(line: string): void {

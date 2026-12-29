@@ -24,7 +24,14 @@ import { LiveCatchUp } from './live-catch-up.ts'
 import type { LiveDeps } from './live-deps.ts'
 import { LiveFollow } from './live-follow.ts'
 import { type Files, LiveLoad } from './live-load.ts'
-import { isAtPick, isOutrun, progressOf, renewed, type Running } from './live-progress.ts'
+import {
+  isAtPick,
+  isOutrun,
+  progressOf,
+  renewed,
+  type Running,
+  waitsForPick,
+} from './live-progress.ts'
 import {
   errorLine,
   LATE_LINE,
@@ -195,6 +202,7 @@ class LivePlayer {
     this.guarded(() => {
       this.advance()
     })
+    this.above.waits(waitsForPick(this))
   }
 
   private advance(): void {
