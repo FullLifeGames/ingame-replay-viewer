@@ -31,6 +31,7 @@ describe("the options of the run in Showdown's battle room (#247)", () => {
       minutes: 20,
       ratio: 2,
       pace: true,
+      held: false,
     })
   })
 

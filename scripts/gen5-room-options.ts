@@ -1,8 +1,8 @@
 // The options of the run with the real game in Showdown's battle room (#247,
 // scripts/gen5-room-run.ts): the browser, Showdown's client, the view the battle is played in
 // (#257), the format, the menus the player picks at, the seed, the frames' folder, the minutes, the
-// screen's pixel ratio, and in place of the battle's scenes the pace comparison or a reload of
-// Showdown's tab (#260).
+// screen's pixel ratio, and in place of the battle's scenes the pace comparison, a reload of
+// Showdown's tab (#260) or a stand at a knock-out (#267).
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -35,6 +35,9 @@ export interface RoomOptions {
   readonly pace: boolean
   /** The turn at whose menu the player reloads Showdown's tab, in place of the battle's scenes. */
   readonly reload?: number | undefined
+  /** Stand at a knock-out that Blue's team at level 1 cannot avoid, in place of the battle's
+   * scenes (#267). */
+  readonly held: boolean
 }
 
 const fault = (text: string) => new RangeError(`gen5-room-run: ${text}`)
@@ -92,6 +95,15 @@ function reloadOf(value: string | undefined, args: readonly string[]): number | 
   return turn
 }
 
+/** Whether `--held` was given. It picks once and plays a single in the top screen. */
+function heldOf(held: boolean, format: string, args: readonly string[]): boolean {
+  if (!held) return false
+  const other = ['--view', '--turns', '--pace', '--reload'].find((name) => args.includes(name))
+  if (other !== undefined) throw fault(`--held plays its own pick, without ${other}`)
+  if (format === DOUBLES_FORMAT) throw fault(`--held plays ${PRACTICE_FORMAT} alone`)
+  return true
+}
+
 /** The run's options from its command line `args`. */
 export function roomOptions(args: readonly string[]): RoomOptions {
   const { values } = parseArgs({
@@ -108,6 +120,7 @@ export function roomOptions(args: readonly string[]): RoomOptions {
       ratio: { type: 'string', default: '1' },
       pace: { type: 'boolean', default: false },
       reload: { type: 'string' },
+      held: { type: 'boolean', default: false },
     },
   })
   const browser = browserOf(values.browser)
@@ -123,5 +136,6 @@ export function roomOptions(args: readonly string[]): RoomOptions {
     ratio,
     pace: values.pace,
     reload: reloadOf(values.reload, args),
+    held: heldOf(values.held, values.format, args),
   }
 }

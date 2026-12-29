@@ -48,6 +48,9 @@ export const ROOM_CHECKS = {
     'full screen from the top screen shows both screens beside each other over the whole page, ' +
     'and the top screen comes back after it',
   ...RELOAD_CHECKS,
+  heldKo: 'at a held knock-out the server’s log shows the faint, and Blue is asked',
+  heldWords: 'the line of the wait comes once the turn has played, and stands',
+  heldNext: 'Blue picks, Red’s next menu opens and the line is gone',
   reloadWords: 'on the way the bar says that Black 2 catches up, and the cover names the turn',
   reloadSilent: 'under the cover the game is silent',
   reloadGame: 'with both screens a pick by taps in the game stands in the server’s log',
@@ -128,9 +131,13 @@ const RELOAD: Wanted = {
   reloadTop: 1,
 }
 
-type Played = Pick<RoomOptions, 'turns' | 'view' | 'format' | 'reload'>
+const HELD: Wanted = { topPlace: 1, heldKo: 1, heldWords: 1, heldNext: 1 }
 
-const tableOf = ({ view, format, reload }: Played): Wanted => {
+type Played = Pick<RoomOptions, 'turns' | 'view' | 'format' | 'reload'> &
+  Partial<Pick<RoomOptions, 'held'>>
+
+const tableOf = ({ view, format, reload, held }: Played): Wanted => {
+  if (held === true) return HELD
   if (reload !== undefined) return RELOAD
   if (view === 'both') return BOTH
   return format === 'gen5ou' ? TOP : DOUBLE

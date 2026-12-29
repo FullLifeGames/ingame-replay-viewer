@@ -17,6 +17,9 @@
 // With `--reload <turn>` it plays up to that turn's menu, reloads Red's Showdown tab and presses the
 // button again (#260, gen5-room-reload.ts), in place of the scenes and the second battle.
 //
+// With `--held` Blue's team stands at level 1. Red's first pick knocks out its lead, Blue holds its
+// own until the line says the wait, and the run ends after the next menu (#267, gen5-room-held.ts).
+//
 // With `--pace` it plays no scene and compares the game's pace in the frame with a tab of its own
 // (gen5-room-pace.ts). `--ratio 2` is a screen of two device pixels per CSS pixel, in Chromium.
 //
@@ -29,7 +32,7 @@
 // Usage: GEN5_DUMP=<path> [LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1700x1000x24"]
 //        node scripts/gen5-room-run.ts [--browser firefox|chromium] [--client old|new]
 //        [--view top|both] [--format gen5ou|gen5doublesou] [--turns 5, a double's 2] [--seed 7]
-//        [--frames <dir>] [--minutes 45] [--ratio 1] [--pace] [--reload <turn>]
+//        [--frames <dir>] [--minutes 45] [--ratio 1] [--pace] [--reload <turn>] [--held]
 import { join } from 'node:path'
 
 import { runnerImport } from 'vite'
@@ -41,7 +44,7 @@ import {
   startRoomStack,
   stopRoomStack,
 } from '../e2e/live-room-stack.ts'
-import { battle, bothWindows, onePc } from '../e2e/live-room-windows.ts'
+import { battle, bothWindows, leads, onePc } from '../e2e/live-room-windows.ts'
 import type { Tabs } from '../e2e/live-tabs.ts'
 import { DOUBLES_FORMAT } from '../src/web/practice/live-names.ts'
 import type { OpenMenu } from './gen5-live-practice-steps.ts'
@@ -59,6 +62,7 @@ import {
 } from './gen5-room-battle.ts'
 import { DESKTOP, startBrowser } from './live-room-browser.ts'
 import { endBattle, secondBattle } from './gen5-room-end.ts'
+import { HELD_FOE, playHeld } from './gen5-room-held.ts'
 import { watchMemory } from './live-room-memory.ts'
 import { roomOptions, type RoomOptions } from './gen5-room-options.ts'
 import { comparePace } from './gen5-room-pace.ts'
@@ -71,6 +75,7 @@ import { playTop } from './gen5-room-top.ts'
 import { setView, viewFault } from './gen5-room-views.ts'
 import { PAGE_HOST } from './gen5-shot-browser.ts'
 import { checkOutside, namedDump, watchPage } from './live-room-outside.ts'
+import { challenge } from './live-room-view.ts'
 import { watchdog } from './live-run-end.ts'
 import { LIVE_FOLDERS } from './live-serve.ts'
 import type * as LiveTeams from './live-teams.ts'
@@ -123,6 +128,10 @@ async function play(run: RoomRun, first: RoomBattle, team: LiveTeams.PackedTeam)
     return
   }
   await run.shots.both('both-windows')
+  if (run.options.held) {
+    await playHeld(first, open)
+    return
+  }
   await scenes(first, open)
   checkLoads(first, 'after the last turn')
   const { checked, same: alike } = first.ctx.parties
@@ -145,6 +154,23 @@ async function pace(run: RoomRun, first: RoomBattle, tabs: Tabs, page: string): 
   // The comparison's figures are of both screens.
   await showBoth(first)
   await comparePace(first, tabs, page)
+}
+
+/** The battle between the windows: both with `team`, or with `--held` Blue with its own. */
+async function firstBattle(
+  { client, held }: RoomOptions,
+  { red, blue }: Pick<RoomRun, 'red' | 'blue'>,
+  team: LiveTeams.PackedTeam,
+): Promise<void> {
+  if (held) {
+    await challenge({ red, blue, client, blueTeam: HELD_FOE }, team)
+    await leads(client, [red, blue], { format: team.format })
+    return
+  }
+  // The doubles team holds a Zoroark, and Showdown's clients ask a team with Illusion for the
+  // order of all six.
+  const places = team.format === DOUBLES_FORMAT ? [0, 1, 2, 3, 4, 5] : undefined
+  await battle(client, red, blue, { ...team, places })
 }
 
 /** The browser's part: both windows, the first battle, then the scenes or the pace. */
@@ -171,10 +197,7 @@ async function inBrowser(
       window.on('crash', () => errors.push('a window crashed'))
       await setSize(window, DESKTOP)
     }
-    // The doubles team holds a Zoroark, and Showdown's clients ask a team with Illusion for the
-    // order of all six.
-    const places = options.format === DOUBLES_FORMAT ? [0, 1, 2, 3, 4, 5] : undefined
-    await battle(options.client, red, blue, { ...team, places })
+    await firstBattle(options, { red, blue }, team)
     await red.bringToFront()
     const shots = roomShots({ red, blue, setSize, folder: options.frames })
     const prng = module.practicePrng(options.seed)
