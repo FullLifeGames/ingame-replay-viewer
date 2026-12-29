@@ -31,7 +31,7 @@
 
 import type { Followed as Battle } from '../../live/follow'
 import { RELAY_KEYS, sameBattle } from '../../live/relay'
-import { type Buttons, ROOM_BAR, type StandWord, type ViewWord } from '../live/room-port'
+import { type Buttons, ROOM_BAR, type ViewWord } from '../live/room-port'
 import { addonOf } from './page'
 import type { FrameHeard, FramePlace, ViewFrame } from './room-frame'
 import type { RoomHalf } from './room-half'
@@ -40,7 +40,8 @@ import type { RoomGame } from './room-game'
 import { buttonPlace, cutAbove, placeRoom } from './room-place'
 import type { Box, RoomView, Size, Stand } from './room-place'
 import type { ShowdownSound } from './room-sound'
-import { buttonsOf, reachOf, screensOf, standOf } from './room-stand'
+import { reachOf, screensOf } from './room-stand'
+import { tellAgain, tellButtons, tellEnd, tellStand, type Told } from './room-tell'
 import { type Begin, begins, keepsClear, REJOIN_MS } from './room-wait'
 
 export type { Battle }
@@ -93,10 +94,9 @@ export interface ViewParts {
 }
 
 /** The frame that is there, for its one room. */
-interface Held extends Begin {
+interface Held extends Begin, Told {
   /** The server may give the room another ID. */
   room: string
-  readonly game: RoomGame
   readonly frame: ViewFrame
   /** The player went back to Showdown's view. */
   off: boolean
@@ -112,14 +112,6 @@ interface Held extends Begin {
   begun: boolean
   /** The page's last word on the screens it shows; none from Emerald's page and an older one. */
   view: ViewWord | undefined
-  /** The page's last word on where both screens stand, and where they stand by it; none for a page
-   * that says nothing of it. */
-  asked: StandWord | undefined
-  stand: Stand | undefined
-  /** Where Showdown's buttons stood at the last open request. */
-  buttons: Buttons | undefined
-  /** The page heard that the battle ended (#260). */
-  ended: boolean
   shown: boolean
   /** The game had the keys when it was last in sight, or gets them once it is. */
   keys: boolean
@@ -224,29 +216,6 @@ function isAway({ parts }: View, held: Held, { overlaid }: RoomSight): boolean {
   return held.off || clear
 }
 
-/** Tells the page of a game with two screens where Showdown's buttons stand, once per change. */
-function tellButtons(held: Held, sight: RoomSight | undefined): void {
-  const now = buttonsOf(held.buttons, sight?.buttons)
-  if (held.game.screens.count === 1 || now === undefined || now === held.buttons) return
-  held.buttons = now
-  held.frame.say(now)
-}
-
-/** Tells a page that asks where both screens stand, once per change. */
-function tellStand({ parts }: View, held: Held): void {
-  const now = standOf(held.asked, parts.size(), held.buttons)
-  if (now === held.stand) return
-  held.stand = now
-  if (now) held.frame.say(now)
-}
-
-/** Tells the page once that its battle ended: one that still asks for its game file has not joined. */
-function tellEnd({ battle }: View, held: Held): void {
-  if (held.ended || battle?.room !== held.room || !battle.ended) return
-  held.ended = true
-  held.frame.say('ended')
-}
-
 /** What the frame shows now, as its place depends on it. */
 const shownOf = ({ game, view, begun, stand }: Held, sight: RoomSight) => {
   const screens = screensOf(game.screens, view)
@@ -259,8 +228,8 @@ function followFrame(view: View, held: Held): Box | undefined {
   const starts = begins(held, battle, parts.now())
   const sight = parts.sight(held.room)
   tellButtons(held, sight)
-  tellStand(view, held)
-  tellEnd(view, held)
+  tellStand(held, parts.size())
+  tellEnd(held, battle)
   const at = sight && placeOf(view, sight, shownOf(held, sight), held.stand)
   if (sight === undefined || at === undefined) {
     hide(view, held)
@@ -323,9 +292,7 @@ function begin(view: View, room: string, game: RoomGame): void {
       held.answeredAt = view.parts.now()
       if (!held.shown) frame.say('hidden')
       else if (held.keys) frame.focus()
-      if (held.buttons !== undefined) frame.say(held.buttons)
-      if (held.stand !== undefined) frame.say(held.stand)
-      if (held.ended) frame.say('ended')
+      tellAgain(held)
     },
     back: () => {
       held.off = true
