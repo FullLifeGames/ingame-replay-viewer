@@ -26,6 +26,8 @@ describe("Showdown's view after the close", () => {
     [{ muted: true }, "Showdown's sound is not as before"],
     [{ scene: { ...SCENE, left: 40 } }, 'the scene was at'],
     [{ scene: undefined }, 'the scene was at'],
+    // Scene: the frame is gone, and the chat still begins where the larger frame ended (#268).
+    [{ larger: { width: 772, buttons: 627 } }, 'the column is still 772 px wide'],
   ])('names what differs: %j', (change, fault) => {
     const faults = viewFaults(view, { ...view, ...change })
     expect(faults).toHaveLength(1)

@@ -161,7 +161,9 @@ export async function backToShowdown({ run, room, game }: Battle): Promise<void>
     return (await seen({ s: red, room })).frame === undefined
   })
   const view = await seen({ s: red, room })
-  report.check('away', view.scene !== undefined, `the scene at ${JSON.stringify(view.scene)}`)
+  const wide = view.larger === undefined ? '' : ', the column still wide'
+  const away = view.scene !== undefined && view.larger === undefined
+  report.check('away', away, `the scene at ${JSON.stringify(view.scene)}${wide}`)
   await shot(run, 'hidden')
 }
 
