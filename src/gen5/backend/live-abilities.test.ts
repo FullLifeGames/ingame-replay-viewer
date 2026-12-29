@@ -142,6 +142,15 @@ describe('the ability of a pop-up', () => {
     expect(shown(replay)).toEqual(named('far', 2, 'Imposter', 'Imposter'))
   })
 
+  // Scene: the player's Trick meets a foe's Sticky Hold that no line showed: the log says immune
+  // and names no ability.
+  it('is Sticky Hold on the pop-up that Trick meets, whose line names none', () => {
+    const tricky = setOf('Blissey', ['Trick'], { ability: 'Natural Cure', item: 'Leftovers' })
+    const muk = mon('Muk', ['Splash'], 'Sticky Hold')
+    const { replay } = played({ p1: [tricky], p2: [muk] }, [['move 1', 'move 1']])
+    expect(shown(replay)).toEqual(named('far', 0, 'Sticky Hold'))
+  })
+
   // Scene: the page jumps past the Ditto's first stay, and its second pop-up opens after the jump.
   it('is Imposter after a jump past the first stay', () => {
     const { replay } = played(DITTO_TWICE, FOE_SWAPS)

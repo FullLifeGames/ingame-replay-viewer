@@ -3,7 +3,8 @@
 // again after the Pokémon left and came back, and a copy's as its target held it. So the live build
 // follows what the client holds, command by command, and before a pop-up whose line of the log
 // names another ability it gives the Pokémon that one, through the command that ends Trace's
-// sequence (abilities.ts). The change reads the line of its pop-up and the commands before it, so
+// sequence (abilities.ts). Where the line names none, as Trick's into Sticky Hold, the pop-up's
+// command names it (absorb.ts). The change reads the line of its pop-up and the commands before it, so
 // the blocks the game played stay as they were. Pure: every number of the game comes in from
 // build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
@@ -34,7 +35,7 @@ export function heldAbilities(
 const abilityOf = (effect: Effect | undefined) =>
   effect?.kind === 'ability' ? effect.name : undefined
 
-/** The ability that an event names for its pop-up: the effect behind it where that is an ability
+/** The ability that an event names for its pop-up, where the pop-up's command names none: the effect behind it where that is an ability
  * (Trace's line gives Trace), else the ability an ability's line shows, else the effect or reason
  * of the line. */
 function namedBy(event: ScriptEvent): string | undefined {
@@ -73,7 +74,7 @@ class Abilities {
     const [monId = NaN, value] = command.args
     switch (command.command) {
       case 'SC_ABILITY_POPUP_IN': {
-        return this.popup(command, named)
+        return this.popup(command, command.ability ?? named)
       }
       case 'SC_OP_CHANGE_ABILITY':
       case 'SC_CHANGE_ABILITY': {

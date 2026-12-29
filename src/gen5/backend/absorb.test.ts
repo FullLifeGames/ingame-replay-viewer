@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { scriptOf } from '../../script/testing.ts'
 import type { ServerCommand } from '../server-cmd.ts'
+import { gen5Ability } from './names.ts'
 import { ABSORB_SEQUENCES } from './absorb.ts'
 import { GEN5_EFFECT_LINES } from './effect-lines.ts'
 import { cmd, constant, effectWrites, NEAR, writtenAt } from './effect-testing.ts'
@@ -161,7 +162,9 @@ describe('Sticky Hold against Trick', () => {
       `|move|p2a: Tyranitar|${move}|p1a: Gastrodon`,
       '|-immune|p1a: Gastrodon',
     )
-    expect(writtenAt(all, 2)).toEqual(popup(GASTRODON, set('noEffect', GASTRODON)))
+    // The line names no ability, so the pop-up's command does (#272).
+    const [open, ...rest] = popup(GASTRODON, set('noEffect', GASTRODON))
+    expect(writtenAt(all, 2)).toEqual([{ ...open, ability: gen5Ability('Sticky Hold') }, ...rest])
   })
 
   it('leaves an immunity to Trick of a Pokémon that cannot hold Sticky Hold', () => {
