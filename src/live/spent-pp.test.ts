@@ -47,11 +47,12 @@ function compare(game: Gen9Game, log: string) {
   })
 }
 
-/** A game of the two parties, each with its Team Preview answered in the parties' order. */
+/** A game of the two parties, each with its Team Preview, where there is one, answered in the
+ * parties' order. */
 function game(near: PokemonSet[], far: PokemonSet[], format = 'gen9customgame'): Gen9Game {
   const battle = new Gen9Game({ p1: near, p2: far }, format)
   const order = (team: PokemonSet[]) => `team ${team.map((_, at) => at + 1).join('')}`
-  battle.choose(order(near), order(far))
+  if (battle.live.p1.request?.requestType === 'team') battle.choose(order(near), order(far))
   return battle
 }
 
@@ -70,6 +71,8 @@ function played(battle: Gen9Game, turns: readonly (readonly [string, string?])[]
 
 const withAbility = (set: PokemonSet, ability: string): PokemonSet => ({ ...set, ability })
 const withItem = (set: PokemonSet, item: string): PokemonSet => ({ ...set, item })
+
+const SUICUNE = withAbility(setOf('Suicune', ['Calm Mind']), 'Pressure')
 
 describe('the PP that the log spent (#271)', () => {
   it('counts a move twice against Pressure', () => {
@@ -133,6 +136,37 @@ describe('the PP that the log spent (#271)', () => {
       ['move 2', 'move 1'],
     ] as const
     expect(played(battle, turns)).toEqual({ Mew: [1, 0] })
+  })
+
+  it('counts what a copy by Transform spent of the copied moves until it leaves', () => {
+    const near = [setOf('Mew', ['Transform', 'Tackle']), setOf('Chansey', ['Splash'])]
+    const battle = game(near, [setOf('Snorlax', ['Splash', 'Tackle'])])
+    const copied = () => spentPp(battle.live.p1.log).copied?.(0, ['Splash', 'Tackle'])
+
+    battle.choose('move 1', 'move 1')
+    expect(copied()).toEqual([0, 0])
+    battle.choose('move 2', 'move 1')
+    expect(copied()).toEqual([0, 1])
+    battle.choose('switch 2', 'move 1')
+    expect(copied()).toBeUndefined()
+  })
+
+  it('counts a Pursuit that catches a switching foe', () => {
+    const battle = game(
+      [setOf('Tyranitar', ['Pursuit', 'Splash'])],
+      [setOf('Gengar', ['Splash']), setOf('Snorlax', ['Splash'])],
+      'gen9nationaldex',
+    )
+
+    expect(played(battle, [['move 1', 'switch 2']])).toEqual({ Tyranitar: [1, 0] })
+  })
+
+  // In Gen 3 no line names a foe's Pressure, so the species tells it.
+  it('counts a move twice against a Pressure that only the species shows, in Gen 3', () => {
+    const battle = game([setOf('Snorlax', ['Body Slam'])], [SUICUNE], 'gen3customgame')
+
+    expect(battle.live.p1.log).not.toContain('Pressure')
+    expect(played(battle, [['move 1', 'move 1']])).toEqual({ Snorlax: [2] })
   })
 
   it('counts a disguised Zoroark’s move for the Zoroark', () => {
