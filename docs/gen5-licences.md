@@ -59,7 +59,7 @@ The script needs `make`, `python3` and `7z` on Linux x86-64, and the repositorie
 - **The stamp.** The script writes the build's name, those flags, the viewer's commit and the day into the core's archive as `viewer.json`. EmulatorJS passes over the file. The licences page reads it from the core the page sends. Commit before you build: a stamp from a tree with changes makes the page say so.
 - **The components.** Our core's row names the five components of the published one, Emscripten's runtime and zlib among them, with the same licences, notices and sources.
 - **The snapshot.** The build of the page copies the core into `build/gen5/page/`, beside the licences page that describes it. A core you build later reaches the visitor with the next build of the page. The dev server takes the newest core and writes its licences page at each request.
-- **Without it.** Where nobody has built our core, the page runs the published one from our own server. The status line and the speed line say so, and the licences page does not name ours. A core without a stamp stops the build of the page with the script's name.
+- **Without it.** Where nobody has built our core, the page runs the published one from our own server. The speed line says so, and on a replay the status line does too. The licences page does not name ours. A core without a stamp stops the build of the page with the script's name.
 
 CI builds no core. `scripts/gen5-core-commits.test.ts` finds the commits of melonDS and RetroArch, the compiler's LLVM commit and zlib's version in our core's bytes too, on a machine that holds it.
 
