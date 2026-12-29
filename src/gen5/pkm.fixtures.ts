@@ -135,7 +135,7 @@ export const rowPids = (pkm: PkmNumbers): number[] =>
 export const TERMINATOR = 0xfff0
 
 /** The invented format of the backend's Pokémon (src/gen5/backend/party-mon.ts) and the moment
- * script's team (scripts/gen5-moment-team.ts): its natures and Hardy, every type, the format's "no
+ * script's team (scripts/gen5-moment-team.ts): its natures and every other one, every type, the format's "no
  * item" and "no ability", and a party of seven, each under a number of its own. Species, moves, items and
  * abilities go by @pkmn's dex numbers. */
 export const TEAM_PKM: PkmNumbers = {
@@ -144,6 +144,9 @@ export const TEAM_PKM: PkmNumbers = {
   items: { ...PKM.items, ITEM_NONE: 11 },
   abilities: { ...PKM.abilities, ABILITY_NONE: 12 },
   natures: {
+    ...Object.fromEntries(
+      [...gen5.natures].map(({ name }, i) => [`NATURE_${name.toUpperCase()}`, 0x70 + i]),
+    ),
     ...PKM.natures,
     NATURE_MODEST: 41,
     NATURE_TIMID: 42,
