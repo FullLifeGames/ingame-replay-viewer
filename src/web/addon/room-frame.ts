@@ -7,6 +7,7 @@
 import {
   handPort,
   SHOWDOWNS_VIEW,
+  type SizeWord,
   type StandWord,
   type ToPage,
   type ViewWord,
@@ -40,6 +41,8 @@ export interface FrameHeard {
   readonly view: (view: ViewWord) => void
   /** The page says where the player wants both screens. */
   readonly stand: (word: StandWord) => void
+  /** The page says which size the player wants. */
+  readonly size: (word: SizeWord) => void
 }
 
 /** The frame with our live page (room-frame.ts). */
@@ -150,6 +153,7 @@ function pageFrame(
       waits: heard.waits,
       view: heard.view,
       stand: heard.stand,
+      size: heard.size,
     },
   })
   const start = () => {

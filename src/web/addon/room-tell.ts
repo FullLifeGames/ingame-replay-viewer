@@ -34,6 +34,17 @@ export interface Told {
   ended: boolean
 }
 
+/** What a frame's page heard and asked for as the frame opens. */
+export const UNTOLD = {
+  view: undefined,
+  unanswered: 0,
+  asked: undefined,
+  stand: undefined,
+  buttons: undefined,
+  insideAt: 0,
+  ended: false,
+} satisfies Partial<Told>
+
 /** Says where the buttons stand to the page of a game with two screens. One that never said which
  * it shows answers nothing. */
 function sayButtons(held: Told): void {
