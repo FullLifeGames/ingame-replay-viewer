@@ -15,7 +15,8 @@
 // The end of a replay (#20, #91). The win line starts the victory music, and after END the outro
 // runs as gBattleMainFunc: every mon still out goes back into its ball, the loser's first, the
 // winner's trainer slides in, the scene holds for two seconds, and the screen and the music fade to
-// black. A tie or an unknown end has no winner: no trainer slides in, and the battle music plays on
+// black. In a live stream the music alone fades, and the last picture stays: the player looks at it
+// until the page is left (#271). A tie or an unknown end has no winner: no trainer slides in, and the battle music plays on
 // until the fade. END stops the low-HP beep for every outcome. An unknown end, a log cut short,
 // empties the text box, while a tie keeps its tie line as a win keeps its win line. A mon that a
 // move left hidden shows again before the first mon goes back. END has counted as done and
@@ -36,6 +37,7 @@ struct ReplayOutro
     u8 step;
     u8 outcome;      // REPLAY_OUTCOME_*
     u8 positionsOut; // a bit for each REPLAY_POSITION_* whose battler is out
+    bool8 live;      // the player's own battle, whose last picture stays
 };
 
 // Each step runs once no controller is busy and no wait runs, and returns TRUE when it is done.
@@ -117,12 +119,13 @@ static void ShowHiddenMons(void)
 // so END stops the beep for every outcome, as a win's line did already. The last line of a log cut
 // short belongs to a battle that goes on, so the box empties as FLUSH_TEXT_BOX empties it. The
 // hidden mons show on END's frame, and the outro's first step waits for the controllers.
-void Replay_StartOutro(u32 outcome, u32 positionsOut)
+void Replay_StartOutro(u32 outcome, u32 positionsOut, bool32 live)
 {
     BattleStopLowHpSound();
     memset(&sOutro, 0, sizeof(sOutro));
     sOutro.outcome = outcome;
     sOutro.positionsOut = positionsOut;
+    sOutro.live = live;
     if (outcome == REPLAY_OUTCOME_UNKNOWN)
         Replay_FlushTextBox();
     ShowHiddenMons();
@@ -214,7 +217,8 @@ static bool32 Outro_Hold(void)
 
 static bool32 Outro_Fade(void)
 {
-    BeginNormalPaletteFade(PALETTES_ALL, OUTRO_FADE_DELAY, 0, 16, RGB_BLACK);
+    if (!sOutro.live)
+        BeginNormalPaletteFade(PALETTES_ALL, OUTRO_FADE_DELAY, 0, 16, RGB_BLACK);
     FadeOutBGM(OUTRO_MUSIC_FADE_SPEED);
     return TRUE;
 }
