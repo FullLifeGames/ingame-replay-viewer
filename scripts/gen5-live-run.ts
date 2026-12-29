@@ -7,12 +7,8 @@
 import type { Protocol } from '@pkmn/protocol'
 import type { PokemonSet } from '@pkmn/sim'
 
-import {
-  liveStart,
-  type LiveStart,
-  ownDisguises,
-  partiesAt,
-} from '../src/gen5/backend/live-replay.ts'
+import { meetFoes, wholeNear } from '../src/gen5/backend/live-random.ts'
+import { type LiveStart, ownDisguises, partiesAt } from '../src/gen5/backend/live-replay.ts'
 import { LiveGame } from '../src/gen5/backend/live-testing.ts'
 import { writeScript } from '../src/gen5/backend/moves.ts'
 import { baseSpecie } from '../src/gen5/backend/names.ts'
@@ -25,6 +21,7 @@ import type { Player } from '../src/script/types.ts'
 import { buildBattleScript } from '../src/script/build.ts'
 import { scaleHp } from '../src/script/hp-scale.ts'
 import type { BattleScript } from '../src/script/events.ts'
+import { startIn } from '../src/web/gen5/live-joins.ts'
 import { heldBySim, type SimIllusion, watchIllusion } from './gen5-live-illusion.ts'
 
 /** Four numbers of a seed in the simulator's form. */
@@ -86,9 +83,10 @@ export class RunBase<Scene extends string> {
     return trueLog(truth, log)
   }
 
-  /** The battle script of `log` as the page builds it. */
+  /** The battle script of `log` as the page builds it, with the whole near team. */
   private scriptOf(log: string): BattleScript {
-    return buildBattleScript(this.trued(log).log, 'p1')
+    const script = buildBattleScript(this.trued(log).log, 'p1')
+    return wholeNear(script, truthOf(this.first).members)
   }
 
   /** What the backend says of the near Zoroark's disguise in the battle so far: whether the game
@@ -106,7 +104,7 @@ export class RunBase<Scene extends string> {
   /** The battle's start as the page fixes it. */
   private startOf(numbers: ReplayNumbers): LiveStart {
     const { log, request } = this.first
-    this.start ??= liveStart(this.scriptOf(log), request, numbers, this.room)
+    this.start ??= startIn(this.room, this.scriptOf(log), request, numbers)
     return this.start
   }
 
@@ -114,7 +112,8 @@ export class RunBase<Scene extends string> {
    * the backend's battle state holds after the log's last line. */
   orders(numbers: ReplayNumbers): { request: string[]; near: number[]; far: number[] } {
     const script = this.scriptOf(this.game.live.p1.log)
-    const { orders } = writeScript(script, numbers, partiesAt(script, this.startOf(numbers)))
+    const { start } = meetFoes(script, this.startOf(numbers), numbers)
+    const { orders } = writeScript(script, numbers, partiesAt(script, start))
     const last = orders.at(-1)
     const pokemon = this.game.live.p1.request?.side?.pokemon ?? []
     const request = pokemon.map((mon) => baseSpecie(mon.speciesForme).name)
