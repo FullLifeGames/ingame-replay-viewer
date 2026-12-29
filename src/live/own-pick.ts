@@ -11,9 +11,6 @@ import type { BattleValue, Relay } from './relay'
 /** All that leaves the wrapper: the player sent a move or a switch, or took the pick back. */
 export type OwnWord = 'picked' | 'undone'
 
-/** `replaced`: the add-on sent the game's pick, in place of any before it. */
-export type PickWord = OwnWord | 'replaced'
-
 /** The request a pick of the player's own answers, and the join it was made after: a join brings
  * the request again, and the server may hold no pick then. */
 export interface OwnPick {
@@ -26,6 +23,12 @@ export interface TakenBack extends OwnPick {
   readonly own: OwnPick | undefined
   /** The player pressed Cancel again before anything answered the first one. */
   readonly again?: true
+}
+
+/** The game's pick that the add-on sent, with the command it sent for it. The command stays in the
+ * tab: `battleValue` names the request alone. */
+export interface GamePick extends OwnPick {
+  readonly command: string
 }
 
 /** Showdown's answers to a cancel or a change it does not take: the choice it holds stands. */
@@ -56,32 +59,12 @@ export const undoneRequest = (relay: Relay): number | undefined => openRequest(r
 export const heldRequest = (relay: Relay): number | undefined =>
   undoneRequest(relay) === undefined ? openRequest(relay, relay.held) : undefined
 
-/** Behind the kind of the server's line that tells a joining player the choice it holds. */
-const HELD_CHOICE = /(?<=(?:^|\n)\|sentchoice\|)[^\n]+/g
-
-/** The text of an `|error|` line on a choice, its kind first. */
-const CHOICE_ERROR = /(?<=(?:^|\n)\|error\|)(\[\w+ choice\])[^\n]*/g
-
-/** Whether the add-on's last word for the open request is that it sent the game's pick, so that
- * Showdown's next refusal answers that one. */
-const gamePicked = (relay: Relay): boolean =>
+/** The command of the game's pick while the add-on's last word for the open request is that it sent
+ * it, so that Showdown's next refusal may answer that one; else none. */
+export const gameCommand = (relay: Relay): string | undefined =>
   openRequest(relay, relay.game) !== undefined && undoneRequest(relay) === undefined
-
-/**
- * The server's message as it leaves the Showdown tab, with no word on which pick the player made
- * there (#270). Of the choice that the server holds the bare line stays, which says that there is
- * one. A refused pick of the game's keeps its reason, for the game to say. Any other refusal keeps
- * its kind alone, since the reason can name the move or the Pokémon: the player may have typed the
- * choice, or picked in another tab, and the add-on saw neither. `relay` is the one before the
- * message, since a refusal ends the pick.
- */
-export function withoutPick(relay: Relay, body: string): string {
-  const told = body.replace(HELD_CHOICE, '')
-  if (gamePicked(relay)) return told
-  return told.replace(CHOICE_ERROR, (text, kind: string) =>
-    judged(text) === 'refused' ? kind : text,
-  )
-}
+    ? relay.game?.command
+    : undefined
 
 type Picks = Pick<Relay, 'own' | 'undone' | 'held' | 'game'>
 
@@ -116,10 +99,13 @@ const without = (relay: Relay): Relay =>
     ? relay
     : { ...relay, ...NO_PICKS }
 
-/** The relay after the add-on sent the game's pick for the open request. */
-function replaced(relay: Relay, request: number): Relay {
-  if (gamePicked(relay)) return relay
-  return { ...relay, ...NO_PICKS, game: { request, join: relay.joins } }
+/** The relay after the add-on sent `command`, the game's pick for the open request, in place of any
+ * pick before it. */
+export function gamePicked(relay: Relay, command: string, offline = false): Relay {
+  const { requestId, joins } = relay
+  if (offline || requestId === undefined) return without(relay)
+  if (gameCommand(relay) === command) return relay
+  return { ...relay, ...NO_PICKS, game: { request: requestId, join: joins, command } }
 }
 
 /** The relay after the player's Cancel. It counts whatever the tab knows of the pick, since the
@@ -138,7 +124,7 @@ function takenBack(relay: Relay, request: number): Relay {
  * made while the client is `offline` does not count: the client keeps it for later, when its turn
  * may be over.
  */
-export function ownPicked(relay: Relay, word: PickWord, offline = false): Relay {
+export function ownPicked(relay: Relay, word: OwnWord, offline = false): Relay {
   const { requestId, joins } = relay
   if (word === 'picked') {
     if (offline || requestId === undefined || ownRequest(relay) !== undefined) return relay
@@ -146,7 +132,7 @@ export function ownPicked(relay: Relay, word: PickWord, offline = false): Relay 
     return { ...relay, ...NO_PICKS, own }
   }
   if (offline || requestId === undefined) return without(relay)
-  return word === 'undone' ? takenBack(relay, requestId) : replaced(relay, requestId)
+  return takenBack(relay, requestId)
 }
 
 /** Where a pick was made that stands for the open request. It is `unknown` for one that the server

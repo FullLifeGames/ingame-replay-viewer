@@ -15,7 +15,7 @@
 
 import { hasLetGo, mayAnswerLeft, mayRejoin } from '../../live/claim'
 import { followedOf, missedJoin, rejoinOf, relayed } from '../../live/follow'
-import { ownPicked } from '../../live/own-pick'
+import { gamePicked, ownPicked } from '../../live/own-pick'
 import {
   battleValue,
   closing,
@@ -42,7 +42,7 @@ import type { Followed } from './followed'
 import { heldClaim, wantedAt, write } from './half'
 import type { Half } from './half'
 import { keepLock } from './tab-lock'
-import { isByAddon, noteRejoin, sendByAddon, withTabRejoin } from './tab-rejoin'
+import { noteRejoin, sendByAddon, sentByAddon, withTabRejoin } from './tab-rejoin'
 
 export interface Clock {
   now(): number
@@ -157,8 +157,13 @@ function hook(half: Half, win: ShowdownWindow): boolean {
     client,
     () => followedOf(half.relay)?.room,
     (word) => {
-      const said = isByAddon(client) ? 'replaced' : word
-      change(half, ownPicked(half.relay, said, isOffline(client)))
+      const [ours, offline] = [sentByAddon(client), isOffline(client)]
+      change(
+        half,
+        ours === undefined
+          ? ownPicked(half.relay, word, offline)
+          : gamePicked(half.relay, ours, offline),
+      )
     },
   )
   rejoin(half)

@@ -10,7 +10,8 @@
 
 import { messageOf } from './message'
 import type { Message } from './message'
-import { picksAfter, withoutPick } from './own-pick'
+import { picksAfter } from './own-pick'
+import { withoutPick } from './pick-reason'
 import { BATTLE_ROOM, isRecord, NO_RELAY, sameBattle } from './relay'
 import type { Command, Relay, TabUser } from './relay'
 import type { LogLine } from '../script/lines'

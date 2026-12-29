@@ -227,11 +227,24 @@ describe.each(SHAPES)('a pick among Showdown’s buttons, the client as %s', (sh
   )
 
   it('tells both pages why a pick of the game’s is refused', () => {
-    const why = "|error|[Unavailable choice] Can't move: Tyranitar's Surf is disabled"
+    const why = "|error|[Unavailable choice] Can't move: Dragonite's Splash is disabled"
     const { frame, tab, receive } = oneTab(shape)
     frame.choose('move 1|7')
     receive(inRoom(why))
     for (const page of [tab, frame]) expect(page.battle()?.messages.at(-1)).toBe(why)
+  })
+
+  // Scenes: the player types a move after the game's pick, or clicks one just before it.
+  it.each([true, false])('names no move of another pick beside the game’s, typed: %s', (typed) => {
+    const { click, frame, tab, receive } = oneTab(shape)
+    if (!typed) click('/choose move 2|7')
+    frame.choose('move 1|7')
+    if (typed) click('/move Surf')
+    receive(inRoom("|error|[Unavailable choice] Can't move: Dragonite's Surf is disabled"))
+    for (const page of [tab, frame]) {
+      expect(JSON.stringify(page.battle()?.messages)).not.toContain("Dragonite's Surf")
+      expect(JSON.stringify(page.battle())).not.toContain('/choose')
+    }
   })
 
   it('goes with the next turn’s request', () => {

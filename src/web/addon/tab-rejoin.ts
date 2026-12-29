@@ -20,21 +20,23 @@ interface Asked {
 
 const asked = new WeakMap<Client, Asked>()
 
-const sending = new WeakSet<Client>()
+const sending = new WeakMap<Client, string>()
 
 /** Hands a command of the add-on's to the client's `send`, marked as such while it runs. */
 export function sendByAddon(client: Client, { text, room }: Command): void {
-  const marked = sending.has(client)
-  sending.add(client)
+  const before = sending.get(client)
+  sending.set(client, text)
   try {
     client.send(text, room)
   } finally {
-    if (!marked) sending.delete(client)
+    if (before === undefined) sending.delete(client)
+    else sending.set(client, before)
   }
 }
 
-/** Whether the command that goes through `client`'s `send` now is the add-on's own. */
-export const isByAddon = (client: Client): boolean => sending.has(client)
+/** The add-on's own command that goes through `client`'s `send` now, or none: one of the player's
+ * is never told. */
+export const sentByAddon = (client: Client): string | undefined => sending.get(client)
 
 /** Whether `text` is the server's answer to a join of `room`. */
 function answers(text: string, room: string): boolean {
