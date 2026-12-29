@@ -213,6 +213,27 @@ describe.each(SHAPES)('a pick among Showdown’s buttons, the client as %s', (sh
     expect(frame.battle()?.own).toBe(7)
   })
 
+  // The server takes a choice under other names too, and the client sends them as typed.
+  it.each(['/move Surf', '/switch Tyranitar', '/choose default', '/team 312456'])(
+    'keeps the reason of a refused choice typed as %s to the tab',
+    (text) => {
+      const { click, frame, tab, receive } = oneTab(shape)
+      click(text)
+      receive(inRoom("|error|[Unavailable choice] Can't move: Tyranitar's Surf is disabled"))
+      for (const page of [tab, frame]) {
+        expect(page.battle()?.messages.at(-1)).toBe('|error|[Unavailable choice]')
+      }
+    },
+  )
+
+  it('tells both pages why a pick of the game’s is refused', () => {
+    const why = "|error|[Unavailable choice] Can't move: Tyranitar's Surf is disabled"
+    const { frame, tab, receive } = oneTab(shape)
+    frame.choose('move 1|7')
+    receive(inRoom(why))
+    for (const page of [tab, frame]) expect(page.battle()?.messages.at(-1)).toBe(why)
+  })
+
   it('goes with the next turn’s request', () => {
     const { click, owns, receive } = oneTab(shape)
     click('/choose move 2|7')

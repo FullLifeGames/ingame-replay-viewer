@@ -84,7 +84,8 @@ describe('a pick the player made among Showdown’s own buttons', () => {
     const relay = picked()
     expect(ownPicked(relay, 'picked')).toBe(relay)
     const none = open()
-    expect(ownPicked(none, 'replaced')).toBe(none)
+    const game = ownPicked(none, 'replaced')
+    expect(ownPicked(game, 'replaced')).toBe(game)
     const twice = ownPicked(ownPicked(none, 'undone'), 'undone')
     expect(ownPicked(twice, 'undone')).toBe(twice)
     const waiting = after(inRoom(JOIN))
@@ -160,17 +161,42 @@ describe('the reason of a refused pick', () => {
   /** A tab that reloaded while the server held a pick. */
   const standing = () => after(inRoom(JOIN), inRoom(`${MOVE}\n|sentchoice|move 1`))
 
+  /** The game's pick went out last for the open request. */
+  const played = (relay = open()) => ownPicked(relay, 'replaced')
+
+  it('reaches the page for the game’s own pick, also after one of the player’s', () => {
+    expect(last(played(), WHY)).toBe(WHY)
+    expect(last(played(picked()), TRAPPED)).toBe(TRAPPED)
+    expect(last(played(standing()), WHY)).toBe(WHY)
+    expect(last(played(), `${TRAPPED}\n${NEXT}`)).toBe(`${TRAPPED}\n${NEXT}`)
+  })
+
   it('stays in the Showdown tab for a pick made there', () => {
     expect(last(picked(), WHY)).toBe('|error|[Invalid choice]')
     expect(last(picked(), TRAPPED)).toBe('|error|[Unavailable choice]')
     expect(last(picked(), `${TRAPPED}\n${NEXT}`)).toBe(`|error|[Unavailable choice]\n${NEXT}`)
+    expect(last(ownPicked(played(), 'picked'), WHY)).toBe('|error|[Invalid choice]')
     expect(ownRequest(then(picked(), inRoom(WHY)))).toBeUndefined()
   })
 
-  it('reaches the page for the game’s pick, also after one of the player’s', () => {
-    expect(last(open(), WHY)).toBe(WHY)
-    expect(last(ownPicked(picked(), 'replaced'), TRAPPED)).toBe(TRAPPED)
-    expect(last(then(picked(), inRoom(WHY)), WHY)).toBe(WHY)
+  // Scene: a choice typed as `/move Surf`, one from a second tab, one kept while offline: the add-on
+  // notes none of them.
+  it('stays in the Showdown tab for a pick that the add-on knows nothing of', () => {
+    expect(last(open(), WHY)).toBe('|error|[Invalid choice]')
+    expect(last(ownPicked(open(), 'picked', true), WHY)).toBe('|error|[Invalid choice]')
+  })
+
+  it('stays in the Showdown tab once the game’s pick is refused, answered or taken back', () => {
+    expect(last(then(played(), inRoom(WHY)), WHY)).toBe('|error|[Invalid choice]')
+    expect(last(then(played(), inRoom(TURN), inRoom(NEXT)), WHY)).toBe('|error|[Invalid choice]')
+    expect(last(then(played(), inRoom(JOIN), inRoom(MOVE)), WHY)).toBe('|error|[Invalid choice]')
+    expect(last(ownPicked(played(), 'undone'), WHY)).toBe('|error|[Invalid choice]')
+  })
+
+  // Scene: Showdown refuses the Cancel of the game's pick, then the pick itself.
+  it('reaches the page for the game’s pick that a refused Cancel left standing', () => {
+    const stands = then(ownPicked(played(), 'undone'), inRoom(CANT_UNDO))
+    expect(last(stands, WHY)).toBe(WHY)
   })
 
   // Scene: the player cancels before Showdown's refusal of the pick arrives.
@@ -186,6 +212,7 @@ describe('the reason of a refused pick', () => {
     '|c|☆Bob|[Invalid choice] Surf is disabled |error|[Invalid choice] Surf',
   ])('leaves what refuses no pick as it is: %s', (text) => {
     expect(last(picked(), text)).toBe(text)
+    expect(last(open(), text)).toBe(text)
   })
 
   // Scene: the player picks and reloads at once. The server notes a pick before it judges it, so its
@@ -195,13 +222,6 @@ describe('the reason of a refused pick', () => {
     const whole = after(inRoom(`${JOIN}\n${MOVE}\n|sentchoice|move 1`))
     expect(last(whole, TRAPPED)).toBe('|error|[Unavailable choice]')
     expect(battleValue(standing())).not.toHaveProperty('own')
-  })
-
-  it('reaches the page once that pick is refused, replaced or answered', () => {
-    expect(last(then(standing(), inRoom(WHY)), WHY)).toBe(WHY)
-    expect(last(ownPicked(standing(), 'replaced'), WHY)).toBe(WHY)
-    expect(last(then(standing(), inRoom(TURN), inRoom(NEXT)), WHY)).toBe(WHY)
-    expect(last(then(standing(), inRoom(JOIN), inRoom(MOVE)), WHY)).toBe(WHY)
   })
 })
 

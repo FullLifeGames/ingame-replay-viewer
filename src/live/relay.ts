@@ -99,6 +99,8 @@ export interface Relay {
   readonly own?: OwnPick | undefined
   /** The pick that the server held at the tab's join, the player's own or the game's. */
   readonly held?: OwnPick | undefined
+  /** The game's pick that the add-on sent; a pick or a Cancel of the player's comes after it. */
+  readonly game?: OwnPick | undefined
   /** The player's last Cancel on Showdown; `undoneRequest` says whether it still counts. */
   readonly undone?: TakenBack | undefined
   /** The tab heard the battle from its start: a join of it brought turn 1 at most. */
