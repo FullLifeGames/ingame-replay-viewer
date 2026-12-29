@@ -284,7 +284,7 @@ export const OUR_PARTS: OurParts = {
     'scripts/gen5-live-transform-acts.ts transformAct step.near',
     'scripts/gen5-live-transform-battle.ts farChoose pick',
     'scripts/gen5-live-transform-dry.ts answer act.picked',
-    'scripts/gen5-live-transform-dry.ts dryRun move',
+    'scripts/gen5-live-transform-dry.ts refuse move',
   ],
   "a member, a struct or a symbol by pokebw2's name, or our name of a write": NAMES,
   "the archives of EmulatorJS's cores, which hold nothing of the game": [

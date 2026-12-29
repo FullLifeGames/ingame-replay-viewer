@@ -36,6 +36,11 @@
 // request and the list beside the game against the log so far, the game refuses a copied move under
 // each seal and under the lock, and the run takes a frame of the page with the list. It plays no
 // battle to its end either, and exits 1 on any scene missed.
+// `--taunt` plays a short single of Taunt's words and the PP under Struggle (#272,
+// gen5-live-taunt-battle.ts): after a Magic Room the game refuses a Choice holder's Splash in
+// Taunt's words and a turn later in the Scarf's, and a taunted Blissey meets the game's Struggle
+// with the PP its Splash had. It plays no battle to its end either, and exits 1 on any scene
+// missed.
 // `--random` plays a scripted single of Gen 5's Random Battle (#269, gen5-live-random-battle.ts),
 // with no Team Preview: foes join as they show up, by Roar, by choice behind a Zoroark's disguise,
 // with Imposter and after knock-outs. At every menu it reads the foe's Pokémon from main RAM against
@@ -44,7 +49,7 @@
 // and exits 1 on any scene missed.
 // Usage: GEN5_DUMP=<path> node scripts/gen5-live.ts [--frames <dir>] [--seed <n>] [--minutes 90]
 //        [--double | --alike | --conditions | --bars | --targets | --transform |
-//        --random [--team fox|main] [--late <turns>]]
+//        --taunt | --random [--team fox|main] [--late <turns>]]
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -147,7 +152,16 @@ function summary(ctx: BaseCtx, whole: boolean): number {
 }
 
 /** The flags that name a kind of run. */
-const KINDS = ['double', 'alike', 'conditions', 'bars', 'targets', 'transform', 'random'] as const
+const KINDS = [
+  'double',
+  'alike',
+  'conditions',
+  'bars',
+  'targets',
+  'transform',
+  'taunt',
+  'random',
+] as const
 
 /** The kind's flag as given on the command line, for the log's first line. */
 const kindName = (kind: Kind): string => {
@@ -167,6 +181,7 @@ async function main(): Promise<void> {
       bars: { type: 'boolean', default: false },
       targets: { type: 'boolean', default: false },
       transform: { type: 'boolean', default: false },
+      taunt: { type: 'boolean', default: false },
       random: { type: 'boolean', default: false },
       team: { type: 'string' },
       late: { type: 'string' },
@@ -177,7 +192,8 @@ async function main(): Promise<void> {
   const dump = process.env.GEN5_DUMP
   if (!dump) throw new Error('set GEN5_DUMP to the path of the Black 2 (USA) dump')
   if (KINDS.filter((kind) => values[kind]).length > 1) {
-    const flags = '--double, --alike, --conditions, --bars, --targets, --transform and --random'
+    const flags =
+      '--double, --alike, --conditions, --bars, --targets, --transform, --taunt and --random'
     throw new Error(`gen5-live: ${flags} do not go together`)
   }
   const mode = await modeOf(values, values.seed)

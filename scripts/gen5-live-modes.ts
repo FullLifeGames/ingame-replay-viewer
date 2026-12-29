@@ -15,16 +15,17 @@ import { playDouble } from './gen5-live-double-steps.ts'
 import type * as RandomBattle from './gen5-live-random-battle.ts'
 import { lastMenu, playRandom, type RandomCtx } from './gen5-live-random-steps.ts'
 import { play } from './gen5-live-single-acts.ts'
+import type * as TauntBattle from './gen5-live-taunt-battle.ts'
 import type * as TargetsBattle from './gen5-live-targets-battle.ts'
 import { playTargets, type TargetsCtx } from './gen5-live-targets-steps.ts'
 import type * as TransformBattle from './gen5-live-transform-battle.ts'
 import { besideShot, playTransform, type TransformCtx } from './gen5-live-transform-steps.ts'
-import type { BaseCtx, Ctx, RunLike } from './gen5-live-steps.ts'
+import type { BaseCtx, Ctx, ModuleLike, RunLike } from './gen5-live-steps.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
 /** Which battle the run plays: the single, with `alike` its team of two alike and a Zoroark, the
  * double, the single of the condition counts, the single of the barred moves, the short double
- * of the targets, or the single of the copied moves. */
+ * of the targets, the single of the copied moves, or the single of Taunt's words. */
 export interface Kind {
   readonly double: boolean
   readonly alike: boolean
@@ -32,6 +33,7 @@ export interface Kind {
   readonly bars: boolean
   readonly targets: boolean
   readonly transform: boolean
+  readonly taunt: boolean
   readonly random: boolean
 }
 
@@ -119,9 +121,17 @@ async function transformMode(seed: string | undefined): Promise<Mode> {
   const path = scriptPath('gen5-live-transform-battle.ts')
   const { module } = await runnerImport<typeof TransformBattle>(path, RUNNER)
   const n = seed === undefined ? module.TRANSFORM_SEED : Number(seed)
-  const run = new module.TransformRun(n)
+  return transformPlayed(module, new module.TransformRun(n, module.TRANSFORM_PLAN), n)
+}
+
+/** The mode of a run of the copied moves' class, `--transform` or `--taunt`. */
+function transformPlayed(
+  module: ModuleLike,
+  run: TransformBattle.TransformRun,
+  seed: number,
+): Mode {
   return {
-    seed: n,
+    seed,
     whole: false,
     start: (rest) => {
       const ctx: TransformCtx = { ...rest, module, run }
@@ -132,6 +142,13 @@ async function transformMode(seed: string | undefined): Promise<Mode> {
       return { ctx, drive }
     },
   }
+}
+
+async function tauntMode(seed: string | undefined): Promise<Mode> {
+  const path = scriptPath('gen5-live-taunt-battle.ts')
+  const { module } = await runnerImport<typeof TauntBattle>(path, RUNNER)
+  const n = seed === undefined ? module.TAUNT_SEED : Number(seed)
+  return transformPlayed(module, new module.TransformRun(n, module.TAUNT_PLAN), n)
 }
 
 async function randomMode({ team = 'fox', late = '0' }): Promise<Mode> {
@@ -179,5 +196,6 @@ export function modeOf(kind: Kind & { team?: string; late?: string }, seed: stri
   if (kind.conditions) return conditionsMode(seed)
   if (kind.targets) return targetsMode(seed)
   if (kind.transform) return transformMode(seed)
+  if (kind.taunt) return tauntMode(seed)
   return kind.bars ? barsMode(seed) : singleMode(kind.alike, seed)
 }

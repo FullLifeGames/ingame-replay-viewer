@@ -1,5 +1,6 @@
 // The dry mode of the live run of copied moves and the Choice lock (#241, `--transform`): the battle
-// of gen5-live-transform-battle.ts played in @pkmn/sim without the emulator. At each menu it keeps
+// of gen5-live-transform-battle.ts played in @pkmn/sim without the emulator, with its own plan or
+// `--taunt`'s (#272). At each menu it keeps
 // what Black 2's menu holds after the page's commands and writes (menu-testing.ts) beside Showdown's
 // request, what the menu and Showdown bar each refused move by, the page's answer to the game's pick
 // and the list beside the game. The specs load it; the live run does not.
@@ -9,7 +10,13 @@ import { liveAnswer, moveNum } from '../src/gen5/live-round.ts'
 import type { MenuPick } from '../src/gen5/menu.ts'
 import type { HeldMove } from './gen5-live-page.ts'
 import type { TransformAct, TransformScene } from './gen5-live-transform-acts.ts'
-import { type AtMenu, TransformRun, TRANSFORM_SCENES } from './gen5-live-transform-battle.ts'
+import {
+  type AtMenu,
+  type Plan,
+  TRANSFORM_PLAN,
+  TRANSFORM_SCENES,
+  TransformRun,
+} from './gen5-live-transform-battle.ts'
 import { clientsMiss, type Listed, namesMimic } from './gen5-live-transform-verdict.ts'
 
 /** What the menu and Showdown each bar a refused move by. */
@@ -23,15 +30,15 @@ export interface DryMenu {
   readonly moves: readonly string[]
   readonly bars: readonly (string | undefined)[]
   readonly list: Listed
-  readonly scenes: readonly TransformScene[]
+  readonly scenes: readonly string[]
   readonly picked: string
 }
 
 export interface DryRun {
-  readonly scenes: ReadonlySet<TransformScene>
+  readonly scenes: ReadonlySet<string>
   readonly turns: number
   readonly menus: readonly DryMenu[]
-  readonly refusals: Partial<Record<TransformScene, Barred>>
+  readonly refusals: Partial<Record<string, Barred>>
   /** Menus whose moves differ from the request's or whose copies differ from the simulator's, and
    * picks that the page answers otherwise. */
   readonly mismatches: string[]
@@ -71,13 +78,27 @@ function modelMiss({ model, clients }: AtMenu): string | undefined {
   return clientsMiss(held, clients)
 }
 
+/** What the menu and Showdown bar each of `act`'s refused moves by, into `into`. */
+function refuse(
+  run: TransformRun,
+  at: AtMenu,
+  act: TransformAct,
+  into: { readonly refusals: DryRun['refusals']; readonly scenes: Set<string> },
+): void {
+  for (const { move, scene } of act.refusals) {
+    const bar = at.model.barsAt(0).get(gen5Move(move))
+    into.refusals[scene] = { menu: bar, showdown: showdownBar(run, move) }
+    into.scenes.add(scene)
+  }
+}
+
 /** Acts after which a battle counts as stuck. */
 const ACT_LIMIT = 40
 
 /** The battle of `seed` played without the emulator. */
-export function dryRun(numbers: ReplayNumbers, seed: number): DryRun {
-  const run = new TransformRun(seed)
-  const scenes = new Set<TransformScene>()
+export function dryRun(numbers: ReplayNumbers, seed: number, plan: Plan = TRANSFORM_PLAN): DryRun {
+  const run = new TransformRun(seed, plan)
+  const scenes = new Set<string>()
   const menus: DryMenu[] = []
   const refusals: DryRun['refusals'] = {}
   const mismatches: string[] = []
@@ -93,11 +114,7 @@ export function dryRun(numbers: ReplayNumbers, seed: number): DryRun {
     const copies = modelMiss(at)
     if (copies !== undefined) mismatches.push(`${turn}: ${copies}`)
     const bars = [...at.model.barsAt(0).values()]
-    for (const { move, scene } of act.refusals) {
-      const bar = at.model.barsAt(0).get(gen5Move(move))
-      refusals[scene] = { menu: bar, showdown: showdownBar(run, move) }
-      scenes.add(scene)
-    }
+    refuse(run, at, act, { refusals, scenes })
     const given = answer(numbers, at, act)
     if (given !== act.option.choice) mismatches.push(`${turn}: ${act.picked} answers ${given}`)
     if (!run.send(act.option.choice)) refusedPicks.push(act.option.choice)

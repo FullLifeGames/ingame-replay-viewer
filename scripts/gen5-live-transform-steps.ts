@@ -6,8 +6,9 @@
 // hold the game's words. A scene of a pick is met when the menu held what the request lists and the
 // page handed out the choice. The frames take their names from the turn's scene: the menu's stands
 // as the screen before the pick, FIGHT's list as the screen the pick's keys open. The opening up to
-// the first menu and the rounds that change a picture are filmed as well. scripts/gen5-live.ts plays
-// them.
+// the first menu and the rounds that change a picture are filmed as well. `--taunt` (#272) plays its
+// steps the same way and holds the frames of its two refusals against each other
+// (gen5-live-taunt-steps.ts). scripts/gen5-live.ts plays both.
 import { join } from 'node:path'
 
 import { waitFrames } from './gen5-live-controls.ts'
@@ -24,6 +25,7 @@ import {
   waitMenu,
 } from './gen5-live-steps.ts'
 import { miss } from './gen5-live-waits.ts'
+import { wordsRound } from './gen5-live-taunt-steps.ts'
 import type * as TransformBattle from './gen5-live-transform-battle.ts'
 import { film } from './gen5-live-transform-film.ts'
 import {
@@ -80,6 +82,13 @@ async function refused(
   if (printedOurs(marks)) miss(ctx, `${name}: ${refusal.scene}: the page printed a line of ours`)
 }
 
+/** Each pick of `act` that the game must refuse, then the words of two refusals where the step
+ * holds them against each other. */
+async function allRefused(ctx: TransformCtx, act: TransformBattle.TransformAct, name: string) {
+  for (const refusal of act.refusals) await refused(ctx, refusal, name)
+  if (act.words !== undefined) wordsRound(ctx, act.words)
+}
+
 /** The film of the round that `act`'s pick started, where its step names one. */
 async function filmRound(ctx: TransformCtx, { film: name }: TransformBattle.TransformAct) {
   if (name === undefined) return
@@ -106,7 +115,7 @@ export async function playTransform(
   await shot(ctx.page, ctx.frames, `menu-${name}`)
   await checkParties(ctx, name)
   const held = await checkMenu(ctx, name)
-  for (const refusal of act.refusals) await refused(ctx, refusal, name)
+  await allRefused(ctx, act, name)
   const got = await picked(ctx, 'turn', act.option.game, name)
   const out = compared(ctx, name, got, act.option.choice)
   ctx.run.send(act.option.choice)

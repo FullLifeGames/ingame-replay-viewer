@@ -55,19 +55,21 @@ export interface Holding {
 /** A turn of the run: the far player's pick (a move of its front by name, or `switch n`), the near
  * player's (a move by name, or `switch:<species>`), the picks the game must refuse first, and the
  * scenes that the menu and its pick show. `while` keeps the step for as long as it holds. `film`
- * names the frames of the round that the pick starts, up to the next menu. */
-export interface Step {
+ * names the frames of the round that the pick starts, up to the next menu. `words` names two
+ * refusals and the scene that their frames meet where their words differ (`--taunt`). */
+export interface Step<Scene extends string = string> {
   readonly far: string
   readonly near: string
-  readonly refuse?: readonly (readonly [string, TransformScene])[]
-  readonly scenes?: readonly TransformScene[]
+  readonly refuse?: readonly (readonly [string, Scene])[]
+  readonly scenes?: readonly Scene[]
+  readonly words?: readonly [first: Scene, second: Scene, scene: Scene]
   readonly while?: (holding: Holding) => boolean
   readonly film?: string
 }
 
 const TOSS = 'Seismic Toss'
 
-export const STEPS: readonly Step[] = [
+export const STEPS: readonly Step<TransformScene>[] = [
   { far: 'Taunt', near: TOSS, scenes: ['imposterLead'] },
   { far: 'Taunt', near: TOSS, refuse: [['Torment', 'taunt']] },
   { far: 'Taunt', near: TOSS, while: (holding) => holding.taunt },
@@ -108,7 +110,7 @@ export const STEPS: readonly Step[] = [
 export interface Refusal {
   readonly game: GamePick
   readonly move: string
-  readonly scene: TransformScene
+  readonly scene: string
 }
 
 /** One decision of the near player: the picks refused first, the pick that goes out and its move or
@@ -117,8 +119,9 @@ export interface TransformAct {
   readonly refusals: readonly Refusal[]
   readonly option: Option
   readonly picked: string
-  readonly scenes: readonly TransformScene[]
+  readonly scenes: readonly string[]
   readonly film?: string | undefined
+  readonly words?: Step['words'] | undefined
 }
 
 function refusalOf(
@@ -141,5 +144,6 @@ export function transformAct(request: Protocol.MoveRequest, step: Step): Transfo
     picked: step.near,
     scenes: step.scenes ?? [],
     film: step.film,
+    words: step.words,
   }
 }

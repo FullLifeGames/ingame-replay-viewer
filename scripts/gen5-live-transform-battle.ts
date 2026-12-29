@@ -7,7 +7,7 @@
 import type { Protocol } from '@pkmn/protocol'
 import type { PokemonSet } from '@pkmn/sim'
 
-import { LIVE_TEAMS, setOf } from '../src/gen5/backend/live-testing.ts'
+import { LIVE_TEAMS, type LiveGame, setOf } from '../src/gen5/backend/live-testing.ts'
 import type { MenuModel } from '../src/gen5/backend/menu-testing.ts'
 import { baseSpecie } from '../src/gen5/backend/names.ts'
 import type { ReplayNumbers } from '../src/gen5/backend/replay.ts'
@@ -24,6 +24,7 @@ import type { HeldMove } from './gen5-live-page.ts'
 import type { ClientWant, Listed } from './gen5-live-transform-verdict.ts'
 import { RunBase } from './gen5-live-run.ts'
 import {
+  type Step,
   STEPS,
   type TransformAct,
   transformAct,
@@ -71,7 +72,34 @@ const FAR: PokemonSet[] = [
     .slice(0, 3),
 ]
 
-const TEAMS: Readonly<Record<Player, PokemonSet[]>> = { p1: NEAR, p2: FAR }
+/** What a run of this class plays: the two teams, the steps, and what it changes of the battle
+ * before its first request. `--taunt` plays it with its own (gen5-live-taunt-battle.ts). */
+export interface Plan<Scene extends string = string> {
+  readonly teams: Readonly<Record<Player, PokemonSet[]>>
+  readonly steps: readonly Step<Scene>[]
+  readonly prepare?: (game: LiveGame) => void
+}
+
+/** The page hears no Team Preview request, as one that joins the battle late: Ditto's own moves
+ * come from the page alone (src/live/own-copy.ts). And Mew's Splash starts with SPLASH_PP, before
+ * any request lists it. */
+function prepare({ messages, battle }: LiveGame): void {
+  messages.p1.splice(
+    0,
+    messages.p1.length,
+    ...messages.p1.filter((t) => !t.includes('"teamPreview"')),
+  )
+  const mew = battle.sides[0].pokemon.find(({ set }) => set.species === 'Mew')
+  const splash = mew?.baseMoveSlots.find(({ id }) => id === 'splash')
+  if (splash === undefined) throw new Error('the near team has no Mew with Splash')
+  splash.pp = SPLASH_PP
+}
+
+export const TRANSFORM_PLAN: Plan<TransformScene> = {
+  teams: { p1: NEAR, p2: FAR },
+  steps: STEPS,
+  prepare,
+}
 
 /** What the open menu must show, and what it was made from. */
 export interface AtMenu {
@@ -135,7 +163,7 @@ function listOf(follow: LiveFollow): Listed {
   return listedOf(written)
 }
 
-export class TransformRun extends RunBase<TransformScene> {
+export class TransformRun extends RunBase<string> {
   private readonly follow = new LiveFollow()
   private menus: FollowedMenu | undefined
   private fed = 0
@@ -143,31 +171,18 @@ export class TransformRun extends RunBase<TransformScene> {
   /** The step of the turn in hand. */
   private at = 0
 
-  constructor(seed: number) {
-    super({ teams: TEAMS, seed, lead: 'team 1' }, LIVE_ROOM)
-    this.joinLate()
-    this.drain()
-  }
+  private readonly plan: Plan
 
-  /** The page hears no Team Preview request, as one that joins the battle late: Ditto's own moves
-   * come from the page alone (src/live/own-copy.ts). */
-  private joinLate(): void {
-    const { p1 } = this.game.messages
-    p1.splice(0, p1.length, ...p1.filter((text) => !text.includes('"teamPreview"')))
-  }
-
-  /** Leaves Mew's Splash with SPLASH_PP, before any request lists it. */
-  private drain(): void {
-    const mew = this.game.battle.sides[0].pokemon.find(({ set }) => set.species === 'Mew')
-    const splash = mew?.baseMoveSlots.find(({ id }) => id === 'splash')
-    if (splash === undefined) throw new Error('the near team has no Mew with Splash')
-    splash.pp = SPLASH_PP
+  constructor(seed: number, plan: Plan) {
+    super({ teams: plan.teams, seed, lead: 'team 1' }, LIVE_ROOM)
+    this.plan = plan
+    plan.prepare?.(this.game)
   }
 
   /** The near player's next act, after the far player's pick; undefined once every step played. */
   next(): TransformAct | undefined {
     this.pass()
-    const step = STEPS[this.at]
+    const step = this.plan.steps[this.at]
     if (step === undefined) return undefined
     while (this.farChoose(step.far)) this.game.battle.sendUpdates()
     const request = this.request()
@@ -235,7 +250,8 @@ export class TransformRun extends RunBase<TransformScene> {
 
   /** Passes over a step that waits once what it waits for is gone. */
   private pass(): void {
-    for (let step = STEPS[this.at]; step?.while !== undefined; step = STEPS[this.at]) {
+    const { steps } = this.plan
+    for (let step = steps[this.at]; step?.while !== undefined; step = steps[this.at]) {
       const { volatiles } = this.game.battle.sides[0].active[0] ?? { volatiles: {} }
       if (step.while({ taunt: 'taunt' in volatiles, encore: 'encore' in volatiles })) return
       this.at += 1
@@ -247,7 +263,7 @@ export class TransformRun extends RunBase<TransformScene> {
   send(choice: string): boolean {
     const taken = this.game.battle.choose('p1', choice)
     this.game.battle.sendUpdates()
-    if (taken && STEPS[this.at]?.while === undefined) this.at += 1
+    if (taken && this.plan.steps[this.at]?.while === undefined) this.at += 1
     return taken
   }
 
@@ -264,7 +280,7 @@ export class TransformRun extends RunBase<TransformScene> {
   }
 
   /** The scenes the whole log shows: none, each scene is met at its step. */
-  shown(): readonly TransformScene[] {
+  shown(): readonly string[] {
     return []
   }
 
