@@ -12,9 +12,10 @@
 // and an array's length may be a define or an enum member of the source. A union or a struct that
 // is written as the member itself is laid out in place (#241): a union's members share one place,
 // and it takes its largest member's size and alignment; without a name, their fields join the
-// struct around them. Members of any other shape (an array of one, a struct by its tag, an unknown
-// type) throw, unless the layout stops before them: a member's offset depends only on the members
-// before it. One struct inside a union is also laid out by its body text alone (memberLayout,
+// struct around them. An array of either (#273) has the fields of its first element, and a type may
+// name a `union tag { ... }` of the source as it may a struct. Members of any other shape (a struct
+// by its tag, an unknown type) throw, unless the layout stops before them: a member's offset
+// depends only on the members before it. One struct inside a union is also laid out by its body text alone (memberLayout,
 // #109).
 import type { FieldLayout, StructLayout } from '../src/gen5/bw2-numbers.ts'
 import { closingBrace, defineValue, enumAround, literal, stripComments } from './gen5-bw2-c.ts'
@@ -47,16 +48,21 @@ const MEMBER = /^(?:const\s+)?(\w+)\s*(\*+)?\s*(\w+)\s*((?:\[[^\]]+\]\s*)*)(?::\
 /** A function pointer written as the member itself, `R (*name)(...)`; no array of them. */
 const FUNCTION_POINTER = /^(?:const\s+)?\w+\s*\**\s*\(\s*\*\s*(\w+)\s*\)\s*\([^()]*\)$/
 const UNNAMED_BITS = /^(\w+)\s*:\s*(\d+)$/
-/** A union or struct written as the member itself, `union { ... } name` or without the name. */
-const NESTED = /^(union|struct)\s*\{(.*)\}\s*(\w*)$/
+/** A union or struct written as the member itself, `union { ... } name[n]` or without the name. */
+const NESTED = /^(union|struct)\s*\{(.*)\}\s*(\w*)\s*((?:\[[^\]]+\]\s*)*)$/
+
+/** The body of `struct name { ... }` or `union name { ... }`, or undefined without one. */
+function taggedBody(code: string, kind: 'struct' | 'union', name: string): string | undefined {
+  const tagged = new RegExp(`\\b${kind}\\s+${name}\\s*\\{`).exec(code)
+  if (tagged === null) return undefined
+  const open = tagged.index + tagged[0].length - 1
+  return code.slice(open + 1, closingBrace(code, open) - 1)
+}
 
 /** The body of `struct name { ... }` or `typedef struct [tag] { ... } name;`. */
 function structBody(code: string, name: string): string {
-  const tagged = new RegExp(`\\bstruct\\s+${name}\\s*\\{`).exec(code)
-  if (tagged !== null) {
-    const open = tagged.index + tagged[0].length - 1
-    return code.slice(open + 1, closingBrace(code, open) - 1)
-  }
+  const tagged = taggedBody(code, 'struct', name)
+  if (tagged !== undefined) return tagged
   for (const typedef of code.matchAll(/\btypedef\s+struct\s*\w*\s*\{/g)) {
     const open = typedef.index + typedef[0].length - 1
     const close = closingBrace(code, open)
@@ -108,7 +114,10 @@ function unitOf(code: string, type: string, pointer: boolean): StructLayout {
   if (pointer || isFunctionPointer(code, type)) return { size: POINTER, align: POINTER, fields: {} }
   if (isEnumTypedef(code, type)) return { size: WORD, align: WORD, fields: {} }
   const scalar = SCALARS[type] ?? SCALARS[scalarTypedef(code, type) ?? '']
-  if (scalar === undefined) return layoutOf(code, type)
+  if (scalar === undefined) {
+    const union = taggedBody(code, 'union', type)
+    return union === undefined ? layoutOf(code, type) : unionOf(code, splitMembers(union))
+  }
   return { size: scalar, align: Math.min(scalar, WORD), fields: {} }
 }
 
@@ -149,11 +158,11 @@ function unionOf(code: string, members: readonly string[]): StructLayout {
 function placeNested(
   cursor: Cursor,
   code: string,
-  [, kind, body = '', name = '']: string[],
+  [, kind, body = '', name = '', dimensions = '']: string[],
 ): string {
   const members = splitMembers(body)
   const unit = kind === 'union' ? unionOf(code, members) : placeAll(code, members)
-  placeWhole(cursor, name, unit, 1)
+  placeWhole(cursor, name, unit, lengthOf(code, dimensions))
   return name
 }
 
