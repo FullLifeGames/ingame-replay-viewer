@@ -9,7 +9,7 @@ import { EMULATOR_DATA, emulatorPaths, type RunningCore } from '../../gen5/unpac
 import { type FetchedCore, fetchCore } from './core-fetch.ts'
 import { LIVE_HIDDEN, liveGame } from './live-pointer.ts'
 import { CORE_SETTINGS, oneCore, settleCore, type SettingsStore } from './one-core.ts'
-import type { Emulator } from './page-hook.ts'
+import type { Emulator, GameManager } from './page-hook.ts'
 import { pickFailedLine } from './pick-guard.ts'
 import { lockSaveButtons } from './save-load.ts'
 
@@ -27,6 +27,12 @@ function focusAtStart(emulator: Emulator | undefined): void {
   if (emulator?.config) emulator.config.noAutoFocus = false
   if (window.top !== window.self && !document.hasFocus()) return
   if (document.activeElement?.matches(TYPED) !== true) emulator?.elements?.parent.focus()
+}
+
+/** Hands `heard` the game's manager, which EmulatorJS has once its game started. */
+function withManager(heard: (manager: GameManager) => void): void {
+  const game = window.EJS_emulator?.gameManager
+  if (game) heard(game)
 }
 
 /** EmulatorJS's own start, which reads the settings on the window. */
@@ -48,6 +54,8 @@ export interface EmulatorStart {
 interface StartParts {
   /** EmulatorJS reported that the game started. */
   started: () => void
+  /** Hears each pause of the game that `manager` runs, for the speed meter (#266). */
+  watchPauses: (manager: GameManager) => void
   /** The emulator does not start: the page's server gave no core, or the page broke. */
   failed: (sentence: string) => void
   /** The page's request to its own server. */
@@ -62,7 +70,7 @@ interface StartParts {
  * would break the battle. */
 export function emulatorStart(
   settings: PageSettings,
-  { started, failed, fetcher, webgl2, store }: StartParts,
+  { started, watchPauses, failed, fetcher, webgl2, store }: StartParts,
   live: boolean,
 ): EmulatorStart {
   let got: RunningCore | undefined
@@ -93,6 +101,7 @@ export function emulatorStart(
       if (live) {
         liveGame(window.EJS_emulator, document.querySelector<HTMLButtonElement>('#emulator-menu'))
       }
+      withManager(watchPauses)
       started()
       pause()
     }

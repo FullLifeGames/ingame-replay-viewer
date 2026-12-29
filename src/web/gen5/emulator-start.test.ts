@@ -40,8 +40,9 @@ function starting(
   const close = vi.fn<() => void>()
   const heard: string[] = []
   const canvas = { addEventListener: (type: string) => heard.push(type) }
+  const gameManager = { toggleMainLoop: () => undefined }
   const page: Record<string, unknown> = {
-    EJS_emulator: { pause, canvas, menu: { close } },
+    EJS_emulator: { pause, canvas, menu: { close }, gameManager },
   }
   const opener = { hidden: true }
   const scripts: unknown[] = []
@@ -55,7 +56,8 @@ function starting(
   const failed = vi.fn<(sentence: string) => void>()
   const settings = { threads: false, vsync: false, core: 'own' } as const
   const fetcher = async (path: string) => answers(path)
-  const parts = { started, failed, fetcher, webgl2: () => webgl2, store: () => store }
+  const watchPauses = vi.fn<(manager: unknown) => void>()
+  const parts = { started, watchPauses, failed, fetcher, webgl2: () => webgl2, store: () => store }
   const emulator = emulatorStart(settings, parts, live)
   emulator.start(new File([], 'game'))
   const settled = () =>
@@ -66,7 +68,8 @@ function starting(
     ;(page.EJS_onGameStart as () => void)()
   }
   const parted = { emulator, pause, started, failed, scripts, gameStarted, page }
-  return { ...parted, heard, close, opener, settled }
+  const paused = { watchPauses, gameManager }
+  return { ...parted, ...paused, heard, close, opener, settled }
 }
 
 /** The same, with EmulatorJS's loader on the page or the start given up. */
@@ -144,6 +147,14 @@ describe('emulatorStart', () => {
     gameStarted()
     expect(started).toHaveBeenCalledOnce()
     expect(pause).toHaveBeenCalledOnce()
+  })
+
+  // Scene: a pause of the game is no slow frame, so the speed meter hears each one (#266).
+  it('has the meter hear the pauses of the game that starts', async () => {
+    const { gameStarted, watchPauses, gameManager } = await begun()
+    expect(watchPauses).not.toHaveBeenCalled()
+    gameStarted()
+    expect(watchPauses).toHaveBeenCalledExactlyOnceWith(gameManager)
   })
 
   // Scene: the stop comes while the page still fetches the core.
