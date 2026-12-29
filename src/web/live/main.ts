@@ -115,8 +115,8 @@ function wireJoin(page: Page, state: State, release: () => void, result: OverLin
     answered: (press: number, refusal?: string) => {
       state.session.player.answered(press, refusal)
     },
-    own: (request: number | undefined) => {
-      state.session.player.own(request)
+    own: (...args: Parameters<Session['player']['own']>) => {
+      state.session.player.own(...args)
     },
     undone: (request: number | undefined) => {
       state.session.player.undone(request)

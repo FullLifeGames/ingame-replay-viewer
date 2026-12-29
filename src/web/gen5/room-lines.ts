@@ -5,15 +5,17 @@
 // views say to pick on Showdown.
 import type { LiveProgress } from '../../gen5/hook.ts'
 import type { ViewWord } from '../live/room-port.ts'
-import { OWN_WAITS } from '../practice/live-said.ts'
+import { PICK_LINES } from '../practice/live-said.ts'
 import { roomWords } from '../live/room-words.ts'
-import { CATCHING_UP, OWN_LINE } from './live-words.ts'
+import { CATCHING_UP } from './live-words.ts'
 
 export const WAITS_BELOW = 'Pick your lead below. Black 2 starts at turn 1.'
 export const TURN_BELOW = "Pick below, on Showdown's buttons."
 export const NEXT_BELOW = "Pick your next Pokémon below, on Showdown's buttons."
-/** The words of OWN_LINE in that view: no pick in the game replaces this one there. */
-export const OWN_BELOW = OWN_WAITS
+
+/** The lines of a pick that stands, by where it was made: outside that view, and in it, where no
+ * pick in the game replaces it. */
+const STANDS = Object.values(PICK_LINES)
 
 /** Names the lead while the page has read a battle before turn 1, the game has its file and no
  * pick stands on Showdown (`above`, live play's line over the game, #270). */
@@ -22,7 +24,8 @@ function leadLine(
   hasFile: boolean,
   above: string,
 ): string {
-  return phase === 'waiting' && hasFile && preview && above !== OWN_BELOW ? WAITS_BELOW : ''
+  const stands = STANDS.some(({ waits }) => waits === above)
+  return phase === 'waiting' && hasFile && preview && !stands ? WAITS_BELOW : ''
 }
 
 /** Where the player picks now, or nothing while the status line says what goes on or the game asks
@@ -45,5 +48,7 @@ export function pickLine(
 
 /** Live play's line above the game, in the words of the room and of its view. A game that catches
  * up takes no pick in either view (`catchesUp`). */
-export const aboveLine = (line: string, view: ViewWord, catchesUp = false): string =>
-  (view === 'top' || catchesUp) && line === OWN_LINE ? OWN_BELOW : roomWords(line)
+export function aboveLine(line: string, view: ViewWord, catchesUp = false): string {
+  const pick = STANDS.find(({ menu }) => menu === line)
+  return pick && (view === 'top' || catchesUp) ? pick.waits : roomWords(line)
+}

@@ -19,6 +19,7 @@ import { nearClientAt } from '../../gen5/jump-run.ts'
 import { liveAnswer, menuOf } from '../../gen5/live-round.ts'
 import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveChoice } from '../../live/choice.ts'
+import type { PickPlace } from '../../live/own-pick.ts'
 import { AboveGame } from './live-above.ts'
 import { LiveCatchUp } from './live-catch-up.ts'
 import type { LiveDeps } from './live-deps.ts'
@@ -140,8 +141,8 @@ export class LivePlayer {
   }
 
   /** The request that a pick on Showdown answers, or none; the open menu stays as it is. */
-  own(request: number | undefined): void {
-    this.above.own(request)
+  own(request: number | undefined, place?: PickPlace): void {
+    this.above.own(request, place)
   }
 
   /** The request whose pick the player took back on Showdown, or none. The game's menu stays closed:

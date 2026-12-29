@@ -1,9 +1,9 @@
 // A pick made on Showdown that stands after a reload (#270), in Showdown's own client, old and new,
 // in Chromium and Firefox: Red picks a move, reloads the tab and presses the button, and the bar
-// says that the pick counts; Showdown's Cancel takes the line away. Red plays against Blue, who
-// picks nothing, so the turn stays open. The last tests press after a reload in a low window, where
-// Showdown draws its buttons into the scene, and no frame may show while the page reads the battle.
-// A drawn picture stands for the game.
+// says that the pick stands. It names no place, since the pick may have been the game's. Showdown's
+// Cancel takes the line away. Red plays against Blue, who picks nothing, so the turn stays open. The
+// last tests press after a reload in a low window, where Showdown draws its buttons into the scene,
+// and no frame may show while the page reads the battle. A drawn picture stands for the game.
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -22,7 +22,9 @@ import { atBattle, inShowdown, leave, STEP } from './live-room-turn.ts'
 import { SHOWDOWN_BUTTONS } from './live-room-windows.ts'
 
 const OWN_TOP = 'You picked on Showdown. Waiting for the other player.'
-const OWN = `${OWN_TOP} A pick here replaces it.`
+/** After the reload: the pick may have been made in the game. */
+const HELD_TOP = 'Your pick stands. Waiting for the other player.'
+const HELD = `${HELD_TOP} A pick here replaces it.`
 
 test.skip(
   !existsSync(join(CLIENT_PATHS.server, 'dist')) || outputFaults(CLIENT_PATHS.client).length > 0,
@@ -55,7 +57,7 @@ async function playAgain(red: Page, game: FrameLocator): Promise<void> {
 }
 
 for (const client of ['old', 'new'] as const) {
-  test(`says after a reload that the pick counts, in the ${client} client`, async ({ browser }) => {
+  test(`says after a reload that the pick stands, in the ${client} client`, async ({ browser }) => {
     const at = await atBattle(stack, browser, client)
     const { red, game, tabs } = at
     const line = game.locator('#above-game p')
@@ -67,10 +69,10 @@ for (const client of ['old', 'new'] as const) {
     await expect(red.locator('#irv-play')).toHaveText('Play in Black 2', STEP)
     await playAgain(red, game)
 
-    await expect(line).toHaveText(OWN_TOP, STEP)
+    await expect(line).toHaveText(HELD_TOP, STEP)
     await expect(line).toBeVisible()
     await bothScreens({ game })
-    await expect(line).toHaveText(OWN, STEP)
+    await expect(line).toHaveText(HELD, STEP)
 
     await inShowdown(red, game, cancel)
     await expect(line).toHaveText('', STEP)

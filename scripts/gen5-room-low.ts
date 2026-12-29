@@ -209,12 +209,12 @@ async function reloadWithPick(
  * button. */
 async function atTheMenu(battle: RoomBattle): Promise<void> {
   const { run, game } = battle
-  const { ownBelow, own } = run.module.ROOM_SAID
+  const { heldBelow, held } = run.module.ROOM_SAID
   await setView(battle, 'top')
-  const top = lineVerdict(await lineOf(battle, ownBelow), ownBelow)
+  const top = lineVerdict(await lineOf(battle, heldBelow), heldBelow)
   await run.shots.red('line-top')
   await setView(battle, 'stacked')
-  const both = lineVerdict(await lineOf(battle, own), own)
+  const both = lineVerdict(await lineOf(battle, held), held)
   await run.shots.red('line-both')
   run.report.check('lowLine', top.ok && both.ok, `top: ${top.saw}; both: ${both.saw}`)
   const button = game.locator('#room-not-shown')

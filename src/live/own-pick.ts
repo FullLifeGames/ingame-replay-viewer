@@ -6,7 +6,7 @@
 // stands again. Pure: the add-on bundles this module, so no dex and no protocol library here.
 
 import type { LogLine } from '../script/lines'
-import type { Relay } from './relay'
+import type { BattleValue, Relay } from './relay'
 
 /** All that leaves the wrapper: the player sent a move or a switch, or took the pick back. */
 export type OwnWord = 'picked' | 'undone'
@@ -50,6 +50,11 @@ export const ownRequest = (relay: Relay): number | undefined => openRequest(rela
 
 /** The open request whose pick the player took back on Showdown, or none. */
 export const undoneRequest = (relay: Relay): number | undefined => openRequest(relay, relay.undone)
+
+/** The open request whose pick the server held at the tab's join, or none once the player took it
+ * back or another pick came after it. */
+export const heldRequest = (relay: Relay): number | undefined =>
+  undoneRequest(relay) === undefined ? openRequest(relay, relay.held) : undefined
 
 /** Behind the kind of the server's line that tells a joining player the choice it holds. */
 const HELD_CHOICE = /(?<=(?:^|\n)\|sentchoice\|)[^\n]+/g
@@ -138,28 +143,36 @@ export function ownPicked(relay: Relay, word: PickWord, offline = false): Relay 
   if (word === 'picked') {
     if (offline || requestId === undefined || ownRequest(relay) !== undefined) return relay
     const own = { request: requestId, join: joins }
-    return { ...relay, own, undone: undefined, game: undefined }
+    return { ...relay, ...NO_PICKS, own }
   }
   if (offline || requestId === undefined) return without(relay)
   return word === 'undone' ? takenBack(relay, requestId) : replaced(relay, requestId)
 }
 
-/**
- * The request whose pick made on Showdown stands, as a game's page says it: the one that the add-on
- * notes (`own`), else the `open` one where the server says that it holds a choice (`held`) and no
- * Cancel took that back. The add-on's note goes with a reload and with a lost connection, and the
- * server says at the join that it holds a choice (#270).
- */
-export function standingRequest(
-  { own, undone }: { readonly own?: number | undefined; readonly undone?: number | undefined },
-  open: number | undefined,
-  held: boolean,
-): number | undefined {
-  if (own !== undefined) return own
-  return held && undone !== open ? open : undefined
+/** Where a pick was made that stands for the open request. It is `unknown` for one that the server
+ * held at the tab's join: before a reload the player may have picked in the game (#270). */
+export type PickPlace = 'showdown' | 'unknown'
+
+/** The pick that stands: its request, and where the player made it. */
+export interface StandingPick {
+  readonly request: number
+  readonly place: PickPlace
 }
 
-/** Whether a game's page says that the player picked on Showdown: the pick `own` answers the
+type Standing = 'own' | 'held' | 'undone'
+
+/** The pick that stands by the add-on's value: the one that it saw go out on Showdown (`own`), else
+ * the one that the server held at the join (`held`), unless the player took that back since. */
+export function standingPick({
+  own,
+  held,
+  undone,
+}: { readonly [Key in Standing]?: BattleValue[Key] | undefined }): StandingPick | undefined {
+  if (own !== undefined) return { request: own, place: 'showdown' }
+  return held === undefined || held === undone ? undefined : { request: held, place: 'unknown' }
+}
+
+/** Whether a game's page says that a pick stands: the pick `own` answers the
  * request `open`, and the game handed out no pick for it (`handed`), whose menu is gone then. */
 export const ownStands = (
   own: number | undefined,

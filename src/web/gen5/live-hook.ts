@@ -2,6 +2,7 @@
 // the page and the runs make on the player (live-player.ts).
 import type { LiveHook } from '../../gen5/hook.ts'
 import type { LiveBattle } from '../../live/battle.ts'
+import type { PickPlace } from '../../live/own-pick.ts'
 import type { LiveDeps } from './live-deps.ts'
 import { LivePlayer } from './live-player.ts'
 import { progressOf } from './live-progress.ts'
@@ -16,7 +17,7 @@ export function livePlayer(deps: LiveDeps): LiveHook & {
   refused: (sentence: string) => void
   rejoin: (room: string, battle: LiveBattle) => void
   unread: () => void
-  own: (request: number | undefined) => void
+  own: (request: number | undefined, place?: PickPlace) => void
   undone: (request: number | undefined) => void
   scenery: SceneryControl
 } {
@@ -41,8 +42,8 @@ export function livePlayer(deps: LiveDeps): LiveHook & {
     unread: () => {
       player.unread()
     },
-    own: (request: number | undefined) => {
-      player.own(request)
+    own: (request: number | undefined, place?: PickPlace) => {
+      player.own(request, place)
     },
     undone: (request: number | undefined) => {
       player.undone(request)

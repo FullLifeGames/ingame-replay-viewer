@@ -9,7 +9,7 @@
 import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveChoice, LiveReceiver } from '../../live/choice.ts'
 import type { Claim } from '../../live/claim.ts'
-import { standingRequest } from '../../live/own-pick.ts'
+import { type PickPlace, standingPick } from '../../live/own-pick.ts'
 import { type BattleValue, storedBattle, WANTED_FOR } from '../../live/relay.ts'
 import type { Addon } from '../addon/page.ts'
 import { SAID, STATE_SAID } from '../practice/live-said.ts'
@@ -20,8 +20,9 @@ export interface JoinDeps {
   readonly addon: Addon
   readonly live: LiveReceiver & {
     rejoin: (room: string, battle: LiveBattle) => void
-    /** The request that a pick among Showdown's own buttons answers, or none (#247). */
-    own: (request: number | undefined) => void
+    /** The open request that a pick answers which the game did not hand out, or none (#247), and
+     * where that was made (#270). */
+    own: (request: number | undefined, place?: PickPlace) => void
     /** The request whose pick the player took back with Showdown's Cancel, or none (#260). */
     undone?: (request: number | undefined) => void
     /** A message of the battle that the page cannot read: the join has ended (#251). */
@@ -151,11 +152,9 @@ class Joining {
     const playing = value?.state === 'playing' ? value : undefined
     this.cancel = cancelAfter(this.cancel, playing)
     const undone = this.cancel?.request
-    const { request, choice } = this.link.battle
-    const picks = { own: playing?.own, undone }
     // Without a tab that plays, nothing says that the server still holds a choice.
-    const held = playing !== undefined && choice !== undefined
-    this.deps.live.own(standingRequest(picks, request?.rqid, held))
+    const pick = playing && standingPick({ ...playing, undone })
+    this.deps.live.own(pick?.request, pick?.place)
     this.deps.live.undone?.(undone)
   }
 

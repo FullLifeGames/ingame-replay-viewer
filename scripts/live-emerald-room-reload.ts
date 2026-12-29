@@ -130,7 +130,7 @@ async function turnShown(battle: Battle): Promise<number | undefined> {
 async function checkWords(battle: Battle, turn: number, standing: boolean): Promise<void> {
   const { run, game } = battle
   const line = () => shownText(game, '#status')
-  const wanted = standing ? run.picks.ownWords.way : run.picks.catchingWords
+  const wanted = standing ? run.picks.heldWords.way : run.picks.catchingWords
   const says = async () => (await line()) === wanted && ((await turnShown(battle)) ?? 0) >= turn
   const ok = await waitFor('the words on the way', says, WAIT_MS).then(
     () => true,

@@ -3,7 +3,7 @@
 // Both halves of the add-on run over one fake store.
 import { describe, expect, it } from 'vitest'
 
-import { inRoom, JOIN, liveTabs, MOVE, TURN } from '../addon/testing'
+import { inRoom, JOIN, liveTabs, MOVE, ROOM, TURN } from '../addon/testing'
 import { joinGame } from './join'
 
 /** The open request with the server's word that it holds a choice. */
@@ -19,9 +19,10 @@ function reloaded(...messages: string[]) {
 }
 
 function pageOn(addon: ReturnType<typeof liveTabs>['addon']) {
-  const said: { own: number | undefined; undone: number | undefined } = {
+  const said: Record<'own' | 'undone', number | undefined> & { place: string | undefined } = {
     own: undefined,
     undone: undefined,
+    place: undefined,
   }
   const page = joinGame({
     addon,
@@ -29,8 +30,9 @@ function pageOn(addon: ReturnType<typeof liveTabs>['addon']) {
       receive: () => undefined,
       rejoin: () => undefined,
       answered: () => undefined,
-      own: (request) => {
+      own: (request, place) => {
         said.own = request
+        said.place = request === undefined ? undefined : place
       },
       undone: (request) => {
         said.undone = request
@@ -56,21 +58,39 @@ describe('a pick that stands after a reload', () => {
 
   it('goes with a Cancel, which the game hears', () => {
     const { said, client } = reloaded(JOIN, HELD)
-    client.send('/undo |7', 'battle-gen5ou-1000000001')
-    expect(said).toEqual({ own: undefined, undone: 7 })
+    client.send('/undo |7', ROOM)
+    expect(said).toEqual({ own: undefined, undone: 7, place: undefined })
   })
 
   it('comes back when Showdown refuses that Cancel', () => {
     const { said, client, receive } = reloaded(JOIN, HELD)
-    client.send('/undo |7', 'battle-gen5ou-1000000001')
+    client.send('/undo |7', ROOM)
     receive(inRoom("|error|[Invalid choice] Can't undo: it would leak information"))
-    expect(said).toEqual({ own: 7, undone: undefined })
+    expect(said).toEqual({ own: 7, undone: undefined, place: 'unknown' })
   })
 
   it('goes when Showdown refuses the choice', () => {
     const { said, receive } = reloaded(JOIN, HELD)
     receive(inRoom("|error|[Unavailable choice] Can't switch: the Pokémon is trapped"))
     expect(said.own).toBeUndefined()
+  })
+
+  // Scene: the pick before the reload may have been the game's.
+  it('names no place for it, and Showdown for a pick that the add-on saw go out there', () => {
+    const { said, client } = reloaded(JOIN, HELD)
+    expect(said).toEqual({ own: 7, undone: undefined, place: 'unknown' })
+    client.send('/undo |7', ROOM)
+    client.send('/choose move 2|7', ROOM)
+    expect(said).toEqual({ own: 7, undone: undefined, place: 'showdown' })
+  })
+
+  // Scene: the player cancels the pick and picks anew in the game, whose page then opens again.
+  it('is not named again once the game picked for the request', () => {
+    const { said, client, addon } = reloaded(JOIN, HELD)
+    client.send('/undo |7', ROOM)
+    addon.choose('move 2|7')
+    expect(said.own).toBeUndefined()
+    expect(pageOn(addon).said.own).toBeUndefined()
   })
 
   // Scene: the client lost its connection in play and joins the battle again.

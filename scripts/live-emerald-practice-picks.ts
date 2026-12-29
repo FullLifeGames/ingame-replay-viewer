@@ -15,7 +15,7 @@ import { hasEnded } from '../src/live/battle.ts'
 import { playsRandom } from '../src/live/random-formats.ts'
 import { catchingUpLine } from '../src/web/live/late-words.ts'
 import { roomWords } from '../src/web/live/room-words.ts'
-import { OWN_LINE, OWN_WAITS } from '../src/web/practice/live-said.ts'
+import { HELD_LINE, HELD_WAITS } from '../src/web/practice/live-said.ts'
 import { battleOf, keysLeft, storedMessages } from './gen5-live-practice-picks.ts'
 import { doubleActor } from './live-emerald-practice-double.ts'
 import { gimmickWish } from './live-emerald-practice-gimmick.ts'
@@ -34,8 +34,8 @@ export const runRandom = (seed: number): (() => number) => seededRandom(seed)
 
 /** What the status line says in the battle room while the game goes to a battle's turn (#260). */
 export const catchingWords = roomWords(catchingUpLine('Emerald'))
-/** The room's lines of a pick made on Showdown: on the way, and at a menu (#270). */
-export const ownWords = { way: roomWords(OWN_WAITS), menu: roomWords(OWN_LINE) } as const
+/** The room's lines of a pick that stands after a reload: on the way, and at a menu (#270). */
+export const heldWords = { way: roomWords(HELD_WAITS), menu: roomWords(HELD_LINE) } as const
 
 /** The battle as the add-on's store holds it: its open request, its turn, and each message in which
  * Showdown refused a pick. */

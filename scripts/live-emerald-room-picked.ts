@@ -53,7 +53,7 @@ export async function playPicked(battle: Judged, { turn, clicked }: Standing): P
   if (menu === 'ended') throw new Error('the battle ended before the pick that stands')
   const { faults } = await askedAt(battle, menu)
   battle.compared.push(faults)
-  const wanted = run.picks.ownWords.menu
+  const wanted = run.picks.heldWords.menu
   const read = () => shownText(game, '#status')
   await waitFor('the line at the menu', async () => (await read()) === wanted, LINE_MS).catch(
     () => undefined,

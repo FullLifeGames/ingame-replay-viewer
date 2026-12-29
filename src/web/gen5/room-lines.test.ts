@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest'
 
 import type { LiveProgress } from '../../gen5/hook'
 import { roomWords } from '../live/room-words'
+import { HELD_LINE, HELD_WAITS, OWN_WAITS } from '../practice/live-said'
 import { OWN_LINE, SENT_LINE } from './live-words'
-import { aboveLine, NEXT_BELOW, OWN_BELOW, pickLine, TURN_BELOW, WAITS_BELOW } from './room-lines'
+import { aboveLine, NEXT_BELOW, pickLine, TURN_BELOW, WAITS_BELOW } from './room-lines'
 
 const at = (phase: LiveProgress['phase'], menu?: LiveProgress['menu']): LiveProgress => ({
   phase,
@@ -65,15 +66,21 @@ describe('the lines while the game goes to the turn of a late battle', () => {
   })
 
   it('offers no pick in the game over one on Showdown', () => {
-    expect(aboveLine(OWN_LINE, 'both', true)).toBe(OWN_BELOW)
+    expect(aboveLine(OWN_LINE, 'both', true)).toBe(OWN_WAITS)
   })
 })
 
 describe('the line above the game', () => {
   // With both screens a pick in the game replaces the one on Showdown. The top screen takes none.
   it('says for a pick on Showdown what the player can do in each view', () => {
-    expect(aboveLine(OWN_LINE, 'top')).toBe(OWN_BELOW)
+    expect(aboveLine(OWN_LINE, 'top')).toBe(OWN_WAITS)
     expect(aboveLine(OWN_LINE, 'both')).toBe(roomWords(OWN_LINE))
+  })
+
+  it('says the same of a pick that may have been made here, and names no place', () => {
+    expect(aboveLine(HELD_LINE, 'top')).toBe(HELD_WAITS)
+    expect(aboveLine(HELD_LINE, 'both', true)).toBe(HELD_WAITS)
+    expect(aboveLine(HELD_LINE, 'both')).toBe(HELD_LINE)
   })
 
   it('stays as it is for every other line', () => {
@@ -88,8 +95,9 @@ describe('the line above the game', () => {
 describe('the line of the lead once the pick stands', () => {
   it('asks for no lead', () => {
     const before = { ...at('waiting'), preview: true }
-    expect(pickLine('top', before, true, OWN_BELOW)).toBe('')
+    expect(pickLine('top', before, true, OWN_WAITS)).toBe('')
+    expect(pickLine('top', before, true, HELD_WAITS)).toBe('')
     expect(pickLine('top', before, true, '')).toBe(WAITS_BELOW)
-    expect(pickLine('top', at('menu', 'turn'), true, OWN_BELOW)).toBe(TURN_BELOW)
+    expect(pickLine('top', at('menu', 'turn'), true, OWN_WAITS)).toBe(TURN_BELOW)
   })
 })

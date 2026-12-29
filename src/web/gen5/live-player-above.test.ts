@@ -7,7 +7,7 @@ import { roundRun } from '../../gen5/live-plan'
 import { enteringPage, liveNumbers, livePage } from './live-testing'
 import { roomWords } from '../live/room-words'
 import { LATE_LINE, LIVE_ENDED, OWN_LINE, SENT_LINE, UNDONE_LINE } from './live-words'
-import { OWN_WAITS } from '../practice/live-said'
+import { HELD_WAITS, OWN_WAITS } from '../practice/live-said'
 
 vi.mock('../../gen5/live-plan', async (original) => {
   const plan = await original<{ roundRun: typeof roundRun }>()
@@ -298,6 +298,8 @@ describe('livePlayer after a lead picked on Showdown', () => {
     page.live.own(page.game.live.p1.request?.rqid)
     expect(page.game.live.p1.request?.requestType).toBe('team')
     expect(page.line()).toBe(OWN_WAITS)
+    page.live.own(page.game.live.p1.request?.rqid, 'unknown')
+    expect(page.line()).toBe(HELD_WAITS)
     page.live.own(undefined)
     expect(page.line()).toBe('')
   })
