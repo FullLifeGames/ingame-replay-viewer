@@ -48,6 +48,16 @@ export const ROOM_CHECKS = {
     'full screen from the top screen shows both screens beside each other over the whole page, ' +
     'and the top screen comes back after it',
   ...RELOAD_CHECKS,
+  lowGrown:
+    'while a turn plays a low window grows, and at no frame of the browser’s does ours lie over ' +
+    'a button of Showdown',
+  lowFlash: 'after the press in a low window the frame does not show before the game stands',
+  lowWords: 'on the way the button over the scene says in a second line that Black 2 catches up',
+  lowLine: 'at the turn the bar says that the pick made on Showdown stands, in both views',
+  lowList: 'with no row in the list the bar shows no button for it',
+  lowPicked: 'the turn plays the pick made on Showdown before the reload',
+  lowBoth: 'in the old client’s low window both screens show, with no choice of views',
+  lowGame: 'a pick by taps in that window stands in the server’s log',
   heldKo: 'at a held knock-out the server’s log shows the faint, and Blue is asked',
   heldWords: 'the line of the wait comes once the turn has played, and stands',
   heldNext: 'Blue picks, Red’s next menu opens and the line is gone',
@@ -139,10 +149,22 @@ const WHOLE: Wanted = { foes: 1, words: 1 }
 
 const HELD: Wanted = { topPlace: 1, heldKo: 1, heldWords: 1, heldNext: 1 }
 
-type Played = Pick<RoomOptions, 'turns' | 'view' | 'format' | 'reload'> &
-  Partial<Pick<RoomOptions, 'held' | 'whole'>>
+/** A low window's, by Showdown's client (#270). */
+const LOW_NEW: Wanted = {
+  lowGrown: 1,
+  lowFlash: 1,
+  lowWords: 1,
+  lowLine: 1,
+  lowList: 1,
+  lowPicked: 1,
+}
+const LOW_OLD: Wanted = { lowBoth: 1, lowGame: 1 }
 
-const tableOf = ({ view, format, reload, held, whole }: Played): Wanted => {
+type Played = Pick<RoomOptions, 'turns' | 'view' | 'format' | 'reload'> &
+  Partial<Pick<RoomOptions, 'held' | 'whole' | 'low' | 'client'>>
+
+const tableOf = ({ view, format, reload, held, whole, low, client }: Played): Wanted => {
+  if (low === true) return client === 'old' ? LOW_OLD : LOW_NEW
   if (held === true) return HELD
   if (whole === true) return WHOLE
   if (reload !== undefined) {
