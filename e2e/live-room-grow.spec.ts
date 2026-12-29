@@ -3,12 +3,13 @@
 // grows, no frame of the browser's shows our frame over a button that stands under the scene, with a
 // page that takes its time to answer. In the old client's low window the lead takes a click and the
 // game then shows both screens. The same growth after a pick, with the other player still to pick:
-// then Showdown shows the wait with its Cancel, in the old client in a box of its own. The setup is
-// that of live-room-client.spec.ts, with a drawn picture for the game.
+// then Showdown shows the wait with its Cancel, in the old client in a box of its own. And the
+// growth while a turn plays in the old client, with Skip and Timer alone in sight. The setup
+// is that of live-room-client.spec.ts, with a drawn picture for the game.
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { type BrowserContext, expect, test } from '@playwright/test'
+import { type Browser, type BrowserContext, expect, test } from '@playwright/test'
 
 import { clientFlow } from '../scripts/gen5-live-practice-client.ts'
 import { CLIENT_PATHS } from '../scripts/live-client.ts'
@@ -144,6 +145,31 @@ async function keepStacked(player: RoomWindow & Pick<RoomPlayer, 'game'>): Promi
   await topOnScene(player, 'the top screen again')
 }
 
+/** Red's pick at turn 1 among Showdown's buttons in the low window, with both screens over it again
+ * and Blue still to pick. */
+async function pickedLow(
+  browser: Browser,
+  client: Client,
+  before?: (context: BrowserContext) => Promise<void>,
+) {
+  const at = await atBattle(stack, browser, client, before)
+  const { red, game, room } = at
+  const player = { s: red, room, game }
+  await keepStacked(player)
+  await red.setViewportSize({ width: WIDTH, height: LOW })
+  await onScene(player, true, 'both screens in the low window')
+  await game.getByRole('button', { name: SHOWDOWNS_VIEW }).click()
+  if (client === 'new') await pickMoveInScene(player)
+  else {
+    await red.locator('.battle-controls button[name="selectMove"]').click(STEP)
+    await red.locator(SHOWDOWN_BUTTONS.old.moves).first().click(STEP)
+  }
+  await expect(red.locator(`#room-${room} ${CANCEL[client]}`).first()).toBeVisible(STEP)
+  await red.locator('#irv-play').click()
+  await onScene(player, true, 'both screens with the pick made')
+  return { at, player }
+}
+
 for (const client of ['old', 'new'] as const satisfies readonly Client[]) {
   test(`covers no button of the ${client} client while a low window grows`, async ({ browser }) => {
     const player = await atPreview(browser, stack, client, { before: slowly })
@@ -159,27 +185,45 @@ for (const client of ['old', 'new'] as const satisfies readonly Client[]) {
   test(`covers no Cancel of the ${client} client while the window grows after a pick`, async ({
     browser,
   }) => {
-    const at = await atBattle(stack, browser, client, slowly)
-    const { red, game, room } = at
-    const player = { s: red, room, game }
-    await keepStacked(player)
-    await red.setViewportSize({ width: WIDTH, height: LOW })
-    await onScene(player, true, 'both screens in the low window')
-    await game.getByRole('button', { name: SHOWDOWNS_VIEW }).click()
-    if (client === 'new') await pickMoveInScene(player)
-    else {
-      await red.locator('.battle-controls button[name="selectMove"]').click(STEP)
-      await red.locator(SHOWDOWN_BUTTONS.old.moves).first().click(STEP)
-    }
-    await expect(red.locator(`#room-${room} ${CANCEL[client]}`).first()).toBeVisible(STEP)
-    await red.locator('#irv-play').click()
-    await onScene(player, true, 'both screens with the pick made')
+    const { at, player } = await pickedLow(browser, client, slowly)
     await growsClear(player, `${client} client after a pick`)
     // The window is low again, and the pick still stands: the button that takes it back is there.
-    await expect(red.locator(`#room-${room} ${CANCEL[client]}`).first()).toBeAttached()
+    const cancel = player.s.locator(`#room-${player.room} ${CANCEL[client]}`)
+    await expect(cancel.first()).toBeAttached()
     await leaveBattle(stack, client, at)
   })
 }
+
+// Scene: Blue has picked, and the player makes the low window higher while the turn plays. The old
+// client then shows Skip and Timer alone, under the scene. The spec counts only while they show.
+test('covers no Skip of the old client while a low window grows in a turn', async ({ browser }) => {
+  const { at, player } = await pickedLow(browser, 'old')
+  const { red, blue, room } = at
+  const controls = red.locator(`#room-${room} .battle-controls`)
+  const skip = controls.locator('button[name="skipTurn"]')
+  await watchButtons(player)
+  await blue.locator(SHOWDOWN_BUTTONS.old.moves).first().click(STEP)
+  await expect(skip).toBeVisible(STEP)
+  const from = Date.now()
+  await expect(controls.locator('.whatdo, .controls')).toHaveCount(0)
+  await growTo(player, GROWN, GROWN - LOW)
+  await topOnScene(player, 'the top screen while the turn plays')
+  const [grown, crossed, saw] = [
+    Date.now() - from,
+    await covered(player),
+    await buttonsWatched(player),
+  ]
+  const plays = await skip.isVisible()
+  await expect(skip).toBeHidden(STEP)
+  process.stdout.write(
+    `old client in a turn: the top screen after ${String(grown)} ms, ${String(saw.frames)} frames of the browser's; Skip showed for ${String(Date.now() - from)} ms\n`,
+  )
+  expect(plays, 'the turn still plays once the top screen stands').toBe(true)
+  expect(crossed).toEqual([])
+  expect(saw.covered).toEqual([])
+  expect(saw.frames).toBeGreaterThan(3)
+  await leaveBattle(stack, 'old', at)
+})
 
 // Scene: the player plays in the old client in a low window from Team Preview on.
 test('leaves the lead free in the old client’s low window, then shows both screens', async ({
