@@ -8,7 +8,7 @@ import type { Protocol } from '@pkmn/protocol'
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import { menuActions } from '../../gen5/jump-run.ts'
 import { menuMoves } from '../../gen5/live-moves.ts'
-import { closeRun, holdRun, roundRun, sceneryRun } from '../../gen5/live-plan.ts'
+import { closeRun, holdRun, joinedRun, roundRun, sceneryRun } from '../../gen5/live-plan.ts'
 import { menuOf } from '../../gen5/live-round.ts'
 import { answerAt, readPicks } from '../../gen5/menu.ts'
 import { playerAdapter } from '../../gen5/replay-run.ts'
@@ -84,6 +84,12 @@ export class LiveRuns {
     const round = { print: boxed(print, this.deps.words), blocks, locks, pp, moves, menu, fill }
     const plan = roundRun(numbers, this.adapter, round)
     return { kind: 'round', plan, blocks, request: menu && request, log }
+  }
+
+  /** `running`, a run that plays blocks, behind the writes of the foes that are due to join. */
+  joined(numbers: Bw2Numbers, running: Running): Running {
+    const writes = this.mons.joins(numbers, this.battle.joins.take())
+    return { ...running, plan: joinedRun(running.plan, writes) }
   }
 
   /** The menu of `request` again, after the line `print`. */

@@ -51,6 +51,8 @@ export const ROOM_CHECKS = {
   heldKo: 'at a held knock-out the server’s log shows the faint, and Blue is asked',
   heldWords: 'the line of the wait comes once the turn has played, and stands',
   heldNext: 'Blue picks, Red’s next menu opens and the line is gone',
+  foes: 'at each menu the foe’s Pokémon in main RAM are those Blue’s client holds',
+  words: 'the frame shows neither a call to pick a lead nor the placeholder species',
   reloadWords: 'on the way the bar says that Black 2 catches up, and the cover names the turn',
   reloadSilent: 'under the cover the game is silent',
   reloadGame: 'with both screens a pick by taps in the game stands in the server’s log',
@@ -131,14 +133,20 @@ const RELOAD: Wanted = {
   reloadTop: 1,
 }
 
+/** A whole Random Battle's, beside what every run shows. */
+const WHOLE: Wanted = { foes: 1, words: 1 }
+
 const HELD: Wanted = { topPlace: 1, heldKo: 1, heldWords: 1, heldNext: 1 }
 
 type Played = Pick<RoomOptions, 'turns' | 'view' | 'format' | 'reload'> &
-  Partial<Pick<RoomOptions, 'held'>>
+  Partial<Pick<RoomOptions, 'held' | 'whole'>>
 
-const tableOf = ({ view, format, reload, held }: Played): Wanted => {
+const tableOf = ({ view, format, reload, held, whole }: Played): Wanted => {
   if (held === true) return HELD
-  if (reload !== undefined) return RELOAD
+  if (whole === true) return WHOLE
+  if (reload !== undefined) {
+    return format === 'gen5randombattle' ? { ...RELOAD, ...WHOLE } : RELOAD
+  }
   if (view === 'both') return BOTH
   return format === 'gen5ou' ? TOP : DOUBLE
 }

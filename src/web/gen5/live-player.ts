@@ -238,7 +238,8 @@ export class LivePlayer {
     return isAtPick(running, this.deps.hook.runReport())
   }
 
-  /** The run to the newest turn of a battle the page came late to, else a round. */
+  /** The run to the newest turn of a battle the page came late to, else a round; either begins with
+   * the foes that join (#269). */
   private next({ numbers }: Files): void {
     const run =
       this.late.run(numbers, this.runs.adapter) ??
@@ -247,7 +248,7 @@ export class LivePlayer {
       this.checkEnd()
       return
     }
-    this.queue(run)
+    this.queue(this.runs.joined(numbers, run))
     if (run.kind !== 'round') return
     this.deps.say(playingLine(this.print))
     this.print = undefined

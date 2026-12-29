@@ -4,7 +4,8 @@
 // foe's on HP_SCALE (live-hp a). The page builds the replay again after each new part of the log;
 // the blocks the game played already must stay as they were, so `newBlocks` gives the ones past
 // them and stops by name where one changed. Black 2 follows Gen 5 singles and doubles (#199) with
-// Team Preview (D12). Pure: every number of the game comes in from build/gen5/bw2.json.
+// Team Preview (D12); live-random.ts starts a battle of a random format, which has none (#269).
+// Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { Protocol } from '@pkmn/protocol'
 
 import { type Member, membersOf } from '../../live/truth.ts'
@@ -95,31 +96,42 @@ export const partiesAt = (
   order: { near: nearOrder(script, members), far: parties.order.far },
 })
 
+/** Throws by its kind on a battle of another generation than Gen 5. */
+export function checkLiveGen({ gen }: BattleScript): void {
+  if (gen === LIVE_GEN) return
+  throw new LiveRefusalError(`a live battle of Gen ${String(gen)}`, { kind: 'gen', gen })
+}
+
+/** The start of the battle `id` with `teams`, the foe's in the order of the team indices `far`. */
+export function startOf(
+  script: BattleScript,
+  { side }: Protocol.MoveRequest,
+  { id, teams, far }: Pick<LiveStart, 'id' | 'teams'> & { readonly far: readonly number[] },
+): LiveStart {
+  const members = membersOf(side.pokemon)
+  return {
+    id,
+    teams,
+    members,
+    parties: {
+      order: { near: nearOrder(script, members), far },
+      maxHp: { near: side.pokemon.map(({ maxhp }) => maxhp), far: far.map(() => HP_SCALE) },
+    },
+  }
+}
+
 /** The start of a live battle from its battle script and the player's first request for a move.
- * Throws by name on a battle of another generation than Gen 5, on a battle with no Team Preview and on a player's member Black 2 cannot follow
- * (live-party.ts). */
+ * Throws by name on a battle of another generation than Gen 5, on a battle with no Team Preview,
+ * which live-random.ts starts, and on a player's member Black 2 cannot follow (live-party.ts). */
 export function liveStart(
   script: BattleScript,
   request: Protocol.MoveRequest,
   numbers: LiveNumbers,
   id: string,
 ): LiveStart {
-  if (script.gen !== LIVE_GEN) {
-    const { gen } = script
-    throw new LiveRefusalError(`a live battle of Gen ${String(gen)}`, { kind: 'gen', gen })
-  }
+  checkLiveGen(script)
   const teams = liveTeams(script, request, numbers)
-  const { far } = teams.parties
-  const members = membersOf(request.side.pokemon)
-  return {
-    id,
-    teams,
-    members,
-    parties: {
-      order: { near: nearOrder(script, members), far: farOrder(script, far) },
-      maxHp: { near: request.side.pokemon.map(({ maxhp }) => maxhp), far: far.map(() => HP_SCALE) },
-    },
-  }
+  return startOf(script, request, { id, teams, far: farOrder(script, teams.parties.far) })
 }
 
 /** No send-in under another's name. */

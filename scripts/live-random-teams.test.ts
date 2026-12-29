@@ -15,6 +15,8 @@ const PAIRS: readonly (readonly [RandomPair, lead: string])[] = [
   ['plain8', 'Sudowoodo'],
   ['types8', 'Toxicroak'],
   ['ownZoroark8', 'Skarmory'],
+  ['plain5', 'Hippowdon'],
+  ['foeZoroark5', 'Seaking'],
 ]
 
 describe('the packed teams of random battles', () => {

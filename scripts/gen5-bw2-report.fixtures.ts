@@ -121,6 +121,7 @@ export const REPORT_NUMBERS: Bw2Numbers = {
     items: { ITEM_ACORN: 3 },
     abilities: { ABILITY_STURDY_ROOTS: 4 },
     natures: { NATURE_CALM: 5 },
+    types: { TYPE_ICE: 7 },
   },
   font: { chars: 'Za' },
   text: {

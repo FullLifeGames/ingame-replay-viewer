@@ -75,7 +75,9 @@ describe('the lines Black 2 prints', () => {
 describe('the status line', () => {
   it('names the generation it refuses', () => {
     expect(refusedLine({ kind: 'gen', gen: 4 })).toMatch(/Gen 4/)
-    expect(refusedLine({ kind: 'preview' })).toMatch(/Team Preview/)
+    expect(refusedLine({ kind: 'preview' })).toBe(
+      'Black 2 plays only Gen 5 Random Battles and battles with Team Preview. Play it in your Showdown tab.',
+    )
   })
 
   // Scene: the Showdown tab reloaded, and the log leaves open who came in first (#260).

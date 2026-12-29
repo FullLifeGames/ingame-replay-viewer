@@ -90,13 +90,20 @@ describe('the start of a live battle in Emerald (#193)', () => {
   })
 
   // Scene: a random battle sends the leads in at once, so the foe's team stays unknown.
-  it.each(RANDOM_FORMATS)('gives the first part of a %s', (format) => {
+  it.each(RANDOM_FORMATS.emerald)('gives the first part of a %s', (format) => {
     const battle = started(format, undefined, null)
     expect(battle.log).toContain('|turn|1')
     const first = startLive(battle, roomOf(format))
     const { battleType, instructions } = decodeStream(first?.stream.bytes ?? new Uint8Array())
     expect(battleType).toBe(format.includes('doubles') ? 'double' : 'single')
     expect(instructions.at(-1)?.op).toBe('choose')
+  })
+
+  // Scene: a Gen 5 Random Battle, which is on the list as Black 2's (#269).
+  it('refuses Gen 5’s Random Battle by its generation', () => {
+    const battle = started('gen5randombattle', undefined, null)
+    expect(battle.log).toContain('|turn|1')
+    expect(refusal(battle, roomOf('gen5randombattle'))).toMatch(/and this one is Gen 5\./)
   })
 
   // Scene: a format with no Team Preview that live play does not hold.

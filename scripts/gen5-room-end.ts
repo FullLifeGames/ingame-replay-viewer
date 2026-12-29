@@ -22,9 +22,14 @@ const END_MS = 8 * 60_000
 const CLOSE = 'Close the game'
 
 /** Blue forfeits at a menu; the game tells the end, and the player closes it. */
-export async function endBattle({ run, room, game, friend, before }: RoomBattle): Promise<void> {
+export async function endBattle(battle: RoomBattle): Promise<void> {
+  await battle.friend.forfeit()
+  await closeAtEnd(battle)
+}
+
+/** The game tells the end of its battle, and the player closes it. */
+export async function closeAtEnd({ run, room, game, before }: RoomBattle): Promise<void> {
   const { red, report, shots } = run
-  await friend.forfeit()
   const phase = async () => (await livePage(game).progress())?.phase === 'ended'
   await waitFor("the battle's end in the game", phase, END_MS)
   const line = await endLine(game)

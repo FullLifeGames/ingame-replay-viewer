@@ -151,3 +151,13 @@ describe('the random formats of the run through the add-on (#258)', () => {
     })
   })
 })
+
+// Scene: the practice battle's random formats hold Black 2's too, which Emerald's run cannot play.
+describe('Black 2’s random format and the run of Emerald (#269)', () => {
+  it('stays out of every way of the run', () => {
+    for (const more of ['', ' --room', ' --room --whole']) {
+      const args = `--frames out${more} --format gen5randombattle`.split(' ')
+      expect(() => runOptions(args)).toThrow(/--format takes .*, not "gen5randombattle"/)
+    }
+  })
+})

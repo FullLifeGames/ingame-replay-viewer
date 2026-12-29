@@ -175,11 +175,14 @@ const sixOf = (of: (key: keyof PkmSixStats) => number): PkmSixStats => ({
   spd: of('spd'),
 })
 
+/** The game's number of a Pokémon's gender, the same in the party and in the battle. */
+export const genderNumber = (pkm: PkmNumbers, gender: PkmGender): number =>
+  pkmConstant(pkm, GENDER_CONSTANTS[gender])
+
 type MemberValue = [struct: string, member: string, value: number]
 
 /** Each number of a filled Pokémon beside its member. */
 function memberValues(p: ReadPkm, pkm: PkmNumbers): MemberValue[] {
-  const gender = pkmConstant(pkm, GENDER_CONSTANTS[p.gender])
   const six = (struct: string, members: Record<string, string>, values: PkmSixStats) =>
     Object.entries(members).map(([key, member]): MemberValue => [
       struct,
@@ -199,7 +202,7 @@ function memberValues(p: ReadPkm, pkm: PkmNumbers): MemberValue[] {
     ...six('PkmBlockA', EV_MEMBERS, p.evs),
     ...six('PkmBlockB', IV_MEMBERS, p.ivs),
     ['PkmBlockB', 'isNicknamed', p.nicknamed ? 1 : 0],
-    ['PkmBlockB', 'gender', gender],
+    ['PkmBlockB', 'gender', genderNumber(pkm, p.gender)],
     ['PkmBlockB', 'form', p.form],
     ['PkmBlockB', 'nature', p.nature],
     ['PkmBlockC', 'originGame', p.origin],

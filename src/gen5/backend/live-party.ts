@@ -68,7 +68,7 @@ function hiddenPowerOf(moves: readonly string[], shown: readonly ActiveMove[]) {
 /** The experience that gives `species` its level: the entry of its base species' rate at that
  * level. The game computes a party Pokémon's level from it as the party list opens. Throws by name
  * on a species or a rate the growth numbers lack. */
-function expOf(species: string, level: number, { rates, exp }: GrowthNumbers): number {
+export function expOf(species: string, level: number, { rates, exp }: GrowthNumbers): number {
   const base = baseSpecie(species).name
   const rate = rates[toID(base)]
   const found = rate === undefined ? undefined : exp[rate]?.[level]
@@ -120,8 +120,15 @@ function ownMon(
   return own
 }
 
+/** The size of `side`'s team by the log's `|teamsize|`, and that line. */
+export function sizeOf(script: BattleScript, side: Side): { size: number; line: number } {
+  const found = script.events.find((event) => event.kind === 'teamSize' && event.side === side)
+  if (found?.kind !== 'teamSize') throw new Error(`the log names no size of the ${side} team`)
+  return found
+}
+
 /** The line where the log first shows the `side` member of `species`: its first switch-in, else
- * Team Preview. */
+ * Team Preview, or in a battle without one the size of its team. */
 function lineOf(script: BattleScript, side: Side, species: string): number {
   const base = baseSpecie(species).name
   const sent = script.events.find(
@@ -130,7 +137,9 @@ function lineOf(script: BattleScript, side: Side, species: string): number {
       event.who.side === side &&
       baseSpecie(script.teams[side][event.who.index]?.species ?? species).name === base,
   )
-  return sent?.line ?? previewLine(script, side, species)
+  if (sent !== undefined) return sent.line
+  if (script.preview === undefined) return sizeOf(script, side).line
+  return previewLine(script, side, species)
 }
 
 /** Whether the player's Pokémon `mon` leads at `place` with an Imposter that the log shows no copy
@@ -143,8 +152,25 @@ const isRefusedImposter = (script: BattleScript, mon: RequestMon, place: number)
       event.kind === 'transform' && event.who.side === 'near' && placeOf(event.who) === place,
   )
 
+/** The foe's Pokémon that a random format has not shown yet (#269, live-random.ts): the party holds
+ * it so that the menu counts the whole team, and the page writes the real one over it before it
+ * comes in. Any species of Gen 5 does, as it never shows. */
+export const PLACEHOLDER: PartyMon = {
+  species: 'Unown',
+  name: 'Unown',
+  nicknamed: false,
+  level: 1,
+  shiny: false,
+  nature: 'Hardy',
+  moves: [],
+}
+
 /** The player's party in the request's order, each name fitted to the font. */
-function nearParty(script: BattleScript, request: Protocol.MoveRequest, numbers: LiveNumbers) {
+export function nearParty(
+  script: BattleScript,
+  request: Protocol.MoveRequest,
+  numbers: LiveNumbers,
+) {
   const { chars } = numbers.font
   const fallbacks: Gen5Fallback[] = []
   const lines: number[] = []
@@ -224,7 +250,7 @@ export function liveTeams(
 /** The `set` rows of the foe's members that `script`, the whole log of a battle, reveals no move,
  * item or ability of (#241). The start gives every foe that has not moved by then such a row, so a
  * running battle lists them at its end alone. Of two of one species, each that showed something
- * takes one row away. */
+ * takes one row away. A placeholder stands for no Pokémon the log names, so it has no row. */
 export function unshownFoes(
   script: BattleScript,
   { parties, lines }: Pick<Teams, 'parties' | 'lines'>,
@@ -236,6 +262,7 @@ export function unshownFoes(
     return nothing ? [] : [baseSpecie(member.species).name]
   })
   return parties.far.flatMap((mon, i) => {
+    if (mon === PLACEHOLDER) return []
     const at = shown.indexOf(baseSpecie(mon.species).name)
     if (at !== -1) {
       shown.splice(at, 1)

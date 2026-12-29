@@ -152,6 +152,7 @@ describe('pkmNumbers', () => {
     expect(pkm.items).toEqual({ ITEM_PEBBLE: 0, ITEM_POKE_BALL: 1, ITEM_ACORN: 2 })
     expect(pkm.abilities).toEqual({ ABILITY_DRIFT: 0, ABILITY_STURDY_ROOTS: 1 })
     expect(pkm.natures).toEqual({ NATURE_CALM: 3, NATURE_BOLD: 4 })
+    expect(pkm.types).toEqual({ TYPE_ICE: 30, TYPE_ROCK: 31 })
   })
 
   it('throws naming the block when a block is one byte longer than the chunk', () => {

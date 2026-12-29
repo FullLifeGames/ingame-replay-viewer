@@ -151,3 +151,21 @@ describe('ranCore', () => {
     expect(wantedChecks({ turns: 1, view: 'top', format: 'gen5doublesou' })).toContain('core')
   })
 })
+
+describe('the checks of a Random Battle in the room (#269)', () => {
+  const of = (more: { whole?: boolean; reload?: number; format: 'gen5ou' | 'gen5randombattle' }) =>
+    wantedChecks({ turns: 5, view: 'top', ...more })
+
+  it('wants of a whole battle the foes, the words and no scene of the other runs', () => {
+    const wanted = of({ format: 'gen5randombattle', whole: true })
+    expect(wanted).toEqual(expect.arrayContaining(['foes', 'words', 'parties', 'end', 'close']))
+    for (const name of ['topMove', 'second', 'reloadButton']) expect(wanted).not.toContain(name)
+  })
+
+  it('wants them beside the reload’s own, in a Random Battle alone', () => {
+    expect(of({ format: 'gen5randombattle', reload: 4 })).toEqual(
+      expect.arrayContaining(['foes', 'words', 'reloadButton', 'reloadParties']),
+    )
+    expect(of({ format: 'gen5ou', reload: 4 })).not.toContain('foes')
+  })
+})

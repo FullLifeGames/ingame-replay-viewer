@@ -1,11 +1,12 @@
 // The battle structs of the pinned pokebw2 checkout that lead from the server to the Pokémon
 // (#72): laid out by gen5-bw2-struct.ts, the long ones only up to the last member we read, whose
-// offset does not depend on the members after it. The Pokémon's move slots and move count are
-// among them (#241). Also the single battle's clients, the
+// offset does not depend on the members after it. The Pokémon's move slots and move count (#241)
+// and what a foe's join writes (#269) are among them. Also the single battle's clients, the
 // client at each position (#77) and the player's client and the opponent's (#93), from its setup,
 // and the same of the double battle with BTL_POS_NONE (#167); the battle's constants and the
 // mon-ID rule (#106). Part of build/gen5/bw2.json.
 import type { BattleNumbers, BattleSetup } from '../src/gen5/bw2-numbers.ts'
+import { JOIN_MEMBERS, JOIN_MOVE_MEMBERS } from '../src/gen5/foe-join.ts'
 import {
   bodyOf,
   defineValue,
@@ -39,9 +40,9 @@ export const CONSTANT_PREFIXES = ['BTL_WEATHER_', 'CONDITION_', 'BATTLEMON_', 'T
 
 const WAIT_SELECT = 'BTL_SERVER_ACTION_SEQ_WAIT_SELECT'
 const MON_CORE = 'BattleMonCore core'
-/** What the page reads and writes of a move slot (#241): the true move, the one in use with its
- * PP, and the flag that joins the two. */
-const MOVE_SLOT = ['truth.id', 'surface.id', 'surface.pp', 'surface.maxPP', 'linked']
+/** What the page reads and writes of a move slot: what a foe's join fills (#269), the true move and
+ * the one in use with their PP, and the flag that joins the two (#241). */
+const MOVE_SLOT = [...JOIN_MOVE_MEMBERS, 'linked']
 
 function value(text: string, setup: string, what: string): number {
   const found = literal(text)
@@ -88,11 +89,13 @@ function battleSetup(sources: BattleSources, setup: string, perClient: number): 
   return { clientCount, posClientIds, clients }
 }
 
-/** The Pokémon up to its move count, and one of its move slots (#241). */
-function monMoves(pokeparamH: string): Pick<BattleNumbers, 'mon' | 'moveWork'> {
-  const slots = ['moves', ...MOVE_SLOT.map((member) => `moves.${member}`), 'moveCount']
+/** The Pokémon up to its form, which follows its move count, with every member that a foe's join
+ * writes and the pointer it follows (#269), and one of its move slots (#241). */
+function monMembers(pokeparamH: string): Pick<BattleNumbers, 'mon' | 'moveWork'> {
+  const slots = ['moves', ...MOVE_SLOT.map((member) => `moves.${member}`)]
+  const members = ['core.src', ...JOIN_MEMBERS, ...slots]
   return {
-    mon: checkedLayout(pokeparamH, 'BattleMon', slots, 'moveCount'),
+    mon: checkedLayout(pokeparamH, 'BattleMon', members, 'form'),
     moveWork: checkedLayout(pokeparamH, 'BattleMoveWork', MOVE_SLOT),
   }
 }
@@ -109,7 +112,7 @@ export function battleNumbers(sources: BattleSources): BattleNumbers {
     pokeCon: structLayout(mainH, 'BtlPokeCon'),
     party: structLayout(mainH, 'BattleParty'),
     monCore: structLayout(pokeparamH, 'BattleMonCore', 'monId'),
-    ...monMoves(pokeparamH),
+    ...monMembers(pokeparamH),
     waitSelectSeq,
     single: battleSetup(sources, SETUPS.single, 1),
     double: battleSetup(sources, SETUPS.double, 2),

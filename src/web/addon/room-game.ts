@@ -2,15 +2,15 @@
 // `battle-gen5ou-12`. Gen 5 gets Black 2, Gen 9 and Gen 8's Random Battle get Emerald.
 //
 // A button shows only where the game's page can play: a battle with Team Preview, singles or
-// doubles (`src/web/gen5/live-words.ts`, `src/web/live/emerald-start.ts`), and for Emerald the
-// random formats of `src/live/random-formats.ts` too, whatever their generation. So other random
-// battles get none, and neither do triples, rotation battles, free-for-alls and multi battles. The
+// doubles (`src/web/gen5/live-words.ts`, `src/web/live/emerald-start.ts`), and the random formats
+// of `src/live/random-formats.ts` too, each in the game whose list names it, whatever its
+// generation. So other random battles get none, and neither do triples, rotation battles, free-for-alls and multi battles. The
 // spec holds this rule against the simulator's formats. The format's ID alone decides: a new format
 // that the patterns here do not know can get a button, and the page then refuses it by name. A page
 // refuses from the battle itself too: Black 2's a move Gen 5 lacks or a team that no IVs, EVs and
 // nature give, and both a battle past turn 1 whose first request nobody can tell (#260).
 
-import { playsRandom } from '../../live/random-formats'
+import { randomGame } from '../../live/random-formats'
 import { BATTLE_ROOM, formatOfRoom } from '../../live/relay'
 import { EMERALD_LIVE_PATH, LIVE_PAGE_PATH } from '../practice/live-names'
 import { FRAME_HEIGHT, FRAME_WIDTH } from '../wasm/frame'
@@ -42,8 +42,11 @@ export const EMERALD: RoomGame = {
   needsSuspension: true,
 }
 
+/** The game of each list of random formats. */
+const LISTED = { emerald: EMERALD, black2: BLACK2 }
+
 /** Each generation's game, and the words in a format's ID that say its page does not play it. The
- * list of random formats goes before this table. */
+ * lists of random formats go before this table. */
 const GAMES = [
   {
     generation: 'gen5',
@@ -64,7 +67,8 @@ const GAMES = [
 export function roomGame(room: string): RoomGame | undefined {
   if (!BATTLE_ROOM.test(room)) return undefined
   const format = formatOfRoom(room)
-  if (playsRandom(format)) return EMERALD
+  const listed = randomGame(format)
+  if (listed !== undefined) return LISTED[listed]
   const found = GAMES.find(({ generation }) => format.startsWith(generation))
   return found === undefined || found.notPlayed.test(format) ? undefined : found.game
 }

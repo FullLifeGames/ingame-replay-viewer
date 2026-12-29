@@ -12,6 +12,7 @@ import {
   gen5Nature,
   gen5Specie,
   gen5Species,
+  gen5Type,
   nameOfNumber,
   pkmGender,
 } from './names.ts'
@@ -165,5 +166,19 @@ describe('nameOfNumber', () => {
   it('gives nothing for a number Gen 5 lacks', () => {
     expect(nameOfNumber('species', Dex.species.get('Xerneas').num)).toBeUndefined()
     expect(nameOfNumber('species', -1)).toBeUndefined()
+  })
+})
+
+// Scene (#269): Roar drags out a foe's Rotom-Wash, and the battle's Pokémon takes both its types.
+describe('gen5Type', () => {
+  const types = { TYPE_WATER: 7, TYPE_ELECTRIC: 3 }
+
+  it('takes the number the list gives TYPE_<name>', () => {
+    expect(gen5Type(types, 'Water')).toBe(7)
+    expect(gen5Type(types, 'Electric')).toBe(3)
+  })
+
+  it('fails by name on a type the list lacks', () => {
+    expect(() => gen5Type(types, 'Ghost')).toThrow('the list of types has no TYPE_GHOST')
   })
 })

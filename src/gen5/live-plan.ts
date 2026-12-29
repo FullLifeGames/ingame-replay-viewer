@@ -3,7 +3,8 @@
 // new blocks, the PP and the copied moves of the Pokémon in place and the menu the request asks for;
 // and the close of a menu the Showdown tab answered first. A person decides at the menu, so its wait
 // has no limit (D8). The page closes a menu through cmdLimitTime (menu.ts), the first one too: the
-// near client points at its actions (jump-run.ts, #262). Pure: no Node, no DOM; every number comes
+// near client points at its actions (jump-run.ts, #262). In a Random Battle the foe's new Pokémon go
+// in before the run that sends them out (#269). Pure: no Node, no DOM; every number comes
 // from build/gen5/bw2.json.
 import { holdWrites } from './adapter.ts'
 import type { Bw2Numbers } from './bw2-numbers.ts'
@@ -100,6 +101,13 @@ export function sceneryRun(
   menu: boolean,
 ): RunPlan {
   return planOf([...change, ...(menu ? pickSteps(setupOf(numbers, adapter)) : [])])
+}
+
+/** `run` with the foe's Pokémon that join before its first step (foe-join.ts, #269): the write must
+ * stand before any command of the run that sends one in. */
+export function joinedRun(run: RunPlan, writes: readonly MemoryWrite[]): RunPlan {
+  if (writes.length === 0) return run
+  return { ...run, steps: [{ kind: 'write', name: 'joins', writes }, ...run.steps] }
 }
 
 /** The steps of a line of ours in the game's text box. Its fallbacks go unreported: the page's

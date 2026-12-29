@@ -32,7 +32,20 @@ describe("the options of the run in Showdown's battle room (#247)", () => {
       ratio: 2,
       pace: true,
       held: false,
+      whole: false,
     })
+  })
+
+  // Scene: the plan's runs of a Random Battle, one played to its end and one with a reload (#269).
+  it('takes a whole Random Battle, and a reload in one', () => {
+    expect(roomOptions(['--format', 'gen5randombattle', '--whole'])).toMatchObject({
+      format: 'gen5randombattle',
+      whole: true,
+      view: 'top',
+    })
+    expect(
+      roomOptions(['--format', 'gen5randombattle', '--client', 'new', '--reload', '4']).reload,
+    ).toBe(4)
   })
 
   // Scene: the plan's runs with a reload of Showdown's tab (#260).
@@ -59,7 +72,20 @@ describe("the options of the run in Showdown's battle room (#247)", () => {
     [['--minutes', 'x'], '--minutes takes a whole number from 1, not "x"'],
     [['--ratio', '2'], '--ratio needs --browser chromium'],
     [['--view', 'side'], '--view takes top or both, not "side"'],
-    [['--format', 'gen9ou'], '--format takes gen5ou or gen5doublesou, not "gen9ou"'],
+    [
+      ['--format', 'gen9ou'],
+      '--format takes gen5ou or gen5doublesou or gen5randombattle, not "gen9ou"',
+    ],
+    [['--format', 'gen5randombattle'], 'gen5randombattle takes --whole or --reload'],
+    [['--whole'], '--whole plays gen5randombattle alone'],
+    [
+      ['--whole', '--format', 'gen5randombattle', '--turns', '3'],
+      '--whole plays its own picks, without --turns',
+    ],
+    [
+      ['--whole', '--format', 'gen5randombattle', '--reload', '4'],
+      '--whole plays its own picks, without --reload',
+    ],
     [['--view', 'both', '--format', 'gen5doublesou'], '--view both plays a single alone'],
     [['--reload', '1'], '--reload takes a turn from 2, not "1"'],
     [['--reload', 'x'], '--reload takes a whole number from 1, not "x"'],

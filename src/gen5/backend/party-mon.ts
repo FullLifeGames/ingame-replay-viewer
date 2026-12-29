@@ -42,8 +42,11 @@ export interface PartyMon {
   /** None writes the format's ITEM_NONE. */
   item?: string
   moves: readonly string[]
-  /** A player's own member's numbers (#177); none writes full IVs, no EVs, exp 0 and no PP Ups. */
+  /** A player's own member's numbers (#177); none writes full IVs, no EVs, `exp` and no PP Ups. */
   own?: OwnNumbers
+  /** The experience of a member with no `own`, as a foe that joins a running battle has it (#269);
+   * none writes 0. */
+  exp?: number
 }
 
 /** What Showdown's request gives of a player's own member, beyond what a replay shows. */
@@ -76,11 +79,10 @@ export const trainerOt = (name: string): WrittenPkm['ot'] => ({ name, id: 0, gen
 const FULL_IV = 31
 /** The friendship most species start with. */
 const FRIENDSHIP = 70
-/** A replay's member: full IVs, no EVs, exp 0 and no PP Ups. */
+/** A replay's member: full IVs, no EVs and no PP Ups. */
 const REPLAY_NUMBERS = {
   ivs: { hp: FULL_IV, atk: FULL_IV, def: FULL_IV, spa: FULL_IV, spd: FULL_IV, spe: FULL_IV },
   evs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
-  exp: 0,
   ppUps: [],
 }
 /** Each PP Up raises a move's PP by a fifth of its base PP. */
@@ -120,7 +122,7 @@ export function writtenMon(mon: PartyMon, options: WriteOptions): WrittenPkm {
   const { ot, salt, format } = options
   const base = gen5Specie(mon.species).baseStats
   const nature = natureEntry(mon.nature)
-  const { ivs, evs, exp, ppUps } = mon.own ?? REPLAY_NUMBERS
+  const { ivs, evs, exp, ppUps } = mon.own ?? { ...REPLAY_NUMBERS, exp: mon.exp ?? 0 }
   const stat = (key: StatID) =>
     gen5.stats.calc(key, base[key], ivs[key], evs[key], mon.level, nature)
   const maxHp = options.hp ?? stat('hp')

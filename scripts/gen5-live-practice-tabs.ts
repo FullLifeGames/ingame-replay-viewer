@@ -42,7 +42,7 @@ const joined = (tab: Page) =>
 async function findBattle(
   tabs: Tabs,
   standIn: string,
-  { frames, at, lead }: { frames: string; at: number; lead: number },
+  { frames, at, lead }: { frames: string; at: number; lead: number | null },
 ): Promise<{ s: Page; room: string }> {
   const s = await tabs.open(`${standIn}/`)
   const status = s.locator('#status')
@@ -51,9 +51,12 @@ async function findBattle(
   await phoneShot(s, frames, 'standin-team')
   await s.locator('#find').click()
   await s.waitForURL(/\/battle-/, { timeout: 90_000 })
-  await status.filter({ hasText: 'Pick your lead.' }).waitFor({ timeout: 60_000 })
-  await phoneShot(s, frames, 'standin-lead')
-  await s.locator('#leads button').nth(lead).click()
+  // A format without Team Preview asks for no lead.
+  if (lead !== null) {
+    await status.filter({ hasText: 'Pick your lead.' }).waitFor({ timeout: 60_000 })
+    await phoneShot(s, frames, 'standin-lead')
+    await s.locator('#leads button').nth(lead).click()
+  }
   await joined(s)
   await phoneShot(s, frames, 'standin-joined')
   return { s, room: new URL(s.url()).pathname.slice(1) }
@@ -128,7 +131,7 @@ export async function tabShot(s: Page, frames: string, name: string): Promise<vo
 
 /** The stand-in at `origin` as the Showdown tab's driver, taking the team at place `at` and
  * leading with its member at place `lead`. */
-export const standInTab = (origin: string, at = 0, lead = 0): ShowdownTab => ({
+export const standInTab = (origin: string, at = 0, lead: number | null = 0): ShowdownTab => ({
   kind: 'stand-in',
   findBattle: (tabs, frames) => findBattle(tabs, origin, { frames, at, lead }),
   reload: reloadTab,
