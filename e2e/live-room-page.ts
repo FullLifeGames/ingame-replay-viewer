@@ -103,6 +103,7 @@ window.EJS_emulator = {
     simulateInput() {},
     setFastForwardRatio() {},
     toggleFastForward() {},
+    toggleMainLoop() {},
     setVariable(option, value) {
       fake.sets.push([option, value])
       draw(value)

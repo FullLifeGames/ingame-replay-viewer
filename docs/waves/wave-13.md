@@ -5,6 +5,7 @@ The user played battles of their own in both games at wave 12's gate and set the
 | Stage | Lane | Issue | Pull request | Head | Merge | Merged |
 | ----- | ---- | ----- | ------------ | ---- | ----- | ------ |
 | S1    | b    | #265  |              |      |       |        |
+| S1    | a    | #266  |              |      |       |        |
 
 The working files sit under `.waves/13/` (gitignored); this booking keeps what lasts.
 
@@ -23,6 +24,15 @@ What the user met in their own battles, first: the late KO in Emerald (#265), Bl
 
 The cause: a part of the live stream could end with a menu or with the battle's end alone, so the page held the lines back until the next menu. The instruction stream has a new op, PART_END, and stands at version 21.
 
+### Black 2 runs faster (#266)
+
+- The page runs its own build of the emulator's core, made from the same sources as EmulatorJS's with other compiler flags. A frame takes 28.5 to 32.8 % less time in Chromium and Firefox on the build machine, with both Pokémon standing.
+- The diagnosis and the ranked ways stand on the issue. The published core let each of 5,028 functions stop and go on, for a wait that happens in one place; ours keeps that on 795.
+- The panel under "Black 2" in the battle room says how fast the game runs, and "Copy the speed" copies the line. It names no player, battle or file.
+- The page fetches the core from its own server, and never from EmulatorJS's public one. Where nobody has built ours, it takes the published core from the same server.
+- The licences page names our build, its sources, its flags and the commit of its script.
+- Black 2 starts where the browser refuses its storage, as Firefox does for a frame in Showdown's page with the storage of other sites blocked. EmulatorJS reads the storage at its start and stopped there. The page hides a refused storage from it, and a full one, so the game plays with EmulatorJS's defaults.
+
 ## Evidence
 
 ### #265
@@ -33,6 +43,16 @@ The cause: a part of the live stream could end with a menu or with the battle's 
 - The battle room in Chromium and in Firefox: the game plays 12 instructions after the pick and stands at the KO, the line comes then and in no look before, the next menu shows both parties as Showdown has them. At the second KO the run reloads the tab, and the game's picture after it equals the one before, byte for byte. The first try of this run missed two checks, because the run took a long animation for a standing game; the page was right. The run now asks for the last instruction of the part: 31 of 31 and 47 of 47.
 - No run in the battle room shows a foe's Volt Switch or U-turn. The module's run does.
 
+### #266
+
+- Trial on the build machine, three pairs of 9 s at a battle's first menu: Chromium 32.1, 32.6 and 32.4 ms a frame against 23.0, 23.2 and 23.0; Firefox 37.5, 38.6 and 37.3 against 26.4, 25.9 and 26.6.
+- The same test replay on both cores: 38 of 38 blocks, 456 HP checks without a difference, 674 of 674 marks equal in frame and memory, and the 674 pictures equal byte for byte. Three jumps, no HP off.
+- Whole games in the battle room on our core in Chromium and in Firefox. Both short runs missed one check, a forced send-in that chance did not bring. A longer run in each browser had it and passed; the one in Firefox took ten turns and a second battle, on both lanes together, with both parties right at 12 of 12 menus.
+- Pause, a hidden tab, 20 saved states, vsync and the start without a built core: 35 checks passed and one missed, on both cores alike. After a freeze and thaw through the browser's debugger the page drew no frame within 3 s; the cause is unknown.
+- The build machine never reaches the DS's 59.8 frames a second in a battle, so no run shows how the sound paces a game at full speed.
+- The browser specs in Chromium on both lanes together found one fault of the page: with a refused storage Black 2 did not start. In the real game the mended page starts there and asks no other server for anything; the page before showed no start within 150 s. The other red specs were at fault themselves, most of them because their stand-in for the game lacked a switch that the speed line needs.
+- `npm run check` on both lanes together: 13,838 passed, 40 skipped, with 97.76 % of lines and 93.86 % of branches covered. The fixes after it touch the start of Black 2's page and specs, and CI is green on them.
+
 ## Decided without the user
 
 Each entry gives the scene, the choice and what a reversal costs.
@@ -41,6 +61,12 @@ Each entry gives the scene, the choice and what a reversal costs.
 - **Where the wait stands (#265).** In the bar, in the same words for both games, and not in the game's text box, which keeps the last line of the battle. Reversal: one sentence in the game, with no new C (W13-7).
 - **When it stands there (#265).** Once the game has played the move, so the bar does not give the KO away. Reversal: one condition (W13-14).
 - **The frame comparison (#265).** The eight test replays of wave 12 took the place of all 32, which take two hours of the machine. Reversal: one command (W13-11).
+- **Our own build of the core (#266).** The other choices were EmulatorJS's build as it is and its next version, which its makers do not call stable. No line of the emulator's source changes. Reversal: remove the built core and build the page again (W13-5).
+- **Which of the four trial builds ships (#266).** The one that keeps the checks on the wait for the sound. Link-time optimisation takes another 7.3 to 11.7 % off, and RetroArch's makefile warns that it breaks some cores, so it waits for the user's word on the lag. Reversal: one build name (W13-21).
+- **Where the speed line stands (#266).** In the panel under "Black 2", out of the way of the game. Reversal: one place in the page (W13-5).
+- **A full or refused storage (#266).** The game runs without the player's saved volume and keys for that visit, and a full storage keeps them for the next one. The other choice was to remove them. Reversal: one module (W13-42).
+- **#266 stays open.** The user says whether the game still lags, once they have played on the new core. Reversal: none (W13-28).
+- **One pull request for the stage.** Both lanes reach `master` together, with one full check on the merged state. Reversal: none needed (W13-27).
 - **The last KO of a battle (#265).** The bar still says "The battle is over." while that KO plays. #271 takes it. Reversal: none, it stands as before (W13-24).
 - **#194 closed.** The user's note on Emerald in the battle room names no format, and the card named #194 as covered. Reversal: reopen it (W13-3).
 

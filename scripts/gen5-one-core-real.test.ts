@@ -9,7 +9,7 @@ import { createContext, Script } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 
 import { coresFor } from '../src/gen5/unpacker.ts'
-import { oneCore, SAVED_SETTINGS, settleCore } from '../src/web/gen5/one-core.ts'
+import { hideStore, oneCore, SAVED_SETTINGS, settleCore } from '../src/web/gen5/one-core.ts'
 import { CONTENT_NAME } from '../src/gen5/save-file.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
@@ -23,6 +23,10 @@ interface State {
   shared: boolean
   saved: Record<string, string> | undefined
   report: boolean
+  /** The browser throws where a script reads its storage. */
+  refused?: boolean
+  /** Its storage takes no more text. */
+  full?: boolean
 }
 
 const yesNo = [true, false]
@@ -40,6 +44,8 @@ const STATES: State[] = yesNo.flatMap((webgl2) =>
       { webgl2, saved, report, threads: false, shared: true },
       { webgl2, saved, report, threads: false, shared: false },
       { webgl2, saved, report, threads: true, shared: true },
+      { webgl2, saved, report, threads: false, shared: true, refused: true },
+      { webgl2, saved, report, threads: false, shared: true, full: true },
     ]),
   ),
 )
@@ -49,19 +55,36 @@ interface Picking {
   downloadGameCore(): void
 }
 
-/** What EmulatorJS asks for on its way to the core in `state`, every core refused. `settled` is
- * the page's part, which one scene leaves out. */
-async function asked(state: State, settled = true): Promise<string[]> {
+/** The browser's storage in `state`. */
+function storageOf(state: State) {
   const kept = new Map<string, string>()
-  const localStorage = {
+  const storage = {
     getItem: (key: string) => kept.get(key) ?? null,
     setItem: (key: string, value: string) => void kept.set(key, value),
     removeItem: (key: string) => void kept.delete(key),
   }
-  if (state.saved) localStorage.setItem(SAVED_SETTINGS, JSON.stringify({ settings: state.saved }))
+  if (state.saved) storage.setItem(SAVED_SETTINGS, JSON.stringify({ settings: state.saved }))
+  if (state.full === true) {
+    storage.setItem = () => {
+      throw new Error('QuotaExceededError')
+    }
+  }
+  return storage
+}
+
+/** What EmulatorJS asks for on its way to the core in `state`, every core refused. `settled` is
+ * the page's part, which one scene leaves out. */
+async function asked(state: State, settled = true): Promise<string[]> {
+  const localStorage = storageOf(state)
   const { kind } = coresFor({ ...state, core: 'own' })
-  if (settled) settleCore(localStorage, kind)
-  const window = { localStorage, SharedArrayBuffer: state.shared ? () => undefined : undefined }
+  const window = {
+    get localStorage() {
+      if (state.refused === true) throw new Error('SecurityError')
+      return localStorage
+    },
+    SharedArrayBuffer: state.shared ? () => undefined : undefined,
+  }
+  if (settled && !settleCore(() => window.localStorage, kind)) hideStore(window)
   const quiet = { log: () => undefined, warn: () => undefined, error: () => undefined }
   const source = `${readFileSync(FILE, 'utf8')}\n;EmulatorJS`
   const context = createContext({ window, localStorage, console: quiet })

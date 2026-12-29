@@ -39,6 +39,10 @@ const ALLOWED: Readonly<Record<string, { uses: readonly string[]; why: string }>
     uses: ['localStorage', 'sessionStorage', 'fetch('],
     why: 'the disc option, the chosen scenery (scenery-option.ts), the first requests of the battle in the battle room (../live/first-kept.ts), the build files, the save that the address names and the emulator’s core',
   },
+  './one-core.ts': {
+    uses: ['localStorage'],
+    why: 'it hides the browser’s storage from EmulatorJS where the browser refuses it, and keeps nothing there',
+  },
   './replay-controls.ts': { uses: ['sessionStorage'], why: 'the side the visitor chose' },
   '../live/room-views.ts': {
     uses: ['localStorage'],
