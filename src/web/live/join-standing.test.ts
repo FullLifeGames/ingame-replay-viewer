@@ -84,13 +84,23 @@ describe('a pick that stands after a reload', () => {
     expect(said).toEqual({ own: 7, undone: undefined, place: 'showdown' })
   })
 
-  // Scene: the player cancels the pick and picks anew in the game, whose page then opens again.
-  it('is not named again once the game picked for the request', () => {
-    const { said, client, addon } = reloaded(JOIN, HELD)
-    client.send('/undo |7', ROOM)
+  // Scene: the player picks in the game and loads our page anew, or closes the game in the room and
+  // plays again. The Showdown tab stays, so the server says nothing of the pick.
+  it.each(['loaded anew', 'closed and opened'])('names the game’s pick to a page %s', (how) => {
+    const { client, addon, receive } = reloaded(JOIN, MOVE)
     addon.choose('move 2|7')
+    if (how === 'closed and opened') {
+      addon.leave()
+      addon.join()
+    }
+    const { said } = pageOn(addon)
+    expect(said).toEqual({ own: 7, undone: undefined, place: 'unknown' })
+    client.send('/undo |7', ROOM)
+    expect(said).toEqual({ own: undefined, undone: 7, place: undefined })
+    receive(inRoom("|error|[Invalid choice] Can't undo: it would leak information"))
+    expect(said).toEqual({ own: 7, undone: undefined, place: 'unknown' })
+    receive(inRoom(TURN), inRoom(NEXT))
     expect(said.own).toBeUndefined()
-    expect(pageOn(addon).said.own).toBeUndefined()
   })
 
   // Scene: the client lost its connection in play and joins the battle again.

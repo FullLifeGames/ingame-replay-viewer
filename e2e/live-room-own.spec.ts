@@ -25,6 +25,7 @@ import { SHOWDOWN_BUTTONS } from './live-room-windows.ts'
 const OWN_TOP = 'You picked on Showdown. Waiting for the other player.'
 const PICK = "Pick below, on Showdown's buttons."
 const OWN = 'You picked on Showdown. Waiting for the other player. A pick here replaces it.'
+const HELD = 'Your pick stands. Waiting for the other player. A pick here replaces it.'
 
 test.skip(
   !existsSync(join(CLIENT_PATHS.server, 'dist')) || outputFaults(CLIENT_PATHS.client).length > 0,
@@ -185,7 +186,8 @@ for (const client of ['old', 'new'] as const) {
       await game.locator('html').evaluate((_, id) => {
         ;(globalThis as unknown as Scope).irvAddon.choose(`move 1|${String(id)}`)
       }, rqid)
-      await expect(line).toHaveText('', STEP)
+      // The drawn game handed out no pick, so its page stands as one that was loaded anew (#270).
+      await expect(line).toHaveText(HELD, STEP)
       expect(await own()).toBeUndefined()
       const sent = () =>
         game.locator('html').evaluate(() => (globalThis as unknown as Scope).irvAddon.sent())

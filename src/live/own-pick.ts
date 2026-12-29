@@ -54,10 +54,13 @@ export const ownRequest = (relay: Relay): number | undefined => openRequest(rela
 /** The open request whose pick the player took back on Showdown, or none. */
 export const undoneRequest = (relay: Relay): number | undefined => openRequest(relay, relay.undone)
 
-/** The open request whose pick the server held at the tab's join, or none once the player took it
- * back or another pick came after it. */
+/** The open request whose pick the server held at the tab's join, or got from the game through the
+ * add-on, or none once the player took it back or another pick came after it. A page that opens
+ * after a pick in the game hears of that pick here alone. */
 export const heldRequest = (relay: Relay): number | undefined =>
-  undoneRequest(relay) === undefined ? openRequest(relay, relay.held) : undefined
+  undoneRequest(relay) === undefined
+    ? (openRequest(relay, relay.held) ?? openRequest(relay, relay.game))
+    : undefined
 
 /** The command of the game's pick while the add-on's last word for the open request is that it sent
  * it, so that Showdown's next refusal may answer that one; else none. */
@@ -136,7 +139,8 @@ export function ownPicked(relay: Relay, word: OwnWord, offline = false): Relay {
 }
 
 /** Where a pick was made that stands for the open request. It is `unknown` for one that the server
- * held at the tab's join: before a reload the player may have picked in the game (#270). */
+ * holds without the add-on having seen it go out on Showdown: the player may have picked in the
+ * game (#270). */
 export type PickPlace = 'showdown' | 'unknown'
 
 /** The pick that stands: its request, and where the player made it. */
@@ -146,7 +150,8 @@ export interface StandingPick {
 }
 
 /** The pick that stands by the add-on's value: the one that it saw go out on Showdown (`own`), else
- * the one that the server held at the join (`held`), which goes with a Cancel. */
+ * the one that the server holds from before a join or from the game (`held`), which goes with a
+ * Cancel. The page that handed the game's pick out says that it was sent (`ownStands`). */
 export function standingPick({
   own,
   held,

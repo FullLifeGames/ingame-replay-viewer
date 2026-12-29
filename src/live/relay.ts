@@ -55,7 +55,8 @@ export interface BattleValue {
   readonly claim?: Claim
   /** The open request that a pick among Showdown's own buttons answers (`own-pick.ts`). */
   readonly own?: number
-  /** The open request whose pick the server held at the tab's join, wherever it was made. */
+  /** The open request whose pick the server held at the tab's join, wherever it was made, or that
+   * the add-on sent for the game. */
   readonly held?: number
   /** The open request whose pick the player took back with Showdown's Cancel. */
   readonly undone?: number
