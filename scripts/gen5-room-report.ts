@@ -52,7 +52,8 @@ export const ROOM_CHECKS = {
   heldWords: 'the line of the wait comes once the turn has played, and stands',
   heldNext: 'Blue picks, Red’s next menu opens and the line is gone',
   foes: 'at each menu the foe’s Pokémon in main RAM are those Blue’s client holds',
-  words: 'the frame shows neither a call to pick a lead nor the placeholder species',
+  words:
+    'the text of the frame’s page holds neither a call to pick a lead nor the placeholder species',
   reloadWords: 'on the way the bar says that Black 2 catches up, and the cover names the turn',
   reloadSilent: 'under the cover the game is silent',
   reloadGame: 'with both screens a pick by taps in the game stands in the server’s log',
