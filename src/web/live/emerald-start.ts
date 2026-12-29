@@ -1,14 +1,14 @@
 // The start of a live battle in Emerald on the page (#193): the first part of the live stream, at
 // the player's first request for a move. Before it, the page refuses by name what live play in
-// Emerald does not hold. A format on the list of random formats plays (src/live/random-formats.ts,
-// #258, #259). Of the others it refuses a battle of another generation than Gen 9, and one without
+// Emerald does not hold. A format on Emerald's list of random formats plays
+// (src/live/random-formats.ts, #258, #259). Of the others it refuses a battle of another generation than Gen 9, and one without
 // Team Preview. The battle script refuses a game type but singles and doubles. `beginLive` refuses a
 // double in which a side leads one Pokémon. A player may bring part of the
 // team: the party holds the brought Pokémon alone.
 import { beginLive, type LivePart } from '../../gen3/live'
 import { LiveScripts } from '../../gen3/live-script'
 import type { LiveBattle } from '../../live/battle'
-import { playsRandom } from '../../live/random-formats'
+import { randomGame } from '../../live/random-formats'
 import { formatOfRoom } from '../../live/relay'
 import type { BattleScript } from '../../script/events'
 
@@ -31,7 +31,7 @@ export class EmeraldRefusalError extends Error {
 }
 
 function refusalOf({ gen, preview }: BattleScript, room: string): EmeraldRefusal | undefined {
-  if (playsRandom(formatOfRoom(room))) return undefined
+  if (randomGame(formatOfRoom(room)) === 'emerald') return undefined
   if (gen !== LIVE_GEN) return { kind: 'gen', gen }
   return preview === undefined ? { kind: 'preview' } : undefined
 }

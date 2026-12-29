@@ -10,7 +10,7 @@
 // refuses from the battle itself too: Black 2's a move Gen 5 lacks or a team that no IVs, EVs and
 // nature give, and both a battle past turn 1 whose first request nobody can tell (#260).
 
-import { playsRandom } from '../../live/random-formats'
+import { randomGame } from '../../live/random-formats'
 import { BATTLE_ROOM, formatOfRoom } from '../../live/relay'
 import { EMERALD_LIVE_PATH, LIVE_PAGE_PATH } from '../practice/live-names'
 import { FRAME_HEIGHT, FRAME_WIDTH } from '../wasm/frame'
@@ -42,8 +42,8 @@ export const EMERALD: RoomGame = {
   needsSuspension: true,
 }
 
-/** Each generation's game, and the words in a format's ID that say its page does not play it. The
- * list of random formats goes before this table. */
+/** Each generation's game, and the words in a format's ID that say its page does not play it.
+ * Emerald's list of random formats goes before this table. */
 const GAMES = [
   {
     generation: 'gen5',
@@ -64,7 +64,7 @@ const GAMES = [
 export function roomGame(room: string): RoomGame | undefined {
   if (!BATTLE_ROOM.test(room)) return undefined
   const format = formatOfRoom(room)
-  if (playsRandom(format)) return EMERALD
+  if (randomGame(format) === 'emerald') return EMERALD
   const found = GAMES.find(({ generation }) => format.startsWith(generation))
   return found === undefined || found.notPlayed.test(format) ? undefined : found.game
 }

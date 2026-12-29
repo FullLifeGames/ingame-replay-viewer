@@ -1,5 +1,5 @@
-// Teams of Gen 9 Random Battles and Random Doubles (#258) and of Gen 8 Random Battles (#259) for
-// the specs and the module's runs of live play. The pinned Showdown server made each one:
+// Teams of Gen 9 Random Battles and Random Doubles (#258) and of Gen 8 (#259) and Gen 5 Random
+// Battles (#269) for the specs and the module's runs of live play. The pinned Showdown server made each one:
 // `Teams.generate(format, { seed })` with the seed that stands beside it, packed by its
 // `Teams.pack`. They stay as they are here, since the generator's sets move with each update.
 import { Teams } from '@pkmn/sim'
@@ -8,6 +8,7 @@ import type { PokemonSet } from '@pkmn/sim'
 const SINGLE = 'gen9randombattle'
 const DOUBLE = 'gen9randomdoublesbattle'
 const DYNAMAX = 'gen8randombattle'
+const BLACK2 = 'gen5randombattle'
 
 interface Pair {
   readonly format: string
@@ -247,6 +248,48 @@ const PAIRS = {
     Lapras||HeavyDutyBoots|WaterAbsorb|sparklingaria,toxic,healbell,freezedry||85,,85,85,85,85|F|,0,,,,||84|,,,G,,
     Mandibuzz||HeavyDutyBoots|Overcoat|roost,foulplay,taunt,toxic||85,85,85,85,85,85|F|||82|
     Kartana||ChoiceBand|BeastBoost|smartstrike,sacredsword,knockoff,leafblade||85,85,85,,85,85|N|,,,0,,||73|`,
+    ],
+  },
+  /** Nothing out of the ordinary, in Gen 5. */
+  plain5: {
+    format: BLACK2,
+    seeds: ['4,2,3,4', '1,2,3,4'],
+    teams: [
+      `
+    Hippowdon||RockyHelmet|SandStream|whirlwind,slackoff,toxic,earthquake||85,85,85,85,85,85||||80|
+    Aggron||ChoiceBand|RockHead|aquatail,earthquake,headsmash,heavyslam||85,85,85,85,85,85||||87|
+    Arbok||BlackSludge|ShedSkin|gunkshot,coil,earthquake,rest||85,85,85,85,85,85||||90|
+    Lopunny||ChoiceBand|Limber|return,healingwish,icepunch,jumpkick||81,85,85,85,85,85||||88|
+    Durant||LifeOrb|Hustle|xscissor,ironhead,superpower,honeclaws||85,85,85,85,85,85||||78|
+    Espeon||LifeOrb|MagicBounce|signalbeam,hiddenpowerfighting,calmmind,psyshock||85,,85,85,85,85||,3,30,30,30,30||80|`,
+      `
+    Swanna||Leftovers|Hydration|toxic,scald,roost,bravebird||85,85,85,85,85,85||||83|
+    Golduck||Leftovers|CloudNine|icebeam,substitute,calmmind,scald||85,,85,85,85,85||,0,,,,||87|
+    Maractus||Leftovers|WaterAbsorb|hiddenpowerfire,protect,gigadrain,leechseed||85,,85,85,85,85||,2,,30,,30||98|
+    Primeape||ChoiceScarf|VitalSpirit|earthquake,closecombat,uturn,stoneedge||85,85,85,85,85,85||||85|
+    Clefable||LifeOrb|MagicGuard|softboiled,aromatherapy,thunderwave,doubleedge||85,85,85,85,85,85||||85|
+    Sceptile||Leftovers|Overgrow|leechseed,substitute,hiddenpowerfire,gigadrain||85,,85,85,85,85||,2,,30,,30||82|`,
+    ],
+  },
+  /** The foe’s Zoroark in Gen 5, which poses as the last of its team. */
+  foeZoroark5: {
+    format: BLACK2,
+    seeds: ['2,2,3,4', '308,2,3,4'],
+    teams: [
+      `
+    Seaking||ExpertBelt|LightningRod|icebeam,drillrun,megahorn,waterfall||85,85,85,85,85,85||||93|
+    Beheeyem||LifeOrb|Analytic|recover,signalbeam,psychic,hiddenpowerfighting||85,,85,85,85,85||,3,30,30,30,30||89|
+    Raticate||ToxicOrb|Guts|uturn,facade,flamewheel,crunch||85,85,85,85,85,85||||88|
+    Thundurus|ThundurusTherian|LifeOrb|VoltAbsorb|nastyplot,hiddenpowerice,focusblast,thunderbolt||85,,85,85,85,85|M|,2,30,,,||74|
+    Yanmega||ChoiceSpecs|TintedLens|gigadrain,bugbuzz,airslash,uturn||85,85,85,85,85,85||||79|
+    Glalie||Leftovers|InnerFocus|spikes,taunt,icebeam,earthquake||85,85,85,85,85,85||||90|`,
+      `
+    Darmanitan||LifeOrb|SheerForce|flareblitz,earthquake,uturn,superpower||85,85,85,85,85,85||||79|
+    Bellossom||Leftovers|Chlorophyll|synthesis,sleeppowder,leafstorm,leechseed||85,,85,85,85,85||,0,,,,||95|
+    Froslass||Leftovers|CursedBody|icebeam,thunderwave,spikes,shadowball||85,,85,85,85,85|F|,0,,,,||79|
+    Zoroark||ChoiceSpecs|Illusion|flamethrower,uturn,focusblast,darkpulse||85,85,85,85,85,85||||81|
+    Venusaur||BlackSludge|Overgrow|leafstorm,sleeppowder,synthesis,sludgebomb||85,,85,85,85,85||,0,,,,||83|
+    Wailord||Leftovers|WaterVeil|protect,toxic,scald,icebeam||85,,85,85,85,85||,0,,,,||90|`,
     ],
   },
 } satisfies Record<string, Pair>

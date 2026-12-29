@@ -18,7 +18,7 @@ const plays = (format: (typeof GEN9)[number]) =>
 
 /** Emerald plays the random formats of its list without Team Preview too (#258). */
 const emeraldPlays = (format: (typeof GEN9)[number]) =>
-  plays(format) || (RANDOM_FORMATS as readonly string[]).includes(format.id)
+  plays(format) || (RANDOM_FORMATS.emerald as readonly string[]).includes(format.id)
 
 describe('which game a battle room gets', () => {
   it('gives Black 2 to a Gen 5 battle, a hidden one too', () => {
@@ -68,7 +68,7 @@ describe('which game a battle room gets', () => {
   })
 
   // Scene: Random Battles and Random Doubles send the leads in at once (#258).
-  it.each(RANDOM_FORMATS)('gives the random format %s the Emerald button', (format) => {
+  it.each(RANDOM_FORMATS.emerald)('gives the random format %s the Emerald button', (format) => {
     expect(roomGame(`battle-${format}-12`)?.name).toBe('Emerald')
     expect(roomGame(`battle-${format}-12-k2j4h5pw`)?.name).toBe('Emerald')
   })
