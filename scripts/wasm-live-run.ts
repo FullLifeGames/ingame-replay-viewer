@@ -9,6 +9,7 @@ import { LiveDuel, type MenuAct, type NearSide, type Setup } from './wasm-live-b
 import { HeldWatch, type Stood } from './wasm-live-held.ts'
 import { isDoubles } from './wasm-live-near.ts'
 import { compareParty, type MonRead } from './wasm-live-parties.ts'
+import { LAST_FRAME } from './wasm-live-report.ts'
 import type { Pick } from './wasm-run-choose-keys.ts'
 import type { Act, FrameView } from './wasm-run-hook.ts'
 import {
@@ -54,8 +55,6 @@ const SHOTS = {
 /** The frames after END at which the run keeps its last one: the outro takes about 350 at most, with
  * a fade to black where it has one (rom/gen3/src/replay_outro.c, #271). */
 const AFTER_END = 600
-/** The name of that frame. */
-export const LAST_FRAME = 'final'
 
 /** What the checks at the menus compared, and what they left out. */
 interface Parties {

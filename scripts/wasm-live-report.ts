@@ -2,7 +2,11 @@
 // it must have held (#230), and the picture that must stay after the end (#271).
 import type { Frame } from './rom-shot-probes.ts'
 import { HELD_FRAMES } from './wasm-live-held.ts'
-import { LAST_FRAME, type LiveResult } from './wasm-live-run.ts'
+import type { LiveResult } from './wasm-live-run.ts'
+
+/** The name of the frame that the run keeps long after the end. It stands here because Node loads
+ * this module itself, and the run's module only through Vite's runner. */
+export const LAST_FRAME = 'final'
 
 /** The turn at which each scene came first, for a run that names them. */
 const turnsOf = (when: NonNullable<LiveResult['when']>): string =>
