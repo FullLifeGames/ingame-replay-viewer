@@ -4,9 +4,9 @@
 // follows what the client holds, command by command, and before a pop-up whose line of the log
 // names another ability it gives the Pokémon that one, through the command that ends Trace's
 // sequence (abilities.ts). Where the line names none, as Trick's into Sticky Hold, the pop-up's
-// command names it (absorb.ts). The change reads the line of its pop-up and the commands before it, so
-// the blocks the game played stay as they were. Pure: every number of the game comes in from
-// build/gen5/bw2.json.
+// command names it (absorb.ts). The change reads the line of its pop-up and the commands before
+// it, so the blocks the game played stay as they were. Pure: every number of the game comes in
+// from build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { Effect } from '../../script/types.ts'
 import type { BattleNumbers } from '../bw2-numbers.ts'
@@ -35,9 +35,9 @@ export function heldAbilities(
 const abilityOf = (effect: Effect | undefined) =>
   effect?.kind === 'ability' ? effect.name : undefined
 
-/** The ability that an event names for its pop-up, where the pop-up's command names none: the effect behind it where that is an ability
- * (Trace's line gives Trace), else the ability an ability's line shows, else the effect or reason
- * of the line. */
+/** The ability that an event names for its pop-up, where the pop-up's command names none: the
+ * effect behind it where that is an ability (Trace's line gives Trace), else the ability an
+ * ability's line shows, else the effect or reason of the line. */
 function namedBy(event: ScriptEvent): string | undefined {
   const cause = abilityOf('cause' in event ? event.cause : undefined)
   if (cause !== undefined) return cause

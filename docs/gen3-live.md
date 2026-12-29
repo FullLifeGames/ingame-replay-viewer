@@ -215,7 +215,7 @@ These stop or limit the battle later:
 
 - Team Preview, with the leads and the four of six, stays on Showdown's own buttons.
 - Gen 6 and 7, and Gen 8 outside its Random Battle. The page refuses them at its start.
-- No run in the module or in a browser has played Gen 8's Random Battle yet.
+- No run of the live page in a tab of its own has played Gen 8's Random Battle. The runs in the module and in the battle room have, and the room loads the same page.
 - Nobody has played a Champions or a National Dex battle against a person. The runs played them on the local server. The page in a tab of its own does not check for the format.
 
 ## The pace
