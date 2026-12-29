@@ -143,7 +143,7 @@ test('leaves the move buttons free while the game goes to a later turn', async (
   await pickFile(player.inFrame)
   await expect(game.locator('#room-where')).toHaveText(roomWords(CATCHING_UP), { timeout: 60_000 })
   await expect.poll(async () => (await seen(player)).frame).toBeUndefined()
-  await expect(button(player)).toHaveText('Back to Black 2')
+  await expect(button(player)).toHaveText('Back to Black 2 Black 2 is catching up.')
   await pickMoveInScene(player)
   await setLayout(player, null)
   await forfeit(player)

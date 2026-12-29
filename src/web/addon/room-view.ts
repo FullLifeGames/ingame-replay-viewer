@@ -61,6 +61,7 @@ export interface RoomSight {
 }
 
 export interface ViewButton {
+  /** One line or more. */
   readonly text: string
   readonly left: number
   readonly top: number
@@ -265,6 +266,13 @@ function startButton(
   return { text: `Play in ${game.name}`, ...place, press }
 }
 
+/** The words on the way back to the game. While the game goes to the battle's turn, the page says so
+ * in its bar, which is away with the frame, so the button says it too (#270). */
+function backWords({ battle }: View, { game: { name }, room, waits }: Held): string {
+  const going = waits === true && battle?.room === room && battle.turn > 1
+  return going ? `Back to ${name}\n${name} is catching up.` : `Back to ${name}`
+}
+
 /** One look at the page: the frame and the button, each where it belongs now. */
 function look(view: View): void {
   if (view.held !== undefined && isClosed(view, view.held)) drop(view, view.held)
@@ -280,7 +288,7 @@ function look(view: View): void {
       Object.assign(held, { off: false, stays: held.stays || held.cleared, keys: true })
       look(view)
     }
-    parts.button({ text: `Back to ${held.game.name}`, ...buttonPlace(back), press })
+    parts.button({ text: backWords(view, held), ...buttonPlace(back), press })
   } else parts.button(undefined)
 }
 

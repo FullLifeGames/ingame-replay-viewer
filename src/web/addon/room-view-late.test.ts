@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { battle, playing, SCENE, tab } from './room-view-testing'
+import { battle, EMERALD_ROOM, playing, SCENE, tab } from './room-view-testing'
 import { ROOM } from './testing'
 
 // Scene: the player reloads Showdown's page in the middle of a battle (#260). The tab came late, so
@@ -8,6 +8,8 @@ import { ROOM } from './testing'
 
 const PLAY = 'Play in Black 2'
 const BACK = 'Back to Black 2'
+/** The button while the game goes to the battle's turn, which the page's own bar says out of sight. */
+const CATCHING = `${BACK}\nBlack 2 is catching up.`
 const late = (turn: number) => battle(turn, { late: true })
 
 describe('the button in a tab that came late', () => {
@@ -53,10 +55,13 @@ describe('the frame that opens at a later turn', () => {
     return { ...showdown, frame, early }
   }
 
-  it.each([late(8), battle(1)])('leaves the buttons in a low window free, at %o', (first) => {
+  it.each([
+    [late(8), CATCHING],
+    [battle(1), BACK],
+  ])('leaves the buttons in a low window free, at %o', (first, text) => {
     const { frame, page, follow, look, early } = pressed(true, first)
     expect(early).toEqual([undefined, BACK])
-    expect([frame.place, page.button?.text]).toEqual([undefined, BACK])
+    expect([frame.place, page.button?.text]).toEqual([undefined, text])
     follow({ ...first, turn: first.turn + 1 })
     expect(frame.place).toBeUndefined()
     expect(page.quiet).toBe(false)
@@ -64,6 +69,40 @@ describe('the frame that opens at a later turn', () => {
     look()
     expect(frame.place).toBeDefined()
     expect([page.focus, frame.line, page.button]).toEqual(['game', true, undefined])
+  })
+
+  // Scene: the player went back to Showdown's view in a high window while the game catches up.
+  it('is on its way on the button too that the player went back by', () => {
+    const { frame, page, press, look } = pressed(false)
+    expect(page.button).toBeUndefined()
+    frame.heard.back()
+    expect(page.button?.text).toBe(CATCHING)
+    press()
+    expect([page.button, frame.place === undefined]).toEqual([undefined, false])
+    frame.heard.back()
+    frame.heard.waits(false)
+    look()
+    expect(page.button?.text).toBe(BACK)
+  })
+
+  it('is not on its way before turn 2', () => {
+    const { frame, page, follow } = pressed(true, battle())
+    expect(page.button?.text).toBe(BACK)
+    follow(battle(1))
+    frame.heard.back()
+    expect(page.button?.text).toBe(BACK)
+    follow(battle(2))
+    expect(page.button?.text).toBe(CATCHING)
+  })
+
+  it('names Emerald on its button', () => {
+    const { see, press, frames, look, page } = tab(battle(8, { late: true, room: EMERALD_ROOM }))
+    see(EMERALD_ROOM, { overlaid: true })
+    press()
+    frames[0]?.heard.answered()
+    frames[0]?.heard.waits(true)
+    look()
+    expect(page.button?.text).toBe('Back to Emerald\nEmerald is catching up.')
   })
 
   it('comes without the keys to a player who types', () => {
