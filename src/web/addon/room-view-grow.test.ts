@@ -115,3 +115,53 @@ describe('the frame of a low window that grows', () => {
     expect(frames[0]?.words).not.toContain('under')
   })
 })
+
+// Scene: a turn plays, and the old client shows Skip and Timer alone, under the scene in a low window
+// too. Or the battle is over, and either client shows its last buttons there.
+describe('the frame of a low window that grows while no request shows', () => {
+  const LOW = { width: 1100, height: 560 }
+  const HIGH = { width: 1100, height: 620 }
+  /** Both screens, from the scene's top to the window's foot. */
+  const both = ({ height }: typeof LOW) => ({ ...SCENE, height: height - SCENE.top })
+  const SKIP = { buttons: undefined, bare: true } as const
+
+  function playingTurn() {
+    const showdown = low()
+    showdown.page.size = LOW
+    showdown.look()
+    showdown.see(ROOM, SKIP)
+    showdown.look()
+    expect(showdown.place()).toEqual(both(LOW))
+    expect(showdown.frame.words).not.toContain('under')
+    return showdown
+  }
+
+  it('leaves Skip and Timer free at the first look at the higher window', () => {
+    const { page, look, place, frame } = playingTurn()
+    page.size = HIGH
+    look()
+    expect(place()).toEqual(TOP)
+    expect(frame.words).toContain('under')
+  })
+
+  it('stands over the scene’s buttons again once a request opens in the low window', () => {
+    const { page, look, see, place, frame } = playingTurn()
+    page.size = HIGH
+    look()
+    page.size = LOW
+    see(ROOM, INSIDE)
+    frame.heard.view('top')
+    frame.heard.view('both')
+    look()
+    expect(place()).toEqual(both(LOW))
+  })
+
+  // Scene: the client takes its controls away for a moment to draw them anew.
+  it('stays where it is while no control shows at all', () => {
+    const { page, look, see, place } = playingTurn()
+    see(ROOM, {})
+    page.size = HIGH
+    look()
+    expect(place()).toEqual(both(HIGH))
+  })
+})

@@ -62,8 +62,10 @@ export interface RoomSight {
   readonly focused: boolean
   /** Showdown's controls lie over the scene, where our frame would cover them. */
   readonly overlaid: boolean
-  /** Where the controls of an open request stand; none while no request shows. */
+  /** Where the controls of a request or of a wait stand; none while neither shows. */
   readonly buttons?: Buttons | undefined
+  /** A button shows under the scene and neither of those, such as Skip (room-stand.ts). */
+  readonly bare?: boolean
   /** The chat with the controls begins right under the scene, with no free strip between. */
   readonly flush?: boolean
 }
@@ -237,7 +239,7 @@ function followFrame(view: View, held: Held): Box | undefined {
   const { battle, parts } = view
   const starts = begins(held, battle, parts.now())
   const sight = parts.sight(held.room)
-  tellButtons(held, sight)
+  tellButtons(held, sight, parts.size())
   tellStand(held, parts.size())
   tellEnd(held, battle)
   const at = sight && placeOf(view, sight, shownOf(held, sight), held.stand)
@@ -349,6 +351,7 @@ function begin(view: View, room: string, game: RoomGame): void {
     asked: undefined,
     stand: undefined,
     buttons: undefined,
+    insideAt: 0,
     ended: false,
     shown: false,
     keys: true,

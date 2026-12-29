@@ -19,13 +19,25 @@ interface Shows {
   readonly boxes?: number
   readonly scene?: boolean
   readonly overlay?: boolean
-  /** The top of an open request's words; none while no request shows. */
+  /** The top of an open request's words, or of the old client's box around its controls. */
   readonly question?: number
+  /** A button outside such words, such as Skip; `hidden` for one without a box. */
+  readonly skip?: 'shown' | 'hidden'
   readonly flush?: boolean
 }
 
+/** The buttons of the room's controls: the words that go with them, and one outside such words. */
+function controls({ question, skip }: Shows, selector: string) {
+  if (question !== undefined && selector === '.battle-controls :is(.whatdo, .controls)') {
+    return { getBoundingClientRect: () => ({ ...SCENE, top: question, height: 20 }) }
+  }
+  return skip !== undefined && selector === '.battle-controls button'
+    ? { getClientRects: () => ({ length: skip === 'shown' ? 1 : 0 }) }
+    : null
+}
+
 /** Showdown's page with the room `ROOM` in it. */
-function page({ boxes = 1, scene = true, overlay = false, question, flush = false }: Shows = {}) {
+function page({ boxes = 1, scene = true, overlay = false, flush = false, ...more }: Shows = {}) {
   const chat = {}
   const element = {
     getBoundingClientRect: () => COLUMN,
@@ -33,12 +45,9 @@ function page({ boxes = 1, scene = true, overlay = false, question, flush = fals
     querySelector: (selector: string) => {
       if (overlay && selector === '.overlay-controls') return {}
       if (flush && selector === '.battle-log .battle-controls') return {}
-      if (question !== undefined && selector === '.battle-controls .whatdo') {
-        return { getBoundingClientRect: () => ({ ...SCENE, top: question, height: 20 }) }
-      }
       return scene && selector === '.battle'
         ? { getClientRects: () => ({ length: boxes }), getBoundingClientRect: () => SCENE }
-        : null
+        : controls(more, selector)
     },
   }
   const document = {
@@ -56,6 +65,7 @@ describe('the battle room in sight', () => {
       room: COLUMN,
       focused: false,
       overlaid: false,
+      bare: false,
       flush: false,
     })
   })
@@ -86,6 +96,22 @@ describe('the battle room in sight', () => {
     expect(places({ question: 415 })).toEqual(['inside', true])
     expect(places({ question: 416 })).toEqual(['under', false])
     expect(places({ question: UNDER_IT })).toEqual(['under', false])
+  })
+
+  // Scene: a turn plays, or the battle is over. In the old client Skip and Timer stand under the
+  // scene then, in a low window too, so their place says nothing of where the next request goes.
+  it('tells of a button under the scene that no words of a request go with', () => {
+    const bare = (shows: Shows) => {
+      const sight = sightOf(page(shows).document, ROOM)
+      return [sight?.buttons, sight?.bare]
+    }
+    expect(bare({ skip: 'shown' })).toEqual([undefined, true])
+    expect(bare({ skip: 'hidden' })).toEqual([undefined, false])
+    expect(bare({})).toEqual([undefined, false])
+    // Beside the words, and beside what the new client draws into the scene, it tells nothing new.
+    expect(bare({ skip: 'shown', question: UNDER_IT })).toEqual(['under', false])
+    expect(bare({ skip: 'shown', question: IN_STRIP })).toEqual(['inside', false])
+    expect(bare({ skip: 'shown', overlay: true })).toEqual(['inside', false])
   })
 
   // Scene: the new client's chat holds the controls and scrolls them under its own edge.

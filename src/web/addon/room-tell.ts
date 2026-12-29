@@ -26,8 +26,10 @@ export interface Told {
    * that says nothing of it. */
   asked: StandWord | undefined
   stand: Stand | undefined
-  /** Where Showdown's buttons stood at the last open request. */
+  /** Where Showdown's buttons stood at the last look that found any. */
   buttons: Buttons | undefined
+  /** The window's height when they last stood in the scene. */
+  insideAt: number
   /** The page heard that the battle ended (#260). */
   ended: boolean
 }
@@ -41,8 +43,9 @@ function sayButtons(held: Told): void {
 }
 
 /** Keeps where Showdown's buttons stand, and says it once per change. */
-export function tellButtons(held: Told, sight: RoomSight | undefined): void {
-  const now = buttonsOf(held.buttons, sight?.buttons)
+export function tellButtons(held: Told, sight: RoomSight | undefined, { height }: Size): void {
+  const now = buttonsOf(held.buttons, sight, height > held.insideAt)
+  if (sight?.buttons === 'inside') held.insideAt = height
   if (now === held.buttons) return
   held.buttons = now
   sayButtons(held)

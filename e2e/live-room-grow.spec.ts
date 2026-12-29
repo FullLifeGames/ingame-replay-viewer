@@ -2,7 +2,8 @@
 // buttons into the scene there, the old one in a dark strip over the scene's foot. While the window
 // grows, no frame of the browser's shows our frame over a button that stands under the scene, with a
 // page that takes its time to answer. In the old client's low window the lead takes a click and the
-// game then shows both screens. The setup is that of live-room-client.spec.ts, with a drawn picture
+// game then shows both screens. The same growth after a pick, with the other player still to pick:
+// then Showdown shows the wait with its Cancel, in the old client in a box of its own. The setup is that of live-room-client.spec.ts, with a drawn picture
 // for the game.
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -15,24 +16,33 @@ import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
 import { ROOM_QUERY } from '../src/web/live/room-port.ts'
 import { pickFile } from './live-room-page.ts'
-import { buttonsWatched, covered, seen, watchButtons } from './live-room-seen.ts'
+import { buttonsWatched, covered, type RoomWindow, seen, watchButtons } from './live-room-seen.ts'
 import {
   atPreview,
   button,
   type Client,
   forfeit,
   onScene,
+  pickMoveInScene,
   type RoomPlayer,
   stackedScreens,
   topOnScene,
 } from './live-room-showdown.ts'
 import { type RoomStack, startRoomStack, stopRoomStack } from './live-room-stack.ts'
+import { atBattle, leave as leaveBattle, SHOWDOWNS_VIEW, STEP } from './live-room-turn.ts'
+import { SHOWDOWN_BUTTONS } from './live-room-windows.ts'
 
 const WIDTH = 1100
 /** Both clients draw their buttons over the scene in it. */
 const LOW = 560
 /** Both draw them under it. */
 const GROWN = 620
+/** What takes a pick back in a low window: the new client draws a button of its own for it into the
+ * scene. */
+const CANCEL = {
+  old: SHOWDOWN_BUTTONS.old.cancel,
+  new: '.overlay-controls button[data-cmd="/cancelone"]',
+} as const
 /** How long the page's words take, as from a page that is busy with the game. */
 const SLOW_MS = 400
 
@@ -76,7 +86,7 @@ const slowly = (context: BrowserContext) =>
   context.addInitScript(slowPorts, [ROOM_QUERY, SLOW_MS] as const).then(() => undefined)
 
 /** Brings the window to `height` in steps of `by` px, each shown for some of the browser's frames. */
-async function growTo({ s }: RoomPlayer, height: number, by: number): Promise<void> {
+async function growTo({ s }: RoomWindow, height: number, by: number): Promise<void> {
   for (let now = LOW + by; now <= height; now += by) {
     await s.setViewportSize({ width: WIDTH, height: now })
     await s.waitForTimeout(100)
@@ -91,12 +101,42 @@ async function leave(player: RoomPlayer): Promise<void> {
   await player.tabs.context.close()
 }
 
+/** Watches Showdown's buttons while the low window grows, in one step and in small ones; leaves it
+ * low. */
+async function growsClear(player: RoomWindow, name: string): Promise<void> {
+  const { s } = player
+  await watchButtons(player)
+  for (const by of [GROWN - LOW, 10]) {
+    await test.step(`in steps of ${String(by)} px`, async () => {
+      await growTo(player, GROWN, by)
+      await topOnScene(player, 'the top screen in the grown window')
+      // Past the page's answer.
+      await s.waitForTimeout(2 * SLOW_MS)
+      const saw = await buttonsWatched(player)
+      process.stdout.write(
+        `${name}, ${String(by)} px: ${String(saw.frames)} frames of the browser's\n`,
+      )
+      expect(saw.covered).toEqual([])
+      expect(saw.frames).toBeGreaterThan(3)
+      expect(await covered(player)).toEqual([])
+      await s.setViewportSize({ width: WIDTH, height: LOW })
+      await onScene(player, true, 'the low window again')
+      await buttonsWatched(player)
+    })
+  }
+}
+
 /** A player in turn 1 whose browser keeps "Stacked", with the top screen showing. */
 async function atStacked(player: RoomPlayer): Promise<void> {
   await button(player).click()
   await pickFile(player.inFrame)
   await player.pickLead()
   await expect(player.game.locator('#game canvas')).toBeVisible({ timeout: 60_000 })
+  await keepStacked(player)
+}
+
+/** The browser keeps "Stacked", and the top screen shows. */
+async function keepStacked(player: RoomWindow & Pick<RoomPlayer, 'game'>): Promise<void> {
   await topOnScene(player, 'at turn 1')
   await stackedScreens(player)
   await onScene(player, true, 'both screens, stacked')
@@ -111,26 +151,32 @@ for (const client of ['old', 'new'] as const satisfies readonly Client[]) {
     await atStacked(player)
     await s.setViewportSize({ width: WIDTH, height: LOW })
     await onScene(player, true, 'both screens in the low window')
-    await watchButtons(player)
-    for (const by of [GROWN - LOW, 10]) {
-      await test.step(`in steps of ${String(by)} px`, async () => {
-        await growTo(player, GROWN, by)
-        await topOnScene(player, 'the top screen in the grown window')
-        // Past the page's answer.
-        await s.waitForTimeout(2 * SLOW_MS)
-        const saw = await buttonsWatched(player)
-        process.stdout.write(
-          `${client} client, ${String(by)} px: ${String(saw.frames)} frames of the browser's\n`,
-        )
-        expect(saw.covered).toEqual([])
-        expect(saw.frames).toBeGreaterThan(3)
-        expect(await covered(player)).toEqual([])
-        await s.setViewportSize({ width: WIDTH, height: LOW })
-        await onScene(player, true, 'the low window again')
-        await buttonsWatched(player)
-      })
-    }
+    await growsClear(player, `${client} client`)
     await leave(player)
+  })
+
+  // Scene: the player picks a move in the low window, and Blue takes his time.
+  test(`covers no Cancel of the ${client} client while the window grows after a pick`, async ({
+    browser,
+  }) => {
+    const at = await atBattle(stack, browser, client, slowly)
+    const { red, game, room } = at
+    const player = { s: red, room, game }
+    await keepStacked(player)
+    await red.setViewportSize({ width: WIDTH, height: LOW })
+    await onScene(player, true, 'both screens in the low window')
+    await game.getByRole('button', { name: SHOWDOWNS_VIEW }).click()
+    if (client === 'new') await pickMoveInScene(player)
+    else {
+      await red.locator('.battle-controls button[name="selectMove"]').click(STEP)
+      await red.locator(SHOWDOWN_BUTTONS.old.moves).first().click(STEP)
+    }
+    await expect(red.locator(`#room-${room} ${CANCEL[client]}`).first()).toBeVisible(STEP)
+    await red.locator('#irv-play').click()
+    await onScene(player, true, 'both screens with the pick made')
+    await growsClear(player, `${client} client after a pick`)
+    await expect(red.locator(SHOWDOWN_BUTTONS[client].cancel).first()).toBeAttached()
+    await leaveBattle(stack, client, at)
   })
 }
 

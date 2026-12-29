@@ -171,7 +171,7 @@ export const frameShowed = (s: Page): Promise<boolean> =>
   s.evaluate(() => (globalThis as unknown as { irvShowed: boolean }).irvShowed)
 
 /** What the watch saw since its start: the browser's frames with our frame in sight and Showdown's
- * buttons under the scene, the buttons that ours lay over then, by the window's height, and the
+ * controls under the scene, the buttons that ours lay over then, by the window's height, and the
  * sizes our frame had at those frames. */
 export interface Watched {
   frames: number
@@ -180,10 +180,13 @@ export interface Watched {
 }
 
 /** Runs in Showdown's page, with `crossingFrame` handed on: looks at each of the browser's frames,
- * after the add-on's own look at it. */
+ * after the add-on's own look at it. The words of a request or of a wait tell by their place whether
+ * the controls stand under the scene. Skip and Timer alone stand there in the old client's low window
+ * too, where both screens lie over them, so they count in a window higher than at the start. */
 function watchingButtons(id: string, crossing: (id: string) => string[]): void {
   interface Shown {
     getBoundingClientRect(): Box
+    getClientRects(): { readonly length: number }
   }
   const scope = globalThis as unknown as {
     irvWatched: Watched
@@ -194,10 +197,16 @@ function watchingButtons(id: string, crossing: (id: string) => string[]): void {
   }
   const { document } = scope
   scope.irvWatched = { frames: 0, covered: [], boxes: [] }
+  const low = scope.innerHeight
+  const inRoom = (selector: string) => document.querySelector(`#room-${id} ${selector}`)
   const underScene = (): boolean => {
-    const scene = document.querySelector(`#room-${id} .battle`)?.getBoundingClientRect()
-    const words = document.querySelector(`#room-${id} .battle-controls .whatdo`)
-    if (scene === undefined || words === null) return false
+    const scene = inRoom('.battle')?.getBoundingClientRect()
+    if (scene === undefined || inRoom('.overlay-controls') !== null) return false
+    const words = inRoom('.battle-controls :is(.whatdo, .controls)')
+    if (words === null) {
+      const button = inRoom('.battle-controls button')
+      return scope.innerHeight > low && (button?.getClientRects().length ?? 0) > 0
+    }
     return words.getBoundingClientRect().top >= scene.top + scene.height
   }
   const note = (frame: Shown) => {

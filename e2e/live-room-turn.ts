@@ -1,6 +1,12 @@
 // Red against Blue at turn 1 on the local server, with the add-on and the drawn game in Red's room,
 // for the specs of a pick made among Showdown's own buttons (#247, #270).
-import { type Browser, expect, type FrameLocator, type Page } from '@playwright/test'
+import {
+  type Browser,
+  type BrowserContext,
+  expect,
+  type FrameLocator,
+  type Page,
+} from '@playwright/test'
 
 import { clientFlow } from '../scripts/gen5-live-practice-client.ts'
 import type { RealClient } from '../scripts/gen5-live-practice-driver.ts'
@@ -30,9 +36,16 @@ export async function inShowdown(red: Page, game: FrameLocator, selector: string
   await red.locator('#irv-play').click()
 }
 
-/** A battle between Red and Blue at turn 1, with the drawn game in Red's room. */
-export async function atBattle(stack: RoomStack, browser: Browser, client: RealClient) {
+/** A battle between Red and Blue at turn 1, with the drawn game in Red's room. `before` readies the
+ * browser before its first tab. */
+export async function atBattle(
+  stack: RoomStack,
+  browser: Browser,
+  client: RealClient,
+  before?: (context: BrowserContext) => Promise<void>,
+) {
   const { tabs, errors } = await onePc(stack, browser, client)
+  await before?.(tabs.context)
   await drawGame(tabs.context)
   const [team] = packedTeams()
   if (team === undefined) throw new Error('no sample team')
