@@ -1,9 +1,10 @@
-// The line directly above the game in live play (#185): a stop, the wait after a pick that went
-// to Showdown, or the wait for the other player's next Pokémon (#267). A pick counts as sent once the add-on says so, and only while its turn has not
-// reached the game. While a pick made among Showdown's own buttons answers the open request (#247),
-// the line says that. Once the player took the game's pick back with Showdown's Cancel, the line
-// says where to pick again (#260), and a refused Cancel brings the line of the sent pick back. The
-// player says when the game stands still at that wait, and the line goes once it no longer does.
+// The line directly above the game in live play (#185): a stop, the wait after a pick that went to
+// Showdown, or the wait for the other player's next Pokémon (#267). A pick counts as sent once the
+// add-on says so, and only while its turn has not reached the game. While a pick made among
+// Showdown's own buttons answers the open request (#247), the line says that. Once the player took
+// the game's pick back with Showdown's Cancel, the line says where to pick again (#260), and a
+// refused Cancel brings the line of the sent pick back. The player says when the game stands still
+// at the other player's pick, and that line goes once it no longer does.
 import { ownStands } from '../../live/own-pick.ts'
 import { OWN_LINE, PICK_WAITS, SENT_LINE, UNDONE_LINE } from './live-words.ts'
 
