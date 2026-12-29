@@ -16,24 +16,25 @@ const listed = async (page: Page): Promise<Listed> => ({
 
 const total = ({ rows, apart }: Listed): number => rows + apart
 
-/** Opens the closed part and marks the list's first row, to know both again. */
+/** Opens the closed part and marks its first row, to know both again. The open list may be empty:
+ * what a battle's start holds stands in the closed part (#270). */
 async function mark(page: Page): Promise<void> {
   await page.locator('#not-shown-apart summary').click()
   await page
-    .locator('#not-shown-rows li')
+    .locator('#not-shown-apart-rows li')
     .first()
     .evaluate((row) => {
       ;(row as unknown as { irvSeen: boolean }).irvSeen = true
     })
 }
 
-/** Whether the closed part is open, and whether the first row is the one `mark` marked. */
+/** Whether the closed part is open, and whether its first row is the one `mark` marked. */
 const marked = async (page: Page) => ({
   open: await page
     .locator('#not-shown-apart')
     .evaluate((part) => (part as unknown as { open: boolean }).open),
   sameRow: await page
-    .locator('#not-shown-rows li')
+    .locator('#not-shown-apart-rows li')
     .first()
     .evaluate((row) => (row as unknown as { irvSeen?: boolean }).irvSeen === true),
 })
@@ -41,7 +42,6 @@ const marked = async (page: Page) => ({
 /** The list once a battle ended, its closed part then opened. */
 export async function listAfterEnd(page: Page): Promise<Listed> {
   const ended = await listed(page)
-  expect(ended.rows).toBeGreaterThan(0)
   expect(ended.apart).toBeGreaterThan(0)
   await expect(page.locator('#not-shown')).toHaveText(
     `Not shown in the game (${String(ended.rows)})`,
@@ -55,7 +55,7 @@ export async function listAfterEnd(page: Page): Promise<Listed> {
 export async function listAnew(page: Page, ended: Listed): Promise<Listed> {
   expect(await marked(page)).toEqual({ open: false, sameRow: false })
   const anew = await listed(page)
-  expect(anew.rows).toBeGreaterThan(0)
+  expect(anew.apart).toBeGreaterThan(0)
   expect(total(anew)).toBeLessThan(total(ended))
   await mark(page)
   return anew

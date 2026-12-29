@@ -86,10 +86,10 @@ function rowDifference(index: number, page?: string, node?: string): string | un
   return page === node ? undefined : `${row}: ${page} on the page, the Node replay's: ${node}`
 }
 
-/** `rows` in the order the page lists them (#204): those that hold nothing to show come after the
- * others, each part in the order it came in. */
-export function inPageOrder<T>(rows: readonly T[], holdsNothing: (row: T) => boolean): T[] {
-  return [...rows.filter((row) => !holdsNothing(row)), ...rows.filter(holdsNothing)]
+/** `rows` in the order the page lists them (#204): those of its closed part (`apart`) come after
+ * the others, each part in the order it came in. */
+export function inPageOrder<T>(rows: readonly T[], apart: (row: T) => boolean): T[] {
+  return [...rows.filter((row) => !apart(row)), ...rows.filter(apart)]
 }
 
 /** The page's rows against the Node replay's, in order: `agree` when they are the same; the lines
@@ -236,7 +236,7 @@ async function nodeRows(team: ReplayTeam): Promise<string[]> {
   const words = await pageModule<typeof NotShownWords>('src', 'web', 'not-shown-list.ts')
   if (team.replay === undefined) throw new Error('the test replay gave no blocks')
   const rows = list.notShownRows(team.replay, team.lines)
-  return inPageOrder(rows, words.holdsNothing).map((row) => words.rowText(row))
+  return inPageOrder(rows, words.leavesNothingOut).map((row) => words.rowText(row))
 }
 
 /** Follows the page's replay to its end, logs it against the Node replay's, writes and compares

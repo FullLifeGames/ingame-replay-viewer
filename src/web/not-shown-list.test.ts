@@ -5,7 +5,8 @@ import {
   droppedRow,
   type FallbackKind,
   fallbackRow,
-  holdsNothing,
+  apartSummary,
+  leavesNothingOut,
   NOT_SHOWN_WORDS,
   rowParts,
   rowText,
@@ -186,29 +187,38 @@ describe('the words of the "Not shown" list', () => {
   })
 })
 
-// #204: three reasons hold nothing to show: empty lines, time stamps and the server's end-of-turn
-// marks. The Gen 5 page parts their rows from the rest; every other reason and kind keeps its row
-// in the list.
-describe('the rows that hold nothing to show', () => {
+// #204 and #270: seven reasons leave nothing out of the battle: empty lines, time stamps, the
+// server's end-of-turn marks, the format and its settings and rules, and Team Preview. Their rows
+// stand apart; every other reason and kind keeps its row in the list.
+describe('the rows that leave nothing out of the battle', () => {
   const dropped = (reason: DropReason) => droppedRow({ line: 0, text: '|x', reason })
+  const APART = ['spacer', 'timestamp', 'upkeep', 'rule', 'metadata', 'preview', 'format'] as const
 
-  it.each(['spacer', 'timestamp', 'upkeep'] as const)('holds the reason %s', (reason) => {
-    expect(holdsNothing(dropped(reason))).toBe(true)
+  it.each(APART)('holds the reason %s', (reason) => {
+    expect(leavesNothingOut(dropped(reason))).toBe(true)
   })
 
   it('holds no other dropped reason', () => {
     const others = (Object.keys(NOT_SHOWN_WORDS.dropped) as DropReason[]).filter(
-      (reason) => !['spacer', 'timestamp', 'upkeep'].includes(reason),
+      (reason) => !(APART as readonly DropReason[]).includes(reason),
     )
-    expect(others).toHaveLength(13)
-    expect(others.filter((reason) => holdsNothing(dropped(reason)))).toEqual([])
+    expect(others).toHaveLength(9)
+    expect(others.filter((reason) => leavesNothingOut(dropped(reason)))).toEqual([])
   })
 
   it('holds no fallback of any kind', () => {
     const kinds = Object.keys(NOT_SHOWN_WORDS.fallback) as FallbackKind[]
     const held = kinds.filter((kind) =>
-      holdsNothing(fallbackRow({ line: 0, kind, detail: 'x' }, '|x', false)),
+      leavesNothingOut(fallbackRow({ line: 0, kind, detail: 'x' }, '|x', false)),
     )
     expect(held).toEqual([])
+  })
+
+  it('names them in the summary, for one line and for more', () => {
+    const named =
+      "of the battle: empty lines, time stamps, the server's end-of-turn marks, the format and " +
+      'its rules, and Team Preview'
+    expect(apartSummary(26)).toBe(`26 more log lines leave nothing out ${named}`)
+    expect(apartSummary(1)).toBe(`1 more log line leaves nothing out ${named}`)
   })
 })

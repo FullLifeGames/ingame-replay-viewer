@@ -21,10 +21,11 @@ import { GAME_CODE_OFFSET, HEADER_SIZE } from '../src/gen5/nds-header.ts'
 const DESKTOP = { width: 1280, height: 800 }
 const FRAMES = process.env.NOT_SHOWN_FRAMES
 const REPLAY = 'gen5ou-2718717830'
-/** What a row says of the three reasons that hold nothing to show. */
-const NOTHING = /a line with nothing to show|a time stamp|the server's end-of-turn mark/
+/** What a row says of the reasons that leave nothing out of the battle (#270). */
+const NOTHING =
+  /^Line \d+, (?:a line with nothing to show|a time stamp|the server's end-of-turn mark|a rule of the format|the battle's format and settings|Team Preview)(?::|$)/
 const SUMMARY =
-  "88 more log lines hold nothing to show: empty lines, time stamps and the server's end-of-turn marks"
+  "115 more log lines leave nothing out of the battle: empty lines, time stamps, the server's end-of-turn marks, the format and its rules, and Team Preview"
 
 /** What the page's window offers to `page.evaluate`; the e2e compiles without the DOM types. */
 interface PageScope {
@@ -72,7 +73,7 @@ async function openList(page: Page): Promise<void> {
   await expect(page.locator('#beside')).toBeVisible()
 }
 
-/** The replay file of `REPLAY` without the lines that hold nothing to show. */
+/** The replay file of `REPLAY` without its empty lines, time stamps and end-of-turn marks. */
 function withoutNothingLines(): Buffer {
   const path = join(import.meta.dirname, '..', 'test', 'fixtures', 'replays', `${REPLAY}.json`)
   const replay = JSON.parse(readFileSync(path, 'utf8')) as { log: string }
@@ -91,7 +92,7 @@ async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: join(FRAMES, name) })
 }
 
-test('parts the rows that hold nothing under the list, closed', async ({ page }) => {
+test('parts the rows that leave nothing out under the list, closed', async ({ page }) => {
   await openList(page)
   const rows = await page.locator('#not-shown-rows li').allTextContents()
   expect(rows.length).toBeGreaterThan(0)
@@ -109,25 +110,24 @@ test('parts the rows that hold nothing under the list, closed', async ({ page })
   expect(await pageWidth(page)).toBeLessThanOrEqual(DESKTOP.width)
 })
 
-test('opens by keyboard and holds exactly the 88 rows', async ({ page }) => {
+test('opens by keyboard and holds exactly the 115 rows', async ({ page }) => {
   await openList(page)
   await page.locator('#not-shown-apart-summary').focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('#not-shown-apart')).toHaveAttribute('open', '')
   const apart = await page.locator('#not-shown-apart-rows li').allTextContents()
-  expect(apart).toHaveLength(88)
+  expect(apart).toHaveLength(115)
   expect(apart.filter((row) => NOTHING.test(row))).toHaveLength(apart.length)
   await expect(page.locator('#not-shown-apart-rows li').first()).toBeVisible()
-  await expect(page.locator('#not-shown-apart-counts li')).toHaveCount(3)
+  await expect(page.locator('#not-shown-apart-counts li')).toHaveCount(6)
   await shot(page, 'not-shown-open.png')
   expect(await pageWidth(page)).toBeLessThanOrEqual(DESKTOP.width)
   await page.keyboard.press('Space')
   await expect(page.locator('#not-shown-apart')).not.toHaveAttribute('open')
 })
 
-test('takes the closed part away at a second pick whose log holds no such line', async ({
-  page,
-}) => {
+// A Gen 5 log holds its format's lines whatever else it holds, so the part never goes (#270).
+test('shuts the closed part at a second pick, with that log’s rows', async ({ page }) => {
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(origin)
   await page.locator('#replay').selectOption(REPLAY)
@@ -142,7 +142,9 @@ test('takes the closed part away at a second pick whose log holds no such line',
     mimeType: 'application/json',
     buffer: withoutNothingLines(),
   })
-  await expect(apart).toBeHidden()
+  await expect(apart).not.toHaveAttribute('open')
+  // The format, its rules and Team Preview stay: the 115 rows without the 88 lines taken out.
+  await expect(page.locator('#not-shown-apart-rows li')).toHaveCount(27)
   await expect.poll(() => page.locator('#not-shown-rows li').allTextContents()).not.toEqual(before)
   await expect(page.locator('#not-shown')).toHaveText(
     `Not shown in the game (${String(before.length)})`,

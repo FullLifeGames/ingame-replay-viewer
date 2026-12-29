@@ -16,7 +16,7 @@ import {
 } from '../not-shown-list'
 import { notShownList } from '../not-shown-parts'
 import { notShownRows } from './not-shown'
-import { apartSummary, holdsNothing } from '../not-shown-list'
+import { apartSummary, leavesNothingOut } from '../not-shown-list'
 import { loadReplay } from './replay-load'
 
 const { replay, lines } = loadReplay(JSON_OF, REPLAY_NUMBERS)
@@ -114,7 +114,7 @@ describe('notShownRows', () => {
 describe('notShownList', () => {
   it('gives the heading, the counts and the rows in the Gen 3 page’s words', () => {
     const list = notShownList(ROWS)
-    const shown = ROWS.filter((row) => !holdsNothing(row))
+    const shown = ROWS.filter((row) => !leavesNothingOut(row))
     expect(list.heading).toBe(notShownHeading(shown.length))
     expect(list.counts).toEqual(notShownCounts(shown).map(countText))
     expect(list.rows).toEqual(shown.map(rowParts))
@@ -134,23 +134,31 @@ describe('notShownList', () => {
   })
 })
 
-// Scene: the list's noise sits apart. Of gen5ou-2718717830's 145 rows, 88 are empty lines, time
-// stamps and end-of-turn marks: they leave the rows and the counts, and a closed part under the
-// list holds them, in line order, so no line is lost (#204, D3 a).
+// Scene: the list's noise sits apart. Of gen5ou-2718717830's 145 rows, 115 leave nothing out of
+// the battle: empty lines, time stamps, end-of-turn marks, the format and its rules, and Team
+// Preview. They leave the rows and the counts, and a closed part under the list holds them, in
+// line order, so no line is lost (#204, D3 a; #270).
 describe('the rows apart', () => {
   const list = notShownList(ROWS)
 
-  it('holds the three reasons and nothing else, in line order', () => {
+  it('holds those reasons and nothing else, in line order', () => {
     expect(ROWS).toHaveLength(145)
-    expect(list.rows).toHaveLength(57)
-    expect(list.apart?.rows).toHaveLength(88)
-    const noise = ROWS.filter(holdsNothing)
+    expect(list.rows).toHaveLength(30)
+    expect(list.apart?.rows).toHaveLength(115)
+    const noise = ROWS.filter(leavesNothingOut)
     expect(list.apart?.rows).toEqual(noise.map(rowParts))
     expect(noise.map(({ line }) => line)).toEqual(
       noise.map(({ line }) => line).sort((a, b) => a - b),
     )
     expect(new Set(noise.map(({ what }) => what))).toEqual(
-      new Set(['a line with nothing to show', 'a time stamp', "the server's end-of-turn mark"]),
+      new Set([
+        'a line with nothing to show',
+        'a time stamp',
+        "the server's end-of-turn mark",
+        'a rule of the format',
+        "the battle's format and settings",
+        'Team Preview',
+      ]),
     )
   })
 
@@ -163,16 +171,16 @@ describe('the rows apart', () => {
   })
 
   it('counts its own rows and says how many in its summary', () => {
-    expect(list.apart?.summary).toBe(apartSummary(88))
+    expect(list.apart?.summary).toBe(apartSummary(115))
     expect(list.apart?.summary).toBe(
-      "88 more log lines hold nothing to show: empty lines, time stamps and the server's end-of-turn marks",
+      "115 more log lines leave nothing out of the battle: empty lines, time stamps, the server's end-of-turn marks, the format and its rules, and Team Preview",
     )
-    expect(list.apart?.counts).toEqual(notShownCounts(ROWS.filter(holdsNothing)).map(countText))
-    expect(apartSummary(1)).toMatch(/^1 more log line holds nothing to show/)
+    expect(list.apart?.counts).toEqual(notShownCounts(ROWS.filter(leavesNothingOut)).map(countText))
+    expect(apartSummary(1)).toMatch(/^1 more log line leaves nothing out/)
   })
 
   it('has no part for a log without such a line', () => {
-    const shown = ROWS.filter((row) => !holdsNothing(row))
+    const shown = ROWS.filter((row) => !leavesNothingOut(row))
     expect(notShownList(shown).apart).toBeUndefined()
     expect(notShownList([]).apart).toBeUndefined()
   })
