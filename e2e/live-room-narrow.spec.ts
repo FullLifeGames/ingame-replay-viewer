@@ -65,61 +65,87 @@ const EMERALD_LINES = `(async () => {
   return [...new Set([...texts(shared), ...texts(emerald), ...built].map(emeraldRoomWords))]
 })()`
 
-/** What is wrong with the bar while `line` stands in it, or nothing: the line cut, a button that
- * does not stand whole in the bar, or a picture under the bar. One call, which puts the line back,
- * so no look of the page comes between. */
-const faultWith = ({ game }: Pick<RoomPage, 'game'>, picture: string, line: string | undefined) =>
-  game.locator('#room-bar').evaluate(
-    (element, [at, text]) => {
-      interface Rect {
-        readonly left: number
-        readonly right: number
-        readonly top: number
-        readonly bottom: number
-      }
-      interface Box {
-        textContent: string
-        readonly id: string
-        readonly scrollWidth: number
-        readonly clientWidth: number
-        readonly scrollHeight: number
-        readonly clientHeight: number
+/** Where the page puts the bar: over the picture, or at its right side (#257). */
+type BarPlace = 'above' | 'beside'
+
+/** The picture's element, the line to look at and the place that the bar has to stand in. */
+interface Wanted {
+  readonly picture: string
+  readonly line?: string
+  readonly place: BarPlace
+}
+
+/** The parts of the DOM that `faultWith` reads; the e2e compiles without its types. */
+interface Rect {
+  readonly left: number
+  readonly right: number
+  readonly top: number
+  readonly bottom: number
+}
+interface Box {
+  textContent: string
+  readonly id: string
+  readonly scrollWidth: number
+  readonly clientWidth: number
+  readonly scrollHeight: number
+  readonly clientHeight: number
+  querySelector(selector: string): Box
+  querySelectorAll(selector: string): Iterable<Box>
+  getClientRects(): { length: number }
+  getBoundingClientRect(): Rect
+}
+
+/** What is wrong with the bar while `line` stands in it, or nothing: the bar in another place, the
+ * line cut, a button that does not stand whole in the bar, a picture under the bar, or one beside it
+ * that lacks the page's height. One call, which puts the line back, so no look of the page comes
+ * between. */
+const faultWith = ({ game }: Pick<RoomPage, 'game'>, wanted: Wanted) =>
+  game.locator('#room-bar').evaluate((element, { picture, line: text, place }) => {
+    const { document, innerWidth, innerHeight } = globalThis as unknown as {
+      document: {
         querySelector(selector: string): Box
-        querySelectorAll(selector: string): Iterable<Box>
-        getClientRects(): { length: number }
-        getBoundingClientRect(): Rect
+        documentElement: { classList: { contains(name: string): boolean } }
       }
-      const { document, innerWidth } = globalThis as unknown as {
-        document: { querySelector(selector: string): Box }
-        innerWidth: number
+      innerWidth: number
+      innerHeight: number
+    }
+    /** What is wrong with the place of the bar, whose box is `edge`, or with the picture beside it. */
+    const placeFaults = (edge: Rect): string[] => {
+      const wrong: string[] = []
+      const stands = document.documentElement.classList.contains('bar-beside') ? 'beside' : 'above'
+      if (stands !== place) wrong.push(`the bar stands ${stands} the picture`)
+      const shown = document.querySelector(picture).getBoundingClientRect()
+      const free = place === 'above' ? shown.top - edge.bottom : edge.left - shown.right
+      if (free < -0.5) wrong.push('the bar covers the picture')
+      if (place === 'beside' && shown.bottom - shown.top < 0.99 * innerHeight) {
+        wrong.push('the picture is lower than the page')
       }
-      const bar = element as unknown as Box
-      const lines = bar.querySelector('#room-lines')
-      const link = lines.querySelector('#link')
-      const before = link.textContent
-      if (text !== undefined) link.textContent = text
-      const edge = bar.getBoundingClientRect()
-      const right = Math.min(edge.right, innerWidth) + 0.5
-      const outside = (box: Rect) =>
-        [box.left < edge.left, box.right > right, box.top < edge.top].includes(true) ||
-        box.bottom > edge.bottom + 0.5
-      const faults: string[] = []
-      if (lines.scrollHeight > lines.clientHeight) faults.push('the lines are cut at the foot')
-      if (lines.scrollWidth > lines.clientWidth) faults.push('the lines are cut at the side')
-      for (const each of bar.querySelectorAll('button, a')) {
-        if (each.getClientRects().length === 0) continue
-        if (outside(each.getBoundingClientRect())) {
-          faults.push(`${each.id || 'the link'} stands outside the bar`)
-        }
-        if (each.scrollWidth > each.clientWidth + 1) faults.push(`${each.id} is cut`)
+      return wrong
+    }
+    const bar = element as unknown as Box
+    const lines = bar.querySelector('#room-lines')
+    const link = lines.querySelector('#link')
+    const before = link.textContent
+    if (text !== undefined) link.textContent = text
+    const edge = bar.getBoundingClientRect()
+    const right = Math.min(edge.right, innerWidth) + 0.5
+    const outside = (box: Rect) =>
+      [box.left < edge.left, box.right > right, box.top < edge.top].includes(true) ||
+      box.bottom > edge.bottom + 0.5
+    const faults: string[] = []
+    if (lines.scrollHeight > lines.clientHeight) faults.push('the lines are cut at the foot')
+    if (lines.scrollWidth > lines.clientWidth) faults.push('the lines are cut at the side')
+    for (const each of bar.querySelectorAll('button, a')) {
+      if (each.getClientRects().length === 0) continue
+      if (outside(each.getBoundingClientRect())) {
+        faults.push(`${each.id || 'the link'} stands outside the bar`)
       }
-      const shown = document.querySelector(at).getBoundingClientRect()
-      if (shown.top < edge.bottom - 0.5) faults.push('the bar stands over the picture')
-      link.textContent = before
-      return faults.join(', ')
-    },
-    [picture, line] as const,
-  )
+      if (each.scrollWidth > each.clientWidth + 1) faults.push(`${each.id} is cut`)
+    }
+    faults.push(...placeFaults(edge))
+    link.textContent = before
+    return faults.join(', ')
+  }, wanted)
 
 /** Gives the frame the size of one that is `width` px wide with the add-on's border. */
 const frameOf = (page: Page, width: number) =>
@@ -153,7 +179,7 @@ async function expectWhole(
     }, list)
     for (const line of lines) {
       const message = `${String(width)}${list ? ' with the list' : ''}: ${line}`
-      expect(await faultWith(room, picture, line), message).toBe('')
+      expect(await faultWith(room, { picture, line, place: 'above' }), message).toBe('')
     }
   }
 }
@@ -214,11 +240,12 @@ test.describe('Emerald on the stand-in', () => {
   })
 })
 
-/** The windows in which the frame over Showdown's scene is narrow, or was. */
+/** The windows in which the frame over Showdown's scene is narrow, or was. The old client keeps its
+ * scene at full width in one of 640 px, so the top screen leaves the bar its strip beside it. */
 const WINDOWS = [
-  { client: 'new', width: 640, frame: 360 },
-  { client: 'new', width: 580, frame: 300 },
-  { client: 'old', width: 640, frame: 640 },
+  { client: 'new', width: 640, frame: 360, place: 'above' },
+  { client: 'new', width: 580, frame: 300, place: 'above' },
+  { client: 'old', width: 640, frame: 640, place: 'beside' },
 ] as const
 
 test.describe('in Showdown’s own client', () => {
@@ -238,7 +265,7 @@ test.describe('in Showdown’s own client', () => {
     await stopRoomStack(stack)
   })
 
-  for (const { client, width, frame } of WINDOWS) {
+  for (const { client, width, frame, place } of WINDOWS) {
     test(`holds the bar whole in a window of ${String(width)} px, in the ${client} client`, async ({
       browser,
     }) => {
@@ -253,10 +280,12 @@ test.describe('in Showdown’s own client', () => {
         .poll(async () => Math.round((await seen(player)).frame?.width ?? 0), { timeout: 60_000 })
         .toBe(frame)
       await expect
-        .poll(() => faultWith(player, '#game canvas', undefined), { timeout: 30_000 })
+        .poll(() => faultWith(player, { picture: '#game canvas', place }), { timeout: 30_000 })
         .toBe('')
-      const bar = await game.locator('#room-bar').boundingBox()
-      expect(bar?.height).toBe(barFor(frame - 4))
+      if (place === 'above') {
+        const bar = await game.locator('#room-bar').boundingBox()
+        expect(bar?.height).toBe(barFor(frame - 4))
+      }
       await forfeit(player)
       expect(tabs.errors).toEqual([])
       await tabs.context.close()
