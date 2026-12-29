@@ -30,7 +30,7 @@ const GROUNDS = 2
 const SCALE = ['scale', 'scale.x', 'scale.y', 'scale.z']
 
 /** The value of `#define name ((type)literal)`; throws by name without one. */
-function castDefine(source: string, name: string): number {
+export function castDefine(source: string, name: string): number {
   const cast = new RegExp(
     `^\\s*#define\\s+${name}\\s+\\(\\s*\\(\\s*\\w+\\s*\\)\\s*(\\w+)\\s*\\)\\s*$`,
     'm',

@@ -19,6 +19,8 @@ import { gaugeNumbers } from './gen5-bw2-gauge.ts'
 import { GAUGE_INPUT } from './gen5-bw2-gauge.fixtures.ts'
 import { stageNumbers } from './gen5-bw2-stage.ts'
 import { STAGE_INPUT } from './gen5-bw2-stage.fixtures.ts'
+import { sceneryNumbers } from './gen5-bw2-scenery.ts'
+import { SCENERY_INPUT } from './gen5-bw2-scenery.fixtures.ts'
 import { skipNumbers } from './gen5-bw2-skip.ts'
 import { SKIP_INPUT } from './gen5-bw2-skip.fixtures.ts'
 import { textBoxNumbers } from './gen5-bw2-textbox.ts'
@@ -141,6 +143,7 @@ export const REPORT_NUMBERS: Bw2Numbers = {
   gauge: gaugeNumbers(GAUGE_INPUT),
   stage: stageNumbers(STAGE_INPUT),
   skip: skipNumbers(SKIP_INPUT),
+  scenery: sceneryNumbers(SCENERY_INPUT),
   forms: formNumbers(FORM_INPUT, FORM_ORDER),
   growth: growthNumbers(GROWTH_INPUT, GROWTH_SPECIES),
   action: MENU_NUMBERS.action,

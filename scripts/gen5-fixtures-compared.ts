@@ -14,6 +14,7 @@ import { ENTRY } from '../src/gen5/direct-entry.fixtures.ts'
 import { GAUGE, ODD_GAUGE } from '../src/gen5/hp-numbers.fixtures.ts'
 import { STAGE } from '../src/gen5/disc.fixtures.ts'
 import { SKIP } from '../src/gen5/jump.fixtures.ts'
+import { SCENERY } from '../src/gen5/scenery.fixtures.ts'
 import { MENU_NUMBERS } from '../src/gen5/menu.fixtures.ts'
 import { PKM, TEAM_PKM, TERMINATOR } from '../src/gen5/pkm.fixtures.ts'
 import { PLACES, TRAINER } from '../src/gen5/route.fixtures.ts'
@@ -55,6 +56,8 @@ import { gaugeNumbers } from './gen5-bw2-gauge.ts'
 import { GAUGE_INPUT, ODD_READ_GAUGE } from './gen5-bw2-gauge.fixtures.ts'
 import { stageNumbers } from './gen5-bw2-stage.ts'
 import { STAGE_INPUT } from './gen5-bw2-stage.fixtures.ts'
+import { sceneryNumbers } from './gen5-bw2-scenery.ts'
+import { SCENERY_INPUT } from './gen5-bw2-scenery.fixtures.ts'
 import { skipNumbers } from './gen5-bw2-skip.ts'
 import { SKIP_INPUT } from './gen5-bw2-skip.fixtures.ts'
 import { pkmNumbers } from './gen5-bw2-pkm.ts'
@@ -110,14 +113,11 @@ const rowsOf = (module: string, rows: Readonly<Record<string, readonly [unknown,
  * the numbers of the same names. A fixture of C texts is compared by what its reader computes
  * from them. */
 export const COMPARED = [
-  { module: 'src/gen5/pkm.fixtures.ts', name: 'PKM', value: PKM, path: ['pkm'] },
-  { module: 'src/gen5/pkm.fixtures.ts', name: 'TEAM_PKM', value: TEAM_PKM, path: ['pkm'] },
-  {
-    module: 'src/gen5/pkm.fixtures.ts',
-    name: 'TERMINATOR',
-    value: TERMINATOR,
-    path: ['entry', 'constants', 'CHAR_EOM'],
-  },
+  ...rowsOf('src/gen5/pkm.fixtures.ts', {
+    PKM: [PKM, ['pkm']],
+    TEAM_PKM: [TEAM_PKM, ['pkm']],
+    TERMINATOR: [TERMINATOR, ['entry', 'constants', 'CHAR_EOM']],
+  }),
   { module: 'src/gen5/direct-entry.fixtures.ts', name: 'ENTRY', value: ENTRY, path: ['entry'] },
   { module: 'src/gen5/battle-mons.fixtures.ts', name: 'BATTLE', value: BATTLE, path: ['battle'] },
   ...rowsOf('src/gen5/battle-mons.fixtures.ts', {
@@ -154,6 +154,7 @@ export const COMPARED = [
   }),
   ...rowsOf('src/gen5/disc.fixtures.ts', { STAGE: [STAGE, ['stage']] }),
   ...rowsOf('src/gen5/jump.fixtures.ts', { SKIP: [SKIP, ['skip']] }),
+  ...rowsOf('src/gen5/scenery.fixtures.ts', { SCENERY: [SCENERY, ['scenery']] }),
   ...rowsOf('src/gen5/adapter.fixtures.ts', {
     ADAPTER_LAYOUT: [ADAPTER_LAYOUT, ['adapter']],
     ADAPTER_NUMBERS: [ADAPTER_NUMBERS, []],
@@ -219,6 +220,9 @@ export const COMPARED = [
   }),
   ...rowsOf('scripts/gen5-bw2-skip.fixtures.ts', {
     SKIP_INPUT: [skipNumbers(SKIP_INPUT), ['skip']],
+  }),
+  ...rowsOf('scripts/gen5-bw2-scenery.fixtures.ts', {
+    SCENERY_INPUT: [sceneryNumbers(SCENERY_INPUT), ['scenery']],
   }),
   ...rowsOf('scripts/gen5-bw2-flow.fixtures.ts', {
     FLOW_INPUT: [flowNumbers(FLOW_INPUT), ['flow']],
