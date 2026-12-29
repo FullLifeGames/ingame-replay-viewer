@@ -7,6 +7,7 @@ import { roundRun } from '../../gen5/live-plan'
 import { enteringPage, liveNumbers, livePage } from './live-testing'
 import { roomWords } from '../live/room-words'
 import { LATE_LINE, LIVE_ENDED, OWN_LINE, SENT_LINE, UNDONE_LINE } from './live-words'
+import { OWN_WAITS } from '../practice/live-said'
 
 vi.mock('../../gen5/live-plan', async (original) => {
   const plan = await original<{ roundRun: typeof roundRun }>()
@@ -284,5 +285,20 @@ describe('livePlayer after a Cancel on Showdown', () => {
     page.atPick()
     expect(page.line()).toBe('')
     expect(page.live.progress()).toMatchObject({ phase: 'menu', menu: 'turn' })
+  })
+})
+
+// Scene: the lead was picked on Showdown, then the page was reloaded at Team Preview. No lead is
+// picked in the game, so the line offers none (#270).
+describe('livePlayer after a lead picked on Showdown', () => {
+  it('says that the pick stands, and nothing about replacing it', async () => {
+    const page = livePage(NUMBERS, ROOM_ID, ADDRESSES)
+    await page.live.load()
+    page.feed()
+    page.live.own(page.game.live.p1.request?.rqid)
+    expect(page.game.live.p1.request?.requestType).toBe('team')
+    expect(page.line()).toBe(OWN_WAITS)
+    page.live.own(undefined)
+    expect(page.line()).toBe('')
   })
 })

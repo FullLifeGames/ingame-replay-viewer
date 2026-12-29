@@ -83,3 +83,13 @@ describe('the line above the game', () => {
     }
   })
 })
+
+// Scene: the lead was picked on Showdown, then the page was reloaded at Team Preview (#270).
+describe('the line of the lead once the pick stands', () => {
+  it('asks for no lead', () => {
+    const before = { ...at('waiting'), preview: true }
+    expect(pickLine('top', before, true, OWN_BELOW)).toBe('')
+    expect(pickLine('top', before, true, '')).toBe(WAITS_BELOW)
+    expect(pickLine('top', at('menu', 'turn'), true, OWN_BELOW)).toBe(TURN_BELOW)
+  })
+})

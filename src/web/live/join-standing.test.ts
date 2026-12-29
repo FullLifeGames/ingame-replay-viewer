@@ -1,0 +1,83 @@
+// A pick made on Showdown that stands after a reload (#270). The server says at the join that it
+// holds a choice, and the add-on cuts the choice out of that line; the game hears the request.
+// Both halves of the add-on run over one fake store.
+import { describe, expect, it } from 'vitest'
+
+import { inRoom, JOIN, liveTabs, MOVE, TURN } from '../addon/testing'
+import { joinGame } from './join'
+
+/** The open request with the server's word that it holds a choice. */
+const HELD = `${MOVE}\n|sentchoice|move 1`
+const NEXT = MOVE.replace('"rqid":7', '"rqid":9')
+
+/** A Showdown tab that holds `messages`, and a page that opens on it, as after a reload. */
+function reloaded(...messages: string[]) {
+  const tabs = liveTabs()
+  tabs.addon.join()
+  tabs.receive(...messages.map((text) => inRoom(text)))
+  return { ...tabs, ...pageOn(tabs.addon) }
+}
+
+function pageOn(addon: ReturnType<typeof liveTabs>['addon']) {
+  const said: { own: number | undefined; undone: number | undefined } = {
+    own: undefined,
+    undone: undefined,
+  }
+  const page = joinGame({
+    addon,
+    live: {
+      receive: () => undefined,
+      rejoin: () => undefined,
+      answered: () => undefined,
+      own: (request) => {
+        said.own = request
+      },
+      undone: (request) => {
+        said.undone = request
+      },
+    },
+    say: () => undefined,
+    wait: () => undefined,
+  })
+  return { page, said }
+}
+
+describe('a pick that stands after a reload', () => {
+  it('names the open request, and the next request takes it away', () => {
+    const { said, receive } = reloaded(JOIN, HELD)
+    expect(said.own).toBe(7)
+    receive(inRoom(TURN), inRoom(NEXT))
+    expect(said.own).toBeUndefined()
+  })
+
+  it('says nothing where the server holds no choice', () => {
+    expect(reloaded(JOIN, MOVE).said.own).toBeUndefined()
+  })
+
+  it('goes with a Cancel, which the game hears', () => {
+    const { said, client } = reloaded(JOIN, HELD)
+    client.send('/undo |7', 'battle-gen5ou-1000000001')
+    expect(said).toEqual({ own: undefined, undone: 7 })
+  })
+
+  it('comes back when Showdown refuses that Cancel', () => {
+    const { said, client, receive } = reloaded(JOIN, HELD)
+    client.send('/undo |7', 'battle-gen5ou-1000000001')
+    receive(inRoom("|error|[Invalid choice] Can't undo: it would leak information"))
+    expect(said).toEqual({ own: 7, undone: undefined })
+  })
+
+  it('goes when Showdown refuses the choice', () => {
+    const { said, receive } = reloaded(JOIN, HELD)
+    receive(inRoom("|error|[Unavailable choice] Can't switch: the Pokémon is trapped"))
+    expect(said.own).toBeUndefined()
+  })
+
+  // Scene: the client lost its connection in play and joins the battle again.
+  it('is named again after a lost connection', () => {
+    const { said, receive } = reloaded(JOIN, MOVE)
+    expect(said.own).toBeUndefined()
+    receive(inRoom(JOIN), inRoom(HELD))
+    expect(said.own).toBe(7)
+  })
+})

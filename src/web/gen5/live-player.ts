@@ -65,6 +65,7 @@ export class LivePlayer {
     this.above = new AboveGame(deps.above, () => ({
       open: this.battle.battle.request?.rqid,
       handed: this.answeredRqid,
+      lead: this.battle.battle.request?.requestType === 'team',
     }))
     this.list = new LiveList(deps.notShown)
     this.runs = new LiveRuns(this.battle, deps)

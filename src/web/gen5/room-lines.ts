@@ -15,9 +15,15 @@ export const NEXT_BELOW = "Pick your next Pokémon below, on Showdown's buttons.
 /** The words of OWN_LINE in that view: no pick in the game replaces this one there. */
 export const OWN_BELOW = OWN_WAITS
 
-/** Names the lead while the page has read a battle before turn 1 and the game has its file. */
-const leadLine = ({ phase, preview }: Pick<LiveProgress, 'phase' | 'preview'>, hasFile: boolean) =>
-  phase === 'waiting' && hasFile && preview ? WAITS_BELOW : ''
+/** Names the lead while the page has read a battle before turn 1, the game has its file and no
+ * pick stands on Showdown (`above`, live play's line over the game, #270). */
+function leadLine(
+  { phase, preview }: Pick<LiveProgress, 'phase' | 'preview'>,
+  hasFile: boolean,
+  above: string,
+): string {
+  return phase === 'waiting' && hasFile && preview && above !== OWN_BELOW ? WAITS_BELOW : ''
+}
 
 /** Where the player picks now, or nothing while the status line says what goes on or the game asks
  * by itself. `hasFile` tells whether the game has its file: before that the
@@ -26,12 +32,14 @@ export function pickLine(
   view: ViewWord,
   progress: Pick<LiveProgress, 'phase' | 'menu' | 'going' | 'preview'> | undefined,
   hasFile: boolean,
+  above = '',
 ): string {
   if (progress === undefined) return ''
   if (progress.going !== undefined) return roomWords(CATCHING_UP)
   if (view === 'both') return ''
   // A change of the scenery holds the menu in phase `playing`, and the player still has to pick.
-  if (progress.phase !== 'menu' && progress.menu === undefined) return leadLine(progress, hasFile)
+  if (progress.phase !== 'menu' && progress.menu === undefined)
+    return leadLine(progress, hasFile, above)
   return progress.menu === 'turn' ? TURN_BELOW : NEXT_BELOW
 }
 

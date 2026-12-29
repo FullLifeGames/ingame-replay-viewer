@@ -97,8 +97,9 @@ function roomLines(viewNow: () => ViewWord) {
     const hasFile = ['room-pick', 'room-reading'].every((id) => box(id).hidden !== false)
     const progress = window.gen5.live?.progress()
     const catchesUp = progress?.going !== undefined
-    write(where, pickLine(viewNow(), progress, hasFile))
-    write(box('above-game').querySelector('p'), aboveLine(above, viewNow(), catchesUp))
+    const overGame = aboveLine(above, viewNow(), catchesUp)
+    write(where, pickLine(viewNow(), progress, hasFile, overGame))
+    write(box('above-game').querySelector('p'), overGame)
   }
   return {
     look,

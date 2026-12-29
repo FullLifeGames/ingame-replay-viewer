@@ -6,12 +6,15 @@
 // refused Cancel brings the line of the sent pick back. The player says when the game stands still
 // at the other player's pick, and that line goes once it no longer does.
 import { ownStands } from '../../live/own-pick.ts'
+import { OWN_WAITS } from '../practice/live-said.ts'
 import { OWN_LINE, PICK_WAITS, SENT_LINE, UNDONE_LINE } from './live-words.ts'
 
 /** The IDs of the open request and of the one that the game's last pick answered. */
 interface Requests {
   readonly open: number | undefined
   readonly handed: number | undefined
+  /** Whether the open request is Team Preview's: no lead is picked in the game. */
+  readonly lead: boolean
 }
 
 export class AboveGame {
@@ -86,11 +89,11 @@ export class AboveGame {
   }
 
   private line(): string {
-    const { open, handed } = this.requests()
+    const { open, handed, lead } = this.requests()
     const { undoneRequest: undone } = this
     if (undone !== undefined && undone === open && undone === handed) return UNDONE_LINE
     if (this.wasSent) return SENT_LINE
-    if (ownStands(this.ownRequest, open, handed)) return OWN_LINE
+    if (ownStands(this.ownRequest, open, handed)) return lead ? OWN_WAITS : OWN_LINE
     return this.standing ? PICK_WAITS : ''
   }
 

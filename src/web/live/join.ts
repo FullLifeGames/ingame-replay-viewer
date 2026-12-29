@@ -9,6 +9,7 @@
 import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveChoice, LiveReceiver } from '../../live/choice.ts'
 import type { Claim } from '../../live/claim.ts'
+import { standingRequest } from '../../live/own-pick.ts'
 import { type BattleValue, storedBattle, WANTED_FOR } from '../../live/relay.ts'
 import type { Addon } from '../addon/page.ts'
 import { SAID, STATE_SAID } from '../practice/live-said.ts'
@@ -149,8 +150,13 @@ class Joining {
   private onShowdown(value: BattleValue | undefined): void {
     const playing = value?.state === 'playing' ? value : undefined
     this.cancel = cancelAfter(this.cancel, playing)
-    this.deps.live.own(playing?.own)
-    this.deps.live.undone?.(this.cancel?.request)
+    const undone = this.cancel?.request
+    const { request, choice } = this.link.battle
+    const picks = { own: playing?.own, undone }
+    // Without a tab that plays, nothing says that the server still holds a choice.
+    const held = playing !== undefined && choice !== undefined
+    this.deps.live.own(standingRequest(picks, request?.rqid, held))
+    this.deps.live.undone?.(undone)
   }
 
   /** The line while the battle plays, or before the press took one. */

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { RELAY_VERSION } from '../../live/relay'
 import type { BattleValue, SentValue } from '../../live/relay'
 import { member, requestLine } from '../../live/testing'
-import { OWN_LINE, SAID } from './live-said'
+import { OWN_LINE, OWN_WAITS, SAID } from './live-said'
 import {
   ANSWER_WAIT_MS,
   answerLine,
@@ -241,5 +241,26 @@ describe('the line of a pick made among Showdown’s own buttons (#247)', () => 
     const page = pressed(followed(joinedPage()), addon, { kind: 'move', slot: 0 }, 0)
     expect(answerLine(page, sentOf(1), 0)).toBe('')
     expect(answerLine(page, sentOf(1, 'offline'), 0)).toBe(SAID.refusals.offline)
+  })
+})
+
+// Scene: the page or the Showdown tab was reloaded with the pick standing (#270).
+describe('the line of a pick that the server holds', () => {
+  const HELD = `${MOVE}\n|sentchoice|`
+  const followed = (value: BattleValue) => follow(joinedPage(), value).page
+  const line = (value: BattleValue) => answerLine(followed(value), undefined, 0)
+
+  it('says that it stands, without a note of the add-on', () => {
+    expect(line(valueOf([JOIN, INTRO, HELD]))).toBe(OWN_LINE)
+    expect(line(valueOf([JOIN, INTRO, MOVE]))).toBe('')
+  })
+
+  it('says nothing once the player took it back', () => {
+    expect(line({ ...valueOf([JOIN, INTRO, HELD]), undone: 7 })).toBe('')
+  })
+
+  it('says at Team Preview that the pick stands, with nothing to replace it here', () => {
+    const preview = requestLine({ teamPreview: true }, [member('Tyranitar')])
+    expect(line(valueOf([JOIN, `${preview}\n|sentchoice|`]))).toBe(OWN_WAITS)
   })
 })

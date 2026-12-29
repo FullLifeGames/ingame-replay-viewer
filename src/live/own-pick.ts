@@ -136,6 +136,21 @@ export function ownPicked(relay: Relay, word: PickWord, offline = false): Relay 
   return counts ? takenBack(relay, requestId) : without(relay)
 }
 
+/**
+ * The request whose pick made on Showdown stands, as a game's page says it: the one that the add-on
+ * notes (`own`), else the `open` one where the server says that it holds a choice (`held`) and no
+ * Cancel took that back. The add-on's note goes with a reload and with a lost connection, and the
+ * server says at the join that it holds a choice (#270).
+ */
+export function standingRequest(
+  { own, undone }: { readonly own?: number | undefined; readonly undone?: number | undefined },
+  open: number | undefined,
+  held: boolean,
+): number | undefined {
+  if (own !== undefined) return own
+  return held && undone !== open ? open : undefined
+}
+
 /** Whether a game's page says that the player picked on Showdown: the pick `own` answers the
  * request `open`, and the game handed out no pick for it (`handed`), whose menu is gone then. */
 export const ownStands = (

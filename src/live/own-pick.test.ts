@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import { rejoinOf, relayed } from './follow'
-import { judged, ownPicked, ownRequest, ownStands, undoneRequest } from './own-pick'
+import {
+  judged,
+  ownPicked,
+  ownRequest,
+  ownStands,
+  standingRequest,
+  undoneRequest,
+} from './own-pick'
 import { battleValue, type Relay } from './relay'
 import { after, inRoom, JOIN, MOVE, requestLine, TURN } from './testing'
 
@@ -222,5 +229,25 @@ describe('whether a page says that the player picked on Showdown', () => {
   it('leaves it once the game handed out a pick for that request', () => {
     expect(ownStands(7, 7, 7)).toBe(false)
     expect(ownStands(9, 9, 7)).toBe(true)
+  })
+})
+
+// After a reload of either tab the add-on has no note of the pick; the server says that it holds one.
+describe('the request whose pick stands (#270)', () => {
+  const none = { own: undefined, undone: undefined }
+
+  it('is the open one where the server holds a choice and the add-on notes no pick', () => {
+    expect(standingRequest(none, 7, true)).toBe(7)
+    expect(standingRequest(none, 7, false)).toBeUndefined()
+    expect(standingRequest(none, undefined, true)).toBeUndefined()
+  })
+
+  it('is the one the add-on notes, first', () => {
+    expect(standingRequest({ own: 7, undone: undefined }, 7, false)).toBe(7)
+  })
+
+  it('is none after a Cancel of the open request, and back once the Cancel is gone', () => {
+    expect(standingRequest({ own: undefined, undone: 7 }, 7, true)).toBeUndefined()
+    expect(standingRequest({ own: undefined, undone: 5 }, 7, true)).toBe(7)
   })
 })
