@@ -113,7 +113,7 @@ export const goBack = ({ s, room }: RoomWindow) =>
   s.locator(`a.roomtab[href="/${room}"]`).first().click()
 
 /** Runs in Showdown's page: the words of the room's buttons whose box crosses the frame's. */
-function crossingFrame(id: string): string[] {
+export function crossingFrame(id: string): string[] {
   interface Shown {
     readonly textContent: string
     getBoundingClientRect(): Box

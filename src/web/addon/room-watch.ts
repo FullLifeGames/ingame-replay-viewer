@@ -2,12 +2,13 @@
 // element the ID `room-<room>` and the scene the class `battle`. The room is out of sight while its
 // scene has no box: another room shows, or the client took the room's panel out. The new client
 // draws the player's controls into the scene, in an `.overlay-controls`, where the room is low or
-// the player chose such a layout. Under the scene both clients draw them in `.battle-controls`,
-// with the open request's words in a `.whatdo` (#257); the new one puts them into the chat, a
-// `.battle-log`, in a narrow room. These nodes are read and never changed. The change check watches
+// the player chose such a layout. Else both clients draw them in `.battle-controls`, with the open
+// request's words in a `.whatdo` (#257): under the scene, or in a low window of the old client in a
+// strip over the scene's foot, which only their place tells (#270). The new one puts them into the
+// chat, a `.battle-log`, in a narrow room. These nodes are read and never changed. The change check watches
 // the names.
 
-import type { Buttons } from '../live/room-port'
+import type { Box } from './room-place'
 import type { RoomSight } from './room-view'
 
 /** The inputs that hold no text of the player's. */
@@ -38,10 +39,17 @@ export function typingIn(document: Pick<Document, 'activeElement'>): boolean {
   return focused !== null && fieldText(focused).trim() !== ''
 }
 
-/** Where the controls of an open request stand in the room, or none while no request shows. */
-function buttonsIn(room: Element, overlaid: boolean): Buttons | undefined {
-  if (overlaid) return 'inside'
-  return room.querySelector('.battle-controls .whatdo') === null ? undefined : 'under'
+/** Where Showdown's controls stand in `room`, whose scene is `scene`. The chat scrolls its controls
+ * under its own edge, so their place says nothing there. */
+function controlsIn(
+  room: Element,
+  scene: Box,
+): Pick<RoomSight, 'overlaid' | 'buttons'> & { readonly flush: boolean } {
+  const flush = room.querySelector('.battle-log .battle-controls') !== null
+  const words = room.querySelector('.battle-controls .whatdo')?.getBoundingClientRect()
+  const inStrip = !flush && words !== undefined && words.top < scene.top + scene.height
+  const overlaid = inStrip || room.querySelector('.overlay-controls') !== null
+  return { flush, overlaid, buttons: overlaid ? 'inside' : words && 'under' }
 }
 
 /** The room `room` as `document` shows it, or none while it is out of sight. */
@@ -52,13 +60,11 @@ export function sightOf(
   const element = document.getElementById(`room-${room}`)
   const scene = element?.querySelector('.battle')
   if (!element || !scene || scene.getClientRects().length === 0) return undefined
-  const overlaid = element.querySelector('.overlay-controls') !== null
+  const box = scene.getBoundingClientRect()
   return {
-    scene: scene.getBoundingClientRect(),
+    scene: box,
     room: element.getBoundingClientRect(),
     focused: element.contains(document.activeElement),
-    overlaid,
-    buttons: buttonsIn(element, overlaid),
-    flush: element.querySelector('.battle-log .battle-controls') !== null,
+    ...controlsIn(element, box),
   }
 }

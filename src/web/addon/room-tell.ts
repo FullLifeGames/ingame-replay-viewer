@@ -1,8 +1,13 @@
 // What the add-on tells the page in the battle room's frame (room-port.ts): where Showdown's buttons
 // stand and where both screens do, for a game of two screens (#257), and that the battle ended
 // (#260). Each word goes once per change, and again to a page that answers anew.
+//
+// The page answers each word on the buttons with the screens it shows (../live/room-views.ts), and a
+// page that is busy with the game takes up to half a second for it. In a low window it shows both
+// screens because it must; once the window grew, both would lie over the buttons that now stand
+// under the scene. So until its answer there the frame keeps the top screen's place (#270).
 
-import type { Buttons, StandWord, ToPage } from '../live/room-port'
+import type { Buttons, StandWord, ToPage, ViewWord } from '../live/room-port'
 import type { Battle, RoomSight } from './room-view'
 import type { RoomGame } from './room-game'
 import type { Size, Stand } from './room-place'
@@ -13,6 +18,10 @@ export interface Told {
   readonly room: string
   readonly game: RoomGame
   readonly frame: { say(word: ToPage): void }
+  /** The page's last word on the screens it shows; none from Emerald's page and an older one. */
+  view: ViewWord | undefined
+  /** The words on the buttons that the page has not answered yet. */
+  unanswered: number
   /** The page's last word on where both screens stand, and where they stand by it; none for a page
    * that says nothing of it. */
   asked: StandWord | undefined
@@ -23,13 +32,31 @@ export interface Told {
   ended: boolean
 }
 
-/** Tells the page of a game with two screens where Showdown's buttons stand, once per change. */
+/** Says where the buttons stand to the page of a game with two screens. One that never said which
+ * it shows answers nothing. */
+function sayButtons(held: Told): void {
+  if (held.game.screens.count === 1 || held.buttons === undefined) return
+  held.frame.say(held.buttons)
+  if (held.view !== undefined) held.unanswered += 1
+}
+
+/** Keeps where Showdown's buttons stand, and says it once per change. */
 export function tellButtons(held: Told, sight: RoomSight | undefined): void {
   const now = buttonsOf(held.buttons, sight?.buttons)
-  if (held.game.screens.count === 1 || now === undefined || now === held.buttons) return
+  if (now === held.buttons) return
   held.buttons = now
-  held.frame.say(now)
+  sayButtons(held)
 }
+
+/** The page said which of the game's screens it shows. */
+export function heardView(held: Told, view: ViewWord): void {
+  held.view = view
+  held.unanswered = Math.max(0, held.unanswered - 1)
+}
+
+/** The buttons stand under the scene, and the page has not said yet which screens it shows there. */
+export const awaitsView = ({ buttons, unanswered }: Told): boolean =>
+  buttons === 'under' && unanswered > 0
 
 /** Tells a page that asks where both screens stand, once per change. */
 export function tellStand(held: Told, window: Size): void {
@@ -47,8 +74,9 @@ export function tellEnd(held: Told, battle: Battle | undefined): void {
 }
 
 /** Tells a page that just answered all of it: it may have loaded anew. */
-export function tellAgain({ frame, buttons, stand, ended }: Told): void {
-  if (buttons !== undefined) frame.say(buttons)
-  if (stand !== undefined) frame.say(stand)
-  if (ended) frame.say('ended')
+export function tellAgain(held: Told): void {
+  held.unanswered = 0
+  sayButtons(held)
+  if (held.stand !== undefined) held.frame.say(held.stand)
+  if (held.ended) held.frame.say('ended')
 }
