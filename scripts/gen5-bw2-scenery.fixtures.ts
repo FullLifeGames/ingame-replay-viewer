@@ -170,6 +170,7 @@ const HEAP_H = `typedef u16 HeapID;
 #define HEAPID_TAIL_BIT 0x4000
 `
 
+// Light is the console's own light format, so it stands here in the order and widths it has there.
 const G3D_H = `typedef struct {
     VecFx16 direction;
     GXRgb color;

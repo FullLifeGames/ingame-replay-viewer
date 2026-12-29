@@ -206,7 +206,8 @@ function lit({ effectC, fxH }: SceneryInput): Omit<SceneryLight, 'color'> {
 }
 
 /** Throws unless Light is x, y, z and the colour, four halfwords: the routine hands it over as two
- * words. */
+ * words. It is the console's own light format, so these places are the hardware's, and the spec's
+ * fixture declares them as pokebw2 does. */
 function checkLight({ g3dH, fxH, gxH }: SceneryInput): void {
   const { fields, size } = structLayout([g3dH, fxH, gxH].join('\n'), 'Light')
   const order = ['direction.x', 'direction.y', 'direction.z', 'color']

@@ -442,6 +442,10 @@ _Avoid_: encrypted mon, PKM file
 `scripts/gen5-fixtures-real.test.ts`: it fails by name when a fixture's field sits at its real place or another number of a fixture equals the generated one under the same name, so a fixture under pokebw2's names, the C texts for the generator's readers among them, holds invented numbers in an order of its own.
 _Avoid_: leak test
 
+**Scenery**:
+The backdrop, the ground and the light that a Black 2 battle stands in, one of its battle backgrounds. The battle's format and ID give it one, and in live play the player can choose another, before the battle or during it.
+_Avoid_: field, stage, map, theme
+
 **Film set**:
 A backdrop of Pokéstar Studios, which Black 2 shows in a film alone and our set of battle backgrounds plays a replay on.
 _Avoid_: movie background, studio field
