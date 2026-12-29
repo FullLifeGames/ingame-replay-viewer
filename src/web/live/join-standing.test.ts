@@ -100,4 +100,18 @@ describe('a pick that stands after a reload', () => {
     receive(inRoom(JOIN), inRoom(HELD))
     expect(said.own).toBe(7)
   })
+
+  // Scene: the player presses Cancel as the connection drops, so the server never gets it. The
+  // client joins again, and the server says that it still holds the pick.
+  it('is named again where the Cancel came before the join', () => {
+    const { said, client, clock, receive } = reloaded(JOIN, MOVE)
+    client.send('/choose move 1|7', ROOM)
+    client.send('/undo |7', ROOM)
+    expect(said).toMatchObject({ own: undefined, undone: 7 })
+    clock.time += 5_000
+    receive(inRoom(JOIN), inRoom(HELD))
+    expect(said).toMatchObject({ own: 7, undone: undefined })
+    client.send('/undo |7', ROOM)
+    expect(said).toMatchObject({ own: undefined, undone: 7 })
+  })
 })

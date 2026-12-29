@@ -57,13 +57,15 @@ const sameJoin = (ours: Claim | undefined, theirs: Claim | undefined): boolean =
  * The Cancel that stands after `value`, the battle of a tab that plays, or none while the tab does
  * not. The add-on names a Cancel to the join it was made after, so a closed, reloading or later
  * join that names none says nothing of it. It goes when its own join names none, as after a
- * refusal, and with a new pick on Showdown (#260).
+ * refusal, and with a new pick on Showdown (#260). A pick that the server held at a later join
+ * ends it too: the server says so after that Cancel, which it then never got (#270).
  */
 function cancelAfter(cancel: Cancel | undefined, value: BattleValue | undefined) {
   if (value === undefined) return cancel
-  const { undone, own, claim } = value
+  const { undone, own, held, claim } = value
   if (undone !== undefined) return { request: undone, claim }
-  return own !== undefined || sameJoin(claim, cancel?.claim) ? undefined : cancel
+  const picked = own !== undefined || held !== undefined
+  return picked || sameJoin(claim, cancel?.claim) ? undefined : cancel
 }
 
 /** The line for the Showdown tab: its state first, then a pick's fate. */
@@ -153,7 +155,7 @@ class Joining {
     this.cancel = cancelAfter(this.cancel, playing)
     const undone = this.cancel?.request
     // Without a tab that plays, nothing says that the server still holds a choice.
-    const pick = playing && standingPick({ ...playing, undone })
+    const pick = playing && standingPick(playing)
     this.deps.live.own(pick?.request, pick?.place)
     this.deps.live.undone?.(undone)
   }

@@ -159,17 +159,14 @@ export interface StandingPick {
   readonly place: PickPlace
 }
 
-type Standing = 'own' | 'held' | 'undone'
-
 /** The pick that stands by the add-on's value: the one that it saw go out on Showdown (`own`), else
- * the one that the server held at the join (`held`), unless the player took that back since. */
+ * the one that the server held at the join (`held`), which goes with a Cancel. */
 export function standingPick({
   own,
   held,
-  undone,
-}: { readonly [Key in Standing]?: BattleValue[Key] | undefined }): StandingPick | undefined {
+}: Pick<BattleValue, 'own' | 'held'>): StandingPick | undefined {
   if (own !== undefined) return { request: own, place: 'showdown' }
-  return held === undefined || held === undone ? undefined : { request: held, place: 'unknown' }
+  return held === undefined ? undefined : { request: held, place: 'unknown' }
 }
 
 /** Whether a game's page says that a pick stands: the pick `own` answers the
