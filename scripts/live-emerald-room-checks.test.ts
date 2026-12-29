@@ -173,3 +173,13 @@ describe('the checks of a run with a pick before the reload (#270)', () => {
     expect(wantedChecks(true).filter((name) => name.startsWith('picked'))).toEqual([])
   })
 })
+
+// Scene: the run that reloads Showdown's tab looks at the larger picture at its first menu (#268).
+describe('the checks of the larger frame', () => {
+  it('stand in the runs with a reload, and in no other', () => {
+    for (const run of [RELOAD_RUN, PICKED_RUN]) {
+      expect(run).toEqual(expect.arrayContaining(['larger', 'smaller']))
+    }
+    expect(wantedChecks(true)).not.toContain('larger')
+  })
+})

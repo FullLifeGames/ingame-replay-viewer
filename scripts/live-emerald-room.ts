@@ -9,7 +9,8 @@
 // With --whole the run is one battle instead, played at random by both sides until it has a winner
 // (live-emerald-room-whole-turns.ts, #258).
 //
-// With --reload <turn> it is one battle with a reload of Red's Showdown tab at that turn's menu
+// With --reload <turn> it looks at the larger picture at the first menu (live-emerald-room-large.ts,
+// #268). Then it is one battle with a reload of Red's Showdown tab at that turn's menu
 // (live-emerald-room-reload.ts, #260), with --picked after a pick on Showdown that Blue leaves
 // standing (live-emerald-room-picked.ts, #270). With --held it is one battle that stands at held
 // knock-outs (live-emerald-room-held.ts, #265).
@@ -64,6 +65,7 @@ import {
   workerWay,
 } from './live-emerald-room-end.ts'
 import { HELD_FOE, playHeld } from './live-emerald-room-held.ts'
+import { checkLarger } from './live-emerald-room-large.ts'
 import { playReload } from './live-emerald-room-reload.ts'
 import { DOUBLE_TURNS } from './live-emerald-room-double.ts'
 import { listenFor } from './live-emerald-room-game.ts'
@@ -212,7 +214,10 @@ async function battles(run: EmeraldRun, tabs: Tabs, { way, stack }: Start): Prom
     else if (whole === true) await oneBattle(run, playWhole)
     else if (reload !== undefined) {
       const at = { turn: reload, picked: way.picked === true }
-      await oneBattle(run, (battle, menu) => playReload(battle, menu, at, turnsOf(run)))
+      await oneBattle(run, async (battle, menu) => {
+        await checkLarger(battle)
+        await playReload(battle, menu, at, turnsOf(run))
+      })
     } else {
       const first = await firstBattle(run, way.https)
       const second = await lastBattle(run, first)

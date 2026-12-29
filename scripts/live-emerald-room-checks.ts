@@ -41,6 +41,10 @@ export const EMERALD_CHECKS = {
     'on the way the status line says that the pick made on Showdown before the reload stands',
   pickedMenu: 'at the turn’s menu the line says so and that a pick there replaces it',
   pickedPlayed: 'the turn plays the pick made on Showdown before the reload',
+  larger:
+    'at 1600 x 900 the picture stands at three of the screen’s pixels to each of the game’s, and ' +
+    'each block of that many holds one colour on a screenshot',
+  smaller: '"Smaller" brings today’s picture back, and "Larger" the larger one',
   heldKo: 'the game plays the knock-out and stands at it while Blue picks',
   heldWords: 'the bar says the wait once the game stands, and not while the move plays',
   heldNext: 'after Blue’s pick the next menu opens, the line is gone and both parties match',
@@ -88,10 +92,14 @@ const RELOAD_ONLY: readonly EmeraldCheck[] = [
   'reloadGame',
 ]
 
+/** The checks of the larger frame, which the runs with a reload make at their first menu (#268). */
+const LARGE_ONLY = ['larger', 'smaller'] as const
+
 /** The checks of a run with a reload. */
 export const RELOAD_RUN: readonly EmeraldCheck[] = [
   'menu',
   'loads',
+  ...LARGE_ONLY,
   ...RELOAD_ONLY,
   'showdown',
   'away',
@@ -157,6 +165,7 @@ export function wantedChecks(
     ...RELOAD_ONLY,
     ...HELD_ONLY,
     ...PICKED_ONLY,
+    ...LARGE_ONLY,
     ...(https ? [] : (['secure'] as const)),
     ...(doubles ? [] : DOUBLE_CHECKS),
     // A run's leads hold the Mega Stone or the Z-Crystal and take it first, so no Tera is planned.
