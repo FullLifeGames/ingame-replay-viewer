@@ -50,6 +50,8 @@ async function open(page: Page, query: string): Promise<void> {
 async function threadsOfStart(page: Page): Promise<unknown> {
   await pickDump(page)
   await expect(page.locator('#status')).toContainText('Starting the emulator.')
+  // The page fetches the core first (#266), then it sets what EmulatorJS reads.
+  await page.waitForFunction('window.EJS_threads !== undefined')
   return page.evaluate('window.EJS_threads')
 }
 
