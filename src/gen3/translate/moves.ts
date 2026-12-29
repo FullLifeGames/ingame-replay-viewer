@@ -39,6 +39,7 @@ import { afterHitTurn, hide, showBeforeMove } from './hidden'
 import { startMove } from './hits'
 import { sayFlung } from './items'
 import { sayAhead } from './effects'
+import { asItsOwn } from './gigantamax'
 import { playGemsAhead } from './gems'
 import { leadsIntoForm } from './lasting-forms'
 import { eventsOfMove, moveInHand } from './move-events'
@@ -230,8 +231,10 @@ export function playMove(
     move: moveOf(name).number,
     animTurn,
   }
-  if (type !== undefined) ctx.emit(line, { op: 'moveType', type })
-  ctx.emit(line, played)
+  asItsOwn({ move: name, who: target, line }, ctx, () => {
+    if (type !== undefined) ctx.emit(line, { op: 'moveType', type })
+    ctx.emit(line, played)
+  })
   return played
 }
 
