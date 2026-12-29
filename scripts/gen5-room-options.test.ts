@@ -34,6 +34,7 @@ describe("the options of the run in Showdown's battle room (#247)", () => {
       held: false,
       whole: false,
       low: false,
+      large: false,
     })
   })
 
@@ -63,6 +64,25 @@ describe("the options of the run in Showdown's battle room (#247)", () => {
       expect(of(`--low ${other}`)).toThrow(`--low plays its own picks, without ${name}`)
     }
     expect(of('--low --format gen5doublesou')).toThrow('--low plays gen5ou alone')
+  })
+
+  // Scene: the plan's runs of the larger frame at two pixel ratios (#268).
+  it('takes the run of the larger frame at its two pixel ratios', () => {
+    const large = ['--large', '--browser', 'chromium', '--client', 'new']
+    expect(roomOptions(large)).toMatchObject({ large: true, ratio: 1 })
+    expect(roomOptions([...large, '--ratio', '1.25'])).toMatchObject({ large: true, ratio: 1.25 })
+    expect(() => roomOptions([...large, '--ratio', '2'])).toThrow('--large takes --ratio 1 or 1.25')
+    expect(() => roomOptions(['--large'])).toThrow('--large needs --browser chromium')
+    for (const other of ['--view top', '--turns 3', '--pace', '--reload 2', '--held', '--low']) {
+      const name = other.split(' ')[0] ?? ''
+      expect(() => roomOptions([...large, ...other.split(' ')])).toThrow(
+        `--large plays no turn of its own, without ${name}`,
+      )
+    }
+    expect(() => roomOptions([...large, '--format', 'gen5doublesou'])).toThrow(
+      '--large plays gen5ou alone',
+    )
+    expect(roomOptions([]).large).toBe(false)
   })
 
   // Scene: the plan's runs with a reload of Showdown's tab (#260).

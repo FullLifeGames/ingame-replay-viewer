@@ -29,6 +29,9 @@
 // the window grows while a turn plays, then a pick on Showdown stands through a reload and the
 // press; with the old client both screens show and the player picks in the game.
 //
+// With `--large` it plays no turn and judges the larger frame at the first menu: the picture's
+// blocks, and at a pixel ratio of 1 the speed of both sizes (#268, gen5-room-large.ts).
+//
 // With `--pace` it plays no scene and compares the game's pace in the frame with a tab of its own
 // (gen5-room-pace.ts). `--ratio 2` is a screen of two device pixels per CSS pixel, in Chromium.
 //
@@ -42,7 +45,7 @@
 //        node scripts/gen5-room-run.ts [--browser firefox|chromium] [--client old|new]
 //        [--view top|both] [--format gen5ou|gen5doublesou|gen5randombattle]
 //        [--turns 5, a double's 2] [--seed 7] [--frames <dir>] [--minutes 45] [--ratio 1] [--pace]
-//        [--reload <turn>] [--held] [--whole] [--low]
+//        [--reload <turn>] [--held] [--whole] [--low] [--large]
 import { join } from 'node:path'
 
 import { runnerImport } from 'vite'
@@ -74,6 +77,7 @@ import { DESKTOP, startBrowser } from './live-room-browser.ts'
 import { endBattle, secondBattle } from './gen5-room-end.ts'
 import { foeTally, reportFoes } from './gen5-room-foes.ts'
 import { HELD_FOE, playHeld } from './gen5-room-held.ts'
+import { playLarge } from './gen5-room-large.ts'
 import { playLow } from './gen5-room-low.ts'
 import { watchMemory } from './live-room-memory.ts'
 import { RANDOM_FORMAT, roomOptions, type RoomOptions } from './gen5-room-options.ts'
@@ -127,10 +131,11 @@ async function scenes(battle: RoomBattle, open: OpenMenu): Promise<void> {
 
 /** The runs that play in place of the scenes and the second battle; true where one of them ran. */
 async function inPlace(first: RoomBattle, open: OpenMenu): Promise<boolean> {
-  const { low, reload } = first.run.options
-  if (low) await playLow(first, open)
+  const { large, low, reload } = first.run.options
+  if (large) await playLarge(first)
+  else if (low) await playLow(first, open)
   else if (reload !== undefined) await playReload(first, open, reload)
-  return low || reload !== undefined
+  return large || low || reload !== undefined
 }
 
 /** The run's scenes in the first battle, its end, and the second battle's start. */

@@ -99,6 +99,19 @@ describe("the report of the run in Showdown's battle room (#247)", () => {
     }
   })
 
+  // Scene: the runs of the larger frame make no pick, so they name no turn and no party (#268).
+  it('wants of a run of the larger frame its own checks, the speed at a ratio of 1 alone', () => {
+    const large = { turns: 5, view: 'top', format: 'gen5ou', large: true } as const
+    const one = wantedChecks({ ...large, ratio: 1 })
+    expect(one).toEqual(
+      expect.arrayContaining(['largeGrown', 'largeCanvas', 'largeScreen', 'largeSpeed', 'close']),
+    )
+    expect(one).not.toContain('turns')
+    expect(one).not.toContain('parties')
+    expect(wantedChecks({ ...large, ratio: 1.25 })).not.toContain('largeSpeed')
+    expect(wantedChecks({ ...large, large: false })).not.toContain('largeGrown')
+  })
+
   // Scene: a run with a reload of Showdown's tab plays no other scene and no second battle (#260).
   it('wants of a run with a reload its own checks, in a single and a double', () => {
     for (const format of ['gen5ou', 'gen5doublesou'] as const) {

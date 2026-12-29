@@ -44,6 +44,8 @@ export interface RoomOptions {
   readonly whole: boolean
   /** The scenes in a low window of Showdown's (#270, gen5-room-low.ts). */
   readonly low: boolean
+  /** The larger frame at the first menu, and no turn (#268, gen5-room-large.ts). */
+  readonly large: boolean
 }
 
 const fault = (text: string) => new RangeError(`gen5-room-run: ${text}`)
@@ -135,6 +137,32 @@ function lowOf(low: boolean, format: string, args: readonly string[]): boolean {
   return true
 }
 
+/** The pixel ratios of `--large`, which knows the window of each. */
+const LARGE_RATIOS: readonly number[] = [1, 1.25]
+
+/** Whether `--large` was given. It plays no turn, at a ratio whose window it knows. */
+function largeOf(
+  large: boolean,
+  { format, browser, ratio }: Pick<RoomOptions, 'format' | 'browser' | 'ratio'>,
+  args: readonly string[],
+): boolean {
+  if (!large) return false
+  const names = ['--view', '--turns', '--pace', '--reload', '--held', '--whole', '--low']
+  const other = names.find((name) => args.includes(name))
+  if (other !== undefined) throw fault(`--large plays no turn of its own, without ${other}`)
+  if (format !== PRACTICE_FORMAT) throw fault(`--large plays ${PRACTICE_FORMAT} alone`)
+  if (browser !== 'chromium') throw fault('--large needs --browser chromium')
+  if (!LARGE_RATIOS.includes(ratio)) throw fault('--large takes --ratio 1 or 1.25')
+  return true
+}
+
+/** `value` as a pixel ratio, from 1. */
+function ratioOf(value: string): number {
+  if (!/^[1-9]\d*(\.\d+)?$/.test(value))
+    throw fault(`--ratio takes a number from 1, not "${value}"`)
+  return Number(value)
+}
+
 /** The run's options from its command line `args`. */
 export function roomOptions(args: readonly string[]): RoomOptions {
   const { values } = parseArgs({
@@ -154,20 +182,23 @@ export function roomOptions(args: readonly string[]): RoomOptions {
       held: { type: 'boolean', default: false },
       whole: { type: 'boolean', default: false },
       low: { type: 'boolean', default: false },
+      large: { type: 'boolean', default: false },
     },
   })
   const browser = browserOf(values.browser)
-  const ratio = whole('--ratio', values.ratio)
+  const ratio = ratioOf(values.ratio)
   if (ratio !== 1 && browser !== 'chromium') throw fault('--ratio needs --browser chromium')
+  const battle = battleOf(values.view, values.format, values.turns)
   return {
     browser,
     client: clientOf(values.client),
-    ...battleOf(values.view, values.format, values.turns),
+    ...battle,
     seed: whole('--seed', values.seed),
     frames: values.frames,
     minutes: whole('--minutes', values.minutes),
     ratio,
     pace: values.pace,
+    large: largeOf(values.large, { format: battle.format, browser, ratio }, args),
     // Before the others, so that a flag beside it is refused by --low's own words.
     low: lowOf(values.low, values.format, args),
     reload: reloadOf(values.reload, args),

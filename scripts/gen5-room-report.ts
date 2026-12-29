@@ -58,6 +58,14 @@ export const ROOM_CHECKS = {
   lowPicked: 'the turn plays the pick made on Showdown before the reload',
   lowBoth: 'in the old client’s low window both screens show, with no choice of views',
   lowGame: 'a pick by taps in that window stands in the server’s log',
+  largeGrown:
+    'the frame stands larger, with the top screen at three of the screen’s pixels to each of the ' +
+    'game’s, and no button of Showdown under it',
+  largeCanvas: 'read from the canvas, every block of 3 x 3 pixels of the picture holds one colour',
+  largeScreen: 'so does every block on a screenshot of the page',
+  largeSpeed:
+    'at one menu the core’s time a frame differs by under 7 % between the larger picture and the ' +
+    'smaller one',
   heldKo: 'at a held knock-out the server’s log shows the faint, and Blue is asked',
   heldWords: 'the line of the wait comes once the turn has played, and stands',
   heldNext: 'Blue picks, Red’s next menu opens and the line is gone',
@@ -160,10 +168,20 @@ const LOW_NEW: Wanted = {
 }
 const LOW_OLD: Wanted = { lowBoth: 1, lowGame: 1 }
 
-type Played = Pick<RoomOptions, 'turns' | 'view' | 'format' | 'reload'> &
-  Partial<Pick<RoomOptions, 'held' | 'whole' | 'low' | 'client'>>
+/** The larger frame's, at its first menu (#268); the speed at a pixel ratio of 1 alone. */
+const LARGE: Wanted = { largeGrown: 1, largeCanvas: 1, largeScreen: 1 }
+/** What a run that makes no pick never comes to. */
+const PICKS: ReadonlySet<RoomCheck> = new Set(['turns', 'parties'])
 
-const tableOf = ({ view, format, reload, held, whole, low, client }: Played): Wanted => {
+type Played = Pick<RoomOptions, 'turns' | 'view' | 'format' | 'reload'> &
+  Partial<Pick<RoomOptions, 'held' | 'whole' | 'low' | 'client' | 'large' | 'ratio'>>
+
+const largeTable = ({ ratio = 1 }: Played): Wanted =>
+  ratio === 1 ? { ...LARGE, largeSpeed: 1 } : LARGE
+
+const tableOf = (options: Played): Wanted => {
+  const { view, format, reload, held, whole, low, client, large } = options
+  if (large === true) return largeTable(options)
   if (low === true) return client === 'old' ? LOW_OLD : LOW_NEW
   if (held === true) return HELD
   if (whole === true) return WHOLE
@@ -177,7 +195,8 @@ const tableOf = ({ view, format, reload, held, whole, low, client }: Played): Wa
 /** The checks a run of these options wants: a scene that the turns leave out asks for nothing. */
 export function wantedChecks(options: Played): RoomCheck[] {
   const scenes = Object.entries(tableOf(options)) as [RoomCheck, number][]
-  return [...ALWAYS, ...scenes.flatMap(([name, from]) => (options.turns >= from ? [name] : []))]
+  const always = options.large === true ? ALWAYS.filter((name) => !PICKS.has(name)) : ALWAYS
+  return [...always, ...scenes.flatMap(([name, from]) => (options.turns >= from ? [name] : []))]
 }
 
 export class RoomReport extends ReportOf<RoomCheck> {
