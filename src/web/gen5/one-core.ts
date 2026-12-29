@@ -32,45 +32,40 @@ export function oneCore(kind: CoreKind) {
 /** Their names, for window.EJS_hideSettings: the menu does not offer them. */
 export const CORE_SETTINGS: readonly string[] = Object.keys(oneCore('plain'))
 
-/** Hides the storage of the browser from EmulatorJS on the page `window`. A browser that blocks the
- * storage of other sites, as for a frame in Showdown's page, throws where a script reads
- * `localStorage`. EmulatorJS reads it at its start and then stops, and it plays with its defaults
- * where the page has none. */
+/** Hides the browser's storage from EmulatorJS on the page `window`, so it plays with its defaults.
+ * EmulatorJS reads `localStorage` at its start. A browser that blocks the storage of other sites, as
+ * for a frame in Showdown's page, throws there, and EmulatorJS would stop. */
 export function hideStore(window: object): void {
   Object.defineProperty(window, 'localStorage', { value: undefined, configurable: true })
 }
 
 /** Writes them into the settings EmulatorJS saved, which come before its defaults. Settings that
- * cannot be read go, and EmulatorJS starts from its defaults. Where the browser cannot store them
- * again, such as with its storage full, they stay: the player's volume and keys count more. Gives
- * false where the browser refuses its storage; reading it may throw, so `open` is a function. */
+ * cannot be read go, and EmulatorJS starts from its defaults. Gives false where the page has to hide
+ * the storage: the browser refuses it, or cannot store the settings again, such as with its storage
+ * full. The player's saved volume and keys then stay for the next visit. Reading the storage may
+ * throw, so `open` is a function. */
 export function settleCore(open: () => SettingsStore, kind: CoreKind): boolean {
-  let store: SettingsStore
-  let text: string | null
   try {
-    store = open()
-    text = store.getItem(SAVED_SETTINGS)
+    const store = open()
+    const text = store.getItem(SAVED_SETTINGS)
+    if (text === null) return true
+    const settled = settledText(text, kind)
+    if (settled === undefined) store.removeItem(SAVED_SETTINGS)
+    else store.setItem(SAVED_SETTINGS, settled)
+    return true
   } catch {
     return false
   }
-  if (text !== null) settle(store, text, kind)
-  return true
 }
 
-function settle(store: SettingsStore, text: string, kind: CoreKind): void {
-  let saved: { settings?: object }
+/** The saved `text` with the core's settings in it, or none where it cannot be read. */
+function settledText(text: string, kind: CoreKind): string | undefined {
   try {
-    saved = JSON.parse(text) as { settings?: object }
+    const saved = JSON.parse(text) as { settings?: object }
     // EmulatorJS then goes by its defaults. A text of `null` throws here.
-    if (!saved.settings) return
+    if (!saved.settings) return text
+    return JSON.stringify({ ...saved, settings: { ...saved.settings, ...oneCore(kind) } })
   } catch {
-    store.removeItem(SAVED_SETTINGS)
-    return
-  }
-  const settings = { ...saved.settings, ...oneCore(kind) }
-  try {
-    store.setItem(SAVED_SETTINGS, JSON.stringify({ ...saved, settings }))
-  } catch {
-    // The saved settings stay as they are.
+    return undefined
   }
 }

@@ -141,12 +141,13 @@ it('starts without a storage where the browser refuses it, and EmulatorJS finds 
 
 // Scene: the page breaks between the core and the loader.
 it('says a throw after the core arrived, and leaves no rejection', async () => {
-  const store = memory({ shader: 'sabr' })
-  store.getItem = () => 'no settings'
-  store.removeItem = () => {
-    throw new Error('something broke')
-  }
-  const { failed, scripts } = await begun(false, undefined, { store })
+  const { failed, scripts, settled } = starting()
+  vi.stubGlobal('document', {
+    createElement: () => {
+      throw new Error('something broke')
+    },
+  })
+  await settled()
   expect(failed).toHaveBeenCalledWith('The page stopped before the game started: something broke')
   expect(scripts).toEqual([])
 })

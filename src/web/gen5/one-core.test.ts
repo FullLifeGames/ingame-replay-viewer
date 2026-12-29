@@ -1,5 +1,5 @@
-// The saved settings that pick the core (#266): a browser that cannot store them again keeps what
-// EmulatorJS saved, and one that refuses its storage plays without them.
+// The saved settings that pick the core (#266): where the browser refuses its storage or cannot store
+// them again, the page hides the storage, and what EmulatorJS saved stays for the next visit.
 import { describe, expect, it } from 'vitest'
 
 import { hideStore, SAVED_SETTINGS, settleCore } from './one-core'
@@ -29,11 +29,17 @@ describe('settleCore', () => {
     })
   })
 
-  // Scene: the player's browser storage is full.
-  it('leaves the saved settings where the browser cannot store them again', () => {
+  // Scene: the player's browser storage is full, and an earlier visit saved another core.
+  it('keeps the saved settings where the browser cannot store them again, and says so', () => {
     const store = storage(SAVED, true)
-    settleCore(() => store, 'plain')
+    expect(settleCore(() => store, 'plain')).toBe(false)
     expect(store.getItem(SAVED_SETTINGS)).toBe(SAVED)
+  })
+
+  it('leaves what EmulatorJS saved without settings', () => {
+    const store = storage('{"cheats":[]}')
+    expect(settleCore(() => store, 'plain')).toBe(true)
+    expect(store.getItem(SAVED_SETTINGS)).toBe('{"cheats":[]}')
   })
 
   // Scene: the player blocks the storage of other sites, and the page stands in Showdown's room.

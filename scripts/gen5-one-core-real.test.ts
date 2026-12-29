@@ -25,6 +25,8 @@ interface State {
   report: boolean
   /** The browser throws where a script reads its storage. */
   refused?: boolean
+  /** Its storage takes no more text. */
+  full?: boolean
 }
 
 const yesNo = [true, false]
@@ -43,6 +45,7 @@ const STATES: State[] = yesNo.flatMap((webgl2) =>
       { webgl2, saved, report, threads: false, shared: false },
       { webgl2, saved, report, threads: true, shared: true },
       { webgl2, saved, report, threads: false, shared: true, refused: true },
+      { webgl2, saved, report, threads: false, shared: true, full: true },
     ]),
   ),
 )
@@ -52,16 +55,27 @@ interface Picking {
   downloadGameCore(): void
 }
 
-/** What EmulatorJS asks for on its way to the core in `state`, every core refused. `settled` is
- * the page's part, which one scene leaves out. */
-async function asked(state: State, settled = true): Promise<string[]> {
+/** The browser's storage in `state`. */
+function storageOf(state: State) {
   const kept = new Map<string, string>()
-  const localStorage = {
+  const storage = {
     getItem: (key: string) => kept.get(key) ?? null,
     setItem: (key: string, value: string) => void kept.set(key, value),
     removeItem: (key: string) => void kept.delete(key),
   }
-  if (state.saved) localStorage.setItem(SAVED_SETTINGS, JSON.stringify({ settings: state.saved }))
+  if (state.saved) storage.setItem(SAVED_SETTINGS, JSON.stringify({ settings: state.saved }))
+  if (state.full === true) {
+    storage.setItem = () => {
+      throw new Error('QuotaExceededError')
+    }
+  }
+  return storage
+}
+
+/** What EmulatorJS asks for on its way to the core in `state`, every core refused. `settled` is
+ * the page's part, which one scene leaves out. */
+async function asked(state: State, settled = true): Promise<string[]> {
+  const localStorage = storageOf(state)
   const { kind } = coresFor({ ...state, core: 'own' })
   const window = {
     get localStorage() {
