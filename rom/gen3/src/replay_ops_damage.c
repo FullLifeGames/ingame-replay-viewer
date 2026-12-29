@@ -194,6 +194,19 @@ void Replay_GiveSlotToPartner(u32 battler, u32 slot)
         Replay_GiveSlotStateOfBattler(partner);
 }
 
+// Showdown ends the Mega Evolution, the Dynamax or the Terastallization of a mon that faints, so one
+// that Revival Blessing brings back enters without it (#271). Where two mons share a slot (Replay_OpHp), the one that stays keeps it,
+// unless the one that faints took it itself.
+static void EndGimmickOfFainted(u32 battler)
+{
+    u32 partner = GetPartnerBattler(battler);
+
+    if (Replay_GetTakenGimmick(battler) == GIMMICK_NONE && IsBattlerAlive(partner)
+     && gBattlerPartyIndexes[partner] == gBattlerPartyIndexes[battler])
+        return;
+    Replay_GiveGimmick(battler, GIMMICK_NONE);
+}
+
 // Ally Switch draws both allies' healthboxes from the party slot, each after the two battle mons have
 // changed places. When the allies share a slot (Replay_OpHp), it gets the numbers of the one that is
 // drawn, so each box shows its own (#240).
@@ -218,6 +231,8 @@ void Replay_BeforeBattlerReload(u32 battler)
 // With HP left, IsBattlerAlive holds, so a later faint on the other side would start a KO
 // animation (AnimateMonAfterKnockout) on this mon's freed sprite, which never ends.
 //
+// The mon's gimmick ends once it is off the screen, so nothing of it is redrawn on the way.
+//
 // A disguise goes with its mon, last: a substitute's end loads the mon's sprite before the slide.
 bool32 Replay_OpFaint(const volatile u8 *operands, u32 step)
 {
@@ -239,6 +254,7 @@ bool32 Replay_OpFaint(const volatile u8 *operands, u32 step)
         break;
     default:
         Replay_KeepIllusionOff(battler);
+        EndGimmickOfFainted(battler);
         return TRUE;
     }
     MarkBattlerForControllerExec(battler);

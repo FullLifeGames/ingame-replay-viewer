@@ -5,7 +5,7 @@
 import { sideOf } from '../stream/format'
 import type { Instruction } from '../stream/instructions'
 import type { BattleState } from './battle-state'
-import { partnerInSlot } from './effects'
+import { partnerInSlot } from './gimmicks'
 import { isOut, type Placed, SIDES } from './visits'
 
 /** The position out beside this one of the same party slot, if any. */

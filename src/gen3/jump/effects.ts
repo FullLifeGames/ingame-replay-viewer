@@ -2,19 +2,21 @@
 // rom/gen3/src/replay_ops_*.c, or Op_Turn and the PRINT ops of replay_interpreter.c. EFFECTS names
 // every op, so an op the format gains fails the type check until it has a line here.
 import { type BattlerPosition, type Op, sideOf } from '../stream/format'
-import { RIGHT_OF } from '../stream/order'
 import { chargeTurnNumbered } from '../tables/charge'
 import { moveOf } from '../tables/lookup'
 import { HIT_TURN } from '../translate/anim-turn'
 import {
   type BattleState,
+  type Form,
   type OpOf,
   placeAt,
   type PlaceState,
   slotAt,
   slotOfMon,
+  type SlotState,
   type Taken,
 } from './battle-state'
+import { endGimmick, giveGimmick, partnerOf } from './gimmicks'
 
 /** The moves whose own effect the ROM reads by number: a stream holds no names. */
 export const MOVES = {
@@ -57,11 +59,6 @@ function enter(
   return place
 }
 
-const partnerOf = (at: BattlerPosition): BattlerPosition => {
-  const side = sideOf(at)
-  return at === side ? RIGHT_OF[side] : side
-}
-
 /**
  * Replay_GiveSlotStateOfBattler: the party slot gets the position's maximum, HP and status. An HP
  * does it, and so does an op that redraws the healthbox, which the game draws from the slot.
@@ -80,18 +77,6 @@ function giveSlotToPartner(state: BattleState, side: BattlerPosition, slot: numb
   const partner = state.places[other]
   if (partner?.slot === slot && partner.left === undefined && partner.hp > 0) {
     giveSlotState(state, other)
-  }
-}
-
-/** Replay_GiveGimmick: the party slot gets it, and the position is noted as the one that took it. */
-function giveGimmick(state: BattleState, side: BattlerPosition, gimmick: Taken | undefined): void {
-  const place = placeAt(state, side)
-  const slot = slotAt(state, side, place.slot)
-  if (gimmick === undefined) {
-    delete slot.gimmick
-    delete place.took
-  } else {
-    slot.gimmick = place.took = gimmick
   }
 }
 
@@ -135,21 +120,13 @@ function setHp(state: BattleState, { side, hp }: OpOf<'hp'>): void {
   giveSlotState(state, side)
 }
 
-/** The partner that stands at its position with `side`'s party slot: a disguise beside its model. */
-export function partnerInSlot(
-  { places }: BattleState,
-  side: BattlerPosition,
-): PlaceState | undefined {
-  const partner = places[partnerOf(side)]
-  return partner?.slot === places[side]?.slot ? partner : undefined
-}
-
 function faint(state: BattleState, { side }: OpOf<'faint'>): void {
   const place = placeAt(state, side)
   place.left = 'faint'
   place.hp = 0
   slotAt(state, side, place.slot).hp = 0
   giveSlotToPartner(state, side, place.slot)
+  endGimmick(state, side)
 }
 
 function withdraw(state: BattleState, { side }: OpOf<'withdraw'>): void {
@@ -181,6 +158,12 @@ function changeStages(state: BattleState, { side, stat, stages }: OpOf<'stat'>):
   place.stages[stat] = Math.min(Math.max(sum, -MOST_STAGES), MOST_STAGES)
 }
 
+/** Replay_KeepForm: the slot's own species as its lasting form is the same as none. */
+function keepForm(slot: SlotState, form: Form): void {
+  if (form.species === slot.base) delete slot.lasting
+  else slot.lasting = form
+}
+
 /** SetFormSpecies. A look draws the party's species, so it ends a copy's picture; `none` draws nothing. */
 function changeForm(state: BattleState, op: OpOf<'formChange'>): void {
   const { side, species, look, lasting } = op
@@ -188,7 +171,7 @@ function changeForm(state: BattleState, op: OpOf<'formChange'>): void {
   const slot = slotAt(state, side, place.slot)
   slot.species = place.species = species
   place.look = look
-  if (lasting) slot.lasting = { species, look }
+  if (lasting) keepForm(slot, { species, look })
   if (look === 'none') return
   delete place.copy
   giveSlotState(state, side)
