@@ -28,6 +28,8 @@ export interface PageStatus {
   readonly paused: boolean
   /** The instructions the game played. */
   readonly done: number
+  /** The instructions the game holds. */
+  readonly total: number
   readonly failure?: string
 }
 

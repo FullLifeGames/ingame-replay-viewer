@@ -1,4 +1,4 @@
-// The instruction stream, version 20 (plan §2): the numbers both sides of the seam share. The C
+// The instruction stream, version 21 (plan §2): the numbers both sides of the seam share. The C
 // side is rom/gen3/include/replay_stream.h; format.test.ts holds the two equal, name by name
 // (`OP.sendOut` is REPLAY_OP_SEND_OUT). The stream is little-endian; it starts with its version.
 //
@@ -25,12 +25,14 @@
 //    double alone: a turn's CHOOSE and a revival's (#231) need that battler out, a switch's CHOOSE
 //    needs it out (U-turn, before its WITHDRAW) or gone by WITHDRAW or FAINT.
 // 9. A replay holds one END, last. A live stream (#192) grows by parts, and the instructions it
-//    holds end with CHOOSE or with its one END, as each part the page appends does (live.ts). So
-//    every op but END has an op after it, which PRINT, TOGETHER and rule 7 read.
+//    holds end with CHOOSE, with PART_END (#265) or with its one END, as each part the page appends
+//    does (live.ts). So every op but those three has an op after it, which PRINT, TOGETHER and
+//    rule 7 read.
 // 10. MON (#258) is for a live stream alone. It names a party slot that no SEND_OUT, SWITCH_IN or
 //    ILLUSION_OFF has brought to the field yet.
 // 11. DISGUISE (#258) stands right before the SEND_OUT or SWITCH_IN of its near position, and names
 //    another slot than that op does: the Pokémon that comes in shows the one in DISGUISE's slot.
+// 12. PART_END (#265) is for a live stream alone: it ends a part that opens no menu.
 //
 // Every operand that names a party slot names one that holds a Pokémon: the table's, or that of a
 // MON before it.
@@ -41,7 +43,7 @@ import type { Side } from '../../script/types'
 
 /** The stream header's values and where the team tables and the instructions start. */
 export const STREAM = {
-  version: 20,
+  version: 21,
   headerSize: 0x14,
   sideCount: 2,
   partySize: 6,
@@ -150,6 +152,7 @@ export const OP = {
   mon: 0x24,
   disguise: 0x25,
   set: 0x26,
+  partEnd: 0x27,
 } as const
 
 export type Op = keyof typeof OP
@@ -194,6 +197,7 @@ export const OP_SIZE = {
   mon: 26,
   disguise: 2,
   set: 28,
+  partEnd: 0,
 } as const satisfies Record<Exclude<Op, 'print'>, number>
 
 /** PRINT's operand: its text in the game's charset and EOS, one glyph at least. */
@@ -256,8 +260,9 @@ export type BattleType = keyof typeof BATTLE_TYPE
 
 /**
  * The stream header's flags byte (#192). A live stream grows while the battle plays: it may end
- * with CHOOSE, and the page appends the next part. `hpNumbers` (#218) says that the near side's HP
- * are the Pokémon's own numbers, so its healthbox prints them. Any other bit is unknown and refused.
+ * with CHOOSE or PART_END, and the page appends the next part. `hpNumbers` (#218) says that the near
+ * side's HP are the Pokémon's own numbers, so its healthbox prints them. Any other bit is unknown and
+ * refused.
  */
 export const STREAM_FLAG = { live: 0x01, hpNumbers: 0x02 } as const
 

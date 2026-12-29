@@ -1,12 +1,12 @@
 // The live stream of Emerald (#192, D8): the stream grows by parts while the battle plays. Each
-// request that opens a menu, and a log with a result, gives the next part: the new instructions of
-// the translation, then a CHOOSE or the END. The game holds the earlier translation already, so
-// the new one must open with it unchanged, or the battle stops by name. The tables stay as the
-// start fixed them: a foe that they do not hold as the log shows it comes by a MON at the front of
-// its part (live-arrivals.ts, #258). The page writes `part` after the held bytes, then the new
-// length (D3). A part may hold a line of the page before its CHOOSE, such as why a pick has no
-// answer (#193). A double's request gives a part for each place that is asked (#251): the second
-// holds its CHOOSE alone.
+// request and a log with a result gives the next part: the new instructions of the translation, then
+// a CHOOSE where the request opens a menu, a PART_END where it says to wait for the other player
+// (#265), or the END. The game holds the earlier translation already, so the new one must open with
+// it unchanged, or the battle stops by name. The tables stay as the start fixed them: a foe that they
+// do not hold as the log shows it comes by a MON at the front of its part (live-arrivals.ts, #258).
+// The page writes `part` after the held bytes, then the new length (D3). A part may hold a line of
+// the page before its CHOOSE, such as why a pick has no answer (#193). A double's request gives a
+// part for each place that is asked (#251): the second holds its CHOOSE alone.
 import type { Protocol } from '@pkmn/protocol'
 
 import type { PlacePick } from '../live/answer'
@@ -94,7 +94,8 @@ export interface Ask {
 
 /** The page's own instructions at the end of a part, what the request shows of the bench that no
  * log line told, the records of the player's party that changed, the line and the menu `request`
- * opens, with the PP seen from that request on. `whole` holds the part's instructions before them. */
+ * opens, or PART_END where it says to wait, with the PP seen from that request on. `whole` holds the
+ * part's instructions before them. */
 function asked(
   { start, whole, pp, listed }: LiveStream,
   script: BattleScript,
@@ -107,14 +108,14 @@ function asked(
     slotOf(places.brought, index),
   )
   const choose = chooseOf(request, order, { seen: pp, ...(picks === undefined ? {} : { picks }) })
-  if (choose === undefined) return undefined
+  if (choose === undefined && request.requestType !== 'wait') return undefined
   const seen = ppAfter(pp, request, order)
   const records = partyRecords(whole, { request, order, seen, gen: script.gen }, listed)
   const own: Instruction[] = [
     ...benchRecords(start.tables, whole, request, order),
     ...records.instructions,
     ...printsOf(line),
-    { op: 'choose', ...choose },
+    choose === undefined ? { op: 'partEnd' } : { op: 'choose', ...choose },
   ]
   return { own, pp: seen, listed: records.listed }
 }
@@ -142,6 +143,14 @@ function translationOf({ start, held, translated }: LiveStream, script: PosedScr
   return { next, mons, fallbacks: translation.fallbacks }
 }
 
+/** Whether a request that says to wait finds every line in the game already, as at a rejoin or when
+ * the server sends it again. A late start, with no bytes yet, always gets its part. */
+const waitsStill = (
+  { bytes, held }: LiveStream,
+  request: Protocol.Request | undefined,
+  next: readonly Instruction[],
+): boolean => request?.requestType === 'wait' && bytes.length > 0 && next.length === held.length
+
 /** What `grow` reads beside the stream and the battle. */
 export interface Growing extends Ask {
   /** What the game plays in place of the instructions so far, those of the page at the end aside:
@@ -159,6 +168,7 @@ export function grow(
   if (stream.ended) return undefined
   const { start } = stream
   const { next, mons, fallbacks } = translationOf(stream, script)
+  if (waitsStill(stream, request, next)) return undefined
   const ended = next.at(-1)?.op === 'end'
   const played = opened([...stream.whole, ...mons, ...next.slice(stream.held.length)])
   const menu = ended
@@ -191,9 +201,9 @@ export function beginLive(script: PosedScript, request: Protocol.MoveRequest): L
 
 /**
  * The next part for the log `script` and the player's open `request`: a CHOOSE when the request
- * opens a menu, the END when the log holds a result, and nothing otherwise, when the foe decides,
- * no request is open, every asked place has its pick or the stream ended. Throws a
- * `LiveChangedError` when the log changed what the game played.
+ * opens a menu, a PART_END when it says to wait and the log has new instructions, the END when the
+ * log holds a result, and nothing otherwise, when no request is open, every asked place has its pick
+ * or the stream ended. Throws a `LiveChangedError` when the log changed what the game played.
  */
 export function nextPart(
   stream: LiveStream,

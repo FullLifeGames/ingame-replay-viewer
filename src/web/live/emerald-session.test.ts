@@ -25,6 +25,7 @@ function sessionAt(turn1 = true, p2 = teams().p2) {
     close: () => undefined,
     mirror: () => ({ menu: 0, state: 'idle', end: 'none', slot: 0, gimmick: false, target: 0 }),
     finished: () => over,
+    played: () => 0,
   }
   const run = { failure: undefined } as unknown as Run
   const session = newSession({

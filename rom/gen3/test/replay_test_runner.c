@@ -49,6 +49,9 @@ static EWRAM_DATA u8 sMoveTypesAtOpStart[REPLAY_TEST_RECORDED_OPS] = {0};
 static EWRAM_DATA u16 sDisguisesAtOpStart[REPLAY_TEST_RECORDED_OPS][MAX_BATTLERS_COUNT] = {0};
 static EWRAM_DATA bool8 sIndicatorsShownAtOpStart[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
 static EWRAM_DATA bool8 sPopUpsHeldAtOpStart[REPLAY_TEST_RECORDED_OPS] = {0};
+static EWRAM_DATA bool8 sMonsShownAtOpStart[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
+static EWRAM_DATA bool8 sHealthboxesShownAtOpStart[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
+static EWRAM_DATA const struct SongHeader *sSongsAtOpStart[REPLAY_TEST_RECORDED_OPS] = {NULL};
 static EWRAM_DATA u16 sPrintWaits[REPLAY_TEST_RECORDED_OPS] = {0};
 static EWRAM_DATA bool8 sMoveAnimRecorded = FALSE;
 static EWRAM_DATA u8 sMoveTypeAtMoveAnim = TYPE_NONE;
@@ -111,6 +114,9 @@ static void ReplayTest_SetUp(void *data)
     memset(sDisguisesAtOpStart, 0, sizeof(sDisguisesAtOpStart));
     memset(sIndicatorsShownAtOpStart, 0, sizeof(sIndicatorsShownAtOpStart));
     memset(sPopUpsHeldAtOpStart, 0, sizeof(sPopUpsHeldAtOpStart));
+    memset(sMonsShownAtOpStart, 0, sizeof(sMonsShownAtOpStart));
+    memset(sHealthboxesShownAtOpStart, 0, sizeof(sHealthboxesShownAtOpStart));
+    memset(sSongsAtOpStart, 0, sizeof(sSongsAtOpStart));
     memset(sPrintWaits, 0, sizeof(sPrintWaits));
     sMoveAnimRecorded = FALSE;
     sMoveTypeAtMoveAnim = TYPE_NONE;
@@ -309,6 +315,22 @@ static void RecordDisguises(u16 *disguises)
     }
 }
 
+// Each side's left mon and its healthbox, and the song.
+static void RecordPicture(u32 op)
+{
+    u32 side;
+
+    for (side = 0; side < REPLAY_STREAM_SIDE_COUNT; side++)
+    {
+        u32 battler = Replay_GetBattler(side);
+        const struct Sprite *mon = &gSprites[gBattlerSpriteIds[battler]];
+
+        sMonsShownAtOpStart[op][side] = mon->inUse && !mon->invisible;
+        sHealthboxesShownAtOpStart[op][side] = !gSprites[gHealthboxSpriteIds[battler]].invisible;
+    }
+    sSongsAtOpStart[op] = gMPlayInfo_BGM.songHeader;
+}
+
 void ReplayTest_AtOpStart(u32 op)
 {
     if (sHideBox && op == sHideBoxOp)
@@ -324,6 +346,7 @@ void ReplayTest_AtOpStart(u32 op)
     sPopUpsHeldAtOpStart[op] = gBattleScripting.fixedPopup;
     RecordTrainerSprites(sTrainerSpritesAtOpStart[op]);
     RecordBalls(sBallsAtOpStart[op]);
+    RecordPicture(op);
 }
 
 void ReplayTest_PlayOutro(void)
@@ -783,6 +806,24 @@ u32 ReplayTest_KOAnimsAtOpStart(u32 op)
 {
     CheckRecordedOp(op);
     return sKOAnimsAtOpStart[op];
+}
+
+bool32 ReplayTest_MonShownAtOpStart(u32 op, u32 side)
+{
+    CheckRecordedOp(op);
+    return sMonsShownAtOpStart[op][side];
+}
+
+bool32 ReplayTest_HealthboxShownAtOpStart(u32 op, u32 side)
+{
+    CheckRecordedOp(op);
+    return sHealthboxesShownAtOpStart[op][side];
+}
+
+bool32 ReplayTest_PlaysSongAtOpStart(u32 op, u32 song)
+{
+    CheckRecordedOp(op);
+    return sSongsAtOpStart[op] == gSongTable[song].header;
 }
 
 u32 ReplayTest_FrameAtOpStart(u32 op)

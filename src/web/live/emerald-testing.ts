@@ -24,6 +24,7 @@ function fakeGame() {
   let mirror = IDLE
   let held = 0
   let over = false
+  let done = 0
   /** The instructions of each part, the stream's start first. */
   const parts: Instruction[][] = []
   /** What the page asked, in order: `start`, `append`, `close 3`. */
@@ -57,6 +58,7 @@ function fakeGame() {
     },
     mirror: () => mirror,
     finished: () => over,
+    played: () => done,
   }
   return {
     channel,
@@ -70,6 +72,8 @@ function fakeGame() {
     arrives: () => {
       hidden = false
     },
+    /** The game has played `count` instructions, by default all it holds. */
+    plays: (count = held) => (done = count),
     /** The game played the END. */
     finishes: () => {
       over = true

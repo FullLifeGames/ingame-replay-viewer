@@ -29,6 +29,7 @@ import {
 } from './live-room-game.ts'
 import type { ReportOf } from './live-room-report.ts'
 import { challenge } from './live-room-view.ts'
+import type { PackedTeam } from './live-teams.ts'
 import type { TurnTimes } from './live-turn-times.ts'
 
 const LOOK_MS = 250
@@ -90,10 +91,14 @@ export const friendOf = ({ options, blue, random }: EmeraldRun, room: string): F
     double: runFormat(options.format).doubles,
   })
 
-/** Red challenges Blue to the run's format, and both stand at Team Preview. */
-export async function challengeFirst({ red, blue, options, picks }: EmeraldRun): Promise<string> {
+/** Red challenges Blue to the run's format, and both stand at Team Preview; Blue takes `own`, or
+ * the format's team of the runs. */
+export async function challengeFirst(
+  { red, blue, options, picks }: EmeraldRun,
+  own?: PackedTeam,
+): Promise<string> {
   const team = picks.teamOf(options.format)
-  const blueTeam = picks.foeTeamOf(options.format)
+  const blueTeam = own ?? picks.foeTeamOf(options.format)
   await challenge({ red, blue, client: options.client, blueTeam }, team)
   for (const window of [red, blue]) await window.waitForURL(battleRoom(team.format))
   return new URL(red.url()).pathname.slice(1)

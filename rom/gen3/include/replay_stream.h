@@ -1,7 +1,7 @@
 #ifndef GUARD_REPLAY_STREAM_H
 #define GUARD_REPLAY_STREAM_H
 
-// The instruction stream, version 20: the Gen 3 game backend writes it into the replay slot's
+// The instruction stream, version 21: the Gen 3 game backend writes it into the replay slot's
 // stream (replay_slot.h) and the ROM interpreter plays it. src/gen3/stream/format.ts holds the same
 // numbers; its spec checks that both files define the same REPLAY_* names with the same values.
 // Keep each value a plain number.
@@ -33,14 +33,17 @@
 //    double alone: a turn's CHOOSE and a revival's (#231) need that battler out, a switch's CHOOSE
 //    needs it out (U-turn, before its WITHDRAW) or gone by WITHDRAW or FAINT.
 // 9. A replay holds one END, last. A live stream (#192) grows by parts, and the instructions it
-//    holds end with CHOOSE or with its one END, as each part the page appends does. So every op
-//    but END has an op after it, which PRINT, TOGETHER and rules 7 and 11 read.
+//    holds end with CHOOSE, with PART_END (#265) or with its one END, as each part the page appends
+//    does. So every op but those three has an op after it, which PRINT, TOGETHER and rules 7 and 11
+//    read.
 // 10. MON (#258) comes in a live stream alone, for a party slot that no SEND_OUT, SWITCH_IN or
 //    ILLUSION_OFF has named yet. From there on an operand may name its slot, as one that holds a mon.
 // 11. DISGUISE (#258) stands right before the SEND_OUT or the SWITCH_IN of its position, a near one,
 //    and names another party slot than that entry.
+// 12. PART_END (#265) comes in a live stream alone: it ends a part that opens no menu, such as the
+//     turn's lines up to a foe's faint while the foe picks.
 
-#define REPLAY_STREAM_VERSION        20
+#define REPLAY_STREAM_VERSION        21
 #define REPLAY_STREAM_HEADER_SIZE    0x14
 #define REPLAY_STREAM_SIDE_COUNT     2
 #define REPLAY_STREAM_PARTY_SIZE     6
@@ -138,6 +141,7 @@
 #define REPLAY_OP_MON            0x24 // side u8 (REPLAY_SIDE_*), slot u8, a mon's record of REPLAY_MON_SIZE bytes (REPLAY_MON_OP_OFFSET_*): the mon of a party slot that has not been on the field, in place of the table's; draws nothing
 #define REPLAY_OP_DISGUISE       0x25 // side u8, slot u8: the mon that the next op brings to this near position looks as the party mon in slot, the game's own Illusion, until ILLUSION_OFF or until it leaves
 #define REPLAY_OP_SET            0x26 // side u8 (REPLAY_SIDE_*), slot u8, atk, def, spe, spa, spd u16 each, four moves (REPLAY_SET_OFFSET_*): what a party mon's summary shows; draws nothing
+#define REPLAY_OP_PART_END       0x27 // no operands: the end of a live part that opens no menu; draws nothing, and the interpreter waits there for the next part
 
 // The size byte of each op but PRINT.
 #define REPLAY_OP_END_SIZE            1
@@ -178,6 +182,7 @@
 #define REPLAY_OP_MON_SIZE            26
 #define REPLAY_OP_DISGUISE_SIZE       2
 #define REPLAY_OP_SET_SIZE            28
+#define REPLAY_OP_PART_END_SIZE       0
 
 // PRINT's size byte: one glyph and EOS at least.
 #define REPLAY_PRINT_MIN_SIZE 2

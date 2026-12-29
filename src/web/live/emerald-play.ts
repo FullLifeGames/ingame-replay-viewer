@@ -1,18 +1,19 @@
 // Live play on the Emerald page (#193), without the page: the add-on hands in each message of the
 // battle's server, and Emerald plays the battle in parts as it arrives. At the player's first
 // request for a move the first part is fixed (emerald-start.ts); the game starts once it exists and
-// the dump's module is ready, in either order. Each later request that opens a menu, and the
-// battle's end, append a part. Parts are written as the messages come, outside the frame loop, since
-// a hidden tab runs no frames; `tick` then looks at the live block each frame. The menus the game
-// opens are the CHOOSEs of the parts (emerald-menus.ts). In a double each asked Pokémon gets a menu
-// of its own, and the choice goes out after the last one (emerald-round.ts). A pick with no answer
-// prints why and opens its menu again. A choice that the add-on or Showdown refused prints why and
-// asks for each pick of the open request again. An error of the build, of the channel or in a
-// message stops the play with its sentence.
+// the dump's module is ready, in either order. Each later request that opens a menu or says to
+// wait, and the battle's end, append a part. Parts are written as the messages come, outside the
+// frame loop, since a hidden tab runs no frames; `tick` then looks at the live block each frame. The
+// menus the game opens are the CHOOSEs of the parts (emerald-menus.ts). In a double each asked
+// Pokémon gets a menu of its own, and the choice goes out after the last one (emerald-round.ts). A
+// pick with no answer prints why and opens its menu again. A choice that the add-on or Showdown
+// refused prints why and asks for each pick of the open request again. An error of the build, of the
+// channel or in a message stops the play with its sentence.
 // The battle's script comes from live-script.ts, which knows who stands under a Zoroark's disguise.
 // Where the log leaves that open, the part waits for the request.
-// A part has to end with CHOOSE or END, so the lines before a request that opens no menu wait for the
-// next part while the foe decides.
+// A request that says to wait, as after a knock-out of the foe or its U-turn, gives a part that ends
+// with PART_END: the game plays what Showdown sent, and the status line says that the other player
+// picks (#265). The next part goes on from there.
 import { type LivePart, type LiveStream, nextPart } from '../../gen3/live'
 import { askedPlace } from '../../gen3/live-choose'
 import { partySpecies } from '../../gen3/live-pick'
@@ -33,7 +34,7 @@ import { type Round, roundAt } from './emerald-round'
 import { LateStart, missingLine } from './emerald-late'
 import type { EmeraldDeps, EmeraldProgress, Reopening } from './emerald-page'
 import { startLive } from './emerald-start'
-import { StatusLine } from './emerald-status'
+import { playingLine, StatusLine } from './emerald-status'
 import { addonLine, EMERALD, errorLine, UNREAD } from './emerald-words'
 import { keepFirst } from './first-kept'
 
@@ -273,11 +274,9 @@ class EmeraldPlayer {
     if (this.parts.started) this.hand(this.playingLine())
   }
 
-  /** The line while the game plays the stream so far, with `plays` for a turn in sight. A battle
-   * that is over says so also while the game is on its way, since no pick is left to make. */
+  /** The line while the game plays the stream so far, with `plays` for a turn in sight. */
   private playingLine(plays: string = EMERALD.playing): string {
-    if (this.stream?.ended === true) return EMERALD.ended
-    return this.parts.going === undefined ? plays : EMERALD.catchingUp
+    return playingLine(this.stream, this.parts.going, plays, this.parts.played)
   }
 
   /** Whether the last menu serves the request of `round` as well: Showdown sends a new request for a

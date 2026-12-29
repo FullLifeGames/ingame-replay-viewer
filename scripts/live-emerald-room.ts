@@ -10,7 +10,8 @@
 // (live-emerald-room-whole-turns.ts, #258).
 //
 // With --reload <turn> it is one battle with a reload of Red's Showdown tab at that turn's menu
-// (live-emerald-room-reload.ts, #260).
+// (live-emerald-room-reload.ts, #260). With --held it is one battle that stands at held knock-outs
+// (live-emerald-room-held.ts, #265).
 //
 // With --https the proxy of the runs stands before Showdown's client and our page. Firefox runs
 // with a window, under `xvfb-run` and `LIBGL_ALWAYS_SOFTWARE=1`; its sound is judged where the
@@ -46,6 +47,7 @@ import {
   type EmeraldCheck,
   figureLine,
   figuresOf,
+  HELD_RUN,
   RELOAD_RUN,
   soundVerdict,
   tabLines,
@@ -59,6 +61,7 @@ import {
   SETTLE_MS,
   workerWay,
 } from './live-emerald-room-end.ts'
+import { HELD_FOE, playHeld } from './live-emerald-room-held.ts'
 import { playReload } from './live-emerald-room-reload.ts'
 import { DOUBLE_TURNS } from './live-emerald-room-double.ts'
 import { listenFor } from './live-emerald-room-game.ts'
@@ -71,6 +74,7 @@ import { watchMemory } from './live-room-memory.ts'
 import { checkOutside, namedDump, watchPage } from './live-room-outside.ts'
 import { ReportOf } from './live-room-report.ts'
 import { configHash, watchdog } from './live-run-end.ts'
+import type { PackedTeam } from './live-teams.ts'
 import { TurnTimes } from './live-turn-times.ts'
 
 const NAME = 'live-emerald-room'
@@ -126,8 +130,9 @@ async function firstBattle(run: EmeraldRun, https: boolean): Promise<string> {
 async function oneBattle(
   run: EmeraldRun,
   play: (battle: Battle, menu: PageMenu) => Promise<void>,
+  foe?: PackedTeam,
 ): Promise<void> {
-  const room = await challengeFirst(run)
+  const room = await challengeFirst(run, foe)
   const pressed = Date.now()
   const battle = await pressPlay(run, room)
   try {
@@ -200,8 +205,9 @@ async function openRun(
 /** The battles of the run; a step that throws is a miss by its words. */
 async function battles(run: EmeraldRun, tabs: Tabs, { way, stack }: Start): Promise<void> {
   try {
-    const { whole, reload } = way
-    if (whole === true) await oneBattle(run, playWhole)
+    const { whole, reload, held } = way
+    if (held === true) await oneBattle(run, playHeld, HELD_FOE)
+    else if (whole === true) await oneBattle(run, playWhole)
     else if (reload !== undefined)
       await oneBattle(run, (battle, menu) => playReload(battle, menu, reload, turnsOf(run)))
     else {
@@ -254,8 +260,9 @@ async function windowsIn(
 }
 
 /** What the report must hold of the run. */
-function checksOf({ format }: RunOptions, { https, whole, reload }: RoomWay) {
+function checksOf({ format }: RunOptions, { https, whole, reload, held }: RoomWay) {
   const offers = runFormat(format)
+  if (held === true) return HELD_RUN
   if (whole === true) return wholeChecks(offers.gimmicks)
   return reload === undefined ? wantedChecks(https, offers.doubles, offers) : RELOAD_RUN
 }

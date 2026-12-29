@@ -59,8 +59,8 @@ function opened(
 
 /**
  * The first part of a battle that went on past its first request, for its log `script` and the open
- * `request`, with `begun` the stream at that first request. Nothing while no menu opens and the
- * battle has no result, as `nextPart`.
+ * `request`, with `begun` the stream at that first request. Nothing while no request is open and the
+ * battle has no result, as `nextPart`. A request that says to wait ends it with PART_END.
  */
 export function lateLive(
   begun: LiveStream,

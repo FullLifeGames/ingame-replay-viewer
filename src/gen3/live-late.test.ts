@@ -1,5 +1,6 @@
 // A game that comes to a battle late (#260), after a reload of the Showdown tab, against one that
-// played along: whole battles of @pkmn/sim, with a late start at every request past turn 1. The first
+// played along: whole battles of @pkmn/sim, with a late start at every request past turn 1, those
+// that say to wait too (#265). The first
 // request is the kept one, or the one that the log gives back; the log hides it in some battles.
 import { describe, expect, it } from 'vitest'
 
@@ -14,18 +15,18 @@ const BATTLES: readonly (readonly [
   seed: number,
   counts: { readonly requests: number; readonly hidden: number },
 ])[] = [
-  ['terapagos', 1, { requests: 36, hidden: 30 }],
-  ['ownZoroark', 13, { requests: 34, hidden: 34 }],
-  ['morpeko', 3, { requests: 31, hidden: 0 }],
-  ['ownZoroarkDouble', 20, { requests: 17, hidden: 11 }],
-  ['terapagosDouble', 1, { requests: 21, hidden: 19 }],
-  ['revival', 45, { requests: 16, hidden: 0 }],
-  ['plain8', 17, { requests: 29, hidden: 0 }],
-  ['plain8', 4, { requests: 41, hidden: 0 }],
-  ['types8', 26, { requests: 22, hidden: 0 }],
-  ['ownZoroark8', 7, { requests: 43, hidden: 33 }],
+  ['terapagos', 1, { requests: 41, hidden: 34 }],
+  ['ownZoroark', 13, { requests: 38, hidden: 38 }],
+  ['morpeko', 3, { requests: 36, hidden: 0 }],
+  ['ownZoroarkDouble', 20, { requests: 20, hidden: 14 }],
+  ['terapagosDouble', 1, { requests: 26, hidden: 24 }],
+  ['revival', 45, { requests: 17, hidden: 0 }],
+  ['plain8', 17, { requests: 33, hidden: 0 }],
+  ['plain8', 4, { requests: 44, hidden: 0 }],
+  ['types8', 26, { requests: 23, hidden: 0 }],
+  ['ownZoroark8', 7, { requests: 48, hidden: 36 }],
   // No Team Preview: foes come by their MON before the late start and after it.
-  ['plain', 3, { requests: 39, hidden: 0 }],
+  ['plain', 3, { requests: 46, hidden: 0 }],
 ]
 
 const messagesOf = ({ game }: RandomRun) => game.messages.p1

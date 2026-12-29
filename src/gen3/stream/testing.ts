@@ -213,6 +213,7 @@ export const EACH_OP: readonly Instruction[] = [
   { op: 'dynamax', side: 'near' },
   { op: 'dynamaxEnd', side: 'near' },
   { op: 'faint', side: 'near' },
+  { op: 'partEnd' },
   CHOOSE_SWITCH,
   { op: 'flushTextBox' },
   { op: 'end', outcome: 'farWon' },

@@ -188,6 +188,7 @@ async function inBrowser(
       ...windows,
       deadline,
       dump,
+      ownCore: stack.ownCore,
     }
     let first: RoomBattle | undefined
     try {
@@ -203,7 +204,7 @@ async function inBrowser(
     report.note(memory.stop())
     await browser.close()
   }
-  return report.end(options.pace ? ['menu', 'errors', 'requests'] : wantedChecks(options))
+  return report.end(options.pace ? ['menu', 'core', 'errors', 'requests'] : wantedChecks(options))
 }
 
 async function main(): Promise<void> {

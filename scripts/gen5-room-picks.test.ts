@@ -27,7 +27,7 @@ describe("the picks of the run in Showdown's battle room (#247)", () => {
 
   it('knows what the room says', () => {
     expect(ROOM_SAID).toEqual({
-      own: 'You picked on Showdown. A pick here replaces it.',
+      own: 'You picked on Showdown. Waiting for the other player. A pick here replaces it.',
       sent: 'Sent to Showdown. Waiting for the other player.',
       kept: 'Black 2 stays in this browser for the next battle.',
       turnBelow: "Pick below, on Showdown's buttons.",

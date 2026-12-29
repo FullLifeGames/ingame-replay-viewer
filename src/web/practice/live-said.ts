@@ -74,8 +74,12 @@ export const LATE_LINE = 'Your Showdown tab chose first.'
 /** The line after a pick went to Showdown, until the game goes on (#230). */
 export const SENT_LINE = 'Sent to Showdown. Waiting for the other player.'
 
+/** The line while the other player picks a Pokémon and the game shows what came before (#265). */
+export const PICK_WAITS = 'Waiting for the other player to pick a Pokémon.'
+
 /** The line while a pick made among Showdown's own buttons answers the open request (#247). */
-export const OWN_LINE = 'You picked in your Showdown tab. A pick here replaces it.'
+export const OWN_LINE =
+  'You picked in your Showdown tab. Waiting for the other player. A pick here replaces it.'
 
 /** Its words where no pick in the game replaces that one: on Black 2's top screen, and while a game
  * catches up with a battle (#260). */

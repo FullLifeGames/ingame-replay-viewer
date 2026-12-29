@@ -169,6 +169,11 @@ interface Operands {
   disguise: InParty
   /** The stats and moves of a party slot (#258), which its menus show; `set.ts` holds its codec. */
   set: SetOperands
+  /**
+   * The end of a live part that opens no menu (#265), such as the lines up to a foe's faint while
+   * the foe picks; no operands.
+   */
+  partEnd: unknown
 }
 
 export type Instruction = { [K in Op]: { readonly op: K } & Operands[K] }[Op]
@@ -198,7 +203,8 @@ export type Party = readonly (StreamMon | null)[]
 
 export interface Stream {
   readonly battleType: BattleType
-  /** A live stream (`STREAM_FLAG.live`): it may end with CHOOSE and wait for its next part. */
+  /** A live stream (`STREAM_FLAG.live`): it may end with CHOOSE or PART_END and wait for its next
+   * part. */
   readonly live?: boolean
   /** The near healthbox prints its HP numbers (`STREAM_FLAG.hpNumbers`). */
   readonly hpNumbers?: boolean
@@ -350,6 +356,7 @@ export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
     ['side', side],
     ['slot', 'slot'],
   ],
+  partEnd: [],
 }
 
 /** A trainer's fields; their offsets are TRAINER_OFFSET's under the same names. */

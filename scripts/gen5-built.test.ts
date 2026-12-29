@@ -166,6 +166,7 @@ describe('startBuiltServer', () => {
       notices: [],
       trees: [],
       unfound: [],
+      ownCore: undefined,
       gpl: 'invented',
       viewerLicence: 'invented',
     })
@@ -342,7 +343,8 @@ describe('the unpacker script', () => {
 
   it('is the script the page names for extract7z.js through window.EJS_paths', () => {
     const start = readFileSync(`${GEN5_PATHS.page}/emulator-start.ts`, 'utf8')
-    expect(start).toContain('window.EJS_paths = emulatorPaths()')
-    expect(start.indexOf('window.EJS_paths')).toBeLessThan(start.indexOf('loader.js'))
+    const paths = start.indexOf('window.EJS_paths = emulatorPaths(core)')
+    expect(paths).toBeGreaterThan(-1)
+    expect(paths).toBeLessThan(start.indexOf('\n    runLoader()'))
   })
 })

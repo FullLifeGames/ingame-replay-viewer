@@ -38,3 +38,18 @@ html.in-room
 html.in-room body:has(#room-note:not([hidden], [data-kind='sound'])) #above-game {
   display: none;
 }
+/* The speed in the panel under the name (room-speed.ts, #266). The line is long, so the panel may
+ * scroll over the game, and the line can be selected. */
+html.in-room #room-kept.room-open {
+  max-height: 100%;
+  overflow-y: auto;
+}
+html.in-room #room-speed {
+  margin: 0.75rem 0 0.5rem;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+html.in-room #room-kept #room-speed-said {
+  margin: 0.5rem 0 0;
+}

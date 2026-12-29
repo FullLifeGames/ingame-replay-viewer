@@ -19,14 +19,14 @@ import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
 import { shownIn } from '../scripts/live-room-log.ts'
 import { packedTeams } from '../scripts/live-teams.ts'
-import { drawGame, pickFile } from './live-room-page.ts'
+import { drawGame, pickFile, type RoomPage, rowsOf } from './live-room-page.ts'
 import { bothScreens } from './live-room-showdown.ts'
 import { type RoomStack, startRoomStack, stopRoomStack } from './live-room-stack.ts'
 import { battle, bothWindows, onePc, SHOWDOWN_BUTTONS } from './live-room-windows.ts'
 
 const OWN_TOP = 'You picked on Showdown. Waiting for the other player.'
 const PICK = "Pick below, on Showdown's buttons."
-const OWN = 'You picked on Showdown. A pick here replaces it.'
+const OWN = 'You picked on Showdown. Waiting for the other player. A pick here replaces it.'
 const SHOWDOWNS_VIEW = "Back to Showdown's view"
 const STEP = { timeout: 60_000 }
 
@@ -132,6 +132,26 @@ async function overTheTop(
   await expect(where).toHaveText('')
 }
 
+/** The line of the player's pick stands whole in the bar, in a large window and in a small one. */
+async function wholeInBar(red: Page, game: FrameLocator): Promise<void> {
+  const before = red.viewportSize()
+  for (const [width, height] of [
+    [1280, 720],
+    [1600, 900],
+  ] as const) {
+    await red.setViewportSize({ width, height })
+    // The frame moves to the scene at the add-on's next look.
+    await red.waitForTimeout(800)
+    const seen = await rowsOf({ game } as RoomPage, '#above-game p')
+    const at = `${String(width)} x ${String(height)}: ${JSON.stringify(seen)}`
+    expect(seen.rows, at).toBeGreaterThan(0)
+    expect(seen.above, at).toBeLessThanOrEqual(0)
+    expect(seen.below, at).toBeLessThanOrEqual(0)
+    expect(seen.inBar, at).toBe(true)
+  }
+  if (before !== null) await red.setViewportSize(before)
+}
+
 /** A battle between Red and Blue at turn 1, with the drawn game in Red's room. */
 async function atBattle(browser: Browser, client: RealClient) {
   const { tabs, errors } = await onePc(stack, browser, client)
@@ -193,6 +213,7 @@ for (const client of ['old', 'new'] as const) {
       await inShowdown(red, game, moves)
       await expect(line).toHaveText(OWN, STEP)
       expect(await own()).toBe(rqid)
+      await wholeInBar(red, game)
     })
 
     await test.step('Cancel takes it away', async () => {

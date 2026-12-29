@@ -5,6 +5,7 @@ import { GEN9_TEAM_B, GEN9_TEAM_REVIVAL } from './live-teams-gen9.ts'
 import { PRACTICE, type Setup } from './wasm-live-battle.ts'
 import { DOUBLES, LAST_PLACES, VGC } from './wasm-live-double-setups.ts'
 import { GIMMICK_SETUPS } from './wasm-live-gimmick-setups.ts'
+import { HELD_SETUPS } from './wasm-live-held-setups.ts'
 import { RANDOM_SETUPS } from './wasm-live-random.ts'
 
 export const REVIVAL: Setup = {
@@ -18,6 +19,7 @@ const SETUPS: ReadonlyMap<string, Setup> = new Map([
   ['doubles-far', DOUBLES],
   ['vgc', VGC],
   ['doubles-last', LAST_PLACES],
+  ...HELD_SETUPS,
   ...GIMMICK_SETUPS,
   ...RANDOM_SETUPS,
 ])

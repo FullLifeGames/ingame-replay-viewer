@@ -2,14 +2,14 @@
 
 Wave 11's gate set the course: Random Battles in the battle room, Gen 9's first, then Gen 8's with Dynamax (`wave12-cut` a), all three bundles of leftovers as issues (`w12-fixes` a), and the room's log and the kept game file as built (`room-log` a, `keep-file` a). `room-place` got no choice and this note: "Can't we have it window size dependent? I like the widescreen option. I would also maybe just show the top screen and keep the other options from Showdown, that might be the best option actually". The user also named the Gen 5 display the most influential point, so the wave began there (W12-1). It ran from 25. to 27.12.2026. Stages 1 to 3 reach `master` by one pull request (#263), #262 by its own:
 
-| Stage | Lane | Issue      | Pull request | Head         | Merge    | Merged            |
-| ----- | ---- | ---------- | ------------ | ------------ | -------- | ----------------- |
-| S1    | a    | #257       | #263         | 3c8f6de1     | 3aa20263 | 27.12.2026, 11:16 |
-| S1    | b    | #258       | (the same)   |              |          |                   |
-| S2    | a    | #260       | (the same)   |              |          |                   |
-| S2    | b    | #259, #261 | (the same)   |              |          |                   |
-| S3    | b    | #260       | (the same)   |              |          |                   |
-| S4    | a    | #262       | #264         | this booking |          |                   |
+| Stage | Lane | Issue      | Pull request | Head     | Merge    | Merged            |
+| ----- | ---- | ---------- | ------------ | -------- | -------- | ----------------- |
+| S1    | a    | #257       | #263         | 3c8f6de1 | 3aa20263 | 27.12.2026, 11:16 |
+| S1    | b    | #258       | (the same)   |          |          |                   |
+| S2    | a    | #260       | (the same)   |          |          |                   |
+| S2    | b    | #259, #261 | (the same)   |          |          |                   |
+| S3    | b    | #260       | (the same)   |          |          |                   |
+| S4    | a    | #262       | #264         | 99b07da5 | 67cc5604 | 27.12.2026, 13:47 |
 
 Departures from the plan:
 
@@ -68,7 +68,7 @@ The add-on needs one new install: an older one offers no button for Random Battl
 - #247 and #248: the user's own battle in the room, in Black 2 and in Emerald. Nobody has played this wave's views against a person. #248 also waits for the sound over https on the user's computer.
 - #178, #185 and #194: the user's own battle, as at wave 11's gate.
 
-The checks `try-room-black2`, `try-room-emerald` and `tryout-public` had no answer at the start of this wave, and none had arrived by 27.12.2026, 11:23.
+The checks `try-room-black2`, `try-room-emerald` and `tryout-public` had no answer at the start of this wave, and none had arrived by 27.12.2026, 11:23. The user's battles of 27. and 28.12.2026 settled them (see "Gate").
 
 ## Open questions
 
@@ -194,6 +194,17 @@ The bundles of `w13-fixes`, three issue proposals:
 - The battle room: after a reload with a pick of your own standing the game says so; the bar shows its whole text in a narrow window, and that Black 2 catches up under 600 px; the frame lies over none of Showdown's buttons while a window grows; "Not shown in the game" starts without the lines about the format.
 - Emerald: the PP of a benched Pokémon and of a locked move after a catch-up; a Pokémon that fainted in a forme of the battle; Transform onto a Gigantamax; the black picture some time after a battle's end in a tab of its own, which needs a diagnosis first; the two false misses that its runs' scripts can give.
 - Black 2: a foe's Ditto that comes in a second time; the menu's words where Taunt leaves a Choice holder one move; the last picked move that shows 0 PP under Taunt and its like; a picture of Transform in a double.
+
+The answers of 27. and 28.12.2026:
+
+- `wave13-cut` a: Random Battles in Black 2, with a plan first.
+- `w13-fixes` a: all three bundles become issues.
+- `reload-by-itself` a: the button stays after a reload.
+- `try-room-emerald` a: Emerald played the user's battle to its end. The note: "When I pick a move in Gen 3 ingame and it ko's something, it doesn't render. It gets put into the logs and waits for the next Pokémon to be sent out, only then the animations play. This is broken behavior. Same with Volt Switch."
+- `try-room-black2` a: Black 2 played the user's battle to its end. The note: "In Gen 5 an attack gets played ko's a Pokémon and the game waits for the opponent to send something out again, a message that waiting for the opponent to pick the next switchin would be good. What I'd here want to focus on next is performance upgrades (right now it's laggy) and background switching. (+ rendering the battle bigger)"
+- `tryout-public` a: Black 2 played the user's side on the public Showdown to the end.
+
+So #247, #185, #178 and #194 close. #248 stays open, since no answer names Emerald's sound. The two notes put the late KO in Emerald and the speed of Black 2 at the front of wave 13. "Background switching" reads two ways, the scenery behind the battle or a game that runs on in a tab in the background, and goes back to the user.
 
 ## Rests
 

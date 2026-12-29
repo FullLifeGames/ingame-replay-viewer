@@ -4,7 +4,7 @@ import type { PokemonSet } from '@pkmn/sim'
 import { describe, expect, it } from 'vitest'
 
 import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
-import { OWN_LINE, OWN_WAITS } from '../practice/live-said'
+import { OWN_LINE, OWN_WAITS, PICK_WAITS } from '../practice/live-said'
 import { emeraldPage, ROOM, teams } from './emerald-testing'
 import { EMERALD } from './emerald-words'
 import { firstKept } from './first-kept'
@@ -223,28 +223,56 @@ describe('where a late page stands (#260)', () => {
     expect(live.progress()).toEqual({ phase: 'playing' })
   })
 
-  /** A page that reloaded while the foe picks the Pokémon to send in. */
-  const foeDecides = () =>
+  /** A page that reloaded while the foe picks the Pokémon to send in, after `turns` that end in
+   * the KO of its Mewtwo. */
+  const foeDecides = (turns: readonly Turn[]) =>
     reloaded(
-      played([['team 1', 'team 12'], PASS, ['move 1', 'move 1']], {
+      played([['team 1', 'team 12'], ...turns], {
         p1: [setOf('Gengar', ['Shadow Ball', 'Splash'])],
         p2: [setOf('Mewtwo', ['Splash'], 1), setOf('Snorlax', ['Splash'])],
       }),
     )
 
-  it('waits while the foe decides', () => {
-    const { live, game, turn, news, battle, said } = foeDecides()
+  it('goes to the held KO of a later turn, and on from there', () => {
+    const { live, game, turn, news, battle, said } = foeDecides([PASS, ['move 1', 'move 1']])
     expect(said.at(-1)).toBe(EMERALD.noDump)
     live.picked(game.channel)
-    expect(game.asked).toEqual([])
-    expect(live.progress()).toEqual({ phase: 'waiting' })
-    expect(said.at(-1)).toBe('Waiting for the other player. Emerald catches up at your next pick.')
+    expect(game.asked).toEqual(['start'])
+    expect(game.parts[0]?.[game.opening()]).toEqual({ op: 'turn', number: 2 })
+    expect(opsAfter(game, game.opening())).toContain('faint')
+    expect(game.lastOps().at(-1)).toBe('partEnd')
+    expect(live.progress()).toEqual({ phase: 'playing', going: 2 })
+    live.tick()
+    expect(said.at(-1)).toBe(EMERALD.catchingUpWaits)
+    game.arrives()
+    live.tick()
+    // The turn's last lines play in sight.
+    expect(said.at(-1)).toBe(EMERALD.playing)
+    game.plays()
+    live.tick()
+    expect(said.at(-1)).toBe(PICK_WAITS)
     battle.offer('p2', 'switch 2')
     news()
-    expect(live.progress()).toEqual({ phase: 'playing', going: 3 })
-    turn('move 2', 'move 1')
     expect(game.asked).toEqual(['start', 'append'])
+    expect(said.at(-1)).toBe(EMERALD.playing)
+    turn('move 2', 'move 1')
+    expect(game.asked).toEqual(['start', 'append', 'append'])
   })
+
+  it.each(['the game file came', 'before the game file'])(
+    'plays turn 1 up to its held KO in sight, when the reload came as %s',
+    (when) => {
+      const { live, game, said } = foeDecides([['move 1', 'move 1']])
+      if (when !== 'the game file came') expect(said.at(-1)).toBe(EMERALD.noDump)
+      live.picked(game.channel)
+      expect(game.opening()).toBe(0)
+      expect(game.lastOps().at(-1)).toBe('partEnd')
+      expect(live.progress()).toEqual({ phase: 'playing' })
+      game.plays()
+      live.tick()
+      expect(said.at(-1)).toBe(PICK_WAITS)
+    },
+  )
 
   it.each([
     ['at Team Preview', []],

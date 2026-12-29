@@ -59,9 +59,9 @@ test.afterAll(async () => {
   await closeLiveStack(stack)
 })
 
-/** The core never comes, and EmulatorJS's look for a newer version stays on the machine. */
+/** The core never unpacks, and EmulatorJS's look for a newer version stays on the machine. */
 async function holdCore(context: Pick<Tabs['context'], 'route'>): Promise<void> {
-  await context.route('**/emulatorjs/data/cores/**', () => undefined)
+  await context.route('**/extract7z.js', () => undefined)
   await context.route('https://cdn.emulatorjs.org/**', (route) => route.abort())
 }
 

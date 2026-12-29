@@ -21,6 +21,8 @@ export interface GameChannel {
   mirror(): LiveMirror
   /** Whether the game played the END: the stream's last instruction. */
   finished(): boolean
+  /** How many instructions of the stream the game has played. */
+  played(): number
 }
 
 export class GameParts {
@@ -71,6 +73,11 @@ export class GameParts {
     if (menu !== undefined) return { phase: 'menu', menu: menus, rqid: menu.round.request.rqid }
     const { going } = this
     return { phase: 'playing', ...(going !== undefined && { going }) }
+  }
+
+  /** How many instructions the game has played; none before its start. */
+  get played(): number {
+    return this.game?.played() ?? 0
   }
 
   /** The turn the game is on its way to out of sight, or none. */

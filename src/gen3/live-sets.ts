@@ -87,7 +87,8 @@ export interface Records {
   readonly listed: readonly Fallback[]
 }
 
-/** The ITEMs and SETs of a part that opens a menu, after the instructions the game has, `whole`. */
+/** The ITEMs and SETs of a part that ends with a menu or with PART_END, after the instructions the
+ * game has, `whole`. */
 export function partyRecords(
   whole: readonly Instruction[],
   { request, order, seen, gen }: Listed,

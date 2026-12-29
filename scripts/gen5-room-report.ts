@@ -1,5 +1,6 @@
 // What the run with the real Black 2 in Showdown's battle room checks (#247, #257), for its report
 // (live-room-report.ts).
+import { coreWords } from '../src/gen5/figures.ts'
 import type { RoomOptions } from './gen5-room-options.ts'
 import { TOP_SCENES } from './gen5-room-plan.ts'
 import { RELOAD_CHECKS } from './live-room-reload.ts'
@@ -8,6 +9,7 @@ import { ReportOf } from './live-room-report.ts'
 /** Each check by its name, with the sentence the report says. */
 export const ROOM_CHECKS = {
   menu: 'the game reaches its first menu in the frame, in the same tab, after one press',
+  core: 'the game runs on the core the page was built with',
   loads: 'the frame loads its page once per battle',
   tapMove: 'a move by taps stands in the server’s log as made',
   tapSwitch: 'a switch by taps stands in the server’s log as made',
@@ -53,6 +55,14 @@ export const ROOM_CHECKS = {
     'in the top screen a pick on Showdown’s button stands in the log, and the game hands out none',
 } as const
 
+/** What the page's figures line says of its core, against the core the page was built with: a frame
+ * that fell back to EmulatorJS's published one plays on in silence (#266). */
+export function ranCore(figures: string, own: boolean): { ok: boolean; saw: string } {
+  const saw = figures.split('; ').find((part) => /^(no core yet|.* core, .* build)$/.test(part))
+  const wanted = coreWords({ kind: 'plain', builder: own ? 'own' : 'emulatorjs' })
+  return { ok: saw === wanted, saw: `${saw ?? 'no word of a core'}; the page holds ${wanted}` }
+}
+
 export type RoomCheck = keyof typeof ROOM_CHECKS
 
 /** A check and the fewest turns that can show it; 1 without a number. */
@@ -60,6 +70,7 @@ type Wanted = Partial<Record<RoomCheck, number>>
 
 const ALWAYS: readonly RoomCheck[] = [
   'menu',
+  'core',
   'loads',
   'turns',
   'parties',

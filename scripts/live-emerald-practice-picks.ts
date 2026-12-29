@@ -7,6 +7,7 @@
 // src/live/ and src/gen3/ import without extensions.
 import { Dex } from '@pkmn/dex'
 import { Protocol } from '@pkmn/protocol'
+import type { PokemonSet } from '@pkmn/sim'
 
 import { startOrder } from '../src/gen3/live-pick.ts'
 import { answerTo, offerOf, type PlayerPick } from '../src/live/answer.ts'
@@ -79,12 +80,12 @@ export function partyOf(format: string): (request: Protocol.Request) => readonly
 export * from './live-emerald-practice-double.ts'
 
 /** The judge of both parties of a whole battle of `format` (#261): a random one has no teams of
- * the run's own. */
-export function partiesJudge(format: string): PartiesJudge {
+ * the run's own, and a run with another team of Blue's hands its `far` sets. */
+export function partiesJudge(format: string, far?: readonly PokemonSet[]): PartiesJudge {
   if (playsRandom(format)) return new PartiesJudge()
   const setsOf = ({ name }: PackedTeam) =>
     PRACTICE_TEAMS.find((team) => team.format === format && team.name === name)?.sets ?? []
-  return new PartiesJudge({ near: setsOf(teamOf(format)), far: setsOf(foeTeamOf(format)) })
+  return new PartiesJudge({ near: setsOf(teamOf(format)), far: far ?? setsOf(foeTeamOf(format)) })
 }
 
 /** The single's format without `--format`. */

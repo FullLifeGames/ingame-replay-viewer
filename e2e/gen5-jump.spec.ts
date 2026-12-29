@@ -201,6 +201,7 @@ const PICTURE_COVER = `(async () => {
     picture: () => Promise.resolve(png),
     sound: { hush() {}, restore() {} },
     capped: () => true,
+    opened() {},
   }))
   await over.draw('Going to turn 4')
 })()`

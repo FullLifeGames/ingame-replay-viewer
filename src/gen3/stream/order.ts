@@ -102,13 +102,14 @@ export function checkOrder({ battleType, live, instructions }: Checked): void {
     if (instruction.op === 'printWait') checkPrintWait(instructions[at + 1], where)
     if (instruction.op === 'disguise') checkDisguise(instruction, instructions[at + 1], where)
     if (instruction.op === 'mon') checkArrival(instruction, shown, { live, where })
+    checkPartEnd(instruction, live, where)
     noteShown(instruction, shown)
     checkPresence(instruction, where, presences)
   })
 }
 
-// Rule 5: the ops a TOGETHER plays. END and CHOOSE, which end what a stream holds (rule 9), are
-// neither HIT nor HP, so none lies past the end.
+// Rule 5: the ops a TOGETHER plays. END, CHOOSE and PART_END, which end what a stream holds
+// (rule 9), are neither HIT nor HP, so none lies past the end.
 function checkTogether(group: readonly Instruction[], where: string): void {
   if (group.length < 2) {
     const instructions = group.length === 1 ? 'instruction' : 'instructions'
@@ -129,6 +130,12 @@ function checkPrintWait(next: Instruction | undefined, where: string): void {
   const op = next?.op ?? 'end'
   if (op !== 'print')
     throw new Gen3Error(`${where} stands before ${opName(op)}, not before a PRINT`)
+}
+
+// Rule 12 (#265): PART_END waits for a part, which a replay has none of.
+function checkPartEnd({ op }: Instruction, live: boolean | undefined, where: string): void {
+  if (op !== 'partEnd' || live === true) return
+  throw new Gen3Error(`${where} stands in a replay, and PART_END is for a live stream alone`)
 }
 
 const slotKey = (side: Side, slot: number): string => `${side} ${String(slot)}`

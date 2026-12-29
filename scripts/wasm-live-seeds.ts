@@ -14,7 +14,8 @@
 // (#259), which share out the scenes of Dynamax: wasm-live-random8.test.ts pins them. `random-forme`
 // is a Gen 9 Random Battle of a Morpeko (#259), which leaves in its Hangry forme and faints in it:
 // wasm-live-forme.test.ts pins it. `late` and `late8` start at a turn past the first (#260), and
-// wasm-live-late.test.ts pins them.
+// wasm-live-late.test.ts pins them. `held`, `held-doubles` and `late-held` keep the other side's
+// pick back while it picks alone (#265), and wasm-live-held.test.ts pins them.
 export const LIVE_SEEDS = {
   near: 86,
   far: 35,
@@ -41,4 +42,7 @@ export const LIVE_SEEDS = {
   'random-forme': 91,
   late: 5,
   late8: 3,
+  held: 1,
+  'held-doubles': 12,
+  'late-held': 1,
 } as const

@@ -223,7 +223,9 @@ describe('the line of a pick made among Showdown’s own buttons (#247)', () => 
   it('stands while the open request has the pick, and goes with it', () => {
     const page = followed(joinedPage())
     expect(answerLine(page, undefined, 0)).toBe(OWN_LINE)
-    expect(OWN_LINE).toBe('You picked in your Showdown tab. A pick here replaces it.')
+    expect(OWN_LINE).toBe(
+      'You picked in your Showdown tab. Waiting for the other player. A pick here replaces it.',
+    )
     expect(mayPress(page, undefined, 0)).toBe(true)
     expect(answerLine(followed(page, valueOf([JOIN, INTRO, MOVE])), undefined, 0)).toBe('')
   })

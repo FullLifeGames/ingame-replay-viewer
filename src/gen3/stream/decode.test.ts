@@ -59,10 +59,10 @@ describe('decodeStream', () => {
     expect(decodeStream(slot.subarray(8, 8 + bytes.length))).toEqual(streamOf([END]))
   })
 
-  it('refuses versions 1 to 19 and 21 (F7)', () => {
-    for (const version of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21]) {
+  it('refuses versions 1 to 20 and 22 (F7)', () => {
+    for (const version of [...Array.from({ length: 20 }, (_, at) => at + 1), 22]) {
       expect(patched([END], 0, [version])).toThrow(
-        `stream version ${String(version)} is unknown; this reads version 20`,
+        `stream version ${String(version)} is unknown; this reads version 21`,
       )
     }
   })
@@ -116,9 +116,9 @@ describe('decodeStream', () => {
     expect(patched([turn, END], at, [1])).toThrow(Gen3Error)
   })
 
-  // SET is the last op, from version 20 on (#258); ILLUSION_OFF fills 0x1f (#146, D9).
+  // PART_END is the last op, from version 21 on (#265); ILLUSION_OFF fills 0x1f (#146, D9).
   it('refuses an unknown op: the one after the last op', () => {
-    expect(patched([END], STREAM.tablesEnd, [0x27])).toThrow(/op 39/)
+    expect(patched([END], STREAM.tablesEnd, [0x28])).toThrow(/op 40/)
   })
 
   it('holds one instruction of each op in EACH_OP', () => {
@@ -145,7 +145,7 @@ describe('decodeStream', () => {
     }
   })
 
-  it('refuses a header whose sizes or offsets are not those of version 20', () => {
+  it('refuses a header whose sizes or offsets are not those of version 21', () => {
     const cases: [number, number][] = [
       [STREAM_OFFSET.headerSize, 0x20],
       [STREAM_OFFSET.trainerSize, 25],
