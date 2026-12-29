@@ -4,10 +4,10 @@
 // shows a bar and the game alone (room-html.ts, room.css): the live lines, the way back to
 // Showdown's view, or the close once nothing is left to play, the list of what the game does not
 // show (room-list.ts), the sound and full screen (room-bar.ts). A game of two screens can show its
-// top one alone there (room-views.ts), and the frame can stand larger (room-size.ts). It tells the add-on when its game waits for the battle
-// (room-waits.ts). The browser keeps the picked game file for the next battle (room-kept.ts). It may
-// keep no Web Locks, no `crypto.subtle` and no wake lock here: a frame in a page over plain http is
-// no secure context. Nothing in this module needs one.
+// top one alone there (room-views.ts), and the frame can stand larger (room-size.ts). It tells the
+// add-on when its game waits for the battle (room-waits.ts). The browser keeps the picked game file
+// for the next battle (room-kept.ts). It may keep no Web Locks, no `crypto.subtle` and no wake lock
+// here: a frame in a page over plain http is no secure context. Nothing in this module needs one.
 //
 // The page itself holds #stage with the list #beside in it, the file input #dump and the line
 // #status.

@@ -2,9 +2,10 @@
 // game. The top screen shows alone over Showdown's scene, with the bar beside it where there is
 // room, or both screens show, stacked or beside each other, by the player's choice, else whichever
 // is larger (../live/room-views.ts, ../addon/room-place.ts, #257). The screens show whole at every
-// size of the frame, and in the larger one by its rule (../addon/room-fit.ts, #268). While the top screen shows alone, the frame is out of sight or the page presses
-// keys, the player's own presses reach no game (room-input.ts). A frame in a page over plain http
-// is no secure context, and nothing in this module needs one.
+// size of the frame, and in the larger one by its rule (../addon/room-fit.ts, #268). While the top
+// screen shows alone, the frame is out of sight or the page presses keys, the player's own presses
+// reach no game (room-input.ts). A frame in a page over plain http is no secure context, and nothing
+// in this module needs one.
 import './in-room.css'
 
 import { fitGrown } from '../addon/room-fit.ts'
