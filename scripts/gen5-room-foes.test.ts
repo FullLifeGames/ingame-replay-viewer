@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { WAITS_BELOW } from '../src/web/gen5/room-lines'
 import { PRACTICE_FORMAT } from '../src/web/practice/live-names'
 import type { RoomRun } from './gen5-room-battle'
 import { answering, foeTally, reportFoes, unwantedIn } from './gen5-room-foes'
@@ -13,9 +14,7 @@ vi.mock('./gen5-live-practice-client', () => ({
 
 describe('the words a Random Battle’s frame must not show (#269)', () => {
   it('finds the call to pick a lead and the placeholder species', () => {
-    expect(unwantedIn('Pick your lead below. Black 2 starts at turn 1.')).toEqual([
-      'Pick your lead below',
-    ])
+    expect(unwantedIn(WAITS_BELOW)).toEqual(['Pick your lead below'])
     expect(unwantedIn('Unown L1')).toEqual(['Unown'])
     expect(unwantedIn('Pick below, on Showdown’s buttons.')).toEqual([])
   })

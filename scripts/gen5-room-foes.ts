@@ -4,7 +4,6 @@
 // with no Team Preview must never show.
 import { Protocol } from '@pkmn/protocol'
 
-import { WAITS_BELOW } from '../src/web/gen5/room-lines.ts'
 import { type FoeView, foeMisses, viewOf } from './gen5-live-random-foes.ts'
 import { gameFoes } from './gen5-live-random-read.ts'
 import { clientFlow } from './gen5-live-practice-client.ts'
@@ -13,8 +12,9 @@ import { log } from './gen5-page.ts'
 import { openRequest } from './live-emerald-room-whole-turns.ts'
 import type { Friend } from './live-room-friend.ts'
 
-/** The words that the frame of a Random Battle must not show. */
-const UNWANTED = [WAITS_BELOW.split('.')[0] ?? WAITS_BELOW, 'Unown'] as const
+/** The words that the frame of a Random Battle must not show. The first opens the frame's
+ * `WAITS_BELOW`, held here as plain Node cannot load the module that names it; the spec ties them. */
+const UNWANTED = ['Pick your lead below', 'Unown'] as const
 
 /** What the run saw of the foes and of the words, over all its battles. */
 export interface FoeTally {
