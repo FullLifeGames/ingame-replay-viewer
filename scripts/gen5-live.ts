@@ -59,6 +59,7 @@ import type * as ConditionsBattle from './gen5-live-conditions-battle.ts'
 import { type ConditionsCtx, playConditions } from './gen5-live-conditions-steps.ts'
 import type * as DoubleBattle from './gen5-live-double-battle.ts'
 import { playDouble } from './gen5-live-double-steps.ts'
+import { misfit } from './gen5-live-flags.ts'
 import { playedOnLine, takeBarMisses, waitFrames } from './gen5-live-controls.ts'
 import { livePage, shot } from './gen5-live-page.ts'
 import type * as RandomBattle from './gen5-live-random-battle.ts'
@@ -271,7 +272,7 @@ async function transformMode(seed: string | undefined): Promise<Mode> {
   }
 }
 
-async function randomMode({ team, late }: { team: string; late: string }): Promise<Mode> {
+async function randomMode({ team = 'fox', late = '0' }): Promise<Mode> {
   const path = scriptPath('gen5-live-random-battle.ts')
   const { module } = await runnerImport<typeof RandomBattle>(path, RUNNER)
   if (team !== 'fox' && team !== 'main') throw new Error('gen5-live: --team takes fox or main')
@@ -310,7 +311,7 @@ async function singleMode(alike: boolean, seed: string | undefined): Promise<Mod
 }
 
 /** The mode of the run `kind` names; the seed from `--seed`, or the mode's own. */
-function modeOf(kind: Kind & { team: string; late: string }, seed: string | undefined) {
+function modeOf(kind: Kind & { team?: string; late?: string }, seed: string | undefined) {
   if (kind.random) return randomMode(kind)
   if (kind.double) return doubleMode(seed)
   if (kind.conditions) return conditionsMode(seed)
@@ -341,10 +342,12 @@ async function main(): Promise<void> {
       targets: { type: 'boolean', default: false },
       transform: { type: 'boolean', default: false },
       random: { type: 'boolean', default: false },
-      team: { type: 'string', default: 'fox' },
-      late: { type: 'string', default: '0' },
+      team: { type: 'string' },
+      late: { type: 'string' },
     },
   })
+  const unfit = misfit(values)
+  if (unfit !== undefined) throw new Error(`gen5-live: ${unfit}`)
   const dump = process.env.GEN5_DUMP
   if (!dump) throw new Error('set GEN5_DUMP to the path of the Black 2 (USA) dump')
   if (KINDS.filter((kind) => values[kind]).length > 1) {
