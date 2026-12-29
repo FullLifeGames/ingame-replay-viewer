@@ -14,6 +14,7 @@ import type { Player } from '../script/types.ts'
 import type { LiveBattle } from './battle.ts'
 import { firstItems } from './first-items.ts'
 import { noSilentItems } from './silent-items.ts'
+import { mostPp } from './spent-pp.ts'
 import { FirstUnknownError } from './first-unknown.ts'
 import { ownCopy, transformsOnly } from './own-copy.ts'
 import { type Stood, TURN_ONE, type Walk, walkOf, whoAt } from './first-walk.ts'
@@ -52,7 +53,7 @@ function activeMoves({ moves, speciesForme }: RequestMon, dex: typeof Dex): Acti
   return moves.map((id) => {
     const found = dex.moves.get(id)
     const move = found.exists ? found : dex.moves.get(id.replace(/\d+$/, ''))
-    const pp = move.noPPBoosts === true ? move.pp : (move.pp * 8) / 5
+    const pp = mostPp(move)
     const target = move.id === 'curse' && !isGhost ? 'self' : move.target
     return { name: move.name, id, pp, maxpp: pp, target, disabled: false }
   })

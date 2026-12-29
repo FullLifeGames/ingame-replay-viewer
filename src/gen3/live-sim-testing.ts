@@ -74,6 +74,15 @@ export class Gen9Game {
     return (sides.find(({ name }) => name === winner)?.id as Player | undefined) ?? 'tie'
   }
 
+  /** What each of `player`'s Pokémon has spent of its moves' PP, by the simulator. */
+  spentBy(player: Player) {
+    const side = this.battle.sides.find(({ id }) => id === player)
+    return (side?.pokemon ?? []).map(({ name, baseMoveSlots }) => ({
+      name,
+      moves: baseMoveSlots.map(({ id, pp, maxpp }) => ({ id, spent: maxpp - pp })),
+    }))
+  }
+
   /** Whom each Pokémon in place on `player`'s side shows as by Illusion, the left one first. */
   posesOf(player: Player): (string | undefined)[] {
     const side = this.battle.sides.find(({ id }) => id === player)
