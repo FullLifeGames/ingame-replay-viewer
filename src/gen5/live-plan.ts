@@ -91,6 +91,17 @@ export function holdRun(
   return planOf([hold, ...movesStep(moves), ...then])
 }
 
+/** A change of the scenery (scenery.ts) as a run of its own, with the client idle; at an open
+ * `menu` the wait for the player's pick follows it. */
+export function sceneryRun(
+  numbers: Bw2Numbers,
+  adapter: number,
+  change: readonly MacroStep[],
+  menu: boolean,
+): RunPlan {
+  return planOf([...change, ...(menu ? pickSteps(setupOf(numbers, adapter)) : [])])
+}
+
 /** The steps of a line of ours in the game's text box. Its fallbacks go unreported: the page's
  * lines hold the font's characters, and Showdown's own text shows as the font draws it. */
 function printSteps(numbers: Bw2Numbers, setup: BlockSetup, print: string): MacroStep[] {

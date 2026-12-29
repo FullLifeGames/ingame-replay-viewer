@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { ROUTINE } from '../../gen5/direct-entry.fixtures'
 import { type LiveDeps, livePlayer } from './live-hook'
-import { liveNumbers } from './live-testing'
+import { liveNumbers, memoryStore } from './live-testing'
 import { LIVE_LOADING, LIVE_WAITING, loadFailedLine } from './live-words'
+import { sceneryOption } from './scenery-option'
 
 const REFUSED = 'This file is no Black 2 dump.'
 const PROBLEM = 'the server lacks the numbers'
@@ -36,6 +37,7 @@ function setup() {
     above: () => undefined,
     notShown: () => undefined,
     disc: () => 'shown',
+    scenery: sceneryOption(memoryStore()),
   })
   const loading = live.load()
   const files = async (result: Built = { numbers: liveNumbers({}), routine: ROUTINE }) => {

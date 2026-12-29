@@ -38,6 +38,7 @@ import {
 } from './live-words.ts'
 import { LiveList } from './live-rows.ts'
 import { LiveRuns } from './live-runs.ts'
+import { LiveScenery } from './live-scenery.ts'
 
 export class LivePlayer {
   readonly battle: LiveFollow
@@ -46,6 +47,7 @@ export class LivePlayer {
   ended = false
   begun = false
   running: Running | undefined
+  readonly scenery: LiveScenery
   private print: string | undefined
   private answeredRqid: number | undefined
   private readonly loading: LiveLoad
@@ -58,7 +60,8 @@ export class LivePlayer {
   constructor(deps: LiveDeps) {
     this.deps = deps
     this.battle = new LiveFollow(deps.kept)
-    this.loading = new LiveLoad(deps)
+    this.scenery = new LiveScenery(deps.scenery)
+    this.loading = new LiveLoad(deps, this.scenery)
     this.above = new AboveGame(deps.above, () => ({
       open: this.battle.battle.request?.rqid,
       handed: this.answeredRqid,
@@ -181,9 +184,16 @@ export class LivePlayer {
     return false
   }
 
+  /** The player chose a scenery: it goes in as soon as live-scenery.ts takes it. */
+  choose(name: Parameters<LiveScenery['choose']>[0]): void {
+    this.scenery.choose(name)
+    this.step()
+  }
+
   private queue(running: Running): void {
     this.running = running
-    this.above.clear()
+    // A change of the scenery leaves the line above the game as it is.
+    if (running.kind !== 'scenery') this.above.clear()
     this.list.queued(running, this.battle)
     this.deps.hook.queueRun(running.plan)
   }
@@ -201,10 +211,17 @@ export class LivePlayer {
     const { battle } = this.battle
     if (this.stopped !== undefined || files === undefined) return
     if (!this.begun) this.begin()
-    else if (running === undefined) this.next(files)
-    else if (this.atPick(renewed(running, battle)) && isOutrun(running, battle)) {
+    else if (running && this.atPick(renewed(running, battle)) && isOutrun(running, battle)) {
       this.queue(this.runs.close(files.numbers))
-    }
+    } else if (!this.change(files) && running === undefined) this.next(files)
+  }
+
+  /** Queues the change of the scenery that is due now; false where none is. */
+  private change(files: Files): boolean {
+    const due = this.scenery.take(this)
+    if (due === undefined) return false
+    this.queue(this.runs.scenery(files, due, this.deps.disc()))
+    return true
   }
 
   private begin(): void {
@@ -268,9 +285,8 @@ export class LivePlayer {
     // points at another of the client's words.
     if (running.kind === 'close' || running.request !== undefined) this.runs.answered(numbers)
     if (running.kind === 'catch-up') this.late.arrived()
-    if (running.kind === 'round' && running.request !== undefined) {
-      this.answer(numbers, running.request)
-    }
+    // A round's menu, or the one that a change of the scenery took over.
+    if (running.request !== undefined) this.answer(numbers, running.request)
   }
 
   /** The entry stands at the battle's first menu. When the battle moved on meanwhile, or the player

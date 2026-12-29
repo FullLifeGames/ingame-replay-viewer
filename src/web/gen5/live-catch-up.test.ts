@@ -78,7 +78,8 @@ describe('live play in a battle past turn 1', () => {
     expect(last(page)).toContain('write menu-turn')
     page.atPick()
     const rqid = game.live.p1.request?.rqid
-    expect(live.progress()).toEqual({ phase: 'menu', menu: 'turn', rqid, builds: 2 })
+    const scenery: unknown = expect.any(String)
+    expect(live.progress()).toEqual({ phase: 'menu', menu: 'turn', rqid, builds: 2, scenery })
     expect(live.choices()).toEqual([])
   })
 
@@ -254,7 +255,8 @@ describe('live play in a battle at turn 1 or before', () => {
   it('starts as it does without a reload, under a cover for the boot alone', async () => {
     const page = await reloaded(() => undefined)
     expect(page.covered).toEqual([STARTS])
-    expect(page.live.progress()).toEqual({ phase: 'entry', builds: 1 })
+    const scenery: unknown = expect.any(String)
+    expect(page.live.progress()).toEqual({ phase: 'entry', builds: 1, scenery })
     page.reach('takeover')
     expect(page.covered).toEqual([STARTS])
     page.reach(PARK)

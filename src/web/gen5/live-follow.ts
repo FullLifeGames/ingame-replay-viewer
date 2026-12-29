@@ -165,6 +165,11 @@ export class LiveFollow {
     this.locks.sent(blocks.flatMap(({ commands }) => commands))
   }
 
+  /** Whether every block that the page built went into a round. */
+  get settled(): boolean {
+    return this.pending.length === 0
+  }
+
   /** The blocks no round took yet; they count as played from here on. */
   take(): Gen5Block[] {
     const blocks = this.pending

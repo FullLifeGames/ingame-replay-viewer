@@ -10,10 +10,14 @@ import { pickStep } from '../../gen5/live-plan.ts'
 import { menuOf } from '../../gen5/live-round.ts'
 import type { LiveBattle } from '../../live/battle.ts'
 
-/** The run in hand: the entry, a round, a close, or the skip to the newest turn of a battle the page
- * came late to; a menu's request and the log it stood on, for the entry the battle's first. */
+/** The run in hand: the entry, a round, a close, the skip to the newest turn of a battle the page
+ * came late to, or a change of the scenery; a menu's request and the log it stood on, for the entry
+ * the battle's first. */
 export interface Running {
-  kind: 'entry' | 'round' | 'close' | 'catch-up'
+  kind: 'entry' | 'round' | 'close' | 'catch-up' | 'scenery'
+  /** A change of the scenery with the client idle and every block played, so the game stands still
+   * as it did before. */
+  quiet?: boolean
   plan: RunPlan
   /** The log's blocks a round plays. */
   blocks?: readonly Gen5Block[]
@@ -46,9 +50,10 @@ export const isOutrun = ({ request, log }: Running, now: LiveBattle): boolean =>
 interface Standing {
   readonly battle: {
     readonly builds: number
-    readonly battle: Pick<LiveBattle, 'request'>
+    readonly battle: Pick<LiveBattle, 'log' | 'request'>
   }
   readonly files: unknown
+  readonly scenery: { readonly stands: string | undefined }
   readonly begun: boolean
   readonly ended: boolean
   readonly stopped: string | undefined
@@ -62,10 +67,12 @@ interface Standing {
 
 /** Whether the game stands still while the other player picks a Pokémon (#267): the battle runs,
  * no run is in hand, and the open request asks the player to wait. So the game has played all it
- * has, and a knock-out is over before anything says what follows. */
+ * has, and a knock-out is over before anything says what follows. A change of the scenery between
+ * two turns counts as no run while the battle's log stands as it began (#273). */
 export function waitsForPick(player: Standing): boolean {
   const { stopped, ended, begun, running, going, battle } = player
-  const free = running === undefined && going === undefined
+  const still = running?.quiet === true && running.log === battle.battle.log
+  const free = (running === undefined || still) && going === undefined
   const runs = begun && !ended && stopped === undefined
   return runs && free && battle.battle.request?.requestType === 'wait'
 }
@@ -90,7 +97,16 @@ export function progressOf(player: Standing): LiveProgress {
     ...(pressing && { pressing }),
     ...(going !== undefined && { going }),
     ...(waitsForPick(player) && { waits: true }),
+    ...sceneryOf(player),
   }
+}
+
+/** The scenery that stands, and whether a change to it is still on its way. */
+function sceneryOf(player: Standing): Pick<LiveProgress, 'scenery' | 'changing'> {
+  const { running } = player
+  const scenery = player.scenery.stands
+  const changing = running?.kind === 'scenery' && !player.atPick(running)
+  return { ...(scenery !== undefined && { scenery }), ...(changing && { changing }) }
 }
 
 function phaseOf(player: Standing): LiveProgress {

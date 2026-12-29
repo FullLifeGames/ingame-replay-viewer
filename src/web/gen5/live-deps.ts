@@ -8,6 +8,7 @@ import type { NotShownList } from '../not-shown-parts.ts'
 import type { Words } from '../live/room-words.ts'
 import type { Cover } from './cover.ts'
 import type { LoadDeps } from './live-load.ts'
+import type { SceneryOption } from './scenery-option.ts'
 
 export interface LiveDeps extends LoadDeps {
   hook: Pick<Gen5Hook, 'queueRun' | 'runReport'> & {
@@ -16,6 +17,8 @@ export interface LiveDeps extends LoadDeps {
     onUntil: (listener: (report: RunReport) => void) => void
     onMark: (listener: (name: string) => void) => void
   }
+  /** The player's choice of the scenery, kept in the browser (#273). */
+  scenery: SceneryOption
   read: ReadRam
   /** A copy of all of main RAM, in which the page finds the battle (#241). */
   mainRam: () => Uint8Array

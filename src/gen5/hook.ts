@@ -132,6 +132,10 @@ export interface LiveProgress {
   going?: number
   /** The game stands still while the other player picks a Pokémon (#267). */
   waits?: boolean
+  /** The background that the battle shows, from the entry on (#273). */
+  scenery?: string
+  /** A change to that background is still on its way. */
+  changing?: boolean
 }
 
 /** Live play's side of the hook, on a page opened with `?live=1` (#177). */

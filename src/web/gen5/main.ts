@@ -34,6 +34,7 @@ import { wireControls } from './controls.ts'
 import { cover } from './cover.ts'
 import { coverView } from './cover-view.ts'
 import { discOption } from './disc-option.ts'
+import { sceneryOption } from './scenery-option.ts'
 import { dumpHeader } from './dump-header.ts'
 import { emulatorStart } from './emulator-start.ts'
 import { fixClock, wrapRuntime } from './core-runtime.ts'
@@ -225,6 +226,7 @@ const live =
     notShown: growNotShown,
     chose: panel.chose,
     disc: disc.read,
+    scenery: sceneryOption(() => localStorage),
     asksFile: room !== undefined,
     words,
     picksElsewhere: () => room?.picksElsewhere() === true,

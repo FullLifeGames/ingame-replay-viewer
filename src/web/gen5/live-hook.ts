@@ -5,6 +5,7 @@ import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveDeps } from './live-deps.ts'
 import { LivePlayer } from './live-player.ts'
 import { progressOf } from './live-progress.ts'
+import { type SceneryControl, timeOf } from './live-scenery.ts'
 
 export type { LiveDeps }
 
@@ -17,6 +18,7 @@ export function livePlayer(deps: LiveDeps): LiveHook & {
   unread: () => void
   own: (request: number | undefined) => void
   undone: (request: number | undefined) => void
+  scenery: SceneryControl
 } {
   const player = new LivePlayer(deps)
   return {
@@ -44,6 +46,13 @@ export function livePlayer(deps: LiveDeps): LiveHook & {
     },
     undone: (request: number | undefined) => {
       player.undone(request)
+    },
+    scenery: {
+      choice: () => player.scenery.choice(),
+      choose: (name) => {
+        player.choose(name)
+      },
+      takes: () => timeOf(player),
     },
     progress: () => progressOf(player),
     choices: () => [...player.choices],
