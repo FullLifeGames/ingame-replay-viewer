@@ -9,11 +9,12 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { ORDER_MEMBERS } from '../src/gen5/routine-order.ts'
+import { SCENERY_MEMBERS } from '../src/gen5/scenery-order.ts'
 import { buildRoutine, compileOnce, GCC } from './gen5-routine.ts'
 
 const hasCompiler = spawnSync(GCC, ['--version']).status === 0
 
-// Building the routine twice takes 3.4 s alone and took 5.7 s beside another check, past vitest's
+// Building one routine twice takes 3.4 s alone and took 5.7 s beside another check, past vitest's
 // 5 s default (#106). The limit is twice its worst loaded time or more.
 const TWO_BUILDS_LIMIT = 30_000
 
@@ -32,6 +33,17 @@ describe.skipIf(!hasCompiler)('buildRoutine', { timeout: TWO_BUILDS_LIMIT }, () 
       expect(offset).toBeGreaterThanOrEqual(0)
       expect(offset).toBeLessThan(build.size)
     }
+  })
+
+  // Scene: the page writes the scenery's routine into a running battle (#273), beside the entry's.
+  it("builds the scenery's routine beside it, with bytes, an order and a hash of its own", () => {
+    const { scenery, sha256 } = buildRoutine()
+    expect(scenery.size).toBe(scenery.bytes.length)
+    expect(scenery.order).toEqual([...SCENERY_MEMBERS])
+    expect(scenery.sha256).toMatch(/^[0-9a-f]{64}$/)
+    expect(scenery.sha256).not.toBe(sha256)
+    expect(scenery.run % 2).toBe(0)
+    expect(scenery.run).toBeLessThan(scenery.size)
   })
 })
 

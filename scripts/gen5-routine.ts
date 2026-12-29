@@ -1,5 +1,6 @@
-// Builds the direct entry's routine (#97, rom/gen5/routine.c) with the ARM compiler into
-// build/gen5/routine.json, which the page writes into the game's memory (ADR 0007). Nothing it
+// Builds the direct entry's routine (#97, rom/gen5/routine.c) and the scenery's (#273,
+// rom/gen5/scenery.c) with the ARM compiler into build/gen5/routine.json, whose code the page writes
+// into the game's memory (ADR 0007). Nothing it
 // writes is committed (ADR 0002). CI has no ARM compiler and builds nothing (D7).
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -8,14 +9,17 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 import { ORDER_MEMBERS, type RoutineBuild } from '../src/gen5/routine-order.ts'
+import { SCENERY_MEMBERS, type SceneryBuild } from '../src/gen5/scenery-order.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 import {
   checkOrderMembers,
   cStructMembers,
+  functionOffset,
   procOffsets,
   refuseDiffering,
   refuseRelocations,
   refuseUndefined,
+  SCENERY_FUNCTION,
 } from './gen5-routine-text.ts'
 
 /** The ARM compiler, which the build machine has and CI has not (D7). */
@@ -65,24 +69,41 @@ export function compileOnce(source: string): Run {
   }
 }
 
-/** Builds the routine twice and returns the build once both runs agree and every check passes. */
-export function buildRoutine(source = GEN5_PATHS.routineSource): RoutineBuild {
-  checkOrderMembers(cStructMembers(readFileSync(source, 'utf8'), 'OrderBlock'), ORDER_MEMBERS)
+/** `source` compiled twice into the same bytes, once its struct `name` holds `members`. */
+function compileTwice(source: string, name: string, members: readonly string[]): Run {
+  checkOrderMembers(cStructMembers(readFileSync(source, 'utf8'), name), members)
   const first = compileOnce(source)
-  const second = compileOnce(source)
-  refuseDiffering(first.bytes, second.bytes)
-  const functions = procOffsets(first.nm)
+  refuseDiffering(first.bytes, compileOnce(source).bytes)
+  return first
+}
+
+/** What each build holds of its code and its order block. */
+const codeOf = ({ bytes }: Run, members: readonly string[]) => ({
+  bytes: [...bytes],
+  size: bytes.length,
+  order: [...members],
+  sha256: createHash('sha256').update(bytes).digest('hex'),
+})
+
+/** Builds the scenery's routine (#273). */
+export function buildScenery(source = GEN5_PATHS.scenerySource): SceneryBuild {
+  const run = compileTwice(source, 'SceneryBlock', SCENERY_MEMBERS)
+  return { ...codeOf(run, SCENERY_MEMBERS), run: functionOffset(run.nm, SCENERY_FUNCTION) }
+}
+
+/** Builds each routine twice and returns the build once both runs agree and every check passes. */
+export function buildRoutine(source = GEN5_PATHS.routineSource): RoutineBuild {
+  const run = compileTwice(source, 'OrderBlock', ORDER_MEMBERS)
+  const functions = procOffsets(run.nm)
   for (const [role, offset] of Object.entries(functions)) {
-    if (offset >= first.bytes.length) throw new Error(`the proc's ${role} lies outside the code`)
+    if (offset >= run.bytes.length) throw new Error(`the proc's ${role} lies outside the code`)
   }
   return {
-    bytes: [...first.bytes],
-    size: first.bytes.length,
+    ...codeOf(run, ORDER_MEMBERS),
     functions,
-    order: [...ORDER_MEMBERS],
     compiler: tool(GCC, ['--version']).split('\n')[0] ?? '',
     flags: [...ROUTINE_FLAGS],
-    sha256: createHash('sha256').update(first.bytes).digest('hex'),
+    scenery: buildScenery(),
   }
 }
 
@@ -90,9 +111,11 @@ function main(): void {
   const build = buildRoutine()
   mkdirSync(dirname(GEN5_PATHS.routineJson), { recursive: true })
   writeFileSync(GEN5_PATHS.routineJson, `${JSON.stringify(build, null, 2)}\n`)
+  const line = (name: string, { size, sha256, order }: RoutineBuild | SceneryBuild) =>
+    `${name}: ${String(size)} bytes, sha256 ${sha256}, order block of ${String(order.length)} words`
   const lines = [
-    `${String(build.size)} bytes, sha256 ${build.sha256}`,
-    `order block of ${String(build.order.length)} words`,
+    line('routine.c', build),
+    line('scenery.c', build.scenery),
     'wrote build/gen5/routine.json',
   ]
   process.stdout.write(lines.map((line) => `gen5-routine: ${line}\n`).join(''))

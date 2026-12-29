@@ -127,6 +127,19 @@ describe('routineOf', () => {
     expect(routineOf({ ...ROUTINE, sha256: 0 })).toEqual({ problem: lacks('sha256') })
   })
 
+  // Scene: the build machine updated the code and not the routine (#273): its file holds the direct
+  // entry's routine alone, and the page says so before the battle and not at the first change.
+  it("names a file from before the scenery's routine, and one whose scenery is no build", () => {
+    const { scenery, ...older } = ROUTINE
+    expect(routineOf(older)).toEqual({ problem: lacks('scenery') })
+    for (const field of Object.keys(scenery)) {
+      const odd = { ...scenery, [field]: undefined }
+      expect(routineOf({ ...ROUTINE, scenery: odd })).toEqual({ problem: lacks('scenery') })
+    }
+    const wide = { ...scenery, bytes: [256] }
+    expect(routineOf({ ...ROUTINE, scenery: wide })).toEqual({ problem: lacks('scenery') })
+  })
+
   it('refuses a byte outside 0 to 255', () => {
     const problem =
       'build/gen5/routine.json is no routine build: its bytes hold a value outside 0 to 255. Run node scripts/gen5-routine.ts on the build machine.'

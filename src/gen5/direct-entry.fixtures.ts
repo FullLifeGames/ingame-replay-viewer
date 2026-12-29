@@ -9,6 +9,7 @@ import { BACKGROUNDS, MIX_GROUNDS, mixGround } from './background.ts'
 import type { Bw2Symbol, EntryNumbers, StructLayout } from './bw2-numbers.ts'
 import type { RoutineBuild } from './routine-order.ts'
 import { ORDER_MEMBERS } from './routine-order.ts'
+import { SCENERY_MEMBERS } from './scenery-order.ts'
 
 const call = (address: number) => ({ call: address + 1, thumb: true })
 const data = (name: string, address: number, module = 'arm9'): Bw2Symbol => ({
@@ -197,4 +198,11 @@ export const ROUTINE: RoutineBuild = {
   compiler: 'an invented compiler',
   flags: [],
   sha256: '00'.repeat(32),
+  scenery: {
+    bytes: Array.from({ length: 0x2e }, (_, i) => (i * 5 + 3) % 256),
+    size: 0x2e,
+    run: 4,
+    order: [...SCENERY_MEMBERS],
+    sha256: '11'.repeat(32),
+  },
 }

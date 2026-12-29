@@ -108,15 +108,30 @@ const isCount = (value: unknown) => Number.isInteger(value)
 const isByte = (value: unknown) =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 255
 
-/** Each field of the routine's build that the direct entry reads, with its check, in the order
- * the sentence names the first one missing. The order block itself is takeover's to check
- * (src/gen5/direct-takeover.ts). */
+const isText = (value: unknown) => typeof value === 'string'
+
+const isNames = (value: unknown) => Array.isArray(value) && value.every(isText)
+
+/** Whether `value` is the build of the scenery's routine (#273), which a file from before it
+ * lacks. */
+const isScenery = (value: unknown) =>
+  isRecord(value) &&
+  Array.isArray(value.bytes) &&
+  value.bytes.every(isByte) &&
+  [value.size, value.run].every(isCount) &&
+  isNames(value.order) &&
+  isText(value.sha256)
+
+/** Each field of the routine's build that the page reads, with its check, in the order the
+ * sentence names the first one missing. The order blocks themselves are for takeover
+ * (src/gen5/direct-takeover.ts) and scenerySteps (src/gen5/scenery.ts) to check. */
 const ROUTINE_FIELDS: readonly [string, (value: unknown) => boolean][] = [
   ['bytes', Array.isArray],
   ['size', isCount],
   ['functions', (value) => isRecord(value) && [value.init, value.main, value.exit].every(isCount)],
-  ['order', (value) => Array.isArray(value) && value.every((name) => typeof name === 'string')],
-  ['sha256', (value) => typeof value === 'string'],
+  ['order', isNames],
+  ['sha256', isText],
+  ['scenery', isScenery],
 ]
 
 /** The routine's build as the page reads it, or the sentence why not. */
