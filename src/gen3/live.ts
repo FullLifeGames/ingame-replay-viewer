@@ -10,7 +10,6 @@
 import type { Protocol } from '@pkmn/protocol'
 
 import type { PlacePick } from '../live/answer'
-import { followOrder } from '../live/party'
 import type { Fallback } from './fallbacks'
 import { chooseOf } from './live-choose'
 import { arrivals } from './live-arrivals'
@@ -18,7 +17,7 @@ import { benchRecords } from './live-bench'
 import { countPp, NO_PP_SEEN, ppAfter, ppNow, type PpSeen } from './live-pp'
 import { partyRecords, withListed } from './live-sets'
 import type { PosedScript } from './live-script'
-import { inSlots, placesOf, slotOf } from './live-slots'
+import { inSlots, placesOf, rowsOf } from './live-slots'
 import { liveStart, type LiveStart } from './live-start'
 import { LiveChangedError } from './live-stop'
 import { encodeStream } from './stream/encode'
@@ -116,9 +115,7 @@ function asked(
   { line = '', picks }: Ask,
 ): (Pick<LiveStream, 'pp' | 'listed'> & { own: Instruction[] }) | undefined {
   if (request === undefined) return undefined
-  const { places } = placesOf(start, script)
-  const indexes = followOrder(places.order, script.events, 'near')
-  const order = indexes.map((index) => slotOf(places.brought, index))
+  const { indexes, order } = rowsOf(start, script)
   const counted = countedIn(request, script, indexes, order)
   const seen = ppAfter(pp, counted, request, order)
   const now = ppNow(seen, counted)

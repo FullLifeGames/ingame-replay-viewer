@@ -6,6 +6,7 @@
 // With no Team Preview (#258) the log names a member once it comes in, so its team index grows with
 // the log. The first request lists the whole party: a member's row there is its slot for the whole
 // battle, and `placesOf` finds each one in the log by its name.
+import { followOrder } from '../live/party'
 import type { BattleScript } from '../script/events'
 import type { TeamMember } from '../script/types'
 import { Gen3Error } from './errors'
@@ -73,6 +74,13 @@ export function slotOf(brought: readonly number[], index: number): number {
   const slot = brought.indexOf(index)
   if (slot === -1) throw new Gen3Error(`the request brings no team member ${String(index)}`)
   return slot
+}
+
+/** At each row of the newest request's list, the team index and the party slot. */
+export function rowsOf(start: NearStart, script: BattleScript) {
+  const { places } = placesOf(start, script)
+  const indexes = followOrder(places.order, script.events, 'near')
+  return { indexes, order: indexes.map((index) => slotOf(places.brought, index)) }
 }
 
 /** `instruction` with each party slot of the near side, as LAYOUT marks it, in the map's. */
