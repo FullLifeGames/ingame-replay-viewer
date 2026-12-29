@@ -325,7 +325,7 @@ Using a target game's own menus to play a battle on Showdown as it runs. The bat
 _Avoid_: online mode, reverse mode
 
 **Random format**:
-A format in which Showdown draws both teams and which has no Team Preview. Live play in Emerald holds those that `src/live/random-formats.ts` lists (#258, #259).
+A format in which Showdown draws both teams and which has no Team Preview. Live play holds those that `src/live/random-formats.ts` lists, for Emerald (#258, #259) and for Black 2 (#269).
 _Avoid_: rand bats, random mode
 
 **Part**:
