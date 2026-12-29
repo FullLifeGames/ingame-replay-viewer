@@ -108,6 +108,9 @@ export const NOT_DERIVED: Readonly<Record<string, string>> = {
   'src/gen5/live-plan.ts roundRun':
     'blockSteps, refusalBlocks and openMenu at the adapter that the run reads: the replayPlan ' +
     'and openMenu rows run them',
+  'src/gen5/live-plan.ts sceneryRun':
+    'the steps of scenerySteps that it is handed, and the answered check at the adapter that the ' +
+    'run reads: the scenerySteps and replayPlan rows run them',
   'src/gen5/replay-plan.ts replayEntry':
     "directEntry on the replay's sealed parties: the directEntry row runs the plan, and the " +
     'sealing gives bytes, which the check leaves out',
