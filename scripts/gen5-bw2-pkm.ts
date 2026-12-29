@@ -1,8 +1,8 @@
 // A Pokémon's data as Black 2 stores it (#97), from pokebw2 at its pin, all by name: the party's
 // and the four blocks' layouts, the table that places the blocks by the PID, the selector that
 // picks the table's row, the step of the cipher's key, the bound below which a PID is shiny, the
-// constants a Pokémon carries, and the whole lists of species, moves, items, abilities and
-// natures. Each reader accepts the one shape it knows and throws naming the table or the function
+// constants a Pokémon carries, and the whole lists of species, moves, items, abilities,
+// natures and types. Each reader accepts the one shape it knows and throws naming the table or the function
 // on any other. Part of build/gen5/bw2.json; nothing of pokebw2 is committed, and the errors name
 // roles and show no number.
 import type {
@@ -34,6 +34,7 @@ export const PKM_SOURCES = {
   itemsList: 'generated/items.txt',
   abilitiesList: 'generated/abilities.txt',
   naturesList: 'generated/natures.txt',
+  typesList: 'generated/types.txt',
 }
 
 /** The texts of PKM_SOURCES by role, and the party's headers of ENTRY_SOURCES. */
@@ -259,6 +260,7 @@ export function pkmNumbers(input: PkmInput): PkmNumbers {
     items: listConstants(input.itemsList),
     abilities: listConstants(input.abilitiesList),
     natures: listConstants(input.naturesList),
+    types: listConstants(input.typesList),
   }
   checkTable(pkm)
   return pkm

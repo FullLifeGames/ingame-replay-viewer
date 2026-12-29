@@ -61,4 +61,5 @@ export const PKM_INPUT: PkmInput = {
   itemsList: 'ITEM_PEBBLE\nITEM_POKE_BALL\nITEM_ACORN\n',
   abilitiesList: 'ABILITY_DRIFT\nABILITY_STURDY_ROOTS\n',
   naturesList: 'NATURE_CALM = 3\nNATURE_BOLD\n',
+  typesList: 'TYPE_ICE = 30\nTYPE_ROCK\n',
 }

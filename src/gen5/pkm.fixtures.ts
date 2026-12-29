@@ -4,6 +4,7 @@
 // carry pokebw2's names, since the encoder looks them up by name, and the members sit in an order
 // of their own. scripts/gen5-fixtures-real.test.ts holds that no number here equals the one that
 // build/gen5/bw2.json generates under the same name.
+import { gen5 } from './backend/names.ts'
 import type { FieldLayout, PkmNumbers, StructLayout } from './bw2-numbers.ts'
 
 /** The invented chunk: each block takes 28 bytes of the content buffer. */
@@ -115,6 +116,7 @@ export const PKM: PkmNumbers = {
   items: { ITEM_POKE_BALL: 3, ITEM_ACORN: 5 },
   abilities: { ABILITY_STURDY_ROOTS: 1 },
   natures: { NATURE_CALM: 3, NATURE_BOLD: 4 },
+  types: { TYPE_ICE: 21, TYPE_ROCK: 22 },
 }
 
 /** A PID whose selector value under PKM is 0 (the logical order), and one whose value is 2. Ours,
@@ -133,8 +135,8 @@ export const rowPids = (pkm: PkmNumbers): number[] =>
 export const TERMINATOR = 0xfff0
 
 /** The invented format of the backend's Pokémon (src/gen5/backend/party-mon.ts) and the moment
- * script's team (scripts/gen5-moment-team.ts): its natures and Hardy, the format's "no item" and
- * "no ability", and a party of seven, each under a number of its own. Species, moves, items and
+ * script's team (scripts/gen5-moment-team.ts): its natures and Hardy, every type, the format's "no
+ * item" and "no ability", and a party of seven, each under a number of its own. Species, moves, items and
  * abilities go by @pkmn's dex numbers. */
 export const TEAM_PKM: PkmNumbers = {
   ...PKM,
@@ -150,4 +152,7 @@ export const TEAM_PKM: PkmNumbers = {
     NATURE_IMPISH: 45,
     NATURE_HARDY: 46,
   },
+  types: Object.fromEntries(
+    [...gen5.types].map(({ name }, i) => [`TYPE_${name.toUpperCase()}`, 0x50 + i]),
+  ),
 }

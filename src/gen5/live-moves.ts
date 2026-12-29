@@ -21,10 +21,11 @@ import { gen5Move, nameOfNumber } from './backend/names.ts'
 import { maxPp } from './backend/party-mon.ts'
 import { clientOf, frontCount, monIdOf, setupOf } from './backend/slots.ts'
 import { fieldOf } from './battle-mons.ts'
-import type { BattleNumbers, StructLayout } from './bw2-numbers.ts'
+import type { BattleNumbers } from './bw2-numbers.ts'
 import { moveNum } from './live-round.ts'
 import { setPp } from './menu.ts'
-import { littleEndian, type MemoryWrite } from './ram-write.ts'
+import { monWrite } from './mon-write.ts'
+import type { MemoryWrite } from './ram-write.ts'
 import type { ServerCommand } from './server-cmd.ts'
 
 /** A move by its number, and the most PP it can have. */
@@ -217,22 +218,18 @@ export function moveWrites(
   if (count * moveWork.size > moves.size) {
     throw new Error(`Black 2 has no room for the moves your ${species} copied`)
   }
-  const write = (layout: StructLayout, base: number, field: string, value: number): MemoryWrite => {
-    const { offset, size } = fieldOf(layout, field, 'BattleMon')
-    return { kind: 'bytes', field, address: base + offset, bytes: littleEndian(value, size, field) }
-  }
   const room = Math.floor(moves.size / moveWork.size)
   const past = Array.from({ length: all ? room - count : 0 }, (_, i) => emptied(count + i))
   return [
     ...[...slots, ...past].flatMap(({ slot, move, pp, maxPp: most, own }) => {
       const at = address + moves.offset + slot * moveWork.size
       return [
-        write(moveWork, at, 'surface.id', move),
-        write(moveWork, at, 'surface.pp', pp),
-        write(moveWork, at, 'surface.maxPP', most),
-        write(moveWork, at, 'linked', own ? 1 : 0),
+        monWrite(moveWork, at, 'surface.id', move),
+        monWrite(moveWork, at, 'surface.pp', pp),
+        monWrite(moveWork, at, 'surface.maxPP', most),
+        monWrite(moveWork, at, 'linked', own ? 1 : 0),
       ]
     }),
-    write(mon, address, 'moveCount', count),
+    monWrite(mon, address, 'moveCount', count),
   ]
 }

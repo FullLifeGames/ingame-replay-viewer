@@ -88,9 +88,15 @@ u8 GetClientIDFromMonID(u8 id) {
 #define BTL_POS_NONE 11
 `,
   // A move slot whose surface comes before its truth, each with a word of PP beside its bytes, in a
-  // Pokémon that holds three of them.
-  pokeparamH: `typedef struct { u16 hp; u32 seen; u16 species; u8 monId; u8 more[3]; } BattleMonCore;
-struct BattleMoveCore { u32 id; u32 uses; union { struct { u32 maxPP; u32 pp; }; u32 ppPair; }; };
+  // Pokémon that holds three of them. The members that a foe's join writes (#269) stand in orders
+  // and widths of their own, the form in the middle of a word that it shares.
+  pokeparamH: `typedef struct { u16 hp; u32 seen; u16 species; u8 monId; u8 more[3];
+    u16 baseAttack; u16 level; u16 maxHP; u16 baseAbility; u16 heldItem; u32 illusion : 9;
+    u32 baseForm : 6; u32 appeared : 1; u32 exp; PartyPkm *src; } BattleMonCore;
+struct BattleMoveCore { u32 id; u32 uses; union { struct { u32 maxPP; u32 pp; }; u32 ppPair; };
+    u32 ppUp; };
 struct BattleMoveWork { u16 linked; BattleMoveCore surface; BattleMoveCore truth; };
-struct BattleMon { BattleMonCore core; s8 boost; BattleMoveWork moves[3]; u32 moveCount; Mystery last[COUNT]; };`,
+struct BattleMon { BattleMonCore core; s8 boost; BattleMoveWork moves[3]; u16 ability;
+    u16 sex; u16 weight; u16 type2; u16 type1; u32 speed; u32 spDefense; u32 spAttack; u32 defense;
+    u32 attack; u32 moveCount; u16 form; Mystery last[COUNT]; };`,
 }

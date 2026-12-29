@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest'
 import { battlePos } from '../src/gen5/battle-mons.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import { discSteps } from '../src/gen5/disc.ts'
+import { JOIN_MEMBERS } from '../src/gen5/foe-join.ts'
 import { SCENERY_MEMBERS } from '../src/gen5/scenery-order.ts'
 import { scenerySteps } from '../src/gen5/scenery.ts'
 import { entryInside, numbersSteps } from '../src/gen5/hp-numbers.ts'
@@ -51,6 +52,21 @@ const NEEDED = {
     'BATTLEMON_MAX_HP',
   ],
 }
+
+/** The members of BattleMon that a join leaves as the placeholder has them: the slot's own pointer
+ * and mon ID, the moves, whose members JOIN_MOVE_MEMBERS names, and the state of a Pokémon that
+ * never came in, which the battle's start gives every one alike. */
+const KEPT = [
+  ...['src', 'monId', 'illusionDisguise', 'consumedItem', 'transformed', 'illusion', 'appeared'],
+  ...['conditions', 'conditionCounters', 'confrontedMonCount', 'confrontedMons'],
+]
+  .map((name) => `core.${name}`)
+  .concat(
+    ['moves', 'statStages', 'critStage', 'usedMoveKindCount', 'prevMoveType', 'turnsOnField'],
+    ['appearTurn', 'prevMoveUsed', 'prevMoveId', 'consecutiveMoveCount', 'prevTargetPos'],
+    ['turnFlags', 'conditionFlags', 'counters', 'damageRecords', 'damageRecordCounts'],
+    ['damageRecordTurn', 'damageRecordSpare', 'substituteHP', 'comboMove', 'comboMonId'],
+  )
 
 describe.skipIf(!existsSync(FILE))(
   "the battle's constants and rules on the generated numbers",
@@ -123,6 +139,23 @@ describe.skipIf(!existsSync(FILE))(
       if (moves === undefined || moveCount === undefined) throw new Error('mon lacks a member')
       expect(moves.size % moveWork.size === 0, 'whole slots').toBe(true)
       expect(moveCount.offset >= moves.offset + moves.size, 'the count after them').toBe(true)
+    })
+
+    // Scene: a foe joins a running battle over a placeholder (#269). A member that the join leaves
+    // out by mistake would stay the placeholder's, so each one is written or kept for a reason.
+    it("write or keep each member of a joining foe's Pokémon", () => {
+      const { pokeparamH } = readSources(listedReader(GEN5_PATHS.pokebw2))
+      const names = Object.keys(structLayout(pokeparamH, 'BattleMon').fields)
+      const known = [...JOIN_MEMBERS, ...KEPT]
+      const under = (name: string) =>
+        known.some((one) => name === one || name.startsWith(`${one}.`))
+      const left = names.filter(
+        (name) => name !== 'core' && !name.startsWith('padding') && !under(name),
+      )
+      expect(left).toEqual([])
+      expect(KEPT.filter((name) => !names.includes(name) || JOIN_MEMBERS.includes(name))).toEqual(
+        [],
+      )
     })
 
     // Scene: a replay's names are mostly ASCII, and each of those characters must not turn to "?".
