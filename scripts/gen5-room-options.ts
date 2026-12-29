@@ -2,7 +2,7 @@
 // scripts/gen5-room-run.ts): the browser, Showdown's client, the view the battle is played in
 // (#257), the format, the menus the player picks at, the seed, the frames' folder, the minutes, the
 // screen's pixel ratio, and in place of the battle's scenes the pace comparison, a reload of
-// Showdown's tab (#260) or a stand at a knock-out (#267).
+// Showdown's tab (#260), a stand at a knock-out (#267) or a whole Random Battle (#269).
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -15,7 +15,9 @@ import { ROOM_BROWSERS, type RoomBrowser } from './live-room-browser.ts'
 /** The top screen over Showdown's scene, where the player picks on Showdown's buttons, or both
  * screens, where the player picks in the game. */
 const VIEWS = ['top', 'both'] as const
-const FORMATS = [PRACTICE_FORMAT, DOUBLES_FORMAT] as const
+/** Gen 5's Random Battle, which has no Team Preview (#269). */
+export const RANDOM_FORMAT = 'gen5randombattle'
+const FORMATS = [PRACTICE_FORMAT, DOUBLES_FORMAT, RANDOM_FORMAT] as const
 /** The turns of a double: two picks of both places. */
 const DOUBLE_TURNS = 2
 
@@ -38,6 +40,8 @@ export interface RoomOptions {
   /** Stand at a knock-out that Blue's team at level 1 cannot avoid, in place of the battle's
    * scenes (#267). */
   readonly held: boolean
+  /** One whole Random Battle, to its winner (#269). */
+  readonly whole: boolean
 }
 
 const fault = (text: string) => new RangeError(`gen5-room-run: ${text}`)
@@ -104,6 +108,21 @@ function heldOf(held: boolean, format: string, args: readonly string[]): boolean
   return true
 }
 
+/** Whether `--whole` was given. It and `--reload` alone play a Random Battle, whose start the other
+ * scenes do not know, and `--whole` picks its own picks in the game. */
+function wholeOf(isWhole: boolean, format: string, args: readonly string[]): boolean {
+  if (!isWhole) {
+    if (format === RANDOM_FORMAT && !args.includes('--reload')) {
+      throw fault(`${RANDOM_FORMAT} takes --whole or --reload`)
+    }
+    return false
+  }
+  if (format !== RANDOM_FORMAT) throw fault(`--whole plays ${RANDOM_FORMAT} alone`)
+  const other = ['--view', '--turns', '--pace', '--reload', '--held'].find((n) => args.includes(n))
+  if (other !== undefined) throw fault(`--whole plays its own picks, without ${other}`)
+  return true
+}
+
 /** The run's options from its command line `args`. */
 export function roomOptions(args: readonly string[]): RoomOptions {
   const { values } = parseArgs({
@@ -121,6 +140,7 @@ export function roomOptions(args: readonly string[]): RoomOptions {
       pace: { type: 'boolean', default: false },
       reload: { type: 'string' },
       held: { type: 'boolean', default: false },
+      whole: { type: 'boolean', default: false },
     },
   })
   const browser = browserOf(values.browser)
@@ -137,5 +157,6 @@ export function roomOptions(args: readonly string[]): RoomOptions {
     pace: values.pace,
     reload: reloadOf(values.reload, args),
     held: heldOf(values.held, values.format, args),
+    whole: wholeOf(values.whole, values.format, args),
   }
 }

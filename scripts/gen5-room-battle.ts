@@ -31,6 +31,7 @@ import {
   roomGame,
   waitFor,
 } from './live-room-game.ts'
+import { answering, checkFoesAt, type FoeTally, lookForWords } from './gen5-room-foes.ts'
 import type { RoomOptions } from './gen5-room-options.ts'
 import type * as RoomPicks from './gen5-room-picks.ts'
 import { ranCore, type RoomReport } from './gen5-room-report.ts'
@@ -62,6 +63,8 @@ export interface RoomRun {
   readonly ownCore: boolean
   /** The path of the game file, under a name of ours. */
   readonly dump: string
+  /** What the run saw of a Random Battle's foes; none in a battle with Team Preview. */
+  readonly foes?: FoeTally | undefined
 }
 
 /** The browser's sound for the game, and the click that opened it. */
@@ -167,6 +170,7 @@ function gameCtx(run: RoomRun, room: string, game: RoomGame, friend: Friend): Ga
       round: async () => {
         await refreshStore(game, store)
         await friend.sendIn()
+        if (run.foes) await lookForWords({ game }, run.foes)
       },
       menu: () => undefined,
     },
@@ -197,7 +201,8 @@ export async function startGame(run: RoomRun, room: string, asks: boolean): Prom
     random: (below: number) => run.prng.random(below),
     double: run.options.format === DOUBLES_FORMAT,
   }
-  const friend = friendIn(run.options.client, run.blue, room, chance)
+  const clicking = friendIn(run.options.client, run.blue, room, chance)
+  const friend = run.options.whole ? answering(clicking, run, room) : clicking
   const ctx = gameCtx(run, room, game, friend)
   return { run, room, game, ctx, friend, before, pressed, sound, turn: { from: pressed } }
 }
@@ -226,14 +231,27 @@ export async function listen(
 /** What a menu comes after: its name, and the ID of the request that the run answered there. */
 export type Before = Pick<OpenMenu, 'name'> & Partial<Pick<OpenMenu, 'rqid'>>
 
-/** Waits for the game's next menu, with both parties read there; throws at the battle's end. */
-async function menuWithin({ ctx, run }: RoomBattle, ms: number, after: Before): Promise<OpenMenu> {
+/** Waits for the game's next menu, with both parties read there; `end` once the battle ended. */
+export async function menuOrEnd(
+  battle: RoomBattle,
+  after: Before,
+  ms = TURN_MS,
+): Promise<OpenMenu | 'end'> {
+  const { ctx, run } = battle
   const { name, rqid } = after
   const open = await within(waitMenu(ctx, rqid), ms, `the wait for the menu after ${name}`)
-  if (open === 'end') throw new Error(`the battle ended after ${name}, before the run's scenes did`)
+  if (open === 'end') return open
   await checkBoxes(run.red, run.report.misses, open.name)
   await checkParties(ctx, open.name)
+  await checkFoesAt(battle, open.name)
   return open
+}
+
+/** `menuOrEnd`, but throws at the battle's end. */
+async function menuWithin(battle: RoomBattle, ms: number, after: Before): Promise<OpenMenu> {
+  const open = await menuOrEnd(battle, after, ms)
+  if (open !== 'end') return open
+  throw new Error(`the battle ended after ${after.name}, before the run's scenes did`)
 }
 
 export const nextMenu = (battle: RoomBattle, after: Before): Promise<OpenMenu> =>
