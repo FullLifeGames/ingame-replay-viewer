@@ -145,3 +145,27 @@ export function crossingFrame(id: string): string[] {
  * is scrolled out of the window is in nobody's way. */
 export const covered = ({ s, room }: RoomWindow): Promise<string[]> =>
   s.evaluate(crossingFrame, room)
+
+/** Runs in Showdown's page: notes whether our frame shows at any of the browser's frames from now
+ * on. */
+export function watchFrame(): void {
+  const scope = globalThis as unknown as {
+    irvShowed: boolean
+    document: { querySelector(selector: string): unknown }
+    getComputedStyle(element: unknown): { visibility: string }
+    requestAnimationFrame(look: () => void): void
+  }
+  scope.irvShowed = false
+  const look = () => {
+    const frame = scope.document.querySelector('#irv-room')
+    if (frame !== null && scope.getComputedStyle(frame).visibility === 'visible') {
+      scope.irvShowed = true
+    }
+    scope.requestAnimationFrame(look)
+  }
+  look()
+}
+
+/** Whether the frame showed since `watchFrame` began to look. */
+export const frameShowed = (s: Page): Promise<boolean> =>
+  s.evaluate(() => (globalThis as unknown as { irvShowed: boolean }).irvShowed)
