@@ -8,6 +8,7 @@ import {
   frameLabel,
   readBackgroundsOptions,
 } from './gen5-backgrounds-plan.ts'
+import { LEAST_CHANGES } from './gen5-scenery-plan.ts'
 
 const STEPS: MacroStep[] = [
   wait(5),
@@ -26,6 +27,7 @@ describe('readBackgroundsOptions', () => {
       backgrounds: [...BACKGROUNDS],
       deadlineMs: 1000 + 90 * 60_000,
       disc: 'shown',
+      change: false,
     })
   })
 
@@ -37,6 +39,7 @@ describe('readBackgroundsOptions', () => {
       backgrounds: ['tournament_final', 'brush'],
       deadlineMs: 10 * 60_000,
       disc: 'shown',
+      change: false,
     })
   })
 
@@ -47,6 +50,21 @@ describe('readBackgroundsOptions', () => {
       backgrounds: ['studio_11_1'],
       disc: 'hidden',
     })
+  })
+
+  // Scene: one battle whose scenery changes from one background to the next (#273).
+  it('changes the scenery of one battle with --change', () => {
+    expect(readBackgroundsOptions(['--change'], 0)).toMatchObject({
+      backgrounds: [...BACKGROUNDS],
+      change: true,
+    })
+  })
+
+  it('refuses --change with too few backgrounds for its scenes', () => {
+    const few = BACKGROUNDS.slice(0, LEAST_CHANGES - 1).flatMap((name) => ['--background', name])
+    expect(() => readBackgroundsOptions(['--change', ...few], 0)).toThrow(
+      '--change needs 7 backgrounds or more',
+    )
   })
 
   it('refuses a name outside the set', () => {

@@ -1,0 +1,91 @@
+// The pure part of scripts/gen5-scenery-run.ts (#273): which background shows at which place of the
+// battle, the run of one change between two marks, and what differs in the battle after it.
+import type { RunPlan } from '../src/gen5/hook.ts'
+import { mark, wait } from '../src/gen5/macro.ts'
+import { type ChangeNumbers, type SceneryChange, scenerySteps } from '../src/gen5/scenery.ts'
+import type { SceneryBuild } from '../src/gen5/scenery-order.ts'
+
+/** The blocks played before each change of the last part. */
+export const PART_BLOCKS = 8
+
+/** How many times a battle plays PART_BLOCKS blocks: the double's test replay is the shorter. */
+export const partsOf = (style: 'single' | 'double') => (style === 'single' ? 3 : 2)
+
+/** The backgrounds a battle shows at each of its places. */
+export interface ChangeScenes {
+  /** At the first menu, one after another. */
+  first: string[]
+  /** At the open move list. */
+  moves: string
+  /** With the menu closed and the client idle. */
+  idle: string
+  /** Once after each part of played blocks. */
+  after: string[]
+  /** At a menu opened after them. */
+  last: string
+}
+
+/** The places after the first menu but the parts: the move list, the idle client, the last menu. */
+const LATER = 3
+
+/** The fewest backgrounds a run takes: one at the first menu, and one for each later place. */
+export const LEAST_CHANGES = 1 + LATER + partsOf('single')
+
+/** Gives the last backgrounds to the places after the first menu, and all others to it. */
+export function changeScenes(backgrounds: readonly string[], parts: number): ChangeScenes {
+  const at = backgrounds.length - LATER - parts
+  const [moves, idle, ...rest] = backgrounds.slice(Math.max(at, 0))
+  const last = rest.at(-1)
+  if (at < 1 || moves === undefined || idle === undefined || last === undefined) {
+    throw new Error('too few backgrounds for the places of the battle')
+  }
+  return { first: backgrounds.slice(0, at), moves, idle, after: rest.slice(0, -1), last }
+}
+
+/** Frames from the change's end to its frame, for the new scenery's own movement to start. */
+export const SETTLE = 24
+
+/** One change from the next frame, between a mark before it and one of the settled scenery. */
+export function changeRun(
+  numbers: ChangeNumbers,
+  build: SceneryBuild,
+  change: SceneryChange,
+  name: string,
+): RunPlan {
+  const steps = [
+    mark(`${name}-before`),
+    ...scenerySteps(numbers, build, change),
+    wait(SETTLE),
+    mark(`${name}-${change.background}`),
+  ]
+  return { steps, startFrame: 0, watch: [], stateMarks: [] }
+}
+
+/** The frames that the change took, from the run's two marks. */
+export function changeFrames(marks: readonly { frame: number }[]): number | undefined {
+  const [before, shown] = marks
+  return before && shown ? shown.frame - before.frame - SETTLE : undefined
+}
+
+type Side = 'near' | 'far'
+
+/** What must stay the same through a change: each Pokémon's bytes by side and party order, and the
+ * client's words that the routine puts back, all in hex. */
+export interface SceneryReading {
+  parties: Readonly<Record<Side, readonly string[]>>
+  client: Readonly<Record<string, string>>
+}
+
+/** What differs between the reading before a change and the one after it, by name. */
+export function changeProblems(before: SceneryReading, after: SceneryReading): string[] {
+  const mons = (['near', 'far'] as const).flatMap((side) => {
+    const [was, is] = [before.parties[side], after.parties[side]]
+    return Array.from({ length: Math.max(was.length, is.length) }, (_, i) => i)
+      .filter((i) => was[i] !== is[i])
+      .map((i) => `${side} party Pokémon ${String(i + 1)} differs`)
+  })
+  const words = Object.keys(before.client)
+    .filter((word) => before.client[word] !== after.client[word])
+    .map((word) => `the client's ${word} differs`)
+  return [...mons, ...words]
+}
