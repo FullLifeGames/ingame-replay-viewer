@@ -53,6 +53,7 @@ import { trainerRoute } from '../src/gen5/trainer-route.ts'
 import { moveLineIndex } from './gen5-bw2-text.ts'
 import { JUMP_ROW } from './gen5-derived-jump.ts'
 import { MOVES_ROW } from './gen5-derived-moves.ts'
+import { SCENERY_ROW } from './gen5-derived-scenery.ts'
 import { partyAndHpRefs } from './gen5-derived-refs.ts'
 import { turnCheckParts } from './gen5-derived-turn-check.ts'
 import { PARTY_NUMBERS } from './gen5-moment-party.fixtures.ts'
@@ -225,6 +226,7 @@ export const DERIVED: readonly Derivation[] = [
     real: (numbers) => planOf(numbers, numbers),
   },
   JUMP_ROW,
+  SCENERY_ROW,
   MOVES_ROW,
   {
     name: 'openMenu(MENU_NUMBERS)',

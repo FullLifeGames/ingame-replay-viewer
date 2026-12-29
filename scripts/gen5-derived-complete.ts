@@ -129,6 +129,8 @@ export const NOT_DERIVED: Readonly<Record<string, string>> = {
     'firstRun or directEntry with the parties it is handed: the rows of both run them',
   'scripts/gen5-moment-plan.ts momentSteps':
     "menuSteps and blockSteps on a moment's commands: the replayPlan row runs both",
+  'scripts/gen5-scenery-plan.ts changeRun':
+    'scenerySteps between two marks: the scenerySteps row runs it',
   'scripts/gen5-moment-session.ts watchOf':
     "battleRefs' watch and the server's and front Pokémon's words behind the run's readings; no " +
     'spec runs it on a fixture, so no tracked number derives from it',

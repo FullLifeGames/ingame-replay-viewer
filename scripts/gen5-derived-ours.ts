@@ -12,6 +12,7 @@ const PARKS = ['park(ENTRY)', 'directEntry(ENTRY, GAUGE)']
 const REPLAY_PLAN = 'replayPlan(REPLAY_NUMBERS, ADAPTER_NUMBERS)'
 const OPEN_MENU = 'openMenu(MENU_NUMBERS)'
 const JUMP = 'jumpSteps(SKIP)'
+const CHANGE = 'scenerySteps(SCENERY)'
 const TEXT_BOX = 'textBox(REPLAY_NUMBERS.textBox)'
 
 const ROUTES = ['newGameRoute(PLACES)', 'continueRoute(TRAINER)', 'trainerRoute(PLACES, TRAINER)']
@@ -22,6 +23,16 @@ const OURS_WRITTEN: readonly Omit<OursDerived, 'key'>[] = [
     derivations: ['takeover(ENTRY)', 'directEntry(ENTRY, GAUGE)'],
     check: /^routine code$/,
     reason: "the routine's code: ROUTINE is our build, the same on both sides",
+  },
+  {
+    derivations: [CHANGE],
+    check: /^scenery code$/,
+    reason: "the scenery routine's code: ROUTINE holds our build, the same on both sides",
+  },
+  {
+    derivations: [CHANGE],
+    check: /^idleEffectTimer$/,
+    reason: "the count to the camera's next idle play, which the change starts anew",
   },
   {
     derivations: PARKS,
@@ -155,5 +166,11 @@ export const OURS_DERIVED: readonly OursDerived[] = [
     key,
     reason: "the skip's target and count, 0 before a jump and 1 in it, and the mute cleared",
   })),
+  {
+    derivations: [CHANGE],
+    check: /^scenery stage$/,
+    key: 'oneOf',
+    reason: "the scenery routine's last stage, SCENERY_STAGES of our C file",
+  },
   ...OURS_WRITTEN.map((one) => ({ ...one, key: 'bytes' })),
 ]
