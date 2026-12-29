@@ -221,6 +221,29 @@ describe('the wait in a double', () => {
     expect(page.line()).toBe(PICK_WAITS)
   })
 
+  // Scene: a trade, so both players pick at once.
+  it('never says it when each side loses one Pokémon in the same turn', async () => {
+    // Each side's first Pokémon hits the other's second, at level 1.
+    const traders = {
+      p1: [
+        bulky('Dragonite', 'Dragon Claw'),
+        weak('Magikarp', 'Splash'),
+        bulky('Togekiss', 'Splash'),
+      ],
+      p2: [bulky('Snorlax', 'Body Slam'), weak('Blissey', 'Splash'), bulky('Lapras', 'Splash')],
+    }
+    const page = await atFirstMenu(traders, 'gen5doublescustomgame')
+    played(page, 'move 1 2, move 1', 'move 1 2, move 1')
+    const { log } = page.game.live.p1
+    expect(log.match(/\|faint\|p1/g)).toHaveLength(1)
+    expect(log.match(/\|faint\|p2/g)).toHaveLength(1)
+    expect(request(page)).toBe('switch')
+    expect(page.line()).toBe('')
+    page.atPick()
+    expect(page.live.progress()).toMatchObject({ phase: 'menu' })
+    expect(page.live.progress().waits).toBeUndefined()
+  })
+
   it('says it when the foe loses two', async () => {
     const page = await open()
     played(page, 'move 2, move 1', 'default')
