@@ -61,8 +61,8 @@ export class StatusLine {
     this.line = undefined
   }
 
-  /** The line of a pick on Showdown made at `place`. A game that catches up has no menu, so no pick there replaces
-   * it. */
+  /** The line of a pick on Showdown made at `place`. A game that catches up has no menu, so no pick
+   * there replaces it. */
   private ownLine(place: PickPlace): string {
     return PICK_LINES[place][ON_THE_WAY.has(this.under) ? 'waits' : 'menu']
   }

@@ -3,8 +3,8 @@
 // grows, no frame of the browser's shows our frame over a button that stands under the scene, with a
 // page that takes its time to answer. In the old client's low window the lead takes a click and the
 // game then shows both screens. The same growth after a pick, with the other player still to pick:
-// then Showdown shows the wait with its Cancel, in the old client in a box of its own. The setup is that of live-room-client.spec.ts, with a drawn picture
-// for the game.
+// then Showdown shows the wait with its Cancel, in the old client in a box of its own. The setup is
+// that of live-room-client.spec.ts, with a drawn picture for the game.
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
