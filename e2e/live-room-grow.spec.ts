@@ -9,6 +9,7 @@ import { join } from 'node:path'
 
 import { type BrowserContext, expect, test } from '@playwright/test'
 
+import { clientFlow } from '../scripts/gen5-live-practice-client.ts'
 import { CLIENT_PATHS } from '../scripts/live-client.ts'
 import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
@@ -200,7 +201,11 @@ test('leaves the lead free in the old client’s low window, then shows both scr
   await expect(button(player)).toHaveText('Back to Black 2')
   await expect.poll(async () => (await seen(player)).frame).toBeUndefined()
   // A click that anything of ours lay over would wait here.
-  await player.pickLead()
+  await s.locator(clientFlow('old').lead(0)).first().click({ timeout: 10_000 })
+  // In a window this low the old client folds its moves behind "Attack" and "Switch".
+  await expect(s.locator('.battle-controls button[name="selectMove"]')).toBeVisible({
+    timeout: 60_000,
+  })
   await expect(game.locator('#game canvas')).toBeVisible({ timeout: 60_000 })
   await onScene(player, true, 'both screens at turn 1')
   await expect.poll(async () => (await seen(player)).focus).toBe('game')
