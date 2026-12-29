@@ -16,6 +16,10 @@ const plays = (format: (typeof GEN9)[number]) =>
   (format.gameType === 'singles' || format.gameType === 'doubles') &&
   format.team !== 'randomCC'
 
+/** Black 2 plays the random formats of its list without Team Preview too (#269). */
+const black2Plays = (format: (typeof GEN5)[number]) =>
+  plays(format) || (RANDOM_FORMATS.black2 as readonly string[]).includes(format.id)
+
 /** Emerald plays the random formats of its list without Team Preview too (#258). */
 const emeraldPlays = (format: (typeof GEN9)[number]) =>
   plays(format) || (RANDOM_FORMATS.emerald as readonly string[]).includes(format.id)
@@ -33,11 +37,17 @@ describe('which game a battle room gets', () => {
   })
 
   it('offers it for every Gen 5 format of the simulator that the page plays, and no other', () => {
-    expect(GEN5.filter(plays).length).toBeGreaterThan(10)
-    expect(GEN5.filter((format) => !plays(format)).length).toBeGreaterThan(1)
+    expect(GEN5.filter(black2Plays).length).toBeGreaterThan(10)
+    expect(GEN5.filter((format) => !black2Plays(format)).length).toBeGreaterThan(0)
     for (const format of GEN5) {
-      expect(roomGame(`battle-${format.id}-1`) !== undefined, format.id).toBe(plays(format))
+      expect(roomGame(`battle-${format.id}-1`) !== undefined, format.id).toBe(black2Plays(format))
     }
+  })
+
+  // Scene: a Gen 5 Random Battle sends the leads in at once (#269).
+  it.each(RANDOM_FORMATS.black2)('gives the random format %s the Black 2 button', (format) => {
+    expect(roomGame(`battle-${format}-12`)?.name).toBe('Black 2')
+    expect(roomGame(`battle-${format}-12-k2j4h5pw`)?.name).toBe('Black 2')
   })
 
   it('gives Emerald to a Gen 9 battle, with its one screen and its page', () => {
@@ -137,7 +147,7 @@ describe('which game a battle room gets', () => {
   })
 
   it.each([
-    ['a random battle', 'battle-gen5randombattle-12'],
+    ['a monotype random battle', 'battle-gen5monotyperandombattle-12'],
     ['a random double', 'battle-gen5randomdoublesbattle-12'],
     ['a Challenge Cup', 'battle-gen5challengecup1v1-12'],
     ['a Hackmons Cup', 'battle-gen5hackmonscup-12'],
