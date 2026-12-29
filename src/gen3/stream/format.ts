@@ -1,4 +1,4 @@
-// The instruction stream, version 21 (plan §2): the numbers both sides of the seam share. The C
+// The instruction stream, version 22 (plan §2): the numbers both sides of the seam share. The C
 // side is rom/gen3/include/replay_stream.h; format.test.ts holds the two equal, name by name
 // (`OP.sendOut` is REPLAY_OP_SEND_OUT). The stream is little-endian; it starts with its version.
 //
@@ -13,7 +13,9 @@
 //    it off. An ANIM of ORDER.freeAnims is free: the game plays the weather animations and a
 //    terrain's background fade with no battler out, after a double KO. MOVE's target may also name
 //    a position whose battler left and that has had none since: the game plays Spikes after the
-//    foe's Explosion at the empty place (#146).
+//    foe's Explosion at the empty place (#146). A FORM_CHANGE with no look, which draws nothing, may
+//    also name a position whose battler fainted and that has had none since: the Pokémon takes its
+//    own species back (#271).
 // 5. TOGETHER plays the next ops at the same time (#160): two or more, all HIT or all HP, each at a
 //    position of its own.
 // 6. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE,
@@ -43,7 +45,7 @@ import type { Side } from '../../script/types'
 
 /** The stream header's values and where the team tables and the instructions start. */
 export const STREAM = {
-  version: 21,
+  version: 22,
   headerSize: 0x14,
   sideCount: 2,
   partySize: 6,

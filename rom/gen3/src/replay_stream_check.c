@@ -510,7 +510,8 @@ enum ReplayPresence
     PRESENCE_NONE,    // no battler sent out yet
     PRESENCE_IN_BALL, // the left SEND_OUT of its side throws for it too
     PRESENCE_OUT,
-    PRESENCE_LEFT,    // its battler left by WITHDRAW or FAINT
+    PRESENCE_WITHDRAWN,
+    PRESENCE_FAINTED,
     PRESENCE_LACKING, // a right position of a single
 };
 
@@ -526,6 +527,11 @@ STATIC_ASSERT(REPLAY_ORDER_FREE_ANIMS == ((1u << REPLAY_ANIM_RAIN_CONTINUES) | (
 static bool32 IsInMask(u32 mask, u32 bit)
 {
     return bit < 32 && ((mask >> bit) & 1);
+}
+
+static bool32 HasLeft(u32 presence)
+{
+    return presence == PRESENCE_WITHDRAWN || presence == PRESENCE_FAINTED;
 }
 
 // In a double the left SEND_OUT of a side throws for both battlers, so the right one comes first.
@@ -549,18 +555,22 @@ static enum ReplayError ValidateSendOut(u8 *presence, u32 position)
 // SEND_OUT puts a position's first battler out, SWITCH_IN the next one after WITHDRAW or FAINT.
 static enum ReplayError ValidateEntry(u8 *presence, u32 op, u32 position)
 {
-    u32 before = (op == REPLAY_OP_SEND_OUT) ? PRESENCE_NONE : PRESENCE_LEFT;
-
-    if (presence[position] != before)
-        return REPLAY_ERROR_ORDER;
     if (op == REPLAY_OP_SEND_OUT)
-        return ValidateSendOut(presence, position);
+        return (presence[position] == PRESENCE_NONE) ? ValidateSendOut(presence, position) : REPLAY_ERROR_ORDER;
+    if (!HasLeft(presence[position]))
+        return REPLAY_ERROR_ORDER;
     presence[position] = PRESENCE_OUT;
     return REPLAY_ERROR_NONE;
 }
 
+// A FORM_CHANGE that draws nothing (#271): the page takes the forme back of a mon that fainted in it.
+static bool32 IsSilentFormChange(u32 op, const volatile u8 *operands)
+{
+    return op == REPLAY_OP_FORM_CHANGE && operands[3] == REPLAY_FORM_LOOK_NONE;
+}
+
 // Every position the op names has its battler out, unless the op is an ANIM of
-// REPLAY_ORDER_FREE_ANIMS. MOVE's target may also name a position whose battler left and that has
+// REPLAY_ORDER_FREE_ANIMS. A silent FORM_CHANGE may also name one whose battler fainted. MOVE's target may also name a position whose battler left and that has
 // had none since: the game plays Spikes there after the foe's Explosion (#146). WITHDRAW and FAINT
 // then take the battler off.
 static enum ReplayError ValidateOnField(u8 *presence, u32 op, const volatile u8 *operands)
@@ -572,9 +582,10 @@ static enum ReplayError ValidateOnField(u8 *presence, u32 op, const volatile u8 
 
     for (i = 0; i < MAX_OPERANDS && kinds[i] != OPERAND_NONE; i++)
     {
-        if (kinds[i] == OPERAND_POSITION && presence[*operand] != PRESENCE_OUT)
+        if (kinds[i] == OPERAND_POSITION && presence[*operand] != PRESENCE_OUT
+         && !(presence[*operand] == PRESENCE_FAINTED && IsSilentFormChange(op, operands)))
             battlersOut = FALSE;
-        if (kinds[i] == OPERAND_TARGET && presence[*operand] != PRESENCE_OUT && presence[*operand] != PRESENCE_LEFT)
+        if (kinds[i] == OPERAND_TARGET && presence[*operand] != PRESENCE_OUT && !HasLeft(presence[*operand]))
             battlersOut = FALSE;
         if (kinds[i] == OPERAND_ANIM && IsInMask(REPLAY_ORDER_FREE_ANIMS, *operand))
             return REPLAY_ERROR_NONE;
@@ -583,8 +594,10 @@ static enum ReplayError ValidateOnField(u8 *presence, u32 op, const volatile u8 
     if (!battlersOut)
         return REPLAY_ERROR_ORDER;
     // The position is the one operand of WITHDRAW and FAINT.
-    if (op == REPLAY_OP_WITHDRAW || op == REPLAY_OP_FAINT)
-        presence[operands[0]] = PRESENCE_LEFT;
+    if (op == REPLAY_OP_WITHDRAW)
+        presence[operands[0]] = PRESENCE_WITHDRAWN;
+    if (op == REPLAY_OP_FAINT)
+        presence[operands[0]] = PRESENCE_FAINTED;
     return REPLAY_ERROR_NONE;
 }
 
@@ -620,7 +633,7 @@ static enum ReplayError ValidateChooseOrder(const u8 *presence, const volatile u
     u32 menu = operands[REPLAY_CHOOSE_OFFSET_MENU];
     u32 asked = presence[operands[REPLAY_CHOOSE_OFFSET_POSITION]];
 
-    if (asked == PRESENCE_OUT || (menu == REPLAY_CHOOSE_MENU_SWITCH && asked == PRESENCE_LEFT))
+    if (asked == PRESENCE_OUT || (menu == REPLAY_CHOOSE_MENU_SWITCH && HasLeft(asked)))
         return REPLAY_ERROR_NONE;
     return REPLAY_ERROR_ORDER;
 }

@@ -172,7 +172,9 @@ function parseCTests(text: string): Map<string, CTest> {
       .filter(([, call = '']) => !['Begin', 'Double', 'Mon', 'Data', 'Length'].includes(call))
       .map(([, call = '', args = '']) => {
         const positions = positionsOf(args.split(', ').map(positionOfC))
-        return [call.charAt(0).toLowerCase() + call.slice(1), ...positions].join(' ')
+        // FormChangeAs writes a FORM_CHANGE as well, with a look.
+        const op = call.charAt(0).toLowerCase() + call.slice(1).replace(/As$/, '')
+        return [op, ...positions].join(' ')
       })
     const errors = [...body.matchAll(/REPLAY_ERROR_\w+/g)].map((error) => error[0])
     tests.set(name, { double: body.includes('ReplayStream_Double();'), ops, errors })
