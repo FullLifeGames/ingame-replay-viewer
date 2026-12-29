@@ -54,30 +54,61 @@ export const undoneRequest = (relay: Relay): number | undefined => openRequest(r
 /** Behind the kind of the server's line that tells a joining player the choice it holds. */
 const HELD_CHOICE = /(?<=(?:^|\n)\|sentchoice\|)[^\n]+/g
 
-/** The server's message without the choice it holds for the player: the line stays, which says that
- * there is one, and which it is stays in the Showdown tab (#270). */
-export const withoutChoice = (body: string): string => body.replace(HELD_CHOICE, '')
+/** The text of an `|error|` line on a choice, its kind first. */
+const CHOICE_ERROR = /(?<=(?:^|\n)\|error\|)(\[\w+ choice\])[^\n]*/g
 
-type Picks = Pick<Relay, 'own' | 'undone'>
+/** Whether Showdown's next refusal may answer a pick of the player's own: one that stands, one that
+ * the player just took back, or one that the server held at the join, which may be the game's. */
+const awaitsJudgement = (relay: Relay): boolean =>
+  [relay.own, relay.undone?.own, relay.held].some((pick) => openRequest(relay, pick) !== undefined)
 
-/** The player's pick and Cancel after a message of the battle. */
-export function picksAfter({ own, undone }: Relay, lines: readonly LogLine[]): Picks {
-  let picks: Picks = { own, undone }
+/**
+ * The server's message as it leaves the Showdown tab, with no word on which pick the player made
+ * there (#270). Of the choice that the server holds the bare line stays, which says that there is
+ * one. Of a refused pick of the player's own the kind stays; the reason behind it can name the move
+ * or the Pokémon. The game's pick is refused with its reason, for the game to say. `relay` is the one
+ * before the message, since a refusal ends the pick.
+ */
+export function withoutPick(relay: Relay, body: string): string {
+  const told = body.replace(HELD_CHOICE, '')
+  if (!awaitsJudgement(relay)) return told
+  return told.replace(CHOICE_ERROR, (text, kind: string) =>
+    judged(text) === 'refused' ? kind : text,
+  )
+}
+
+type Picks = Pick<Relay, 'own' | 'undone' | 'held'>
+
+const NO_PICKS: Picks = { own: undefined, undone: undefined, held: undefined }
+
+/** The picks and the Cancel after Showdown's `error`, the text behind the line's kind. */
+function picksJudged(picks: Picks, error: string): Picks {
+  const says = judged(error)
+  if (says === 'refused') return NO_PICKS
+  // After two Cancels it answers the second one, and the first one worked.
+  if (picks.undone?.again && error.includes("There's nothing to cancel")) return picks
+  if (says !== 'stands' || picks.undone === undefined) return picks
+  return { ...picks, own: picks.undone.own, undone: undefined }
+}
+
+/** The picks and the Cancel that a relay holds after a message of the battle; its request and its
+ * join are those after the message. */
+export function picksAfter(relay: Relay, lines: readonly LogLine[]): Picks {
+  const { own, undone, held, requestId, joins } = relay
+  let picks: Picks = { own, undone, held }
   for (const { key, text } of lines) {
-    const says = key === '|error|' ? judged(text.slice(key.length)) : undefined
-    if (says === 'refused') picks = { own: undefined, undone: undefined }
-    // After two Cancels it answers the second one, and the first one worked.
-    if (picks.undone?.again && text.includes("There's nothing to cancel")) continue
-    if (says === 'stands' && picks.undone) picks = { own: picks.undone.own, undone: undefined }
+    if (key === '|error|') picks = picksJudged(picks, text.slice(key.length))
+    if (key !== '|sentchoice|' || requestId === undefined) continue
+    picks = { ...picks, held: { request: requestId, join: joins } }
   }
   return picks
 }
 
-/** The relay with no pick and no Cancel of the player's, or the same one when it has neither. */
+/** The relay with no pick and no Cancel, or the same one when it has none. */
 const without = (relay: Relay): Relay =>
-  relay.own === undefined && relay.undone === undefined
+  relay.own === undefined && relay.undone === undefined && relay.held === undefined
     ? relay
-    : { ...relay, own: undefined, undone: undefined }
+    : { ...relay, ...NO_PICKS }
 
 /** The relay after the player's Cancel. It counts whatever the tab knows of the pick, since the
  * game's may have gone out before a reload of the tab; the game's page knows its own picks. */

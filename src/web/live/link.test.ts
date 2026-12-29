@@ -152,6 +152,21 @@ describe('the link between the relay and the game', () => {
     }
   })
 
+  // Scene: the server refuses the pick it held at the join. The add-on hands on the refusal's kind
+  // alone (#270): the pick is gone, and it counts as refused, not as lost.
+  it.each(['[Invalid choice]', '[Unavailable choice]'])(
+    'reads a refusal without its reason: %s',
+    (kind) => {
+      const game = battle()
+      const { log, request } = game.live.p1
+      const link = chosen(fedAll(game), 1, 4, `move 1|${String(request?.rqid)}`)
+      const list = [`${lastRequest(game)}\n|sentchoice|`, `|error|${kind}`]
+      const linked = linkOn(linkOn(link, reloaded(log)).link, reloaded(log, ...list))
+      expect([linked.feed, linked.lost]).toEqual([list, undefined])
+      expect(linked.link.battle).toMatchObject({ request, choice: undefined, error: kind })
+    },
+  )
+
   // Scene: the player reloads the Showdown tab while the game's menu stands open. The join with the
   // whole log comes first, the open request in a message of its own after it, then the player's
   // line again: the game keeps the battle it holds, so its menu stays open.

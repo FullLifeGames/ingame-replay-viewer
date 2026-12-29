@@ -90,5 +90,7 @@ export const OWN_WAITS = 'You picked on Showdown. Waiting for the other player.'
  * (../live/room-words.ts). */
 export const UNDONE_LINE = 'You took your pick back. Pick again in your Showdown tab.'
 
-/** Showdown's own refusal of a choice, as a game prints it: the text after the bracket. */
-export const showdownLine = (error: string): string => error.replace(/^\[[^\]]*\]\s*/, '')
+/** Showdown's own refusal of a choice, as a game prints it: the text after the bracket. The add-on
+ * keeps the text of a pick made on Showdown to itself, and leaves the bracket alone (#270). */
+export const showdownLine = (error: string): string =>
+  error.replace(/^\[[^\]]*\]\s*/, '') || 'Showdown refused your pick.'

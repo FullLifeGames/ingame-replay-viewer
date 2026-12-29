@@ -97,6 +97,8 @@ export interface Relay {
   readonly rejoin?: 'due' | 'sent' | undefined
   /** The player's pick among Showdown's own buttons; `ownRequest` says whether it still counts. */
   readonly own?: OwnPick | undefined
+  /** The pick that the server held at the tab's join, the player's own or the game's. */
+  readonly held?: OwnPick | undefined
   /** The player's last Cancel on Showdown; `undoneRequest` says whether it still counts. */
   readonly undone?: TakenBack | undefined
   /** The tab heard the battle from its start: a join of it brought turn 1 at most. */

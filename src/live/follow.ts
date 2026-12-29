@@ -10,7 +10,7 @@
 
 import { messageOf } from './message'
 import type { Message } from './message'
-import { picksAfter, withoutChoice } from './own-pick'
+import { picksAfter, withoutPick } from './own-pick'
 import { BATTLE_ROOM, isRecord, NO_RELAY, sameBattle } from './relay'
 import type { Command, Relay, TabUser } from './relay'
 import type { LogLine } from '../script/lines'
@@ -99,7 +99,7 @@ const dueAfter = (relay: Relay, message: Message): Relay =>
 
 /** The relay after a battle message of its own room: a join starts the list anew, the rest goes on it. */
 function messaged(relay: Relay, room: string, text: string): Relay {
-  const body = withoutChoice(text)
+  const body = withoutPick(relay, text)
   const message = messageOf(body)
   const ended = endsIn(message)
   const mine = relay.mine || asksPlayer(message)
@@ -121,11 +121,11 @@ function messaged(relay: Relay, room: string, text: string): Relay {
       watched,
       fromStart,
     }
-    return dueAfter({ ...joined, rejoin: undefined }, message)
+    return dueAfter({ ...joined, ...picksAfter(joined, message.lines), rejoin: undefined }, message)
   }
   if (relay.state === 'reload') return relay
   const requestId = requestIdAfter(relay.requestId, message)
-  const picks = picksAfter(relay, message.lines)
+  const picks = picksAfter({ ...relay, requestId }, message.lines)
   const ran = relay.ended || ended
   return dueAfter(
     { ...relay, messages: [...relay.messages, body], requestId, ended: ran, mine, ...picks },

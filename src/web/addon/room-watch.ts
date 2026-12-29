@@ -5,8 +5,8 @@
 // the player chose such a layout. Else both clients draw them in `.battle-controls`, with the open
 // request's words in a `.whatdo` (#257): under the scene, or in a low window of the old client in a
 // strip over the scene's foot, which only their place tells (#270). The new one puts them into the
-// chat, a `.battle-log`, in a narrow room. These nodes are read and never changed. The change check watches
-// the names.
+// chat, a `.battle-log`, in a narrow room. These nodes are read and never changed. The change check
+// watches the names.
 
 import type { Box } from './room-place'
 import type { RoomSight } from './room-view'

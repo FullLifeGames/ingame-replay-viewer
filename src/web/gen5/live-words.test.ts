@@ -65,6 +65,8 @@ describe('the lines Black 2 prints', () => {
 
   // Scene: the player picked a choice-locked Pokémon's other move, which Showdown refuses itself.
   it("print Showdown's own refusal without its bracket", () => {
+    // The add-on keeps the reason of a pick made on Showdown to itself (#270).
+    expect(showdownLine('[Invalid choice]')).toBe('Showdown refused your pick.')
     expect(showdownLine("[Invalid choice] Can't move: Starmie's Hydro Pump is disabled")).toBe(
       "Can't move: Starmie's Hydro Pump is disabled",
     )
