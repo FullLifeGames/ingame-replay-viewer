@@ -1,9 +1,11 @@
 // What the run in Showdown's battle room checks of a Random Battle beside its parties (#269): at
 // each menu the foe's Pokémon in main RAM against the request that Blue's client holds, and in the
-// words of the frame neither the call to pick a lead nor the placeholder species, which a battle
-// with no Team Preview must never show.
+// text of the frame's page neither the call to pick a lead nor the placeholder species, which a
+// battle with no Team Preview must never show. The game draws its own words on its canvas, which
+// this text does not hold: the game's picture is judged from the run's frames.
 import { Protocol } from '@pkmn/protocol'
 
+import { PLACEHOLDER } from '../src/gen5/backend/live-party.ts'
 import { type FoeView, foeMisses, viewOf } from './gen5-live-random-foes.ts'
 import { gameFoes } from './gen5-live-random-read.ts'
 import { clientFlow } from './gen5-live-practice-client.ts'
@@ -14,7 +16,7 @@ import type { Friend } from './live-room-friend.ts'
 
 /** The words that the frame of a Random Battle must not show. The first opens the frame's
  * `WAITS_BELOW`, held here as plain Node cannot load the module that names it; the spec ties them. */
-const UNWANTED = ['Pick your lead below', 'Unown'] as const
+const UNWANTED = ['Pick your lead below', PLACEHOLDER.species] as const
 
 /** What the run saw of the foes and of the words, over all its battles. */
 export interface FoeTally {
@@ -29,7 +31,7 @@ export const foeTally = (): FoeTally => ({ menus: 0, misses: [], words: new Set(
 export const unwantedIn = (text: string): string[] =>
   UNWANTED.filter((words) => text.includes(words))
 
-/** Looks at the words the frame shows now. */
+/** Looks at the text that the frame's page shows now. */
 export async function lookForWords({ game }: Pick<RoomBattle, 'game'>, tally: FoeTally) {
   const text = await game.locator('body').innerText()
   for (const words of unwantedIn(text)) {

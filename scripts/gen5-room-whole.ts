@@ -4,7 +4,7 @@
 // (gen5-room-battle.ts), the game then tells the end, and the player closes it.
 import { type OpenMenu, pickIn } from './gen5-live-practice-steps.ts'
 import { log } from './gen5-page.ts'
-import { menuOrEnd, type RoomBattle, seconds } from './gen5-room-battle.ts'
+import { checkLoads, menuOrEnd, type RoomBattle, seconds } from './gen5-room-battle.ts'
 import { closeAtEnd } from './gen5-room-end.ts'
 
 /** More menus than a battle of two teams of six holds, unless it goes round in circles. */
@@ -43,5 +43,6 @@ export async function playWhole(battle: RoomBattle, first: OpenMenu): Promise<vo
   const { checked, same } = ctx.parties
   const saw = `${String(same)} of ${String(checked)} menus`
   run.report.check('parties', checked > 0 && same === checked, saw)
+  checkLoads(battle, 'after the last turn')
   await closeAtEnd(battle)
 }
