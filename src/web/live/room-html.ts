@@ -15,10 +15,14 @@ interface RoomNames {
   readonly views?: object | undefined
 }
 
-const VIEW_COLUMN = `
-      <div class="room-column">
+const VIEW_BUTTONS = `
         <button id="room-view" type="button" hidden></button>
-        <button id="room-stand" type="button" hidden></button>
+        <button id="room-stand" type="button" hidden></button>`
+
+/** The player's choices: the views of a game that has them, and the size (room-size.ts). */
+const choicesHtml = (views: boolean): string => `
+      <div class="room-column room-choices">${views ? VIEW_BUTTONS : ''}
+        <button id="room-size" type="button" hidden></button>
       </div>`
 
 const barHtml = ({ name, licences, views }: RoomNames): string => `
@@ -35,7 +39,7 @@ const barHtml = ({ name, licences, views }: RoomNames): string => `
         </button>
         <a href="${licences}" target="_blank" title="Licences and source code">Licences</a>
       </div>
-      <div id="room-lines"></div>${views === undefined ? '' : VIEW_COLUMN}
+      <div id="room-lines"></div>${choicesHtml(views !== undefined)}
       <div class="room-column">
         <button id="room-back" type="button" disabled></button>
         <button

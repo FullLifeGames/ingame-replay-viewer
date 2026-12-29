@@ -77,6 +77,7 @@ export const isView = among(VIEW_WORDS)
 export const isStandWord = among(STAND_WORDS)
 export const isStand = among(STANDS)
 export const isSizeWord = among(SIZE_WORDS)
+export const isGrowth = among(GROWTH)
 
 /** What the add-on says to the page. */
 export const TO_PAGE = [

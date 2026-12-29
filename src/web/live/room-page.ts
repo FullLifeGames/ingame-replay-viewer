@@ -4,7 +4,7 @@
 // shows a bar and the game alone (room-html.ts, room.css): the live lines, the way back to
 // Showdown's view, or the close once nothing is left to play, the list of what the game does not
 // show (room-list.ts), the sound and full screen (room-bar.ts). A game of two screens can show its
-// top one alone there (room-views.ts). It tells the add-on when its game waits for the battle
+// top one alone there (room-views.ts), and the frame can stand larger (room-size.ts). It tells the add-on when its game waits for the battle
 // (room-waits.ts). The browser keeps the picked game file for the next battle (room-kept.ts). It may
 // keep no Web Locks, no `crypto.subtle` and no wake lock here: a frame in a page over plain http is
 // no secure context. Nothing in this module needs one.
@@ -26,11 +26,13 @@ import { roomList } from './room-list.ts'
 import { layBar } from './room-narrow.ts'
 import type { Note } from './room-note.ts'
 import { roomPanels, type RoomPanels } from './room-panel.ts'
+import { roomSize } from './room-size.ts'
 import { type GameViews, roomViews } from './room-views.ts'
 import { waitWord } from './room-waits.ts'
 import {
   hearWords,
   isButtons,
+  isGrowth,
   isStand,
   isRoomFrame,
   PORT_MS,
@@ -81,8 +83,9 @@ export interface GameInRoom {
   look(alone: boolean): Found
   /** The press that a note of the kind `sound` asks for. */
   wake(): void
-  /** Fits the picture into #stage, once the bar stands; what it returns looks again. */
-  fit(): { look(): void }
+  /** Fits the picture into #stage, once the bar stands; what it returns looks again. While
+   * `grown` says so, the frame stands larger, and the fit goes by its rule (#268). */
+  fit(grown: () => boolean): { look(): void }
   /** The frame went out of sight, or came back. A game that hears its pads by itself shuts them. */
   away?(on: boolean): void
   /** The two views of a game with two screens; none for a game with one. */
@@ -304,6 +307,7 @@ export function roomPage(game: GameInRoom): Room | undefined {
   const { panels, sound, back } = bar(game, silence)
   const { keys } = panels
   const views = roomViews(game.views, keys)
+  const size = roomSize(keys)
   const waits = waitWord(() => game.stands?.() ?? game.started())
   const file = gameFile(game, panels, waits.asks)
   const closes = closing(game, end.came)
@@ -312,7 +316,12 @@ export function roomPage(game: GameInRoom): Room | undefined {
     file.look(found.over)
     waits.look(found)
   }
-  const parts = [game.fit(), notes(game, watch.alone, keys, seen), silence, sound] as const
+  const parts = [
+    game.fit(size.grown),
+    notes(game, watch.alone, keys, seen),
+    silence,
+    sound,
+  ] as const
   setInterval(() => {
     for (const part of parts) part.look()
   }, LOOK_MS)
@@ -320,12 +329,13 @@ export function roomPage(game: GameInRoom): Room | undefined {
   window.addEventListener('focus', () => {
     if (document.activeElement === document.body) keys()
   })
-  const port = connected(store, [back, waits, views], (word) => {
+  const port = connected(store, [size, back, waits, views], (word) => {
     if (word === 'focus') {
       window.focus()
       keys()
     } else if (word === 'ended') end.heard()
     else if (isButtons(word) || isStand(word)) views.heard(word)
+    else if (isGrowth(word)) size.heard(word)
     else {
       game.away?.(word === 'hidden')
       silence.away(word === 'hidden')

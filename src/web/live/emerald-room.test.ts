@@ -77,6 +77,23 @@ describe('Emerald in a tab of its own', () => {
   })
 })
 
+describe('Emerald in the larger frame of the battle room (#268)', () => {
+  // A frame between two and three times: today's takes two, the larger one the largest picture.
+  it('fits by the larger frame’s rule once the add-on says "grown"', async () => {
+    const { page, canvas } = inFrame()
+    Object.assign(document.documentElement, { clientWidth: 610, clientHeight: 444 })
+    const { say } = page.connect()
+    await looks()
+    expect(canvas.style.width).toBe('480px')
+    say('grown')
+    await looks()
+    expect(canvas.style.width).toBe('600px')
+    say('grows')
+    await looks()
+    expect(canvas.style.width).toBe('480px')
+  })
+})
+
 describe('Emerald in the battle room (#248)', () => {
   it('stands under the bar with its picture and its list alone', () => {
     const { page } = inFrame()
@@ -181,7 +198,7 @@ describe('Emerald in the battle room (#248)', () => {
     if (problem === undefined) throw new Error('the page could play')
     room.failed(environmentLine(problem, { host: 'play.example', pathname: '/' }).line)
     const { heard } = page.connect()
-    expect(heard).toEqual([{ content: [] }, { room: 'waiting' }])
+    expect(heard).toEqual([{ content: [] }, { room: 'larger' }, { room: 'waiting' }])
     await looks()
     expect(heard.at(-1)).toEqual({ room: 'show' })
     expect(note()).toEqual(['failed', problem.detail])
