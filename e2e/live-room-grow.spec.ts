@@ -175,7 +175,8 @@ for (const client of ['old', 'new'] as const satisfies readonly Client[]) {
     await red.locator('#irv-play').click()
     await onScene(player, true, 'both screens with the pick made')
     await growsClear(player, `${client} client after a pick`)
-    await expect(red.locator(SHOWDOWN_BUTTONS[client].cancel).first()).toBeAttached()
+    // The window is low again, and the pick still stands: the button that takes it back is there.
+    await expect(red.locator(`#room-${room} ${CANCEL[client]}`).first()).toBeAttached()
     await leaveBattle(stack, client, at)
   })
 }
