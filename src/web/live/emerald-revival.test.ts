@@ -36,7 +36,8 @@ describe('Revival Blessing in live play (#231)', () => {
     const { live, game, battle, since, said, opens, chosen } = atRevival()
     expect(battle.live.p1.request?.side?.pokemon[0]?.reviving).toBe(true)
     expect(since()).toEqual(['append'])
-    expect(game.lastOps()).toEqual(['print', 'move', 'choose'])
+    // The SET takes Revival Blessing's only PP, which the switch request does not show (#271).
+    expect(game.lastOps()).toEqual(['print', 'move', 'set', 'choose'])
     expect(game.parts.at(-1)?.at(-1)).toMatchObject({ menu: 'revive', order: [1, 0, 2, 3, 4, 5] })
     opens(4)
     expect(said.at(-1)).toBe(EMERALD.revive)

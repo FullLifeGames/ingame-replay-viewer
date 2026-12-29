@@ -37,6 +37,10 @@ export const EMERALD_CHECKS = {
     'on the way the status line says that Emerald catches up, and the turn stands in the game’s place',
   reloadSilent: 'on the way the game writes no sound',
   reloadGame: 'a pick by the keys after the reload stands in the server’s log',
+  pickedWay:
+    'on the way the status line says that the pick made on Showdown before the reload stands',
+  pickedMenu: 'at the turn’s menu the line says so and that a pick there replaces it',
+  pickedPlayed: 'the turn plays the pick made on Showdown before the reload',
   heldKo: 'the game plays the knock-out and stands at it while Blue picks',
   heldWords: 'the bar says the wait once the game stands, and not while the move plays',
   heldNext: 'after Blue’s pick the next menu opens, the line is gone and both parties match',
@@ -100,6 +104,16 @@ export const RELOAD_RUN: readonly EmeraldCheck[] = [
   'store',
 ]
 
+/** The checks that a pick before the reload alone makes (#270). */
+const PICKED_ONLY = ['pickedWay', 'pickedMenu', 'pickedPlayed'] as const
+
+/** The checks of a run with a reload and a pick before it: the standing pick in place of the one
+ * made on the way, and its line in place of the line of the catch-up. */
+export const PICKED_RUN: readonly EmeraldCheck[] = [
+  ...RELOAD_RUN.filter((name) => name !== 'reloadPick' && name !== 'reloadWords'),
+  ...PICKED_ONLY,
+]
+
 /** The checks that the run at held knock-outs alone makes (#265). */
 const HELD_ONLY = [
   'heldKo',
@@ -142,6 +156,7 @@ export function wantedChecks(
     ...WHOLE_ONLY,
     ...RELOAD_ONLY,
     ...HELD_ONLY,
+    ...PICKED_ONLY,
     ...(https ? [] : (['secure'] as const)),
     ...(doubles ? [] : DOUBLE_CHECKS),
     // A run's leads hold the Mega Stone or the Z-Crystal and take it first, so no Tera is planned.

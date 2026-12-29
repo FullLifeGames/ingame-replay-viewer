@@ -23,7 +23,8 @@
 // module's run must give the same choices. At each menu the run compares both parties of the game
 // with Showdown's requests, and at the END the game's outcome with the simulator's winner. It
 // prints what it compared and what it left out, and fails on a scene the battle did not hold,
-// whatever the seed (wasm-live-report.ts). The menus' frames go to <dir> as PNG, outside the
+// whatever the seed, and on a last frame of one colour, 600 frames after END (#271,
+// wasm-live-report.ts). The menus' frames go to <dir> as PNG, outside the
 // tracked tree. `--suspend` plays the module as a page without shared memory does (#248,
 // wasm-live-suspended.ts). The module plays in a child of its own (`--play`) under the watch of
 // wasm-run-child.ts.
@@ -40,7 +41,7 @@ import { OUTPUT_NAMES } from './rom-outputs.ts'
 import { buildPaths, REPO_DIR } from './rom-paths.ts'
 import { wasmPaths } from './wasm-compile.ts'
 import type * as Dry from './wasm-live-dry.ts'
-import { checkScenes, report } from './wasm-live-report.ts'
+import { checkLastFrame, checkScenes, report } from './wasm-live-report.ts'
 import { LIVE_SEEDS } from './wasm-live-seeds.ts'
 import { playChild } from './wasm-run-child.ts'
 import { LINK_OUTPUTS } from './wasm-link.ts'
@@ -128,6 +129,7 @@ async function playHere({ name, seed, out, suspend }: Args): Promise<void> {
   if (played !== planned) throw new Error(`${name}: the dry run chose otherwise: ${planned ?? ''}`)
   const seconds = ((performance.now() - start) / 1000).toFixed(0)
   checkScenes(name, run.result.scenes)
+  checkLastFrame(name, frames)
   say(`${name}: passed in ${seconds} s, ${String(frames.size)} frames in the out folder`)
 }
 

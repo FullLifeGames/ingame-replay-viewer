@@ -127,6 +127,7 @@ const TAB_LINES = [
 const CATCHING_UP_LINES = [
   "Emerald is catching up. Pick on Showdown's buttons meanwhile.",
   'You picked on Showdown. Waiting for the other player.',
+  'Your pick stands. Waiting for the other player.',
 ]
 
 /** What shows of `line` in the bar under a note of the kind `kind`, and how many pixels of it are

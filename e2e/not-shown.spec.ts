@@ -73,8 +73,9 @@ const WIDE_KIND = `|${'\uff37'.repeat(23)}`
 const LONG_FIELD = `|${'W'.repeat(30)}`
 const WIDE_FIELDS = [HYPHEN_KIND, WIDE_KIND, LONG_FIELD]
 
-/** What a row says of the three reasons that hold nothing to show. */
-const NOTHING = /a line with nothing to show|a time stamp|the server's end-of-turn mark/
+/** What a row says of the reasons that leave nothing out of the battle (#270). */
+const NOTHING =
+  /^Line \d+, (?:a line with nothing to show|a time stamp|the server's end-of-turn mark|a rule of the format|the battle's format and settings|Team Preview|a line the format writes for its own client)(?::|$)/
 const FIRST = 'smogtours-gen3ou-994052'
 
 /** The closed part is shut, its rows out of sight, and no open row is one of its kind. */
@@ -89,16 +90,16 @@ async function expectClosedPart(page: Page): Promise<string[]> {
   const held = await page.locator('#not-shown-apart-rows li').allTextContents()
   expect(held.filter((row) => !NOTHING.test(row))).toEqual([])
   await expect(page.locator('#not-shown-apart-summary')).toHaveText(
-    new RegExp(`^${String(held.length)} more log lines hold nothing to show: `),
+    new RegExp(`^${String(held.length)} more log lines leave nothing out of the battle: `),
   )
   return held
 }
 
-// Scene: a visitor of either Emerald page finds the empty lines, time stamps and end-of-turn marks
+// Scene: a visitor of either Emerald page finds the rows that leave nothing out of the battle
 // in a closed part under the list, opens it, and picks another replay: the part is closed again and
 // holds that replay's rows (#229).
 for (const path of ['/', '/emulator.html']) {
-  test(`the rows that hold nothing to show stand in a closed part on ${path}`, async ({
+  test(`the rows that leave nothing out stand in a closed part on ${path}`, async ({
     page,
     baseURL,
   }) => {

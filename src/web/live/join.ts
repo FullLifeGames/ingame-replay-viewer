@@ -9,6 +9,7 @@
 import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveChoice, LiveReceiver } from '../../live/choice.ts'
 import type { Claim } from '../../live/claim.ts'
+import { type PickPlace, standingPick } from '../../live/own-pick.ts'
 import { type BattleValue, storedBattle, WANTED_FOR } from '../../live/relay.ts'
 import type { Addon } from '../addon/page.ts'
 import { SAID, STATE_SAID } from '../practice/live-said.ts'
@@ -19,8 +20,9 @@ export interface JoinDeps {
   readonly addon: Addon
   readonly live: LiveReceiver & {
     rejoin: (room: string, battle: LiveBattle) => void
-    /** The request that a pick among Showdown's own buttons answers, or none (#247). */
-    own: (request: number | undefined) => void
+    /** The open request that a pick answers which the game did not hand out, or none (#247), and
+     * where that was made (#270). */
+    own: (request: number | undefined, place?: PickPlace) => void
     /** The request whose pick the player took back with Showdown's Cancel, or none (#260). */
     undone?: (request: number | undefined) => void
     /** A message of the battle that the page cannot read: the join has ended (#251). */
@@ -55,13 +57,15 @@ const sameJoin = (ours: Claim | undefined, theirs: Claim | undefined): boolean =
  * The Cancel that stands after `value`, the battle of a tab that plays, or none while the tab does
  * not. The add-on names a Cancel to the join it was made after, so a closed, reloading or later
  * join that names none says nothing of it. It goes when its own join names none, as after a
- * refusal, and with a new pick on Showdown (#260).
+ * refusal, and with a new pick on Showdown (#260). A pick that the server held at a later join
+ * ends it too: the server says so after that Cancel, which it then never got (#270).
  */
 function cancelAfter(cancel: Cancel | undefined, value: BattleValue | undefined) {
   if (value === undefined) return cancel
-  const { undone, own, claim } = value
+  const { undone, own, held, claim } = value
   if (undone !== undefined) return { request: undone, claim }
-  return own !== undefined || sameJoin(claim, cancel?.claim) ? undefined : cancel
+  const picked = own !== undefined || held !== undefined
+  return picked || sameJoin(claim, cancel?.claim) ? undefined : cancel
 }
 
 /** The line for the Showdown tab: its state first, then a pick's fate. */
@@ -149,8 +153,11 @@ class Joining {
   private onShowdown(value: BattleValue | undefined): void {
     const playing = value?.state === 'playing' ? value : undefined
     this.cancel = cancelAfter(this.cancel, playing)
-    this.deps.live.own(playing?.own)
-    this.deps.live.undone?.(this.cancel?.request)
+    const undone = this.cancel?.request
+    // Without a tab that plays, nothing says that the server still holds a choice.
+    const pick = playing && standingPick(playing)
+    this.deps.live.own(pick?.request, pick?.place)
+    this.deps.live.undone?.(undone)
   }
 
   /** The line while the battle plays, or before the press took one. */

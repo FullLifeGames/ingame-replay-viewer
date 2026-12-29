@@ -28,6 +28,9 @@ function draw(who: PlacedRef, species: number, line: number, ctx: Context): void
   ctx.emit(line, { op: 'formChange', side, species, look: 'none', lasting: false })
 }
 
+/** The move whose MOVE makes its user a copy of its target; Imposter plays it too. */
+export const TRANSFORM = 'Transform'
+
 const ownForm = (who: PokemonRef, ctx: Context) => speciesOf(ctx.revealed(who).species).number
 
 /** A Gigantamax of `who` starts: its form, before the maximum and the growth. */
@@ -46,14 +49,23 @@ export function gigantamaxEnd(who: PlacedRef, line: number, ctx: Context): void 
   if (ctx.gigantamaxed.delete(keyOf(who))) draw(who, ownForm(who, ctx), line, ctx)
 }
 
+/** A MOVE to write: its move, whom it is at and its log line. */
+interface Copy {
+  readonly move: string
+  readonly who: PlacedRef
+  readonly line: number
+}
+
 /**
- * What `play` writes with `who` in its own species: a copy reads its target's party species, which
- * is the Gigantamax form while the target is one.
+ * What `play` writes for the MOVE of `move` at `who`. The MOVE of Transform reads its target's party
+ * species, which is the Gigantamax form while the target is one, so `who` has its own species for
+ * that long (#259, #271).
  */
-export function asItsOwn(who: PlacedRef, line: number, ctx: Context, play: () => void): void {
-  const form = ctx.gigantamaxed.has(keyOf(who))
-    ? gigantamaxFormOf(ctx.revealed(who).species)
-    : undefined
+export function asItsOwn({ move, who, line }: Copy, ctx: Context, play: () => void): void {
+  const form =
+    move === TRANSFORM && ctx.gigantamaxed.has(keyOf(who))
+      ? gigantamaxFormOf(ctx.revealed(who).species)
+      : undefined
   if (form !== undefined) draw(who, ownForm(who, ctx), line, ctx)
   play()
   if (form !== undefined) draw(who, form, line, ctx)

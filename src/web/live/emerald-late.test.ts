@@ -4,7 +4,7 @@ import type { PokemonSet } from '@pkmn/sim'
 import { describe, expect, it } from 'vitest'
 
 import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
-import { OWN_LINE, OWN_WAITS, PICK_WAITS } from '../practice/live-said'
+import { HELD_LINE, OWN_LINE, OWN_WAITS, PICK_WAITS } from '../practice/live-said'
 import { emeraldPage, ROOM, teams } from './emerald-testing'
 import { EMERALD } from './emerald-words'
 import { firstKept } from './first-kept'
@@ -179,6 +179,9 @@ describe('a reload of the Showdown tab in turn 3 (#260)', () => {
     game.arrives()
     live.tick()
     expect(said.at(-1)).toBe(OWN_LINE)
+    // The server alone tells of it, so it may have been made here.
+    live.own(Number(rqid()), 'unknown')
+    expect(said.at(-1)).toBe(HELD_LINE)
   })
 })
 

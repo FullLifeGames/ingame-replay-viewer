@@ -33,6 +33,7 @@ describe("the options of the run in Showdown's battle room (#247)", () => {
       pace: true,
       held: false,
       whole: false,
+      low: false,
     })
   })
 
@@ -46,6 +47,22 @@ describe("the options of the run in Showdown's battle room (#247)", () => {
     expect(
       roomOptions(['--format', 'gen5randombattle', '--client', 'new', '--reload', '4']).reload,
     ).toBe(4)
+  })
+
+  // Scene: the plan's runs in a low window (#270): the new client's buttons and the old one's.
+  it('takes the run in a low window, which plays its own scenes', () => {
+    expect(roomOptions(['--low', '--client', 'new', '--browser', 'chromium'])).toMatchObject({
+      low: true,
+      view: 'top',
+      format: 'gen5ou',
+    })
+    expect(roomOptions([]).low).toBe(false)
+    const of = (args: string) => () => roomOptions(args.split(' '))
+    for (const other of ['--view both', '--turns 3', '--pace', '--reload 2', '--held', '--whole']) {
+      const name = other.split(' ')[0] ?? ''
+      expect(of(`--low ${other}`)).toThrow(`--low plays its own picks, without ${name}`)
+    }
+    expect(of('--low --format gen5doublesou')).toThrow('--low plays gen5ou alone')
   })
 
   // Scene: the plan's runs with a reload of Showdown's tab (#260).

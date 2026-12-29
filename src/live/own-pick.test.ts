@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { rejoinOf, relayed } from './follow'
-import { judged, ownPicked, ownRequest, ownStands, undoneRequest } from './own-pick'
+import { judged, ownPicked, ownRequest, ownStands, standingPick, undoneRequest } from './own-pick'
 import { battleValue, type Relay } from './relay'
 import { after, inRoom, JOIN, MOVE, requestLine, TURN } from './testing'
 
@@ -77,7 +77,8 @@ describe('a pick the player made among Showdown’s own buttons', () => {
     const relay = picked()
     expect(ownPicked(relay, 'picked')).toBe(relay)
     const none = open()
-    expect(ownPicked(none, 'replaced')).toBe(none)
+    const game = ownPicked(none, 'replaced')
+    expect(ownPicked(game, 'replaced')).toBe(game)
     const twice = ownPicked(ownPicked(none, 'undone'), 'undone')
     expect(ownPicked(twice, 'undone')).toBe(twice)
     const waiting = after(inRoom(JOIN))
@@ -145,10 +146,84 @@ describe('a pick the player took back on Showdown', () => {
   })
 })
 
+// Showdown's reason can name the move or the Pokémon, which the player never told our page (#270).
+describe('the reason of a refused pick', () => {
+  const WHY = "|error|[Invalid choice] Can't move: Your Dragonite's Surf is disabled"
+  const TRAPPED = '|error|[Unavailable choice] The active Pokémon is trapped'
+  const last = (relay: Relay, text: string) => then(relay, inRoom(text)).messages.at(-1)
+  /** A tab that reloaded while the server held a pick. */
+  const standing = () => after(inRoom(JOIN), inRoom(`${MOVE}\n|sentchoice|move 1`))
+
+  /** The game's pick went out last for the open request. */
+  const played = (relay = open()) => ownPicked(relay, 'replaced')
+
+  it('reaches the page for the game’s own pick, also after one of the player’s', () => {
+    expect(last(played(), WHY)).toBe(WHY)
+    expect(last(played(picked()), TRAPPED)).toBe(TRAPPED)
+    expect(last(played(standing()), WHY)).toBe(WHY)
+    expect(last(played(), `${TRAPPED}\n${NEXT}`)).toBe(`${TRAPPED}\n${NEXT}`)
+  })
+
+  it('stays in the Showdown tab for a pick made there', () => {
+    expect(last(picked(), WHY)).toBe('|error|[Invalid choice]')
+    expect(last(picked(), TRAPPED)).toBe('|error|[Unavailable choice]')
+    expect(last(picked(), `${TRAPPED}\n${NEXT}`)).toBe(`|error|[Unavailable choice]\n${NEXT}`)
+    expect(last(ownPicked(played(), 'picked'), WHY)).toBe('|error|[Invalid choice]')
+    expect(ownRequest(then(picked(), inRoom(WHY)))).toBeUndefined()
+  })
+
+  // Scene: a choice typed as `/move Surf`, one from a second tab, one kept while offline: the add-on
+  // notes none of them.
+  it('stays in the Showdown tab for a pick that the add-on knows nothing of', () => {
+    expect(last(open(), WHY)).toBe('|error|[Invalid choice]')
+    expect(last(ownPicked(open(), 'picked', true), WHY)).toBe('|error|[Invalid choice]')
+  })
+
+  it('stays in the Showdown tab once the game’s pick is refused, answered or taken back', () => {
+    expect(last(then(played(), inRoom(WHY)), WHY)).toBe('|error|[Invalid choice]')
+    expect(last(then(played(), inRoom(TURN), inRoom(NEXT)), WHY)).toBe('|error|[Invalid choice]')
+    expect(last(then(played(), inRoom(JOIN), inRoom(MOVE)), WHY)).toBe('|error|[Invalid choice]')
+    expect(last(ownPicked(played(), 'undone'), WHY)).toBe('|error|[Invalid choice]')
+  })
+
+  // Scene: Showdown refuses the Cancel of the game's pick, then the pick itself.
+  it('reaches the page for the game’s pick that a refused Cancel left standing', () => {
+    const stands = then(ownPicked(played(), 'undone'), inRoom(CANT_UNDO))
+    expect(last(stands, WHY)).toBe(WHY)
+  })
+
+  // Scene: the player cancels before Showdown's refusal of the pick arrives.
+  it('stays in the Showdown tab for a pick that the player took back', () => {
+    expect(last(ownPicked(picked(), 'undone'), WHY)).toBe('|error|[Invalid choice]')
+  })
+
+  // The page tells these by their words from a refused pick.
+  it.each([
+    ...REFUSED_CANCELS,
+    '|error|[Invalid choice] Sorry, too late to make a different move; the next turn has started',
+    '|error|/foo is not a command',
+    '|c|☆Bob|[Invalid choice] Surf is disabled |error|[Invalid choice] Surf',
+  ])('leaves what refuses no pick as it is: %s', (text) => {
+    expect(last(picked(), text)).toBe(text)
+    expect(last(open(), text)).toBe(text)
+  })
+
+  // Scene: the player picks and reloads at once. The server notes a pick before it judges it, so its
+  // refusal can come after the join that brought the pick.
+  it('stays in the Showdown tab for a pick that the server held at the join', () => {
+    expect(last(standing(), WHY)).toBe('|error|[Invalid choice]')
+    const whole = after(inRoom(`${JOIN}\n${MOVE}\n|sentchoice|move 1`))
+    expect(last(whole, TRAPPED)).toBe('|error|[Unavailable choice]')
+    expect(battleValue(standing())).not.toHaveProperty('own')
+  })
+})
+
 describe('what Showdown’s error says of the choice it holds', () => {
   it.each([
     ["[Invalid choice] Can't move: no such move", 'refused'],
     ['[Unavailable choice] Can’t switch', 'refused'],
+    ['[Invalid choice]', 'refused'],
+    ['[Unavailable choice]', 'refused'],
     ["[Invalid choice] Can't undo: it would leak", 'stands'],
     ["[Invalid choice] There's nothing to cancel", 'stands'],
     ['/foo is not a command', undefined],
@@ -167,5 +242,51 @@ describe('whether a page says that the player picked on Showdown', () => {
   it('leaves it once the game handed out a pick for that request', () => {
     expect(ownStands(7, 7, 7)).toBe(false)
     expect(ownStands(9, 9, 7)).toBe(true)
+  })
+})
+
+// After a reload the add-on has no note of the pick; the server says at the join that it holds one.
+describe('a pick that the server holds at the join (#270)', () => {
+  const standing = () => after(inRoom(JOIN), inRoom(`${MOVE}\n|sentchoice|move 1`))
+  const heldIn = (relay: Relay) => battleValue(relay)?.held
+
+  it('is told with its request alone', () => {
+    expect(battleValue(standing())).toMatchObject({ held: 7 })
+    expect(battleValue(standing())).not.toHaveProperty('own')
+    expect(battleValue(open())).not.toHaveProperty('held')
+  })
+
+  it('goes with a Cancel, and is back once Showdown refuses that', () => {
+    const undone = ownPicked(standing(), 'undone')
+    expect(battleValue(undone)).not.toHaveProperty('held')
+    expect(heldIn(then(undone, inRoom(CANT_UNDO)))).toBe(7)
+  })
+
+  it('ends with a later pick, whose Cancel does not bring it back', () => {
+    for (const word of ['picked', 'replaced'] as const) {
+      expect(heldIn(ownPicked(standing(), word))).toBeUndefined()
+      const again = ownPicked(ownPicked(standing(), 'undone'), word)
+      expect(heldIn(again)).toBeUndefined()
+      expect(heldIn(then(ownPicked(again, 'undone'), inRoom(CANT_UNDO)))).toBeUndefined()
+    }
+  })
+
+  it('ends with its refusal, the next request, a join without one and the battle', () => {
+    expect(heldIn(then(standing(), inRoom('|error|[Unavailable choice] No')))).toBeUndefined()
+    expect(heldIn(then(standing(), inRoom(TURN), inRoom(NEXT)))).toBeUndefined()
+    expect(heldIn(then(standing(), inRoom(JOIN), inRoom(MOVE)))).toBeUndefined()
+    expect(heldIn(then(standing(), inRoom('|\n|win|Alice')))).toBeUndefined()
+  })
+})
+
+describe('the pick that stands, as a page says it (#270)', () => {
+  it('names Showdown for one that the add-on saw go out there, first', () => {
+    expect(standingPick({ own: 7 })).toEqual({ request: 7, place: 'showdown' })
+    expect(standingPick({ own: 7, held: 7 })).toEqual({ request: 7, place: 'showdown' })
+  })
+
+  it('names no place for one that the server holds', () => {
+    expect(standingPick({ held: 7 })).toEqual({ request: 7, place: 'unknown' })
+    expect(standingPick({})).toBeUndefined()
   })
 })

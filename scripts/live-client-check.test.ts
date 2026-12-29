@@ -127,6 +127,21 @@ describe('the check of Showdown’s client', () => {
     expect(texts('battle-dex.ts')).toContain('prefs(prop')
   })
 
+  // The larger frame moves them by a style rule of ours (src/web/addon/room-wide.ts, #268).
+  it('watches the parts of the room that make way for the larger frame', () => {
+    const texts = (path: string) =>
+      CLIENT_FILES.find((file) => file.path === `play.pokemonshowdown.com/src/${path}`)
+        ?.anchors.map(({ text }) => text)
+        .join('\n')
+    for (const name of ['battle-log-add', 'battle-userlist']) {
+      expect(texts('oldclient/client-battle.js')).toContain(name)
+    }
+    for (const name of ['chat-log-add', 'userlist']) expect(texts('panel-chat.tsx')).toContain(name)
+    for (const name of ['scrollable-battle-container', 'battle-log', 'left={battleWidth}']) {
+      expect(texts('panel-battle.tsx')).toContain(name)
+    }
+  })
+
   // The add-on hides the info box over its frame by its ID and its place on the body
   // (src/web/addon/room-info-box.ts).
   it('watches the client’s info box and where it goes into the page', () => {

@@ -547,6 +547,29 @@ REPLAY_TEST("Live parts: a first part that ends with PART_END plays and waits fo
     }
 }
 
+// The faint of one part and the page's FORM_CHANGE of the next (#271): how a battler left carries over.
+REPLAY_TEST("Live parts: a FORM_CHANGE with no look reaches the mon that fainted in an earlier part")
+{
+    STREAM
+    {
+        StartWithFarBench();
+        ReplayStream_FormChange(REPLAY_SIDE_FAR, SPECIES_WYNAUT);
+        FarKo();
+        EndPartHeld();
+        ReplayStream_FormChangeAs(REPLAY_SIDE_FAR, SPECIES_WOBBUFFET, REPLAY_FORM_LOOK_NONE, FALSE);
+        EndPartHeld();
+        ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 100, REPLAY_STATUS_NONE);
+        EndParts();
+    }
+    THEN
+    {
+        EXPECT_EQ(gReplayProgress.error, REPLAY_ERROR_NONE);
+        EXPECT_EQ(gReplayProgress.done, gReplayProgress.total);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES), SPECIES_WOBBUFFET);
+        EXPECT_EQ(farMon->species, SPECIES_SNORLAX);
+    }
+}
+
 REPLAY_TEST("Live parts: a PRINT_WAIT right before PART_END is refused as ORDER (#265)")
 {
     STREAM

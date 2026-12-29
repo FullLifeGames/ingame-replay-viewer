@@ -264,6 +264,46 @@ REPLAY_TEST("The outro fades the screen and the music to black")
     }
 }
 
+// A live battle's player stands in front of the last picture until the page is left, so the trainer and
+// the win line stay, and the music alone fades out (#271).
+REPLAY_TEST("The outro of a live stream keeps the picture and fades the music alone")
+{
+    STREAM
+    {
+        ReplayTest_PlayOutro();
+        ReplayStream_Live();
+        StartBattle();
+        ReplayStream_Print(COMPOUND_STRING("Brendan won the battle!"));
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT(!gPaletteFade.active);
+        EXPECT_EQ((u32)gPaletteFade.y, 0);
+        EXPECT(HasTrainerSlidIn(REPLAY_SIDE_NEAR, TRAINER_PIC_BRENDAN));
+        EXPECT(PlaysSong(MUS_VICTORY_TRAINER));
+        EXPECT(IsBGMPausedOrStopped());
+    }
+}
+
+REPLAY_TEST("The outro of a live tie keeps the picture and fades the battle music")
+{
+    STREAM
+    {
+        ReplayTest_PlayOutro();
+        ReplayStream_Live();
+        StartBattle();
+        ReplayStream_End(REPLAY_OUTCOME_TIE);
+    }
+    THEN
+    {
+        EXPECT(!gPaletteFade.active);
+        EXPECT_EQ((u32)gPaletteFade.y, 0);
+        EXPECT(PlaysSong(MUS_VS_TRAINER));
+        EXPECT(IsBGMPausedOrStopped());
+    }
+}
+
 REPLAY_TEST("The outro of a tie fades out with no trainer and keeps the battle music")
 {
     STREAM

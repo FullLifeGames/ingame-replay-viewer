@@ -59,10 +59,10 @@ describe('decodeStream', () => {
     expect(decodeStream(slot.subarray(8, 8 + bytes.length))).toEqual(streamOf([END]))
   })
 
-  it('refuses versions 1 to 20 and 22 (F7)', () => {
-    for (const version of [...Array.from({ length: 20 }, (_, at) => at + 1), 22]) {
+  it('refuses versions 1 to 21 and 23 (F7)', () => {
+    for (const version of [...Array.from({ length: 21 }, (_, at) => at + 1), 23]) {
       expect(patched([END], 0, [version])).toThrow(
-        `stream version ${String(version)} is unknown; this reads version 21`,
+        `stream version ${String(version)} is unknown; this reads version 22`,
       )
     }
   })
@@ -145,7 +145,7 @@ describe('decodeStream', () => {
     }
   })
 
-  it('refuses a header whose sizes or offsets are not those of version 21', () => {
+  it('refuses a header whose sizes or offsets are not those of version 22', () => {
     const cases: [number, number][] = [
       [STREAM_OFFSET.headerSize, 0x20],
       [STREAM_OFFSET.trainerSize, 25],

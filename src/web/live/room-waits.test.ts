@@ -3,9 +3,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { isRecord } from '../../live/relay'
+import { SAID } from '../practice/live-said'
 import { fakePage } from './room-dom-testing'
 import type { Note } from './room-note'
 import { type GameInRoom, roomPage } from './room-page'
+import { roomWords } from './room-words'
 
 const kept = vi.hoisted(() => ({ file: undefined as File | undefined }))
 
@@ -158,5 +160,19 @@ describe('the word that the game waits', () => {
     page.get('link').textContent = ''
     await looks()
     expect(words()).toEqual(['waiting', 'show', 'waiting'])
+  })
+})
+
+// Scene: right after the press the page reads the battle and has nothing to say yet. The line for
+// the Showdown tab names that work, which the player does not have to read (#270).
+describe('the word over the page’s own reading', () => {
+  it('stays waiting over "Reading your battle from Showdown."', async () => {
+    const { page, words } = await withFile()
+    page.get('link').textContent = roomWords(SAID.noBattle)
+    await looks(2)
+    expect(words()).toEqual(['waiting'])
+    page.get('link').textContent = roomWords(SAID.lapsed)
+    await looks()
+    expect(words()).toEqual(['waiting', 'show'])
   })
 })

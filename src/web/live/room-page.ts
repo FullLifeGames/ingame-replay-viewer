@@ -23,6 +23,7 @@ import { wayBack, wireFullScreen, wireKept, wireSound } from './room-bar.ts'
 import { roomHtml } from './room-html.ts'
 import { roomKept } from './room-kept.ts'
 import { roomList } from './room-list.ts'
+import { layBar } from './room-narrow.ts'
 import type { Note } from './room-note.ts'
 import { roomPanels, type RoomPanels } from './room-panel.ts'
 import { type GameViews, roomViews } from './room-views.ts'
@@ -33,7 +34,6 @@ import {
   isStand,
   isRoomFrame,
   PORT_MS,
-  ROOM_BAR,
   takePort,
   TO_PAGE,
   type ToPage,
@@ -229,7 +229,7 @@ function showBar(game: GameInRoom): void {
   document.body.insertAdjacentHTML('afterbegin', bar)
   box('beside').insertAdjacentHTML('beforebegin', stage)
   document.documentElement.classList.add('in-room')
-  document.documentElement.style.setProperty('--room-bar', `${String(ROOM_BAR)}px`)
+  layBar(document.documentElement, document.documentElement.clientWidth, 'above')
   box('room-bar').hidden = false
   box('room-lines').append(...game.lines.map(box))
 }

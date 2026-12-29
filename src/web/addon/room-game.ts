@@ -21,6 +21,9 @@ export interface RoomGame {
   /** The name on the button and the frame's bar. */
   readonly name: string
   readonly screens: Screens
+  /** The height that Showdown's buttons take under a larger frame (room-large.ts): those of a move
+   * request in the client that draws them higher, with a few pixels to spare. */
+  readonly controls: number
   /** The path of its live page on the page server. */
   readonly page: string
   /** In the frame the game runs in a browser that suspends a WebAssembly call alone
@@ -31,6 +34,7 @@ export interface RoomGame {
 export const BLACK2: RoomGame = {
   name: 'Black 2',
   screens: { count: 2, width: 256, height: 192 },
+  controls: 170,
   page: LIVE_PAGE_PATH,
   needsSuspension: false,
 }
@@ -38,6 +42,7 @@ export const BLACK2: RoomGame = {
 export const EMERALD: RoomGame = {
   name: 'Emerald',
   screens: { count: 1, width: FRAME_WIDTH, height: FRAME_HEIGHT },
+  controls: 205,
   page: EMERALD_LIVE_PATH,
   needsSuspension: true,
 }

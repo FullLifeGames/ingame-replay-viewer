@@ -3,6 +3,7 @@
 // the lines that the live pages of Black 2 and Emerald share (#193).
 
 import type { answerTo, PlaceReason } from '../../live/answer'
+import type { PickPlace } from '../../live/own-pick'
 import type { BattleValue, SentValue } from '../../live/relay'
 
 type Reason = Extract<ReturnType<typeof answerTo>, { reason: unknown }>['reason']
@@ -85,10 +86,24 @@ export const OWN_LINE =
  * catches up with a battle (#260). */
 export const OWN_WAITS = 'You picked on Showdown. Waiting for the other player.'
 
+/** The same two for a pick that the server held as the tab joined, such as after a reload: it may
+ * have been made in the game, so they name no place (#270). */
+export const HELD_LINE = 'Your pick stands. Waiting for the other player. A pick here replaces it.'
+export const HELD_WAITS = 'Your pick stands. Waiting for the other player.'
+
+/** The line of a pick that stands, by the place it was made in: `menu` where a pick in the game
+ * replaces it, `waits` where none does. */
+export const PICK_LINES: Record<PickPlace, { readonly menu: string; readonly waits: string }> = {
+  showdown: { menu: OWN_LINE, waits: OWN_WAITS },
+  unknown: { menu: HELD_LINE, waits: HELD_WAITS },
+}
+
 /** The line after the player took the game's pick back with Showdown's Cancel: the game's menu is
  * closed, so the next pick is made there (#260). The battle room says it in its own words
  * (../live/room-words.ts). */
 export const UNDONE_LINE = 'You took your pick back. Pick again in your Showdown tab.'
 
-/** Showdown's own refusal of a choice, as a game prints it: the text after the bracket. */
-export const showdownLine = (error: string): string => error.replace(/^\[[^\]]*\]\s*/, '')
+/** Showdown's own refusal of a choice, as a game prints it: the text after the bracket. The add-on
+ * keeps the text of a pick made on Showdown to itself, and leaves the bracket alone (#270). */
+export const showdownLine = (error: string): string =>
+  error.replace(/^\[[^\]]*\]\s*/, '') || 'Showdown refused your pick.'

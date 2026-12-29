@@ -17,7 +17,7 @@ import { GEN5_REPLAYS } from './gen5/replays'
 import VIEWER_PAGE from './index.html?raw'
 import {
   type FallbackKind,
-  holdsNothing,
+  leavesNothingOut,
   NOT_SHOWN_WORDS,
   notShownHeading,
   type NotShownRow,
@@ -277,8 +277,8 @@ describe.each(SIDES)('the two parts of the list of $name', ({ pages, replays, li
           const { rows } = listOf(json, near)
           const list = notShownList(rows)
           const apart = list.apart?.rows ?? []
-          expect(list.rows).toEqual(rows.filter((row) => !holdsNothing(row)).map(rowParts))
-          expect(apart).toEqual(rows.filter(holdsNothing).map(rowParts))
+          expect(list.rows).toEqual(rows.filter((row) => !leavesNothingOut(row)).map(rowParts))
+          expect(apart).toEqual(rows.filter(leavesNothingOut).map(rowParts))
           expect(list.rows.length + apart.length).toBe(rows.length)
           expect(list.heading).toBe(notShownHeading(list.rows.length))
         }

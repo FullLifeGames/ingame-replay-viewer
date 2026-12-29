@@ -154,7 +154,7 @@ export function judge(
 }
 
 /** "Back to Showdown's view": the frame goes, and the scene shows. */
-async function backToShowdown({ run, room, game }: Battle): Promise<void> {
+export async function backToShowdown({ run, room, game }: Battle): Promise<void> {
   const { red, report } = run
   await game.locator('#room-back').click()
   await waitFor('the way to Showdown’s view', async () => {

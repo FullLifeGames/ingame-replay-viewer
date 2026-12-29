@@ -1,7 +1,7 @@
 #ifndef GUARD_REPLAY_STREAM_H
 #define GUARD_REPLAY_STREAM_H
 
-// The instruction stream, version 21: the Gen 3 game backend writes it into the replay slot's
+// The instruction stream, version 22: the Gen 3 game backend writes it into the replay slot's
 // stream (replay_slot.h) and the ROM interpreter plays it. src/gen3/stream/format.ts holds the same
 // numbers; its spec checks that both files define the same REPLAY_* names with the same values.
 // Keep each value a plain number.
@@ -22,6 +22,8 @@
 //    the weather animations and a terrain's background fade with no battler out, after a double KO.
 //    MOVE's target may also name a position whose battler left and that has had none since: the
 //    game plays Spikes after the foe's Explosion at the empty place (#146).
+//    A FORM_CHANGE of REPLAY_FORM_LOOK_NONE, which draws nothing, may also name a position whose
+//    battler fainted and that has had none since: the mon takes its own species back (#271).
 // 5. TOGETHER plays the next ops at the same time (#160): two or more, all HIT or all HP, each at a
 //    position of its own.
 // 6. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE,
@@ -43,7 +45,7 @@
 // 12. PART_END (#265) comes in a live stream alone: it ends a part that opens no menu, such as the
 //     turn's lines up to a foe's faint while the foe picks.
 
-#define REPLAY_STREAM_VERSION        21
+#define REPLAY_STREAM_VERSION        22
 #define REPLAY_STREAM_HEADER_SIZE    0x14
 #define REPLAY_STREAM_SIDE_COUNT     2
 #define REPLAY_STREAM_PARTY_SIZE     6

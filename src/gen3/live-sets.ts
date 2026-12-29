@@ -7,9 +7,10 @@
 import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
+import { mostPp } from '../live/spent-pp'
 import type { Fallback } from './fallbacks'
 import { requestMoveOf, requestNameOf } from './live-move'
-import { lastPp, type PpSeen } from './live-pp'
+import type { PpOf } from './live-pp'
 import type { MovePlace } from './stream/moves'
 import type { Instruction } from './stream/instructions'
 import { CHOOSE } from './stream/format'
@@ -44,25 +45,17 @@ export function withListed(
   return [...named, ...rest]
 }
 
-/** The most PP a move takes in the battle's generation: with three PP Ups, which Showdown gives each
- * move that takes them. */
-function mostPp(name: string, gen: number): number {
-  const { pp, noPPBoosts } = Dex.forGen(gen).moves.get(requestNameOf(name))
-  return noPPBoosts ? pp : Math.floor((pp * 8) / 5)
-}
-
-/** The move places of `mon` in slot `slot`, with the PP the requests showed, and the most where
- * they showed none. */
+/** The move places of `mon` in slot `slot`, with the PP that `pp` knows, and the most of the
+ * battle's generation for a move it does not. */
 function movesOf(
   mon: RequestMon,
   slot: number,
-  { seen, gen, note }: { seen: PpSeen; gen: number; note: Note },
+  { pp, gen, note }: { pp: PpOf; gen: number; note: Note },
 ): MovePlace[] {
   const moves = mon.moves.slice(0, CHOOSE.moveCount).map((name) => {
     const move = note(requestMoveOf(name))
-    const last = lastPp(seen, slot, move)
-    const most = mostPp(name, gen)
-    return { move, ...(last ?? { pp: most, maxPp: most }) }
+    const most = mostPp(Dex.forGen(gen).moves.get(requestNameOf(name)))
+    return { move, ...(pp(slot, move) ?? { pp: most, maxPp: most }) }
   })
   return [...moves, ...Array.from({ length: CHOOSE.moveCount - moves.length }, () => EMPTY)]
 }
@@ -72,11 +65,11 @@ const sentOf = (whole: readonly Instruction[], slot: number): string =>
   JSON.stringify(whole.findLast((one) => one.op === 'set' && one.slot === slot))
 
 /** What a part's records read: the list of the request, the party slot at each of its rows, the
- * PP the requests showed, this one among them, and the battle's generation. */
+ * party's PP and the battle's generation. */
 export interface Listed {
   readonly request: Protocol.Request
   readonly order: readonly number[]
-  readonly seen: PpSeen
+  readonly pp: PpOf
   readonly gen: number
 }
 
@@ -91,7 +84,7 @@ export interface Records {
  * game has, `whole`. */
 export function partyRecords(
   whole: readonly Instruction[],
-  { request, order, seen, gen }: Listed,
+  { request, order, pp, gen }: Listed,
   before: readonly Fallback[],
 ): Records {
   const first = !whole.some(({ op }) => op === 'set')
@@ -105,7 +98,7 @@ export function partyRecords(
     const slot = order[row] ?? row
     const { atk, def, spe, spa, spd } = mon.stats
     const stats = { atk, def, spe, spa, spd }
-    const moves = movesOf(mon, slot, { seen, gen, note })
+    const moves = movesOf(mon, slot, { pp, gen, note })
     const set: SetOp = { op: 'set', side: 'near', slot, stats, moves }
     if (!first) return JSON.stringify(set) === sentOf(whole, slot) ? [] : [set]
     const item = mon.item === '' ? 0 : note(itemOf(mon.item))

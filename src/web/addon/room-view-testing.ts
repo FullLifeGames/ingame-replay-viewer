@@ -9,6 +9,7 @@ import type { RoomGame } from './room-game'
 import type { RoomHalf } from './room-half'
 import { startRoomView } from './room-view'
 import type { FrameHeard, FramePlace, ViewFrame } from './room-frame'
+import type { Column } from './room-wide'
 import type { Battle, RoomSight, ViewButton } from './room-view'
 import { OTHER, ROOM } from './testing'
 
@@ -48,6 +49,10 @@ interface PageState {
   now: number
   /** Showdown's window. */
   size: { width: number; height: number }
+  /** The monitor's pixels to each CSS pixel. */
+  ratio: number
+  /** The column that a room of Showdown's has for a larger frame. */
+  column: Column | undefined
 }
 
 /** What the browser and the page server give: suspension, and the paths the server names. */
@@ -129,6 +134,8 @@ const freshPage = (): PageState => ({
   quiet: false,
   now: 0,
   size: { width: 1600, height: 900 },
+  ratio: 1,
+  column: undefined,
 })
 
 /** Showdown's page with the view on it: the rooms in sight, the focus and the frames by hand. */
@@ -150,6 +157,10 @@ export function tab(first?: Battle, half?: RoomHalf, has: Has = {}) {
       return sight && { ...sight, focused: page.focus === room }
     },
     size: () => page.size,
+    ratio: () => page.ratio,
+    widen: (column) => {
+      page.column = column
+    },
     button: (button) => {
       page.button = button
     },

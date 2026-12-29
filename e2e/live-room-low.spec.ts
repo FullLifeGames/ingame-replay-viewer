@@ -12,7 +12,7 @@ import { unexpectedRefusals } from '../scripts/live-refused.ts'
 import { CATCHING_UP } from '../src/web/gen5/live-words.ts'
 import { roomWords } from '../src/web/live/room-words.ts'
 import { pickFile } from './live-room-page.ts'
-import { seen } from './live-room-seen.ts'
+import { frameShowed, seen, watchFrame } from './live-room-seen.ts'
 import {
   atPreview,
   battleInScene,
@@ -74,26 +74,6 @@ for (const way of IN_SCENE) {
   })
 }
 
-/** Runs in Showdown's page: notes whether our frame shows at any of the browser's frames from now
- * on. */
-function watchFrame(): void {
-  const scope = globalThis as unknown as {
-    irvShowed: boolean
-    document: { querySelector(selector: string): unknown }
-    getComputedStyle(element: unknown): { visibility: string }
-    requestAnimationFrame(look: () => void): void
-  }
-  scope.irvShowed = false
-  const look = () => {
-    const frame = scope.document.querySelector('#irv-room')
-    if (frame !== null && scope.getComputedStyle(frame).visibility === 'visible') {
-      scope.irvShowed = true
-    }
-    scope.requestAnimationFrame(look)
-  }
-  look()
-}
-
 // Scene: the browser keeps the game file, so from the press to the battle's start the page has
 // nothing to ask for.
 test('never lays the frame over the lead with a kept file', async ({ browser }) => {
@@ -115,8 +95,7 @@ test('never lays the frame over the lead with a kept file', async ({ browser }) 
   // Past the moment the add-on gives a page that says nothing of its wait.
   await player.s.waitForTimeout(3000)
   await expect(player.game.locator('#room-pick')).toBeHidden()
-  const showed = () => (globalThis as unknown as { irvShowed: boolean }).irvShowed
-  expect(await player.s.evaluate(showed)).toBe(false)
+  expect(await frameShowed(player.s)).toBe(false)
   await pickLeadInScene(player)
   await expect(player.game.locator('#game canvas')).toBeVisible({ timeout: 60_000 })
   await onScene(player, true, 'at turn 1')
@@ -143,7 +122,7 @@ test('leaves the move buttons free while the game goes to a later turn', async (
   await pickFile(player.inFrame)
   await expect(game.locator('#room-where')).toHaveText(roomWords(CATCHING_UP), { timeout: 60_000 })
   await expect.poll(async () => (await seen(player)).frame).toBeUndefined()
-  await expect(button(player)).toHaveText('Back to Black 2')
+  await expect(button(player)).toHaveText('Back to Black 2 Black 2 is catching up.')
   await pickMoveInScene(player)
   await setLayout(player, null)
   await forfeit(player)

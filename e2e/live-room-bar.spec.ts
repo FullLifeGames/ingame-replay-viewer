@@ -6,10 +6,16 @@ import type { ViteDevServer } from 'vite'
 
 import { startGen5Server } from '../scripts/gen5-serve.ts'
 import { SENT_LINE } from '../src/web/gen5/live-words.ts'
-import { NEXT_BELOW, OWN_BELOW, TURN_BELOW, WAITS_BELOW } from '../src/web/gen5/room-lines.ts'
+import { NEXT_BELOW, TURN_BELOW, WAITS_BELOW } from '../src/web/gen5/room-lines.ts'
 import { ROOM_BAR } from '../src/web/live/room-port.ts'
 import { roomWords } from '../src/web/live/room-words.ts'
-import { PICK_WAITS, SAID, STATE_SAID } from '../src/web/practice/live-said.ts'
+import {
+  HELD_WAITS,
+  OWN_WAITS,
+  PICK_WAITS,
+  SAID,
+  STATE_SAID,
+} from '../src/web/practice/live-said.ts'
 import {
   fake,
   openRoom,
@@ -126,7 +132,7 @@ test("holds each of the live lines whole in the bar, the Showdown tab's first", 
 /** The lines of the bar while the top screen shows alone, each with the element that holds it. */
 const TOP_LINES: readonly (readonly [string, string])[] = [
   ...[WAITS_BELOW, TURN_BELOW, NEXT_BELOW].map((line) => ['#room-where', line] as const),
-  ...[OWN_BELOW, SENT_LINE, PICK_WAITS].map((line) => ['#above-game p', line] as const),
+  ...[OWN_WAITS, HELD_WAITS, SENT_LINE, PICK_WAITS].map((line) => ['#above-game p', line] as const),
   ...TAB_LINES.map((line) => ['#link', roomWords(line)] as const),
 ]
 

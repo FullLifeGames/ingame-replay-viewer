@@ -274,3 +274,77 @@ REPLAY_TEST("FORM_CHANGE redraws a healthbox that is hidden already and leaves i
         EXPECT(ReplayTest_IsHealthboxCurrent(REPLAY_SIDE_NEAR));
     }
 }
+
+// Showdown takes a forme of the battle back at the faint, and the page writes the request's species
+// ahead of the next menu, whose list draws the party (#271). The battler is gone, so the change
+// draws nothing.
+static void StartNearMorpeko(void)
+{
+    ReplayStream_Live();
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 0, SPECIES_MORPEKO, 100);
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 1, SPECIES_WOBBUFFET, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+}
+
+// Rows of the list as the party stands; the look at the list, then the second mon's Shift.
+static const u16 sListKeys[] = { REPLAY_TEST_KEY_LOOK(0), DPAD_DOWN, A_BUTTON, A_BUTTON };
+
+static void ChooseReplacement(void)
+{
+    struct ReplayStreamChoose choose = { .menu = REPLAY_CHOOSE_MENU_SWITCH, .order = { 0, 1, 2, 3, 4, 5 }, .taken = REPLAY_CHOOSE_TAKEN_NONE };
+
+    ReplayStream_Choose(REPLAY_POSITION_NEAR, &choose);
+}
+
+REPLAY_TEST("A FORM_CHANGE with no look after a FAINT shows the mon's own species in the party list")
+{
+    u32 battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
+
+    STREAM
+    {
+        StartNearMorpeko();
+        ReplayStream_FormChange(REPLAY_SIDE_NEAR, SPECIES_MORPEKO_HANGRY);
+        ReplayStream_Hp(REPLAY_SIDE_NEAR, 0);
+        ReplayStream_Faint(REPLAY_SIDE_NEAR);
+        ReplayStream_FormChangeAs(REPLAY_SIDE_NEAR, SPECIES_MORPEKO, REPLAY_FORM_LOOK_NONE, FALSE); // op 6
+        ChooseReplacement(); // op 7
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+        ReplayTest_PressKeys(sListKeys, ARRAY_COUNT(sListKeys));
+    }
+    THEN
+    {
+        EXPECT_EQ(gReplayProgress.error, REPLAY_ERROR_NONE);
+        EXPECT_EQ(ReplayTest_Look(0)->partySpecies[0], SPECIES_MORPEKO);
+        EXPECT_EQ(ReplayTest_Look(0)->partySpecies[1], SPECIES_WOBBUFFET);
+        EXPECT(!ReplayTest_MonShownAtOpStart(7, REPLAY_SIDE_NEAR));
+        EXPECT(!ReplayTest_HealthboxShownAtOpStart(7, REPLAY_SIDE_NEAR));
+        EXPECT(gSprites[gHealthboxSpriteIds[battler]].invisible);
+    }
+}
+
+// Morpeko that Terastallized Hangry keeps the forme for good, and its faint ends that too: Revival
+// Blessing brings it back in its own species.
+REPLAY_TEST("A lasting FORM_CHANGE with no look after a FAINT holds at the next SWITCH_IN")
+{
+    STREAM
+    {
+        StartNearMorpeko();
+        ReplayStream_FormChangeAs(REPLAY_SIDE_NEAR, SPECIES_MORPEKO_HANGRY, REPLAY_FORM_LOOK_NONE, TRUE);
+        ReplayStream_Hp(REPLAY_SIDE_NEAR, 0);
+        ReplayStream_Faint(REPLAY_SIDE_NEAR);
+        ReplayStream_FormChangeAs(REPLAY_SIDE_NEAR, SPECIES_MORPEKO, REPLAY_FORM_LOOK_NONE, TRUE);
+        ReplayStream_SwitchIn(REPLAY_SIDE_NEAR, 1, 100, REPLAY_STATUS_NONE);
+        ReplayStream_MaxHp(REPLAY_SIDE_NEAR, 0, 100, 50);
+        ReplayStream_Withdraw(REPLAY_SIDE_NEAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_NEAR, 0, 50, REPLAY_STATUS_NONE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(gReplayProgress.error, REPLAY_ERROR_NONE);
+        EXPECT_EQ(nearMon->species, SPECIES_MORPEKO);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_MORPEKO);
+    }
+}

@@ -100,6 +100,7 @@ function opened({ page }: { page: string | undefined } = { page: PAGE }) {
     waits: vi.fn(),
     view: vi.fn(),
     stand: vi.fn(),
+    size: vi.fn(),
     silent: vi.fn(),
   }
   const store = portStore('showdown')

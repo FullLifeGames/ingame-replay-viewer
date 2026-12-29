@@ -7,12 +7,10 @@
 import { Dex } from '@pkmn/dex'
 import { Protocol } from '@pkmn/protocol'
 
-import { stepOf } from '../src/live/truth.ts'
-import { speciesIn } from '../src/live/true-log.ts'
 import type { Side } from '../src/script/types.ts'
 import type { LiveParties } from '../src/web/wasm/live-channel.ts'
 import { compareParty, hiddenIn, type PartyNow, partyOf } from './wasm-live-parties.ts'
-import { RandomJudge } from './wasm-live-random.ts'
+import { farPlaces, RandomJudge } from './wasm-live-random.ts'
 
 /** What the run sees at a menu. */
 export interface PartiesSeen {
@@ -34,26 +32,10 @@ export interface Sets {
 
 const baseOf = (species: string): string => Dex.species.get(species).baseSpecies
 
-/** The species that each place of the far side shows, by the log's last send-in there. */
-function shownAt(log: string): (string | undefined)[] {
-  const shown: (string | undefined)[] = []
-  for (const line of log.split('\n')) {
-    const [, kind, ident = '', details] = line.split('|')
-    const step = stepOf(line, 'p2')
-    if (step?.kind === 'swap') {
-      ;[shown[step.place], shown[step.to]] = [shown[step.to], shown[step.place]]
-    } else if (step?.kind === 'in') shown[step.place] = speciesIn(details)
-    else if (kind === 'replace' && ident.startsWith('p2')) {
-      shown['abc'.indexOf(ident.charAt(2))] = speciesIn(details)
-    }
-  }
-  return shown
-}
-
 /** The species that each far Pokémon on the field shows in place of its own, by its place in the
  * request, which lists those on the field first. */
 function posesIn(far: Protocol.Request, log: string): (string | undefined)[] {
-  const shown = shownAt(log)
+  const { shown } = farPlaces(log)
   return (far.side?.pokemon ?? []).map(({ active, baseAbility, speciesForme }, place) => {
     if (!active || baseAbility !== 'illusion') return undefined
     const as = shown[place]
@@ -122,7 +104,7 @@ export class PartiesJudge {
   private drawn({ request, log }: PartiesSeen, far: Protocol.Request): [PartyNow, PartyNow] {
     const judge = (this.random ??= new RandomJudge(request))
     const poses = posesIn(far, log)
-    judge.note(far, poses)
+    judge.note(far, poses, log)
     return [judge.party('near', request, log, []), judge.party('far', far, log, poses)]
   }
 

@@ -42,6 +42,8 @@ export interface RoomOptions {
   readonly held: boolean
   /** One whole Random Battle, to its winner (#269). */
   readonly whole: boolean
+  /** The scenes in a low window of Showdown's (#270, gen5-room-low.ts). */
+  readonly low: boolean
 }
 
 const fault = (text: string) => new RangeError(`gen5-room-run: ${text}`)
@@ -123,6 +125,16 @@ function wholeOf(isWhole: boolean, format: string, args: readonly string[]): boo
   return true
 }
 
+/** Whether `--low` was given. It plays a single's own scenes, by the client. */
+function lowOf(low: boolean, format: string, args: readonly string[]): boolean {
+  if (!low) return false
+  const names = ['--view', '--turns', '--pace', '--reload', '--held', '--whole']
+  const other = names.find((name) => args.includes(name))
+  if (other !== undefined) throw fault(`--low plays its own picks, without ${other}`)
+  if (format !== PRACTICE_FORMAT) throw fault(`--low plays ${PRACTICE_FORMAT} alone`)
+  return true
+}
+
 /** The run's options from its command line `args`. */
 export function roomOptions(args: readonly string[]): RoomOptions {
   const { values } = parseArgs({
@@ -141,6 +153,7 @@ export function roomOptions(args: readonly string[]): RoomOptions {
       reload: { type: 'string' },
       held: { type: 'boolean', default: false },
       whole: { type: 'boolean', default: false },
+      low: { type: 'boolean', default: false },
     },
   })
   const browser = browserOf(values.browser)
@@ -155,6 +168,8 @@ export function roomOptions(args: readonly string[]): RoomOptions {
     minutes: whole('--minutes', values.minutes),
     ratio,
     pace: values.pace,
+    // Before the others, so that a flag beside it is refused by --low's own words.
+    low: lowOf(values.low, values.format, args),
     reload: reloadOf(values.reload, args),
     held: heldOf(values.held, values.format, args),
     whole: wholeOf(values.whole, values.format, args),

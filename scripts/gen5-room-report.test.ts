@@ -169,3 +169,20 @@ describe('the checks of a Random Battle in the room (#269)', () => {
     expect(of({ format: 'gen5ou', reload: 4 })).not.toContain('foes')
   })
 })
+
+describe('the checks of the run in a low window (#270)', () => {
+  const low = (client: 'old' | 'new') =>
+    wantedChecks({ turns: 5, view: 'top', format: 'gen5ou', low: true, client })
+
+  it('wants the growth, the press and the standing pick of the new client', () => {
+    expect(low('new')).toEqual(
+      expect.arrayContaining(['lowGrown', 'lowFlash', 'lowWords', 'lowLine', 'lowList']),
+    )
+    expect(low('new')).toEqual(expect.arrayContaining(['lowPicked', 'end', 'close', 'parties']))
+    expect(low('new').filter((name) => /^(lowBoth|lowGame|second|top)/.test(name))).toEqual([])
+  })
+
+  it('wants both screens and a pick in the game of the old client', () => {
+    expect(low('old').filter((name) => name.startsWith('low'))).toEqual(['lowBoth', 'lowGame'])
+  })
+})

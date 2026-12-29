@@ -39,8 +39,9 @@ static void ExpectVersionRefused(u32 version)
 // ITEM_POP_UP's flush flag (#227, #228), version 16 the one before CHOOSE's revival (#231),
 // version 17 the one before CHOOSE's position in a double (#251), version 18 the one before
 // CHOOSE's gimmick (#252), version 19 the one before MON, DISGUISE and SET (#258), version 20 the one
-// before PART_END (#265), as an older backend writes them.
-TEST("Replay: a stream of version 1 to 20 or 22 is refused before a battle starts")
+// before PART_END (#265), version 21 the one before the FORM_CHANGE of a fainted mon (#271), as an
+// older backend writes them.
+TEST("Replay: a stream of version 1 to 21 or 23 is refused before a battle starts")
 {
     ExpectVersionRefused(1);
     ExpectVersionRefused(2);
@@ -62,7 +63,8 @@ TEST("Replay: a stream of version 1 to 20 or 22 is refused before a battle start
     ExpectVersionRefused(18);
     ExpectVersionRefused(19);
     ExpectVersionRefused(20);
-    ExpectVersionRefused(22);
+    ExpectVersionRefused(21);
+    ExpectVersionRefused(23);
 }
 
 TEST("Replay: a stream of no bytes is refused as empty")

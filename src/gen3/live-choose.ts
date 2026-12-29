@@ -9,33 +9,24 @@ import { asksRevival } from '../live/revival'
 import { Gen3Error } from './errors'
 import { crystalOf, gimmickKind } from './live-gimmick'
 import { requestMoveOf } from './live-move'
-import { lastPp, NO_PP_SEEN, type PpSeen } from './live-pp'
+import type { PpOf } from './live-pp'
 import { type ChooseMove, type ChooseOperands, NO_GIMMICK, NO_SLOT } from './stream/choose'
 import { CHOOSE, STREAM } from './stream/format'
 import { typeOf } from './tables/lookup'
 
 const EMPTY: ChooseMove = { move: 0, pp: 0, maxPp: 0 }
 
-/** A move with no PP in the request and none seen before, as Struggle has, holds one, as the
+/** A move of no member's list and with no PP in the request, as Struggle is, holds one, as the
  * game's list shows a PP for every place. */
 const NO_PP = { pp: 1, maxPp: 1 }
 
 type Shown = Protocol.Request.ActivePokemon['moves'][number]
 
-/** The Pokémon a turn's menu asks: its party slot, its first move, and the PP the requests showed
- * before. */
+/** The Pokémon a turn's menu asks: its party slot, its first move, and the PP of the party. */
 interface Front {
   readonly slot: number
   readonly first: string | undefined
-  readonly seen: PpSeen
-}
-
-/** The PP of a move the request names without them: the ones last seen, less the one that the lock
- * has used since. A recharge turn uses none. */
-function unshownPp(move: number, { slot, seen }: Front, recharge: boolean) {
-  const last = lastPp(seen, slot, move)
-  if (last === undefined) return NO_PP
-  return recharge ? last : { pp: Math.max(last.pp - 1, 0), maxPp: last.maxPp }
+  readonly pp: PpOf
 }
 
 /** A move place as the list shows it. Recharge is the one entry that names no move: the front's
@@ -46,7 +37,7 @@ function placeOf(shown: Shown, front: Front): ChooseMove {
   if (name === undefined) throw new Gen3Error('the request holds a move with no name')
   const move = requestMoveOf(name).number
   if ('maxpp' in shown) return { move, pp: shown.pp, maxPp: shown.maxpp }
-  return { move, ...unshownPp(move, front, recharge) }
+  return { move, ...(front.pp(front.slot, move) ?? NO_PP) }
 }
 
 /** The six party slots in the follower's order, then the ones it left out. */
@@ -56,12 +47,12 @@ const rowsOf = (order: readonly number[]): number[] => {
 }
 
 /** Where the menu being built stands: the request, the picks of the places before it, the party
- * slot at each row of the list, and the PP seen. */
+ * slot at each row of the list, and the party's PP. */
 interface Asked {
   readonly place: number
   readonly order: readonly number[]
   readonly picks: readonly PlacePick[]
-  readonly seen: PpSeen
+  readonly pp: PpOf
 }
 
 /** The first place from `from` on that `request` asks the player about, or undefined. After a left
@@ -110,12 +101,12 @@ function gimmickOf(request: Protocol.MoveRequest, { place, picks }: Asked) {
 }
 
 function turnOf(request: Protocol.MoveRequest, asked: Asked): ChooseOperands {
-  const { place, order, seen } = asked
+  const { place, order, pp } = asked
   const active = request.active[place]
   const front = {
     slot: order[place] ?? 0,
     first: request.side.pokemon[place]?.moves[0],
-    seen,
+    pp,
   }
   const moves = (active?.moves ?? [])
     .slice(0, CHOOSE.moveCount)
@@ -139,8 +130,8 @@ function listOf(request: Protocol.SwitchRequest, asked: Asked): ChooseOperands {
 
 /** What a CHOOSE reads beside the request and the list's order. */
 export interface ChooseFrom {
-  /** The PP the requests showed before. */
-  readonly seen?: PpSeen
+  /** The PP of the party, for a move that the request names without them. */
+  readonly pp?: PpOf
   /** The picks of the places before the one asked, the left one first; a place that is not asked
    * holds a pass. */
   readonly picks?: readonly PlacePick[]
@@ -157,11 +148,11 @@ export interface ChooseFrom {
 export function chooseOf(
   request: Protocol.Request,
   order: readonly number[],
-  { seen = NO_PP_SEEN, picks = [] }: ChooseFrom = {},
+  { pp = () => undefined, picks = [] }: ChooseFrom = {},
 ): ChooseOperands | undefined {
   if (request.requestType !== 'move' && request.requestType !== 'switch') return undefined
   const place = askedPlace(request, picks.length, picks)
   if (place === undefined) return undefined
-  const asked = { place, order, picks, seen }
+  const asked = { place, order, picks, pp }
   return request.requestType === 'move' ? turnOf(request, asked) : listOf(request, asked)
 }

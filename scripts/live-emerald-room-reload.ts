@@ -1,10 +1,13 @@
-// The run with the real Emerald in Showdown's battle room with a reload (#260, `--reload <turn>`), as
-// gen5-room-reload.ts plays it with Black 2. The run plays up to that turn's menu on Showdown's
+// The run with the real Emerald in Showdown's battle room with a reload (#260, `--reload <turn>`),
+// as gen5-room-reload.ts plays it with Black 2. The run plays up to that turn's menu on Showdown's
 // buttons, reloads Red's Showdown tab and presses "Play in Emerald" again, which asks for no game
 // file. While Emerald goes to the turn out of sight, the run reads the status line, the turn in the
 // game's place and the sound, and picks on Showdown's buttons. At the game's next two menus both
 // parties are read: it picks by the keys, then on Showdown's buttons from Showdown's view. Blue
 // forfeits, and Red closes the game.
+//
+// With `--picked` the player picks on Showdown before the reload and Blue waits, so the run looks
+// at the pick's line instead (live-emerald-room-picked.ts, #270).
 import type { Protocol } from '@pkmn/protocol'
 
 import { look } from '../e2e/live-emerald-keys.ts'
@@ -23,6 +26,7 @@ import {
 } from './live-emerald-room-checks.ts'
 import { endBattle, LISTEN_MS, SETTLE_MS } from './live-emerald-room-end.ts'
 import { listenFor } from './live-emerald-room-game.ts'
+import { judgeLine, pickBefore, playPicked, type Standing } from './live-emerald-room-picked.ts'
 import { shownAfter, showdownTurn, type TurnsWay } from './live-emerald-room-turns.ts'
 import { askedAt } from './live-emerald-room-whole-turns.ts'
 import { asksForClick, asksForFile, failedNote, shownText, waitFor } from './live-room-game.ts'
@@ -35,14 +39,14 @@ const LOOK_MS = 250
 const PLAY = 'Play in Emerald'
 
 /** A battle with the judge of its parties, which knows both teams from the battle's first menu. */
-type Judged = Battle & {
+export type Judged = Battle & {
   readonly judge: ReturnType<typeof Picks.partiesJudge>
   /** What differed at each menu compared so far. */
   readonly compared: string[][]
 }
 
 /** A turn's menu, with what it stands for. */
-interface TurnMenu {
+export interface TurnMenu {
   readonly menu: PageMenu
   readonly request: Protocol.Request
   readonly turn: number
@@ -74,17 +78,21 @@ async function toTurn(
 }
 
 /** Reloads Red's Showdown tab at the menu, and presses the button once the client shows its moves
- * again. What the run knows of the battle's start goes over to the game that starts. */
-async function reload(first: Judged, turn: number): Promise<[after: Judged, pressed: number]> {
+ * again, or with a pick `standing` once it has the button. What the run knows of the battle's start
+ * goes over to the game that starts. */
+async function reload(
+  first: Judged,
+  turn: number,
+  standing: boolean,
+): Promise<[after: Judged, pressed: number]> {
   const { run, room, game, friend, party, judge } = first
   const { red, report } = run
   // A write of the game file that the reload cuts short leaves no file.
   await waitFor('the kept game file', () => game.locator('#room-name').isEnabled(), WAIT_MS)
   await red.reload()
-  await red
-    .locator(SHOWDOWN_BUTTONS[run.options.client].moves)
-    .first()
-    .waitFor({ timeout: WAIT_MS })
+  const moves = red.locator(SHOWDOWN_BUTTONS[run.options.client].moves).first()
+  // With a pick standing Showdown offers no move, only its Cancel.
+  if (!standing) await moves.waitFor({ timeout: WAIT_MS })
   const button = red.locator('#irv-play')
   await button.waitFor({ timeout: WAIT_MS })
   const words = (await button.textContent()) ?? ''
@@ -117,18 +125,20 @@ async function turnShown(battle: Battle): Promise<number | undefined> {
   return coverTurn(await shownText(game, '#room-note'))
 }
 
-/** Checks the status line, and the turn in the game's place, once the game is on its way. */
-async function checkWords(battle: Battle, turn: number): Promise<void> {
+/** Checks the status line, and the turn in the game's place, once the game is on its way. With a
+ * pick `standing` the line says that instead. */
+async function checkWords(battle: Battle, turn: number, standing: boolean): Promise<void> {
   const { run, game } = battle
   const line = () => shownText(game, '#status')
-  const says = async () =>
-    (await line()) === run.picks.catchingWords && ((await turnShown(battle)) ?? 0) >= turn
+  const wanted = standing ? run.picks.heldWords.way : run.picks.catchingWords
+  const says = async () => (await line()) === wanted && ((await turnShown(battle)) ?? 0) >= turn
   const ok = await waitFor('the words on the way', says, WAIT_MS).then(
     () => true,
     () => false,
   )
-  const saw = `the line says "${await line()}", the game's place turn ${String(await turnShown(battle))}`
-  run.report.check('reloadWords', ok, saw)
+  const place = `the game's place turn ${String(await turnShown(battle))}`
+  if (standing) judgeLine(battle, 'pickedWay', { line: await line(), wanted, place, ok })
+  else run.report.check('reloadWords', ok, `the line says "${await line()}", ${place}`)
 }
 
 /** A pick on Showdown's buttons while the game is on its way, which the frame leaves free. */
@@ -179,14 +189,19 @@ async function listenAfter({ run, game, keys }: Battle): Promise<void> {
 }
 
 /** The way from the press to the turn: the words, the silence, a pick on Showdown, and the time. */
-async function catchUp(battle: Judged, at: TurnMenu, way: TurnsWay, pressed: number) {
+async function catchUp(
+  battle: Judged,
+  at: TurnMenu,
+  way: TurnsWay,
+  { pressed, standing }: { pressed: number; standing: boolean },
+) {
   const { run } = battle
-  await checkWords(battle, at.turn)
+  await checkWords(battle, at.turn, standing)
   await shot(run, 'catching-up')
   const written: number[] = []
   const early = await onTheWay(battle)
   if (early?.written !== undefined) written.push(early.written)
-  await pickOnTheWay(battle, at, way)
+  if (!standing) await pickOnTheWay(battle, at, way)
   const named = (await arrive(battle, written)) ?? early?.going
   const took = ((Date.now() - pressed) / 1000).toFixed(1)
   await shot(run, 'at-turn')
@@ -219,11 +234,11 @@ async function afterTheTurn(battle: Judged, way: TurnsWay): Promise<void> {
 }
 
 /** The run's part from the first menu `menu` of the battle `first` on, with the reload at the menu
- * of the turn `turn`; gives the battle after it. */
+ * of the turn `turn`; with `picked` the player picks on Showdown before it and Blue waits. */
 export async function playReload(
   first: Battle,
   menu: PageMenu,
-  turn: number,
+  { turn, picked }: { turn: number; picked: boolean },
   way: TurnsWay,
 ): Promise<void> {
   const { run } = first
@@ -236,8 +251,10 @@ export async function playReload(
   for (const fault of judged.compared.flat()) run.report.misses.push(`before the reload: ${fault}`)
   await shot(run, 'before-the-reload')
   checkLoads(first)
-  const [after, pressed] = await reload(judged, at.turn)
-  await catchUp(after, at, way, pressed)
+  const standing: Standing | undefined = picked ? await pickBefore(judged, at, way) : undefined
+  const [after, pressed] = await reload(judged, at.turn, picked)
+  await catchUp(after, at, way, { pressed, standing: picked })
+  if (standing) await playPicked(after, standing)
   await afterTheTurn(after, way)
   checkLoads(after)
   await endBattle(after)

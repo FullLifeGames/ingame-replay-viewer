@@ -4,7 +4,7 @@
 // bundles this module.
 
 import type { Claim } from './claim'
-import { ownRequest, type OwnPick, type TakenBack, undoneRequest } from './own-pick.ts'
+import { heldRequest, ownRequest, type OwnPick, type TakenBack, undoneRequest } from './own-pick.ts'
 
 /** The version of every value the relay keeps; a value of another version is refused. */
 export const RELAY_VERSION = 1
@@ -48,6 +48,8 @@ export interface BattleValue {
   readonly claim?: Claim
   /** The open request that a pick among Showdown's own buttons answers (`own-pick.ts`). */
   readonly own?: number
+  /** The open request whose pick the server held at the tab's join, wherever it was made. */
+  readonly held?: number
   /** The open request whose pick the player took back with Showdown's Cancel. */
   readonly undone?: number
 }
@@ -97,6 +99,10 @@ export interface Relay {
   readonly rejoin?: 'due' | 'sent' | undefined
   /** The player's pick among Showdown's own buttons; `ownRequest` says whether it still counts. */
   readonly own?: OwnPick | undefined
+  /** The pick that the server held at the tab's join, the player's own or the game's. */
+  readonly held?: OwnPick | undefined
+  /** The game's pick that the add-on sent; a pick or a Cancel of the player's comes after it. */
+  readonly game?: OwnPick | undefined
   /** The player's last Cancel on Showdown; `undoneRequest` says whether it still counts. */
   readonly undone?: TakenBack | undefined
   /** The tab heard the battle from its start: a join of it brought turn 1 at most. */
@@ -168,6 +174,7 @@ export function battleValue(relay: Relay): BattleValue | undefined {
   if (rejoin !== undefined) return undefined
   if (room === undefined ? state !== 'unknown-client' : !mine) return undefined
   const own = ownRequest(relay)
+  const held = heldRequest(relay)
   const undone = undoneRequest(relay)
   return {
     version: RELAY_VERSION,
@@ -175,6 +182,7 @@ export function battleValue(relay: Relay): BattleValue | undefined {
     messages,
     state,
     ...(own !== undefined && { own }),
+    ...(held !== undefined && { held }),
     ...(undone !== undefined && { undone }),
   }
 }

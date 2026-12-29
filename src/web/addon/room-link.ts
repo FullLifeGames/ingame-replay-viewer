@@ -6,10 +6,12 @@
 
 import {
   hearWords,
+  isSizeWord,
   isStandWord,
   isView,
   PORT_MS,
   sayWord,
+  type SizeWord,
   TO_SHOWDOWN,
   type ToPage,
   type StandWord,
@@ -37,6 +39,8 @@ export interface LinkParts {
     readonly view: (view: ViewWord) => void
     /** The page says where the player wants both screens. */
     readonly stand: (word: StandWord) => void
+    /** The page says which size the player wants (#268). */
+    readonly size: (word: SizeWord) => void
   }
 }
 
@@ -79,6 +83,7 @@ export function frameLink({ store, hand, heard }: LinkParts): FrameLink {
       else if (word === 'close') heard.closed()
       else if (isView(word)) heard.view(word)
       else if (isStandWord(word)) heard.stand(word)
+      else if (isSizeWord(word)) heard.size(word)
       else heard.waits(word === 'waiting')
     })
     store.connect(port1)

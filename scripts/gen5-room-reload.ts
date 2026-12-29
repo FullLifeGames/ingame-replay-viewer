@@ -47,7 +47,7 @@ const PLAY = 'Play in Black 2'
 const isDouble = ({ run }: RoomBattle) => run.options.format === DOUBLES_FORMAT
 
 /** A move on Showdown's buttons for each of the player's Pokémon in place. */
-async function movesOnShowdown(battle: RoomBattle, open: OpenMenu): Promise<Picked[]> {
+export async function movesOnShowdown(battle: RoomBattle, open: OpenMenu): Promise<Picked[]> {
   if (isDouble(battle)) return clickPlaces(battle, open)
   const { choice } = pickOf(battle, open, 'move')
   await clickShowdown(battle, buttonOf(battle, choice))
@@ -60,7 +60,7 @@ async function sendOnShowdown(battle: RoomBattle, open: OpenMenu): Promise<void>
   else await clickShowdown(battle, buttonOf(battle, pickOf(battle, open, 'switch').choice))
 }
 
-const turnOf = ({ ctx }: RoomBattle) => ctx.battle?.turn() ?? 0
+export const turnOf = ({ ctx }: RoomBattle) => ctx.battle?.turn() ?? 0
 
 /** Plays on Showdown's buttons from the menu `first` to the menu of the turn `turn`. */
 async function toTurn(battle: RoomBattle, first: OpenMenu, turn: number): Promise<OpenMenu> {
@@ -206,7 +206,7 @@ async function catchUp(battle: RoomBattle, open: OpenMenu, turn: number): Promis
 
 /** The game's next menu of a turn; a Pokémon it asks for on the way is picked in the game, or on
  * Showdown's buttons in the top screen. */
-async function turnMenu(battle: RoomBattle, after: Before, view: View): Promise<OpenMenu> {
+export async function turnMenu(battle: RoomBattle, after: Before, view: View): Promise<OpenMenu> {
   const { run, ctx } = battle
   let open = await nextMenu(battle, after)
   while (open.menu !== 'turn') {

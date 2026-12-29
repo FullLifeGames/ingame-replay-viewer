@@ -4,6 +4,7 @@ import {
   figureLine,
   figuresOf,
   pickVerdict,
+  PICKED_RUN,
   RELOAD_RUN,
   soundVerdict,
   type SoundSample,
@@ -156,5 +157,19 @@ describe('the checks of a run with a reload (#260)', () => {
     const others = wantedChecks(true, true, { tera: true, gimmicks: [] })
     expect(RELOAD_RUN.filter((name) => name.startsWith('reload'))).toHaveLength(8)
     expect(others.filter((name) => name.startsWith('reload'))).toEqual([])
+  })
+})
+
+describe('the checks of a run with a pick before the reload (#270)', () => {
+  it('judge the line on the way and at the menu, and the turn as picked', () => {
+    expect(PICKED_RUN.filter((name) => name.startsWith('picked'))).toEqual([
+      'pickedWay',
+      'pickedMenu',
+      'pickedPlayed',
+    ])
+    expect(PICKED_RUN).not.toContain('reloadPick')
+    expect(PICKED_RUN).not.toContain('reloadWords')
+    expect(RELOAD_RUN.filter((name) => name.startsWith('picked'))).toEqual([])
+    expect(wantedChecks(true).filter((name) => name.startsWith('picked'))).toEqual([])
   })
 })

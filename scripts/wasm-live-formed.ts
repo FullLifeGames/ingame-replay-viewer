@@ -1,9 +1,10 @@
 // The forme of the battle that the game holds each Pokémon of one side in, by the log, for the
 // check of its party (wasm-live-parties.ts, #259). `-formechange` gives one, and no line takes it
 // back, while the request names the Pokémon's own species all along. It ends as the Pokémon leaves
-// the field alive, where the stream turns it back (src/gen3/translate/forms.ts). A fainted one
-// keeps it until it comes in again, as nothing turns it back in the game, also where Showdown takes
-// a Terastallized one back at the faint.
+// the field alive, where the stream turns it back (src/gen3/translate/forms.ts). At the faint
+// Showdown takes it back, a Terastallized one's too: the page then turns the player's own back by the
+// request (src/gen3/live-bench.ts, #271), and a foe keeps it until it comes in again, as nothing
+// turns it back in the game.
 import { Dex } from '@pkmn/dex'
 
 import type { Instruction } from '../src/gen3/stream/instructions.ts'
@@ -92,7 +93,7 @@ export function formedIn(log: string, side: Side): Pick<PartyNow, 'formed'> {
   const out = [...field.on.values()].flatMap(({ base, forme }) =>
     forme === undefined ? [] : [[base, forme] as const],
   )
-  return { formed: new Map([...field.fainted, ...out]) }
+  return { formed: new Map([...(side === 'far' ? field.fainted : []), ...out]) }
 }
 
 /** A position's part in the scenes of a forme: a change that draws takes its Pokémon into the forme

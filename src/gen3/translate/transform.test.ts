@@ -10,6 +10,9 @@ const GENGAR = '|switch|p2a: Gengar|Gengar, L78, F|100/100'
 const DITTO = '|switch|p1a: Ditto|Ditto, L86|261/261'
 const INTO = '|-transform|p1a: Ditto|p2a: Gengar|[from] ability: Imposter'
 
+const MOVE_LINE = '|move|p1a: Ditto|Transform|p2a: Gengar'
+const BY_MOVE = '|-transform|p1a: Ditto|p2a: Gengar'
+
 const formOn = (name: string) => ({
   op: 'formChange',
   side: 'far',
@@ -19,14 +22,14 @@ const formOn = (name: string) => ({
 })
 
 /** The ops around the Ditto's copy of a Gengar that took a Dynamax with `detail`, then `then`. */
-function copied(detail: string, ...then: string[]) {
+function copied(detail: string, then: string[] = [], copy: string[] = [INTO]) {
   const { steps } = gen8SceneOf(
     GENGAR,
     '|turn|3',
     `|-start|p2a: Gengar|Dynamax|${detail}`,
     ...then,
     DITTO,
-    INTO,
+    ...copy,
   )
   const ops = steps.filter((step) => typeof step !== 'string')
   const move = ops.findIndex(({ op }) => op === 'move')
@@ -48,7 +51,21 @@ describe('Imposter (#259)', () => {
 
   // The end forgets the Gigantamax, or the target would take the form again after the copy.
   it('copies by the MOVE alone once the Gigantamax has ended', () => {
-    const ops = copied('Gmax', '|-end|p2a: Gengar|Dynamax')
+    const ops = copied('Gmax', ['|-end|p2a: Gengar|Dynamax'])
     expect(ops.map(({ op }) => op)).not.toContain('formChange')
+  })
+})
+
+describe('the move Transform (#271)', () => {
+  it('copies a Gigantamax as its own species, which takes its form again', () => {
+    expect(copied('Gmax', [], [MOVE_LINE, BY_MOVE])).toEqual([
+      formOn('Gengar'),
+      expect.objectContaining({ op: 'move' }),
+      formOn('Gengar-Gmax'),
+    ])
+  })
+
+  it('copies a plain Dynamax by the MOVE alone', () => {
+    expect(copied('', [], [MOVE_LINE, BY_MOVE]).map(({ op }) => op)).not.toContain('formChange')
   })
 })
