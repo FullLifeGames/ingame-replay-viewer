@@ -10,7 +10,7 @@ import { parseArgs } from 'node:util'
 
 import { Dex } from '@pkmn/sim'
 
-import { PRACTICE_RANDOM_FORMATS } from '../src/web/practice/live-names.ts'
+import { EMERALD_RANDOM_FORMATS } from '../src/web/practice/live-names.ts'
 import { parseClient, type RealClient } from './gen5-live-practice-driver.ts'
 import { ROOM_BROWSERS, type RoomBrowser } from './live-room-browser.ts'
 
@@ -30,13 +30,13 @@ const RUN_FORMATS = [
   'gen9championsvgc2026regmd',
   'gen9nationaldex',
   'gen9nationaldexdoubles',
-  ...PRACTICE_RANDOM_FORMATS,
+  ...EMERALD_RANDOM_FORMATS,
 ] as const
 export type RunFormat = (typeof RUN_FORMATS)[number]
 /** The run in the battle room plays all of them but Gen 9 VGC, which Champions' VGC stands for. */
 const ROOM_FORMATS: readonly RunFormat[] = RUN_FORMATS.filter((each) => each !== 'gen9vgc2025regi')
 /** The whole battle in the room (#258): Gen 9 OU and the random formats, single and double. */
-const WHOLE_FORMATS: readonly RunFormat[] = ['gen9ou', 'gen9doublesou', ...PRACTICE_RANDOM_FORMATS]
+const WHOLE_FORMATS: readonly RunFormat[] = ['gen9ou', 'gen9doublesou', ...EMERALD_RANDOM_FORMATS]
 /** A sample team's size. */
 const TEAM = 6
 
