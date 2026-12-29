@@ -4,7 +4,8 @@
 // foe's on HP_SCALE (live-hp a). The page builds the replay again after each new part of the log;
 // the blocks the game played already must stay as they were, so `newBlocks` gives the ones past
 // them and stops by name where one changed. Black 2 follows Gen 5 singles and doubles (#199) with
-// Team Preview (D12); live-random.ts starts a battle of a random format, which has none (#269). Pure: every number of the game comes in from build/gen5/bw2.json.
+// Team Preview (D12); live-random.ts starts a battle of a random format, which has none (#269).
+// Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { Protocol } from '@pkmn/protocol'
 
 import { type Member, membersOf } from '../../live/truth.ts'
@@ -120,8 +121,8 @@ export function startOf(
 }
 
 /** The start of a live battle from its battle script and the player's first request for a move.
- * Throws by name on a battle of another generation than Gen 5, on a battle with no Team Preview, which
- * live-random.ts starts, and on a player's member Black 2 cannot follow (live-party.ts). */
+ * Throws by name on a battle of another generation than Gen 5, on a battle with no Team Preview,
+ * which live-random.ts starts, and on a player's member Black 2 cannot follow (live-party.ts). */
 export function liveStart(
   script: BattleScript,
   request: Protocol.MoveRequest,

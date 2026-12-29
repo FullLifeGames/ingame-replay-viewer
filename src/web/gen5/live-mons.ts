@@ -1,7 +1,8 @@
 // The Pokémon in Black 2's memory that live play writes: the copied moves of the player's (#241),
-// and the foe's of a Random Battle, each over its placeholder (#269). The first write looks for the battle once: the server that waits for the actions, and from it the container
-// that keeps each Pokémon of the clients by its mon ID until the battle ends. Every write follows a
-// check that the Pokémon there has the mon ID it goes to, and a foe's that it is a placeholder.
+// and the foe's of a Random Battle, each over its placeholder (#269). The first write looks for the
+// battle once: the server that waits for the actions, and from it the container that keeps each
+// Pokémon of the clients by its mon ID until the battle ends. Every write follows a check that the
+// Pokémon there has the mon ID it goes to, and a foe's that it is a placeholder.
 import { PLACEHOLDER } from '../../gen5/backend/live-party.ts'
 import { gen5Specie } from '../../gen5/backend/names.ts'
 import { clientOf, monIdOf } from '../../gen5/backend/slots.ts'

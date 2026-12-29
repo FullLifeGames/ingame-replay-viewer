@@ -1,6 +1,6 @@
 // Teams of Gen 9 Random Battles and Random Doubles (#258) and of Gen 8 (#259) and Gen 5 Random
-// Battles (#269) for the specs and the module's runs of live play. The pinned Showdown server made each one:
-// `Teams.generate(format, { seed })` with the seed that stands beside it, packed by its
+// Battles (#269) for the specs and the module's runs of live play. The pinned Showdown server made
+// each one: `Teams.generate(format, { seed })` with the seed that stands beside it, packed by its
 // `Teams.pack`. They stay as they are here, since the generator's sets move with each update.
 import { Teams } from '@pkmn/sim'
 import type { PokemonSet } from '@pkmn/sim'
