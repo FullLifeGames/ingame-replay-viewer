@@ -19,7 +19,14 @@ import { unshownFoes } from '../../gen5/backend/live-party.ts'
 import type { Gen5Block, Gen5Replay, ReplayNumbers } from '../../gen5/backend/replay.ts'
 import { withOwnMoves } from '../../gen5/backend/own-moves.ts'
 import { setupOf } from '../../gen5/backend/slots.ts'
-import { choiceLocks, copiedMoves, dryMove, selectedMoves } from '../../gen5/live-locks.ts'
+import { clientBars } from '../../gen5/backend/menu-bars.ts'
+import {
+  choiceLocks,
+  copiedMoves,
+  dryMoves,
+  lockingMoves,
+  selectedMoves,
+} from '../../gen5/live-locks.ts'
 import { type CopiedMoves, type Front, frontsOf, menuMoves } from '../../gen5/live-moves.ts'
 import { forcedPlaces, liveReady, nearParty, type NearSide } from '../../gen5/live-round.ts'
 import { fillPositions } from '../../gen5/menu.ts'
@@ -128,7 +135,7 @@ export class LiveFollow {
     this.build(truth, first, numbers)
     this.truth = truth
     this.late = isLate(this.battle)
-    this.first = { request, log, copies: menuMoves(request, this.fronts(numbers)).copies }
+    this.first = { request, log, copies: menuMoves(request, this.fronts(numbers, request)).copies }
   }
 
   private build(truth: Truth, { log, player, request }: LiveBattle, numbers: ReplayNumbers): void {
@@ -207,16 +214,21 @@ export class LiveFollow {
     return request ? fillPositions(this.side(numbers).setup, forcedPlaces(request)) : []
   }
 
-  /** The player's Pokémon in place now with the moves its party holds, the left one first. */
-  fronts({ battle }: Pick<ReplayNumbers, 'battle'>): Front[] {
+  /** The player's Pokémon in place now with the moves its party holds, the left one first;
+   * `request` says what each holds. */
+  fronts(
+    { battle }: Pick<ReplayNumbers, 'battle'>,
+    request: Protocol.Request | undefined = this.battle.request,
+  ): Front[] {
     const { script, start } = this
     if (script === undefined || start === undefined) return []
     const { slots, order } = this.near()
-    return frontsOf(battle, start, slots, this.style() === 'double').map((front, place) => ({
-      ...front,
-      dry: dryMove(script.events, order[place] ?? NaN),
-      copied: copiedMoves(script.events, order[place] ?? NaN),
-    }))
+    return frontsOf(battle, start, slots, this.style() === 'double').map((front, place) => {
+      const index = order[place] ?? NaN
+      const holder = request?.side?.pokemon[place]
+      const dry = holder && dryMoves(script, index, holder)
+      return { ...front, dry, copied: copiedMoves(script.events, index) }
+    })
   }
 
   /** The commands for the Choice locks of the menu that `request` opens. */
@@ -227,10 +239,15 @@ export class LiveFollow {
     const { script } = this
     if (script === undefined || this.start === undefined) return []
     const { order } = this.near()
-    const fronts = this.fronts(numbers).map(({ monId }, place) => ({
-      monId,
-      selected: selectedMoves(script.events, order[place] ?? NaN),
-    }))
+    const fronts = this.fronts(numbers, request).map(({ monId }, place) => {
+      const index = order[place] ?? NaN
+      return {
+        monId,
+        selected: selectedMoves(script.events, index),
+        worked: lockingMoves(script.events, index),
+        bars: clientBars(script, { side: 'near', index }),
+      }
+    })
     return this.locks.before(numbers, request, fronts)
   }
 

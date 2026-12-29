@@ -142,13 +142,15 @@ describe('the menu after Transform and Mimic', () => {
   })
 
   // Scene: Mew copies a Blissey that Taunts it in the same turn, and no copied move is left. The
-  // game picks Struggle by itself, and shows no other move.
-  it('writes the copied moves without PP where Showdown asks for Struggle', () => {
+  // game bars each by the Taunt and picks Struggle by itself, so they keep their PP (#272).
+  it('keeps the PP of the copied moves where Showdown asks for Struggle by a Taunt', () => {
     const taunter = bulky('Blissey', ['Taunt', 'Splash', 'Recover'])
     const battle = new CopyBattle({ p1: [MEW, BLISSEY], p2: [taunter] }, NUMBERS)
     battle.turn('move 1', 'move 1')
     expect(names(battle.shown())).toEqual(taunter.moves)
-    expect(battle.shown().map(({ pp }) => pp)).toEqual([0, 0, 0])
+    expect(battle.shown().map(({ pp }) => pp)).toEqual([5, 5, 5])
+    const bars = [...battle.menu.open().barsAt(0).values()]
+    expect(bars).toEqual(['Taunt', 'Taunt', 'Taunt'])
   })
 
   // Scene: Blissey mimics Starmie's Recover, which stands in Mimic's slot at its base PP.

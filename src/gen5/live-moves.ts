@@ -39,8 +39,8 @@ export interface Front {
   readonly monId: number
   readonly species: string
   readonly held: readonly HeldMove[]
-  /** The move whose PP are gone where the request lists Struggle alone (live-locks.ts). */
-  readonly dry?: number | undefined
+  /** The moves whose PP are gone where the request lists Struggle alone (live-locks.ts). */
+  readonly dry?: readonly number[] | undefined
   /** The copied moves that it selected since it transformed; none where it holds its own moves. */
   readonly copied?: readonly number[] | undefined
 }
@@ -114,14 +114,16 @@ export function isStruggle(listed: readonly { readonly id: string }[]): boolean 
   return only !== undefined && another === undefined && moveNum(only.id) === gen5Move('Struggle')
 }
 
-/** The commands that leave the dry move of `front`, whose list is `moves`, with no PP: Struggle's
+/** The commands that leave the dry moves of `front`, whose list is `moves`, with no PP: Struggle's
  * list carries none, and the game picks Struggle by itself once nothing is left to select. */
-function drained(moves: readonly string[], { monId, dry }: Front): MenuMoves {
-  const slot = moves.findIndex((id) => moveNum(id) === dry)
-  const name = dry === undefined ? undefined : nameOfNumber('move', dry)
-  if (slot < 0 || name === undefined) return NO_MOVES
-  const pp = setPp({ monId, move: slot }, { pp: 0, maxpp: maxPp(name, MOST_PP_UPS) })
-  return { pp: [pp], copies: [] }
+function drained(moves: readonly string[], { monId, dry = [] }: Front): MenuMoves {
+  const pp = moves.flatMap((id, slot) => {
+    const move = dry.find((one) => one === moveNum(id))
+    const name = move === undefined ? undefined : nameOfNumber('move', move)
+    if (name === undefined) return []
+    return [setPp({ monId, move: slot }, { pp: 0, maxpp: maxPp(name, MOST_PP_UPS) })]
+  })
+  return { pp, copies: [] }
 }
 
 /** The slots of the Pokémon at `place` with the PP that the request shows: none for a list with no
@@ -139,11 +141,12 @@ function shownSlots(request: Protocol.MoveRequest, place: number): CopiedSlot[] 
 /** The most PP of a copied move. */
 const COPIED_PP = 5
 
-/** Every slot of a transformed Pokémon, which selected the moves `used` since. */
+/** Every slot of a transformed Pokémon, which selected the moves `copied` since; under Struggle
+ * the `dry` ones hold no PP. */
 function copiedSlots(
   request: Protocol.MoveRequest,
   place: number,
-  used: readonly number[],
+  { copied: used = [], dry = [] }: Pick<Front, 'copied' | 'dry'>,
 ): CopiedSlot[] {
   const shown = shownSlots(request, place)
   const struggles = isStruggle(request.active[place]?.moves ?? [])
@@ -153,7 +156,8 @@ function copiedSlots(
     const move = numberOf(id)
     const most = Math.min(COPIED_PP, maxPp(nameOfNumber('move', move) ?? id, NO_PP_UPS))
     const uses = used.filter((one) => one === move).length
-    return { slot, move, pp: struggles ? 0 : Math.max(0, most - uses), maxPp: most }
+    const empty = struggles && dry.includes(move)
+    return { slot, move, pp: empty ? 0 : Math.max(0, most - uses), maxPp: most }
   })
 }
 
@@ -184,7 +188,7 @@ function movesAt(request: Protocol.MoveRequest, front: Front, place: number): Me
   const { monId, species, copied } = front
   const count = member.moves.length
   if (copied !== undefined) {
-    const slots = copiedSlots(request, place, copied)
+    const slots = copiedSlots(request, place, front)
     return { pp: [], copies: [{ monId, species, slots, count, all: true }] }
   }
   if (isStruggle(request.active[place]?.moves ?? [])) return drained(member.moves, front)

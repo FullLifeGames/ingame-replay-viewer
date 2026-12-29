@@ -91,7 +91,19 @@ export class CopyBattle {
     const { battle, messages } = this.game
     if (!battle.choose('p1', near)) throw new Error(`the simulator refuses ${near}`)
     if (!battle.sides[1].isChoiceDone()) battle.choose('p2', far)
-    battle.sendUpdates()
+    return this.hear(messages)
+  }
+
+  /** Both sides take the simulator's own choice, and the page hears it. */
+  auto(): this {
+    const { battle, messages } = this.game
+    for (const side of battle.sides) if (!side.isChoiceDone()) side.autoChoose()
+    if (battle.allChoicesDone()) battle.commitChoices()
+    return this.hear(messages)
+  }
+
+  private hear(messages: LiveGame['messages']): this {
+    this.game.battle.sendUpdates()
     const heard = messages.p1.slice(this.fed)
     for (const text of heard.filter((one) => !this.late || !one.includes('"teamPreview"'))) {
       this.follow.receive(this.room, text)

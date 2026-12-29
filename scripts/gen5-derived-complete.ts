@@ -220,6 +220,12 @@ export const HAND_MOVE_IDS: Readonly<Record<string, string | Served>> = {
   'src/gen5/backend/items.ts knockedOff': by('HandlerKnockOff'),
   'src/gen5/backend/items.ts isUseOf': NOT_A_MOVE,
   'src/gen5/backend/items.ts confusingHeal': NOT_A_MOVE,
+  'src/gen5/backend/menu-bars.ts clientBars':
+    "Taunt's, Heal Block's and Gravity's standing conditions, which the menu reads by itself",
+  'src/gen5/backend/menu-bars.ts encored': by('HandlerEncore'),
+  'src/gen5/backend/menu-bars.ts itemRests':
+    "Magic Room's and Embargo's standing conditions, under which the client ignores the item",
+  'src/gen5/backend/menu-bars.ts sealed': by('HandlerImprison'),
   'src/gen5/backend/move-effects.ts STALLING_LINES':
     "Protect's and Endure's lines, each by its own handler; the log names Detect's as Protect's",
   'src/gen5/backend/move-effects.ts singleTurn': by('HandlerHelpingHandReady', 'HandlerFocuspunch'),
