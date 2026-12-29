@@ -42,7 +42,6 @@ describe('the line that says where to pick', () => {
   })
 })
 
-// Scene: the player reloaded Showdown at turn 8 and pressed the button again (#260).
 // Scene: the player picks a scenery with the turn's menu open and the top screen alone (#273).
 describe('the line while a change of the scenery holds the menu', () => {
   it('still says where to pick', () => {
@@ -54,6 +53,7 @@ describe('the line while a change of the scenery holds the menu', () => {
   })
 })
 
+// Scene: the player reloaded Showdown at turn 8 and pressed the button again (#260).
 describe('the lines while the game goes to the turn of a late battle', () => {
   it('sends the player to Showdown’s buttons in both views, through each run on the way', () => {
     const words = "Black 2 is catching up. Pick on Showdown's buttons meanwhile."
