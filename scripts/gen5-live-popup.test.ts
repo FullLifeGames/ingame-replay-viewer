@@ -14,6 +14,11 @@ const SHADOWS: Box = { x: [160, 230], y: [63, 65], colour: SHADOW }
 
 const NAMED = frame(bar(), SHADOWS, NAME, ABILITY)
 const NAMELESS = frame(bar(), NAME)
+/** The pop-up of a second ability, one still being written, and one with a Pokémon's sprite over it,
+ * whose light pixels are not the text's colour. */
+const OTHER = frame(bar(), NAME, { x: [150, 180], y: [70, 75], colour: WHITE })
+const TYPING = frame(bar(), NAME, { x: [150, 165], y: [70, 75], colour: WHITE })
+const SPRITE = frame(bar(), NAME, ABILITY, { x: [224, 234], y: [68, 78], colour: [222, 222, 230] })
 const EMPTY = frame()
 
 describe('farPopup', () => {
@@ -25,6 +30,7 @@ describe('farPopup', () => {
   it.each([
     ['the scene alone', EMPTY],
     ['a bar still sliding in', frame(bar(215))],
+    ['a bar whose text is not written yet', frame(bar())],
     ['a screen faded to black', frame({ x: [0, WIDTH], y: [0, HEIGHT], colour: DARK })],
     ['dark rows too few for a bar', frame({ x: [140, WIDTH], y: [62, 68], colour: DARK })],
     ['a dark band of the scenery', frame({ x: [0, WIDTH], y: [36, 56], colour: [48, 48, 44] })],
@@ -37,16 +43,30 @@ describe('farPopup', () => {
   })
 })
 
+// A round in which the Ditto comes in opens two pop-ups, its Imposter's and then the copied
+// ability's, so the film must show two different second lines, each standing still on two frames.
 describe('popupFault', () => {
-  it('passes a film whose pop-up holds its ability', () => {
-    expect(popupFault([EMPTY, frame(bar(215)), NAMED, NAMED, EMPTY])).toBeUndefined()
+  it('passes a film that shows two pop-ups with different abilities', () => {
+    const film = [EMPTY, frame(bar()), NAMED, NAMED, TYPING, OTHER, OTHER, EMPTY]
+    expect(popupFault(film)).toBeUndefined()
+  })
+
+  it('takes a second line that is blank on one frame for one not written yet', () => {
+    expect(popupFault([NAMED, NAMED, NAMELESS, OTHER, OTHER])).toBeUndefined()
   })
 
   it.each([
     ['no frame at all', [], /no frame shows the pop-up/],
     ['no pop-up on any frame', [EMPTY, EMPTY], /no frame shows the pop-up/],
-    ['a pop-up with no ability', [EMPTY, NAMELESS], /1 of 1 frames .* no ability/],
-    ['one without a name beside a named one', [NAMELESS, NAMELESS, EMPTY, NAMED], /2 of 3 frames/],
+    ['one pop-up alone', [OTHER, OTHER, OTHER], /two abilities/],
+    ['one pop-up with a sprite over it on some frames', [NAMED, NAMED, SPRITE, SPRITE], /two ab/],
+    ['a second line that never stands still', [NAMED, NAMED, TYPING], /two abilities/],
+    ['a pop-up with no ability', [NAMELESS, NAMELESS], /2 of 2 frames .* no ability/],
+    [
+      'one without an ability beside a named one',
+      [NAMELESS, NAMELESS, EMPTY, NAMED, NAMED],
+      /2 of 4 frames/,
+    ],
   ])('names the fault of %s', (_, film, fault) => {
     expect(popupFault(film)).toMatch(fault)
   })

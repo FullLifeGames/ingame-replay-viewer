@@ -1,11 +1,10 @@
 // The foe's ability pop-up on a frame of a live run (#272, `--targets`): a dark bar on the right of
 // the upper screen, the Pokémon's name on its first line and the ability's on its second. A pop-up
 // of a Pokémon whose ability the client does not hold shows the first line alone, so the run reads
-// whether the second holds white text. The places are those of the core's frames, both screens one
-// above the other at their own size. Pure: gen5-live-targets-steps.ts runs under plain Node.
+// the second. The places are those of the core's frames, both screens one above the other at their
+// own size. Pure: gen5-live-targets-steps.ts runs under plain Node.
+import { letters, otherWords, type Pixels, sameLetters } from './gen5-live-letters.ts'
 import { pixelsOf } from './png-colours.ts'
-
-type Pixels = ReturnType<typeof pixelsOf>
 
 /** The rows searched for the bar: below the foe's edge of the screen and above the near gauges. */
 const ROWS = { from: 30, to: 95 }
@@ -15,10 +14,11 @@ const EDGE = { from: 236, to: 256 }
 const BODY = { from: 150, to: 256 }
 /** The columns at the left edge, dark only where the whole screen is. */
 const LEFT = { from: 0, to: 20 }
-/** A bar is at least this many rows high; its second line starts this many rows below its top. */
+/** A bar is at least this many rows high. Its two lines, counted from its top row. */
 const HEIGHT = 10
+const NAME = { from: -4, to: 7 }
 const LINE = { from: 8, to: 16 }
-/** How many white pixels a line of text has at the least. */
+/** How many pixels of letters a line of text has at the least. */
 const TEXT = 20
 /** The share of the body's pixels that are the bar's grey, its text or the text's shadow. */
 const COVERED = 0.95
@@ -27,6 +27,8 @@ const BAR = 24
 /** The bar's own flat grey; the scenery behind it has dark bands of other colours. */
 const isBar = (rgb: readonly number[]) => rgb.every((one) => Math.abs(one - BAR) <= 4)
 const isWhite = (rgb: readonly number[]) => Math.min(...rgb) > 190
+/** The one colour of the pop-up's letters: a sprite that stands over the bar is light in others. */
+const isLetter = (rgb: readonly number[]) => rgb.every((one) => Math.abs(one - 227) <= 2)
 /** What a bar that has slid in holds: its grey, its text in white and the text's shadow. */
 const isPart = (rgb: readonly number[]) => isBar(rgb) || isWhite(rgb) || Math.max(...rgb) <= 12
 
@@ -56,26 +58,55 @@ function barTop(pixels: Pixels): number | undefined {
   return undefined
 }
 
-/** What the frame shows of the foe's pop-up: none, or one that has slid in with or without the
- * ability's line. */
-export function farPopup(png: Buffer): 'none' | 'named' | 'nameless' {
-  const pixels = pixelsOf(png)
-  const top = barTop(pixels)
-  if (top === undefined) return 'none'
-  const bar = { from: top, to: top + HEIGHT }
-  const slid = share(pixels, BODY, bar, isPart)
-  if (slid < COVERED || share(pixels, LEFT, bar, isBar) === 1) return 'none'
-  const line = { from: top + LINE.from, to: top + LINE.to }
-  const area = (BODY.to - BODY.from) * (line.to - line.from)
-  return share(pixels, BODY, line, isWhite) * area >= TEXT ? 'named' : 'nameless'
+/** The letters of the two lines of a bar that has slid in. */
+interface Popup {
+  readonly name: ReadonlySet<number>
+  readonly line: ReadonlySet<number>
 }
 
-/** Why the film of a round that opens the foe's pop-up does not show it with its ability, or
- * undefined where every frame with the pop-up holds one and at least one frame has it. */
+/** The pop-up of a frame: a bar that has slid in and holds a name. The bar comes before its text. */
+function popupAt(png: Buffer): Popup | undefined {
+  const pixels = pixelsOf(png)
+  const top = barTop(pixels)
+  if (top === undefined) return undefined
+  const bar = { from: top, to: top + HEIGHT }
+  const slid = share(pixels, BODY, bar, isPart)
+  if (slid < COVERED || share(pixels, LEFT, bar, isBar) === 1) return undefined
+  const read = ({ from, to }: Span) =>
+    letters(pixels, { x: [BODY.from, BODY.to], y: [top + from, top + to] }, isLetter)
+  const name = read(NAME)
+  return name.size < TEXT ? undefined : { name, line: read(LINE) }
+}
+
+/** What the frame shows of the foe's pop-up: none, or one with or without the ability's line. */
+export function farPopup(png: Buffer): 'none' | 'named' | 'nameless' {
+  const popup = popupAt(png)
+  if (popup === undefined) return 'none'
+  return popup.line.size < TEXT ? 'nameless' : 'named'
+}
+
+const stands = (one: Popup, other: Popup | undefined) =>
+  other !== undefined && sameLetters(one.name, other.name) && sameLetters(one.line, other.line)
+
+/** The pop-ups of `film` whose lines stand: the same on the frame before or after. The game writes a
+ * second ability's line into the bar that is open, and a frame may catch it half written. */
+function standing(shown: readonly (Popup | undefined)[]): Popup[] {
+  return shown.flatMap((one, i) =>
+    one && (stands(one, shown[i - 1]) || stands(one, shown[i + 1])) ? [one] : [],
+  )
+}
+
+/** Why the film of a round that opens the foe's two pop-ups does not show both with their abilities,
+ * or undefined where no standing frame lacks one and two of them name different abilities. */
 export function popupFault(film: readonly Buffer[]): string | undefined {
-  const seen = film.map(farPopup).filter((frame) => frame !== 'none')
-  if (seen.length === 0) return 'no frame shows the pop-up'
-  const nameless = seen.filter((frame) => frame === 'nameless').length
-  if (nameless === 0) return undefined
-  return `${String(nameless)} of ${String(seen.length)} frames with the pop-up show no ability`
+  const shown = film.map(popupAt)
+  if (shown.every((one) => one === undefined)) return 'no frame shows the pop-up'
+  const rest = standing(shown)
+  const nameless = rest.filter(({ line }) => line.size < TEXT).length
+  if (nameless > 0) {
+    return `${String(nameless)} of ${String(rest.length)} frames with the pop-up show no ability`
+  }
+  const [first] = rest
+  if (first && rest.some(({ line }) => otherWords(first.line, line))) return undefined
+  return 'the film does not show two pop-ups with two abilities'
 }
