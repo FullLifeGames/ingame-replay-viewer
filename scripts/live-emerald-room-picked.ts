@@ -1,7 +1,8 @@
 // The run with a reload and a pick before it (#270, `--reload <turn> --picked`): at the turn's menu
 // the player goes back to Showdown's view and picks there, Blue waits, and the tab is reloaded. On
-// the way and at the turn's menu the status line must say that the pick stands. Then Blue picks,
-// and the server's log must show the turn with the player's pick as made.
+// the way and at the turn's menu the status line must say that the pick stands. Then Blue switches,
+// so that no move of his keeps the player's from coming, and the server's log must show the turn
+// with the player's pick as made.
 //
 // The lines come from the frame page's text; that they stand where a player sees them comes from a
 // picture that a person looks at: catching-up and picked-at-menu.
@@ -46,7 +47,7 @@ export async function pickBefore(battle: Judged, at: TurnMenu, way: TurnsWay): P
   return { turn: at.turn, clicked }
 }
 
-/** At the turn's menu after the reload: the line, then Blue's pick and what the log shows. */
+/** At the turn's menu after the reload: the line, then Blue's switch and what the log shows. */
 export async function playPicked(battle: Judged, { turn, clicked }: Standing): Promise<void> {
   const { run, game, friend } = battle
   const menu = await nextMenu(battle, false)
@@ -64,7 +65,7 @@ export async function playPicked(battle: Judged, { turn, clicked }: Standing): P
     place: `menu of turn ${String(turn)}`,
   })
   await shot(run, 'picked-at-menu')
-  await friend.move()
+  await friend.switchOut()
   if (clicked.length === 0) run.report.check('pickedPlayed', false, 'no pick was clicked')
   for (const { made, by } of clicked) {
     const shown = await shownAfter(battle, (lines) => shownIn(lines, turn, by))

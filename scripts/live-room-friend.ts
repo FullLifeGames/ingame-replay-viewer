@@ -35,6 +35,9 @@ const CLICK_MS = 5_000
 export interface Friend {
   /** Clicks a move; gives the button's words. */
   move(): Promise<string>
+  /** Sends another Pokémon in for the turn, so that no move of Blue's keeps Red's from coming; a
+   * move where none can go in. Gives the button's words. */
+  switchOut(): Promise<string>
   /** Sends a Pokémon in when Showdown asks Blue for one; else does nothing. */
   sendIn(): Promise<void>
   /** The battle's log as Blue's client holds it. */
@@ -52,21 +55,25 @@ export function friendIn(
   const flow = clientFlow(client)
   let answered: number | undefined
   const byDefault = () => flow.send(blue, '/choose default', room)
+  /** Clicks one of the turn's buttons, of those at `wanted` where there are any, else a move. */
+  const pick = async (wanted: string) => {
+    if (prng.double === true) {
+      await byDefault()
+      log('Blue picks by default')
+      return 'default'
+    }
+    await blue.locator(moves).first().waitFor({ timeout: BUTTONS_MS })
+    const found = blue.locator(wanted)
+    const buttons = (await found.count()) > 0 ? found : blue.locator(moves)
+    const button = buttons.nth(prng.random(await buttons.count()))
+    const words = (await button.innerText()).split('\n')[0]?.trim() ?? ''
+    await button.click({ timeout: BUTTONS_MS })
+    log(`Blue clicks ${words}`)
+    return words
+  }
   return {
-    move: async () => {
-      if (prng.double === true) {
-        await byDefault()
-        log('Blue picks by default')
-        return 'default'
-      }
-      const buttons = blue.locator(moves)
-      await buttons.first().waitFor({ timeout: BUTTONS_MS })
-      const button = buttons.nth(prng.random(await buttons.count()))
-      const words = (await button.innerText()).split('\n')[0]?.trim() ?? ''
-      await button.click({ timeout: BUTTONS_MS })
-      log(`Blue clicks ${words}`)
-      return words
-    },
+    move: () => pick(moves),
+    switchOut: () => pick(switches),
     sendIn: async () => {
       const request = await blue.evaluate(requestIn, room)
       if (request?.forceSwitch === undefined || request.rqid === answered) return

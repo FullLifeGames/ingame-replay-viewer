@@ -47,7 +47,7 @@ import type { RoomCheck } from './gen5-room-report.ts'
 import { inGame, lineOf, pickOf } from './gen5-room-scenes.ts'
 import { shownFor } from './gen5-room-top-double.ts'
 import { setView, viewFault } from './gen5-room-views.ts'
-import { blueMoves } from './gen5-room-turn.ts'
+import { blueMoves, blueSwitches } from './gen5-room-turn.ts'
 import { DESKTOP } from './live-room-browser.ts'
 import { failedNote, waitFor } from './live-room-game.ts'
 import { saidOf, standing } from './live-room-log.ts'
@@ -259,7 +259,7 @@ async function playNew(first: RoomBattle, open: OpenMenu): Promise<void> {
   await run.setSize(run.red, DESKTOP)
   const menu = await nextMenu(after, { name: 'the reload' })
   await atTheMenu(after)
-  await blueMoves(after)
+  await blueSwitches(after)
   await judged(after, 'lowPicked', { turn, picks })
   await turnMenu(after, menu, 'top')
   await run.shots.red('turn-after-the-pick')
@@ -286,7 +286,7 @@ async function playOld(battle: RoomBattle, open: OpenMenu): Promise<void> {
   const turn = turnOf(battle)
   await inGame(battle, open, option, true)
   await run.shots.red('picked-in-game')
-  await blueMoves(battle)
+  await blueSwitches(battle)
   await judged(battle, 'lowGame', { turn, picks: picksOfChoice(open.request, option.choice) })
   await nextMenu(battle, open)
   await run.shots.red('menu-after')
