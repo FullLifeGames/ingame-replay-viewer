@@ -3,7 +3,8 @@
 // is the foe's own, which the page never sees; the game holds that side on the log's scale of 100.
 // A party slot is the Pokémon's place in its team and never moves, while a request moves the
 // Pokémon on the field to the front, so each slot looks up its own Pokémon by species. A request
-// gives a fainted one its base form back, and the game keeps the form the Pokémon took (#252). The
+// gives a fainted one its base form back. The page turns the player's own back by it (#271), and the
+// game keeps the form that a foe took (#252). The
 // near side's maximum HP follows the log, also the doubled one of a Dynamax (#258). A foe on the
 // bench is compared with what the log last showed of it in place of its request
 // (wasm-live-shown.ts, #261). One that the log showed fainted and the request does not has the
@@ -39,7 +40,7 @@ export interface PartyNow {
   /** The members whose forme Team Preview hid and that never came in: the game holds their base
    * species, as nobody knows more. */
   readonly hidden?: ReadonlySet<string>
-  /** The base species that Mega Evolved or burst in this battle. */
+  /** The foe's base species that Mega Evolved or burst in this battle. */
   readonly changed?: ReadonlySet<string>
   /** The base species that stand under their Gigantamax now: the game holds their form (#259). */
   readonly gigantamax?: ReadonlySet<string>
@@ -50,7 +51,7 @@ export interface PartyNow {
    * filler, a whole copy of it, that the game shows as a ball (#258). */
   readonly filler?: string
   /** The base species in whose slot a disguise's numbers stand: its HP and status are left out
-   * until it is on the field again. */
+   * until it is on the field again, not fainted. */
   readonly stale?: ReadonlySet<string>
   /** What the log last showed of each foe's HP and status, by base species. A benched foe is
    * compared with it: Showdown writes what heals on the bench in no line (#261). */
@@ -82,16 +83,14 @@ export function partyOf(
     side === 'near' && members.length < species.length
       ? species.filter((name) => members.some(isOf(name)))
       : species
-  const shown = side === 'far' ? { shown: shownIn(log) } : {}
-  const changed = changedIn(log, side)
+  const foes = side === 'far' ? { shown: shownIn(log), changed: changedIn(log) } : {}
   const onField = { ...gigantamaxIn(log, side), ...formedIn(log, side) }
-  return { team: brought, members, changed, ...shown, ...onField }
+  return { team: brought, members, ...foes, ...onField }
 }
 
-/** Who of `side` Mega Evolved or burst, by the lines of `log`. */
-function changedIn(log: string, side: Side): ReadonlySet<string> {
-  const player = side === 'near' ? 'p1' : 'p2'
-  const line = new RegExp(`^\\|-(?:mega|burst)\\|${player}[ab]: [^|]*\\|([^|\\n]*)`, 'gm')
+/** Which foes Mega Evolved or burst, by the lines of `log`. */
+function changedIn(log: string): ReadonlySet<string> {
+  const line = /^\|-(?:mega|burst)\|p2[ab]: [^|]*\|([^|\n]*)/gm
   return new Set([...log.matchAll(line)].map(([, species = '']) => baseOf(species)))
 }
 
@@ -235,8 +234,8 @@ function homeOff(mon: MonRead, species: number): string[] {
   return ['not brought, but not whole in the game']
 }
 
-/** The forms that the game may hold for `member`: the request's, and any of the species once it
- * fainted after a Mega Evolution or an Ultra Burst, which the request takes back. */
+/** The forms that the game may hold for `member`: the request's, and any of the species for a foe
+ * that fainted after a Mega Evolution or an Ultra Burst, which its request takes back. */
 function formsHeld({ speciesForme, fainted }: Member, changed?: ReadonlySet<string>): string[] {
   const took = fainted && changed?.has(baseOf(speciesForme)) === true
   return took ? formsOf(speciesForme) : [speciesForme]
@@ -282,7 +281,8 @@ function slotOff(side: Side, mon: MonRead, name: string, party: PartyNow): SlotF
     return { off: ['another species in the game'], member, compared: false }
   }
   const level = levelOff(mon, member)
-  if (member.active !== true && party.stale?.has(baseOf(member.speciesForme)) === true) {
+  const away = member.active !== true || member.fainted === true
+  if (away && party.stale?.has(baseOf(member.speciesForme)) === true) {
     return { off: level, member, compared: false, stale: true }
   }
   const measure = measureOf(side, member, party)

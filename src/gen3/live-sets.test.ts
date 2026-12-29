@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../script/build'
 import { beginLive, type LivePart, type LiveStream, nextPart } from './live'
+import { LiveScripts } from './live-script'
 import { Gen9Game, setOf } from './live-sim-testing'
 import { decodeStream } from './stream/decode'
 import type { Instruction } from './stream/instructions'
@@ -108,6 +109,28 @@ describe('the player’s party in a live battle (#258)', () => {
       }),
     ])
     expect(added(second, first.stream).at(-1)?.op).toBe('choose')
+  })
+
+  // Showdown's request shows PP for the Pokémon in place alone: the U-turn's is in the log (#271).
+  it('gives a U-turn’s user its own PP once it is on the bench', () => {
+    const near = [setOf('Scizor', ['U-turn']), setOf('Snorlax', ['Splash'])]
+    const game = new Gen9Game({ p1: near, p2: [setOf('Chansey', ['Splash'])] })
+    game.choose('team 12', 'team 1')
+    const scripts = new LiveScripts()
+    const scriptNow = () => {
+      const script = scripts.at(game.live.p1)
+      if (script === undefined) throw new Error('no script')
+      return script
+    }
+    const first = beginLive(scriptNow(), request(game))
+    game.choose('move 1', 'move 1')
+    game.choose('switch 2')
+    const second = nextPart(first.stream, scriptNow(), request(game))
+    if (second === undefined) throw new Error('no second part')
+
+    expect(own(added(second, first.stream))).toContainEqual(
+      expect.objectContaining({ slot: 0, moves: [place('U-turn', 31, 32), EMPTY, EMPTY, EMPTY] }),
+    )
   })
 
   it('sends none where the records stand as they were', () => {

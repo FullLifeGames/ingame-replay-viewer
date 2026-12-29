@@ -192,3 +192,29 @@ REPLAY_TEST("The outro returns a Terastallized mon and hides its indicator")
         EXPECT(GetIndicator(battler)->invisible);
     }
 }
+
+// As a Mega (test/replay_mega.c): Showdown ends the Terastallization at the faint (#271).
+REPLAY_TEST("A Terastallized mon that fainted comes back from a revival with no tint and no indicator")
+{
+    u32 battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
+
+    STREAM
+    {
+        StartBattle();
+        ReplayStream_Tera(REPLAY_SIDE_NEAR, TYPE_FAIRY);
+        ReplayStream_Hp(REPLAY_SIDE_NEAR, 0);
+        ReplayStream_Faint(REPLAY_SIDE_NEAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_NEAR, 1, 100, REPLAY_STATUS_NONE);
+        ReplayStream_MaxHp(REPLAY_SIDE_NEAR, 0, 100, 50);
+        ReplayStream_Withdraw(REPLAY_SIDE_NEAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_NEAR, 0, 50, REPLAY_STATUS_NONE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(nearMon->hp, 50);
+        EXPECT_EQ(GetActiveGimmick(battler), GIMMICK_NONE);
+        EXPECT(GetIndicator(battler)->invisible);
+        EXPECT(ReplayTest_IsPaletteBlended(battler, 0, RGB_BLACK));
+    }
+}

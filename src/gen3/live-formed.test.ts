@@ -89,13 +89,14 @@ describe(
       expect(backs(opsOf(stream))).toEqual([backNear])
     })
 
-    // The faint's cry is that of the party's species, so a change before it would be heard, and the
-    // stream's order rules take no FORM_CHANGE where no Pokémon is out.
-    it('leaves a fainted one in its forme', () => {
+    // The faint's cry is that of the party's species, so a change before it would be heard. The page
+    // writes it behind the faint, from the request (live-fainted-forme.test.ts, #271).
+    it('faints in its forme and turns back behind the faint', () => {
       const p1 = [{ ...blade('Shadow Sneak'), level: 1 }, bench()]
       const { stream } = played({ p1, p2: foe('Flamethrower') }, [['move 1', 'move 1']])
-      expect(opsOf(stream).map(({ op }) => op)).toContain('faint')
-      expect(backs(opsOf(stream))).toEqual([])
+      const ops = opsOf(stream)
+      expect(backs(ops)).toEqual([{ side: 'near', species: SHIELD, before: 'choose' }])
+      expect(ops.findIndex(({ op }) => op === 'faint')).toBeLessThan(ops.findLastIndex(isBack))
     })
 
     it('leaves alone a Pokémon that stands in its own species as it leaves', () => {

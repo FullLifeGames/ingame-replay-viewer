@@ -56,13 +56,10 @@ export const maxHp = (side: BattlerPosition): Instruction => ({
   hp: 400,
 })
 export const together = (count: number): Instruction => ({ op: 'together', count })
-export const formChange = (side: BattlerPosition): Instruction => ({
-  op: 'formChange',
-  side,
-  species: 1051,
-  look: 'change',
-  lasting: false,
-})
+export const formChange = (
+  side: BattlerPosition,
+  look: 'change' | 'none' = 'change',
+): Instruction => ({ op: 'formChange', side, species: 1051, look, lasting: false })
 export const showMon = (side: BattlerPosition): Instruction => ({ op: 'showMon', side })
 export const illusionOff = (side: BattlerPosition): Instruction => ({
   op: 'illusionOff',

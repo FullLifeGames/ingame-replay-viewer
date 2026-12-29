@@ -41,6 +41,15 @@ function off(lines: readonly string[], held: string, active = true, fainted = fa
   return [...compareParty('near', game, party).differences]
 }
 
+/** Whether the game may hold `held` for the only foe, which the request shows fainted as
+ * `species`, after the lines of the player's own side in `log`, taken as the foe's. */
+function fitsFoe(log: readonly string[], species: string, held: string): boolean {
+  const request = { side: { pokemon: [member(species, true, true)] } } as never
+  const lines = log.join('\n').replaceAll('|p1', '|p2')
+  const party = partyOf('far', [{ species }], request, lines)
+  return compareParty('far', [{ ...read(held, 0), maxHp: 100 }], party).differences.length === 0
+}
+
 const OTHER = ['near slot 1 (Aegislash): another species in the game']
 
 describe('a forme of the battle in the check of a party (#259)', () => {
@@ -60,12 +69,18 @@ describe('a forme of the battle in the check of a party (#259)', () => {
     expect(off([IN, BLADE, SHIELD], 'Aegislash-Blade')).toEqual(OTHER)
   })
 
-  // The game keeps it: the stream turns a Pokémon back where it leaves alive.
-  it('stays with a fainted one until it comes in again', () => {
-    expect(off([IN, BLADE, FAINT], 'Aegislash-Blade', true, true)).toEqual([])
-    expect(off([IN, BLADE, FAINT], 'Aegislash', true, true)).toEqual(OTHER)
-    expect(off([IN, BLADE, FAINT, OUT], 'Aegislash-Blade', false, true)).toEqual([])
+  // The page turns the player's own back by the request (#271).
+  it('ends with the faint of one of the player’s', () => {
+    expect(off([IN, BLADE, FAINT], 'Aegislash', true, true)).toEqual([])
+    expect(off([IN, BLADE, FAINT], 'Aegislash-Blade', true, true)).toEqual(OTHER)
+    expect(off([IN, BLADE, FAINT, OUT], 'Aegislash', false, true)).toEqual([])
     expect(off([IN, BLADE, FAINT, OUT, IN], 'Aegislash-Blade')).toEqual(OTHER)
+  })
+
+  // Nothing turns a foe back in the game.
+  it('stays with a fainted foe', () => {
+    expect(fitsFoe([IN, BLADE, FAINT], 'Aegislash', 'Aegislash-Blade')).toBe(true)
+    expect(fitsFoe([IN, BLADE, FAINT], 'Aegislash', 'Aegislash')).toBe(false)
   })
 
   it('gives way to a lasting one', () => {
@@ -80,25 +95,23 @@ describe('a forme of the battle in the check of a party (#259)', () => {
   })
 
   // Showdown takes a Terastallized forme back at the faint, with a silent `detailschange` that
-  // names no position. The game keeps it.
-  it('stays where the request takes a Terastallized one back at its faint', () => {
+  // names no position. The page follows the request for the player's own (#271), and the game keeps
+  // a foe's.
+  it('ends where the request takes a Terastallized one back at its faint', () => {
     const lines = [
       '|switch|p1a: Morpeko|Morpeko-Hangry, L88, F, tera:Electric|154/245',
       '|faint|p1a: Morpeko',
+      '|detailschange|p1: Morpeko|Morpeko, L88, F|[silent]',
     ]
-    const back = '|detailschange|p1: Morpeko|Morpeko, L88, F|[silent]'
-    const held = (log: readonly string[], game: string) => {
-      const members = [member('Morpeko', true, true)]
-      const request = { side: { pokemon: members } } as never
-      const party = partyOf('near', [{ species: 'Morpeko' }], request, log.join('\n'))
+    const held = (game: string) => {
+      const request = { side: { pokemon: [member('Morpeko', true, true)] } } as never
+      const party = partyOf('near', [{ species: 'Morpeko' }], request, lines.join('\n'))
       return compareParty('near', [read(game, 0)], party).differences
     }
-    const other = ['near slot 1 (Morpeko): another species in the game']
-    expect(held([...lines, back], 'Morpeko-Hangry')).toEqual([])
-    expect(held([...lines, back], 'Morpeko')).toEqual(other)
-    expect(held(lines, 'Morpeko-Hangry')).toEqual(other)
-    const again = '|switch|p1a: Morpeko|Morpeko, L88, F, tera:Electric|100/245'
-    expect(held([...lines, back, again], 'Morpeko-Hangry')).toEqual(other)
+    expect(held('Morpeko')).toEqual([])
+    expect(held('Morpeko-Hangry')).toEqual(['near slot 1 (Morpeko): another species in the game'])
+    expect(fitsFoe(lines, 'Morpeko', 'Morpeko-Hangry')).toBe(true)
+    expect(fitsFoe(lines, 'Morpeko', 'Morpeko')).toBe(false)
   })
 
   it('counts in a random battle too', () => {

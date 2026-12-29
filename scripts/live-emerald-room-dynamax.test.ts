@@ -75,6 +75,22 @@ describe('the Dynamax of a whole battle', () => {
     expect(bookedOf({ ...sent, choice: 'move 1|4' })[0]).not.toHaveProperty('gimmick')
   })
 
+  // Scene: a Dynamaxed Sylveon with Pixilate uses Hyper Voice. The request names Max Strike, by the
+  // move's own type, and the log writes the Max Move of the type that Pixilate gives it (#271).
+  it('names a Max Strike by the type that the Pokémon’s ability gives it', () => {
+    const sylveon = (ability: string) =>
+      ({
+        requestType: 'move',
+        rqid: 4,
+        active: [
+          { moves: [{ name: 'Hyper Voice', id: 'hypervoice' }], maxMoves: [{ id: 'maxstrike' }] },
+        ],
+        side: { pokemon: [{ ability }] },
+      }) as unknown as Protocol.Request
+    expect(madeIn(sylveon('pixilate'), 'move 1|4').name).toBe('Max Starfall')
+    expect(madeIn(sylveon('cutecharm'), 'move 1|4').name).toBe('Max Strike')
+  })
+
   it('is a check of Gen 8’s whole battle alone', () => {
     expect(wholeChecks(['max'])).toContain('gimmick')
     expect(wholeChecks([])).toEqual(WHOLE_CHECKS)

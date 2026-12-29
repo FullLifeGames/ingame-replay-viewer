@@ -355,3 +355,31 @@ REPLAY_TEST("A redraw of a healthbox that is hidden already hides its Mega mark 
         EXPECT(GetIndicator(battler)->invisible);
     }
 }
+
+// Showdown ends a Mega Evolution at the faint, so the mon that Revival Blessing brings back is the
+// species of its record with no mark (#271). MAX_HP is the revival.
+REPLAY_TEST("A Mega that fainted comes back from a revival in its own species with no mark")
+{
+    u32 battler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+
+    STREAM
+    {
+        StartBattle();
+        ReplayStream_MegaEvolve(REPLAY_SIDE_FAR, SPECIES_VENUSAUR_MEGA);
+        ReplayStream_Hp(REPLAY_SIDE_FAR, 0);
+        ReplayStream_Faint(REPLAY_SIDE_FAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 100, REPLAY_STATUS_NONE);
+        ReplayStream_MaxHp(REPLAY_SIDE_FAR, 0, 100, 50);
+        ReplayStream_Withdraw(REPLAY_SIDE_FAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 0, 50, REPLAY_STATUS_NONE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(farMon->species, SPECIES_VENUSAUR);
+        EXPECT_EQ(farMon->hp, 50);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES), SPECIES_VENUSAUR);
+        EXPECT_EQ(GetActiveGimmick(battler), GIMMICK_NONE);
+        EXPECT(GetIndicator(battler)->invisible);
+    }
+}

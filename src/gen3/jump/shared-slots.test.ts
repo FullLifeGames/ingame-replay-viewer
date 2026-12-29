@@ -114,6 +114,17 @@ describe('a Dynamax or a Tera taken under a disguise', () => {
     ])
   })
 
+  it('ends at the faint of the one that took it, and of no other', () => {
+    expect(gimmicks(tera('nearRight'), hp('nearRight', 0), faint('nearRight'))[0]).toEqual([
+      undefined,
+      undefined,
+    ])
+    expect(gimmicks(dynamax, hp('nearRight', 0), faint('nearRight'))[0]).toEqual([
+      'dynamax',
+      undefined,
+    ])
+  })
+
   it('goes with its Pokémon through Ally Switch', () => {
     expect(gimmicks(tera('nearRight'), allySwitch('near'), off('near'))).toEqual([
       [undefined, undefined],

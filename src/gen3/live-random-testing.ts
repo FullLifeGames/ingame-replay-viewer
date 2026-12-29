@@ -188,10 +188,11 @@ class Near {
   }
 
   /** In the second turn of a Dynamax of the player's, a reload of the Showdown tab, which sends the
-   * log and the request again, leaves the game the same party and the same Pokémon in place. */
+   * log and the request again, leaves the game the same party and the same Pokémon in place. The page
+   * stays, and with it who came in since the first request. */
   private rejoin(): void {
     const battle = this.game.messages.p1.reduce(receive, NO_BATTLE)
-    const script = new LiveScripts().at(battle)
+    const script = this.scripts.at(battle)
     if (!secondDynamaxTurn(battle.log) || script === undefined || this.stream === undefined) return
     const part = nextPart(this.stream, script, battle.request)
     this.rejoins += 1

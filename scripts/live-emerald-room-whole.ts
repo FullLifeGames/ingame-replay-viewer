@@ -6,6 +6,7 @@
 // both parties as the game holds them at each menu (#261). Pure.
 import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
+import { Dex as Sim } from '@pkmn/sim'
 
 import { gimmickShown } from './live-emerald-practice-verdict.ts'
 import { pickVerdict } from './live-emerald-room-checks.ts'
@@ -39,6 +40,32 @@ export function requestFaults(first: Protocol.Request, request: Protocol.Request
   ]
 }
 
+/** The part of an ability in @pkmn/sim's data that changes a move's type; its types leave it out. */
+interface Retyping {
+  readonly onModifyType?: (this: object, move: { type: string }, pokemon: object) => void
+}
+
+/** Whether `move` is a Max Move that does damage: not Max Guard, and no G-Max Move. */
+const isMaxAttack = ({ isMax, category }: ReturnType<typeof Dex.moves.get>): boolean =>
+  isMax === true && category !== 'Status'
+
+/** The Max Move of the type that the ability of `member` gives a Max Strike, as Pixilate does.
+ * Showdown's request names it by the base move's type, and the log by the changed one, so the
+ * ability's own hook in @pkmn/sim changes the type here. Max Guard is of the same type and stays. */
+function retyped(id: string, member: Protocol.Request.Pokemon | undefined): string {
+  const max = Dex.moves.get(id)
+  if (!isMaxAttack(max) || max.type !== 'Normal') return max.name
+  const ability = Sim.abilities.get(member?.ability ?? member?.baseAbility ?? '') as Retyping
+  const move = { id: max.id, name: max.name, type: 'Normal', flags: max.flags }
+  const battle = { activeMove: { isMax: true }, effect: {} }
+  ability.onModifyType?.call(battle, move, { volatiles: { dynamax: {} } })
+  const typed = Dex.moves.all().find((each) => isMaxAttack(each) && each.type === move.type)
+  return typed?.name ?? max.name
+}
+
+/** The member in place `place`, which the request lists first. */
+const memberAt = ({ side }: Protocol.Request, place: number) => side?.pokemon[place]
+
 /** The Max Move that `word` picks: the request lists a move under its own name, and the log writes
  * the Max Move once the Dynamax is on. */
 function maxMoveOf(request: Protocol.Request, word: string, place: number): string | undefined {
@@ -47,7 +74,7 @@ function maxMoveOf(request: Protocol.Request, word: string, place: number): stri
   const active = request.active[place]
   if (gimmick !== 'max' && active?.canDynamax === true) return undefined
   const max = active?.maxMoves?.[Number(at) - 1]
-  return max === undefined ? undefined : Dex.moves.get(max.id).name
+  return max === undefined ? undefined : retyped(max.id, memberAt(request, place))
 }
 
 /** What `word` picks in `request` for its `place`, by the names of Showdown's log. */

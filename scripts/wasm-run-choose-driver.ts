@@ -42,7 +42,7 @@ export const chooseLimits = (menus: number): ChooseLimits => ({
 })
 
 /** The frames a run keeps after the battle finished, before its last frame. */
-export const AFTER_END = 30
+const AFTER_END = 30
 /** The frames after the first menu ended at which the near box is kept: it no longer bounces. */
 const HP_SHOT_AFTER = 20
 /** The name of that frame. */

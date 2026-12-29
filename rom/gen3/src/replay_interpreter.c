@@ -343,7 +343,8 @@ static void Replay_RunBattle(void)
     sReplay.at += REPLAY_INSTRUCTION_HEADER_SIZE + instruction[1];
 }
 
-// After the outro: the screen stays black and nothing runs in the battle's main loop.
+// After the outro: the screen stays black, or a live battle's last picture, and nothing runs in the
+// battle's main loop.
 static void Replay_Hold(void)
 {
 }
@@ -373,7 +374,7 @@ static bool32 Op_End(const volatile u8 *operands, u32 step)
     if (sReplay.end == REPLAY_EXIT_AT_END)
         gBattleMainFunc = Replay_Exit;
     else
-        Replay_StartOutro(operands[0], sReplay.facts.positionsOutAtEnd);
+        Replay_StartOutro(operands[0], sReplay.facts.positionsOutAtEnd, Replay_IsLive(sReplay.stream));
     return TRUE;
 }
 

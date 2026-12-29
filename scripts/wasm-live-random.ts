@@ -12,6 +12,8 @@ import type { Protocol } from '@pkmn/protocol'
 
 import { sideOf } from '../src/gen3/stream/format.ts'
 import type { Instruction } from '../src/gen3/stream/instructions.ts'
+import { speciesIn } from '../src/live/true-log.ts'
+import { stepOf } from '../src/live/truth.ts'
 import type { Side } from '../src/script/types.ts'
 import { randomBattle, type RandomPair } from './live-random-teams.ts'
 import { dynamaxScenes } from './wasm-live-dynamax-scenes.ts'
@@ -94,23 +96,52 @@ export function arrivedIn(log: string): string[] {
 
 type Poses = readonly (string | undefined)[]
 
+/** The species that each far place shows at the end of `log`, by the last send-in there, and for
+ * each disguise that a `|replace|` line ended, in the log's order, the species it showed and its
+ * own. */
+export function farPlaces(log: string) {
+  const shown: (string | undefined)[] = []
+  const ended: (readonly [string, string])[] = []
+  for (const line of log.split('\n')) {
+    const [, kind, ident = '', details] = line.split('|')
+    const step = stepOf(line, 'p2')
+    if (step?.kind === 'swap') {
+      ;[shown[step.place], shown[step.to]] = [shown[step.to], shown[step.place]]
+    } else if (step?.kind === 'in') shown[step.place] = speciesIn(details)
+    else if (kind === 'replace' && ident.startsWith('p2')) {
+      const place = 'abc'.indexOf(ident.charAt(2))
+      const [as, own] = [shown[place], speciesIn(details)]
+      if (as !== undefined) ended.push([as, own])
+      shown[place] = own
+    }
+  }
+  return { shown, ended }
+}
+
 /** The parties of one random battle, without Team Preview. */
 export class RandomJudge {
   /** The species of each near party slot: the rows of the first request. */
   readonly near: readonly string[]
   /** The foes whose slot holds what a disguise left there. */
   private readonly stale = new Set<string>()
+  /** The ended disguises of the log that were noted. */
+  private noted = 0
 
   constructor(first: Protocol.Request) {
     this.near = (first.side?.pokemon ?? []).map(({ speciesForme }) => speciesForme)
   }
 
-  /** After each step of the simulator: under a disguise the numbers of Zoroark stand in another
-   * slot than its own, so both slots are off until their Pokémon is in as itself. */
-  note(far: Protocol.Request | undefined, poses: Poses): void {
+  /** After each step of the simulator, or at each menu with the `log`: under a disguise the numbers
+   * of Zoroark stand in another slot than its own, so both slots are off until their Pokémon is in
+   * as itself. A fainted one that stays on the field has not come in again (#271). A disguise that
+   * came and went between two menus shows in the log's `|replace|` line alone. */
+  note(far: Protocol.Request | undefined, poses: Poses, log = ''): void {
     const members = far?.side?.pokemon ?? []
-    members.forEach(({ active, speciesForme }, place) => {
-      if (active && poses[place] === undefined) this.stale.delete(baseOf(speciesForme))
+    const { ended } = farPlaces(log)
+    for (const species of ended.slice(this.noted).flat()) this.stale.add(baseOf(species))
+    this.noted = ended.length
+    members.forEach(({ active, fainted, speciesForme }, place) => {
+      if (active && !fainted && poses[place] === undefined) this.stale.delete(baseOf(speciesForme))
     })
     poses.forEach((shown, place) => {
       const real = members[place]?.speciesForme

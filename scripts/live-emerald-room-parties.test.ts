@@ -173,6 +173,56 @@ describe('the judge of both parties of a whole battle (#261)', () => {
     ])
   })
 
+  // Scene (#271): in a double Mienshao fainted at p2b and stays there without a replacement, while
+  // Zoroark stands disguised as Mienshao at p2a. A hit ends the disguise, and Mienshao's slot in
+  // the game keeps Zoroark's numbers.
+  const FALLEN: Row = { species: 'Mienshao', level: 80, condition: '0 fnt', active: true }
+  const FOX: Row = {
+    species: 'Zoroark',
+    level: 80,
+    condition: '19/100',
+    active: true,
+    ability: 'illusion',
+  }
+  const DISGUISED = [
+    '|switch|p2a: Mienshao|Mienshao, L80|100/100',
+    '|switch|p2b: Mienshao|Mienshao, L80|100/100',
+    '|faint|p2b: Mienshao',
+  ]
+  const REVEALED = [...DISGUISED, '|replace|p2a: Zoroark|Zoroark, L80']
+  const foxGame = (log: string[], mienshao: string): Game => ({
+    rows: { far: [FOX, FALLEN] },
+    log,
+    far: [
+      mon('Mienshao', 80, mienshao),
+      ...(log === REVEALED ? [mon('Zoroark', 80, '19/100')] : []),
+      ...Array.from({ length: log === REVEALED ? 4 : 5 }, () => mon('Mienshao', 80, '100/100')),
+    ],
+  })
+  const atMenus = (...games: Game[]): string[] => {
+    const judge = new PartiesJudge()
+    games.forEach((game, at) => {
+      judge.compare({ number: at + 1, turn: at + 1 }, seen(game, at + 1))
+    })
+    return judge.faults(games.map((_, at) => at + 1))
+  }
+
+  it('leaves out a fainted foe in whose slot a disguise’s numbers stand', () => {
+    expect(atMenus(foxGame(DISGUISED, '19/100'), foxGame(REVEALED, '19/100'))).toEqual([])
+  })
+
+  it('learns of a disguise that came and went between two menus', () => {
+    expect(atMenus(foxGame(REVEALED, '19/100'))).toEqual([])
+  })
+
+  it('misses a fainted foe with HP where no disguise was', () => {
+    const log = ['|switch|p2a: Mienshao|Mienshao, L80|100/100', '|faint|p2a: Mienshao']
+    const hurt = foxGame(DISGUISED, '19/100').far
+    expect(faultsOf({ rows: { far: [FALLEN] }, log, far: hurt ?? [] })).toEqual([
+      'menu 1 (turn 3): far slot 1 (Mienshao): HP 19 in the game, 0 in Showdown’s request',
+    ])
+  })
+
   it('reads sample teams with Team Preview by their sets', () => {
     const species = (rows: readonly Row[]) => rows.map((row) => ({ species: row.species }))
     const judge = new PartiesJudge({ near: species(NEAR), far: species(FAR) })

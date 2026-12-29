@@ -101,6 +101,22 @@ describe('a party that no Team Preview lists (#258)', () => {
     expect(far(hurt, { stale }).differences).toHaveLength(1)
   })
 
+  // Scene (#271): Gogoat fainted and stays on the field without a replacement while a disguise
+  // poses as it. Its slot keeps the disguise's numbers, so the mark stays.
+  it('keeps the mark of a fainted Pokémon that is still on the field', () => {
+    const judge = new RandomJudge({ side: { pokemon: [] } } as never)
+    const active = true
+    const fallen = member('Gogoat', { active, fainted: true, hp: 0 })
+    const fox = member('Zoroark', { active })
+    const at = (pokemon: Member[]) => ({ side: { pokemon } }) as never
+    const marked = () => [...(judge.party('far', at([fox, fallen]), '', []).stale ?? [])]
+    judge.note(at([fox, fallen]), ['Gogoat', undefined])
+    judge.note(at([fox, fallen]), [])
+    expect(marked()).toContain('Gogoat')
+    judge.note(at([fox, { ...fallen, fainted: false }]), [])
+    expect(marked()).not.toContain('Gogoat')
+  })
+
   it('takes the foes’ slots in the order the log showed them', () => {
     const log = [
       '|switch|p1a: Gogoat|Gogoat, L88, F|1/1',

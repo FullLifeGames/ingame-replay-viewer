@@ -9,22 +9,30 @@ import { EMERALD } from './emerald-words'
 /** The lines while the game goes to the battle's turn out of sight. */
 const ON_THE_WAY: ReadonlySet<string> = new Set([EMERALD.catchingUp, EMERALD.catchingUpWaits])
 
+/** The line once the game has played all of a stream in sight. */
+function playedLine(ended: boolean, waits: boolean, plays: string): string {
+  if (ended) return EMERALD.ended
+  return waits && plays === EMERALD.playing ? EMERALD.waits : plays
+}
+
 /** The line while the game plays `stream` so far, with `going` the turn it goes to out of sight,
  * `plays` for a turn in sight and `played` the instructions it has played. A stream that ends with
- * PART_END waits for the other player's pick (#265). In sight the line says so once the game has
- * played all of it, so that it gives no KO away while the move still plays. A battle that is over
- * says so also while the game is on its way, since no pick is left to make. */
+ * PART_END waits for the other player's pick (#265), and one that ends the battle is over. In sight
+ * the line says so once the game has played all of it, so that it gives no KO away while the move
+ * still plays (#271). A battle that is over says so at once while the game is on its way, since no
+ * pick is left to make. */
 export function playingLine(
   stream: LiveStream | undefined,
   going: number | undefined,
   plays: string,
   played: number,
 ): string {
-  if (stream?.ended === true) return EMERALD.ended
+  const ended = stream?.ended === true
   const waits = stream?.whole.at(-1)?.op === 'partEnd'
-  if (going !== undefined) return waits ? EMERALD.catchingUpWaits : EMERALD.catchingUp
-  const stands = waits && played >= stream.whole.length
-  return stands && plays === EMERALD.playing ? EMERALD.waits : plays
+  if (going === undefined)
+    return played >= (stream?.whole.length ?? Infinity) ? playedLine(ended, waits, plays) : plays
+  if (ended) return EMERALD.ended
+  return waits ? EMERALD.catchingUpWaits : EMERALD.catchingUp
 }
 
 export class StatusLine {
@@ -86,10 +94,11 @@ export class StatusLine {
   }
 
   /** The game shows its opening, or the turn it went to, so the line of its start gives way to
-   * `line`, which says whether the battle is over by now. A game that has played up to a wait
-   * takes the wait's `line` in place of the line of a turn in sight. */
+   * `line`, which says whether the battle is over by now. A game that has played up to a wait or
+   * the end takes that `line` in place of the line of a turn in sight. */
   opens(line: string, owned: boolean): void {
-    const stands = this.under === EMERALD.playing && line === EMERALD.waits
+    const stands =
+      this.under === EMERALD.playing && (line === EMERALD.waits || line === EMERALD.ended)
     if (!stands && this.under !== EMERALD.starting && !ON_THE_WAY.has(this.under)) return
     this.tell(line, owned)
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { checkScenes, report } from './wasm-live-report.ts'
+import { checkLastFrame, checkScenes, report } from './wasm-live-report.ts'
 import type { LiveResult } from './wasm-live-run.ts'
 
 const EVERY = { moves: 9, switches: 2, forced: 1, teras: 1, bag: 1, locked: 1, refused: 1 }
@@ -45,5 +45,24 @@ describe('the module’s run over its scenes (#230)', () => {
 
   it('says how many positions on the field were compared (#251, #252)', () => {
     expect(report(result(EVERY))).toContain('the 48 positions on the field equal the requests’ too')
+  })
+})
+
+describe('the picture after the end (#271)', () => {
+  const frame = (...pixels: number[]) => ({ width: 2, height: 1, rgb: Uint8Array.from(pixels) })
+  const [black, field] = [frame(0, 0, 0, 0, 0, 0), frame(0, 0, 0, 8, 0, 0)]
+  const check = (last: typeof black) => () => {
+    checkLastFrame('near', new Map([['final', last]]))
+  }
+
+  it('fails the run by name where the last frame is of one colour', () => {
+    expect(check(black)).toThrow('near: the last frame is of one colour')
+    expect(check(field)).not.toThrow()
+  })
+
+  it('fails a run that kept no last frame', () => {
+    expect(() => {
+      checkLastFrame('near', new Map())
+    }).toThrow('near: the run kept no last frame')
   })
 })

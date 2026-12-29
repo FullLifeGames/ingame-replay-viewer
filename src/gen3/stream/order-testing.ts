@@ -94,6 +94,25 @@ export const ORDER_CASES: readonly OrderCase[] = [
     refused: noneOut(5, 'FORM_CHANGE', 'far left'),
   },
   {
+    name: 'a FORM_CHANGE with no look after a FAINT, then a SWITCH_IN pass',
+    instructions: [...LEADS, faint('far'), formChange('far', 'none'), switchIn('far')],
+  },
+  {
+    name: 'a FORM_CHANGE with a look after a FAINT is refused',
+    instructions: [...LEADS, faint('far'), formChange('far')],
+    refused: noneOut(5, 'FORM_CHANGE', 'far left'),
+  },
+  {
+    name: 'a FORM_CHANGE with no look after a WITHDRAW is refused',
+    instructions: [...LEADS, { op: 'withdraw', side: 'far' }, formChange('far', 'none')],
+    refused: noneOut(5, 'FORM_CHANGE', 'far left'),
+  },
+  {
+    name: 'a FORM_CHANGE with no look at a position never filled is refused',
+    instructions: [intro, sendOut('near'), formChange('far', 'none')],
+    refused: noneOut(3, 'FORM_CHANGE', 'far left'),
+  },
+  {
     name: 'a SHOW_MON after a WITHDRAW is refused',
     instructions: [...LEADS, { op: 'withdraw', side: 'near' }, showMon('near')],
     refused: noneOut(5, 'SHOW_MON', 'near left'),
