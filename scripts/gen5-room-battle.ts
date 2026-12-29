@@ -33,7 +33,7 @@ import {
 } from './live-room-game.ts'
 import type { RoomOptions } from './gen5-room-options.ts'
 import type * as RoomPicks from './gen5-room-picks.ts'
-import type { RoomReport } from './gen5-room-report.ts'
+import { ranCore, type RoomReport } from './gen5-room-report.ts'
 import type { RoomShots } from './gen5-room-shots.ts'
 import { heardIn, noDevice, readSamples, settledSound, type SoundState } from './gen5-room-sound.ts'
 
@@ -58,6 +58,8 @@ export interface RoomRun {
   /** How often a frame loaded our page so far. */
   readonly loads: () => number
   readonly deadline: number
+  /** The page was built with our own core. */
+  readonly ownCore: boolean
   /** The path of the game file, under a name of ours. */
   readonly dump: string
 }
@@ -185,6 +187,8 @@ export async function startGame(run: RoomRun, room: string, asks: boolean): Prom
   await waitFor("the room's page with its port", () => game.locator('#room-back').isEnabled())
   if (asks) await pickFile(run, game)
   await started(game, asks)
+  const { ok, saw } = ranCore(await hook(game).figures(), run.ownCore)
+  report.check('core', ok, `${room}: ${saw}`)
   report.note(`${room}: the first picture ${seconds(pressed)} after the press`)
   const sound = await openSound(run, game)
   log(`the sound: ${JSON.stringify(sound)}`)

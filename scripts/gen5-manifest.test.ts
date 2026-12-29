@@ -6,6 +6,7 @@ import {
   type Component,
   isListed,
   isServedSitePath,
+  OWN_CORE_FILE,
   OWN_FILES,
   SITE_FILES,
 } from './gen5-manifest'
@@ -191,6 +192,15 @@ describe('the manifest', () => {
         'build',
       ])
     }
+  })
+
+  // Scene (#266): our own build of the core comes from the same sources as the published one.
+  it('gives our own core the components of the published one', () => {
+    const published = SITE_FILES.find((file) => file.path === 'data/cores/melonds-wasm.data')
+    expect(OWN_CORE_FILE).toEqual({
+      path: '/gen5-core/melonds-wasm.data',
+      components: published?.components,
+    })
   })
 
   // Scene: the save is the game's bytes from our play (review U-e), not code under MIT alone.

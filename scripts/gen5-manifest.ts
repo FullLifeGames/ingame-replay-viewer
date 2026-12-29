@@ -5,7 +5,7 @@
 // (scripts/gen5-requests.ts). The page's own files are described as rules in OWN_FILES. Each
 // component's notice files stand in scripts/gen5-notices.ts, its source's pin in
 // scripts/gen5-pins.ts.
-import { UNPACKER_PATH } from '../src/gen5/unpacker.ts'
+import { OWN_CORE_PATH, UNPACKER_PATH } from '../src/gen5/unpacker.ts'
 import { type Notice, NOTICES } from './gen5-notices.ts'
 import {
   BUILD_SOURCE,
@@ -213,6 +213,11 @@ const LOCALES = ['af-FR', 'ar-AR', 'ben-BEN', 'de-GER', 'el-GR', 'es-ES', 'fa-AF
   .map((code) => served(`data/localization/${code}.json`, ['emulatorjs'], 'locale'))
 
 export const SITE_FILES: readonly SiteFile[] = [...LOGGED, ...OTHER_CORES, ...LOCALES]
+
+/** Our own build of the plain core (scripts/gen5-core-build.ts, #266), which the servers answer
+ * outside the site where the build machine holds one. It comes from the published core's
+ * sources. */
+export const OWN_CORE_FILE = { path: OWN_CORE_PATH, components: CORE } as const
 
 /** The viewer's repository: the page's own source, under the MIT licence of its LICENSE. */
 export const VIEWER_REPOSITORY = 'https://github.com/FullLifeGames/ingame-replay-viewer'

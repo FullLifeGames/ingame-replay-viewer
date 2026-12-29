@@ -27,6 +27,7 @@ import { nearClientAt } from '../../gen5/jump-run.ts'
 import { MAIN_RAM_SIZE, MAIN_RAM_START, type MainRamFacts } from '../../gen5/main-ram.ts'
 import { pageSettings, runnableSettings } from '../../gen5/pacing.ts'
 import { saveName, saveQueryProblem } from '../../gen5/save-file.ts'
+import { coreSentence } from '../../gen5/unpacker.ts'
 import { LIVE_PAGE_PATH } from '../practice/live-names.ts'
 import { fetchBuildFiles } from './build-load.ts'
 import { wireControls } from './controls.ts'
@@ -54,9 +55,10 @@ import { ramHook, readFacts } from './ram-hook.ts'
 import { replayControls } from './replay-controls.ts'
 import type { Picked } from './replay-pick.ts'
 import { replayPlayer } from './replay-player.ts'
+import { failedStart } from './room-watch.ts'
 import { fetchSave, wrapGameManager } from './save-load.ts'
 import { turnsView } from './turns-view.ts'
-import { calibrate, calibrationLine, type Rates, watchSpeed } from './speed.ts'
+import { calibrate, calibrationLine, speedMeter, watchSpeed } from './speed.ts'
 import { dumpRefusal } from './wrong-file.ts'
 
 const statusLine = document.querySelector<HTMLElement>('#status')
@@ -66,7 +68,6 @@ const settings = runnableSettings(asked, window.isSecureContext)
 // The lines the page writes say other words in Showdown's battle room (#247).
 const words = wordsHere(window)
 const pacing = { capped: true, vsync: settings.vsync }
-let rates: Rates = { fps5: undefined, fps60: undefined }
 let started = false
 let calibration: Calibration | undefined
 let facts: MainRamFacts | undefined
@@ -89,7 +90,8 @@ const ram = ramHook(
   () => facts,
 )
 const frames = frameHook(manager, ram.ram)
-wrapRuntime(frames.preMainLoop)
+const speed = speedMeter(() => manager()?.getFrameNum())
+wrapRuntime(frames.preMainLoop, speed.loop)
 wrapGameManager(
   window,
   () => save,
@@ -115,6 +117,7 @@ const overGame = cover(
     picture: frames.picture,
     sound: soundFor(),
     capped: () => pacing.capped,
+    opened: speed.open,
   }),
 )
 
@@ -169,7 +172,8 @@ function gameStarted(): void {
   started = true
   // Live play's own line stays (#185).
   if (live === undefined) {
-    say(`Black 2 is running on the ${window.gen5.core()} core.`)
+    const core = emulator.core()
+    if (core) say(coreSentence(core, settings.core))
     // After the start's own line, so that a turn pressed while the game loaded and one past the
     // end are said and stay (#223). The turn in the field and a cover asked for come only now.
     player.started()
@@ -178,12 +182,22 @@ function gameStarted(): void {
   overGame.started()
   const box = document.querySelector<HTMLInputElement>('#uncapped')
   if (box) box.disabled = false
-  watchSpeed(window.gen5.frames, (latest, line) => {
-    rates = latest
+  watchSpeed(window.gen5.frames, (line) => {
     show('#speed', line)
   })
 }
-const emulator = emulatorStart(settings, gameStarted, isLive)
+const emulator = emulatorStart(
+  settings,
+  {
+    started: gameStarted,
+    watchPauses: speed.watchPauses,
+    failed: failedStart(say, () => room),
+    fetcher: (url) => fetch(url),
+    webgl2: () => document.createElement('canvas').getContext('webgl2') !== null,
+    store: () => localStorage,
+  },
+  isLive,
+)
 const aboveGame = document.querySelector<HTMLElement>('#above-game')
 if (aboveGame) aboveGame.hidden = !isLive
 const panel = isLive ? livePanel(words) : undefined
@@ -221,9 +235,11 @@ window.gen5 = pageHook({
   status: () => statusLine?.textContent ?? '',
   started: () => started,
   settings,
+  core: emulator.core,
   pacing,
   calibration: () => calibration,
-  rates: () => rates,
+  seen: speed.seen,
+  layout: () => room?.layout() ?? chosenLayout(),
   queueSave: (bytes) => {
     save = bytes
   },
@@ -232,6 +248,13 @@ window.gen5 = pageHook({
   ram: ram.hook,
   frames: frames.calls,
 })
+
+/** The layout of a page in a tab of its own, where the emulator's menu chooses it. */
+function chosenLayout(): 'top' | 'stacked' | 'side' {
+  const chosen = window.EJS_emulator?.getSettingValue?.('melonds_screen_layout')
+  if (chosen === 'Top Only') return 'top'
+  return chosen === 'Left/Right' ? 'side' : 'stacked'
+}
 
 /** Fetches the save the address names, if any; false, with the sentence said, when there is none
  * to load, so the emulator does not start. */

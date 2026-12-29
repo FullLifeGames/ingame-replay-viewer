@@ -4,7 +4,9 @@
 // Saves (#78) answer from the saves folder alone, by a name src/gen5/save-file.ts allows, the
 // fetched site (#79) only the files scripts/gen5-manifest.ts lists as served, /source/ only
 // the archives it names (scripts/gen5-sources.ts places them), and /gen5-build/ the two files of
-// build/gen5/ that the page reads (src/gen5/build-files.ts, #111).
+// build/gen5/ that the page reads (src/gen5/build-files.ts, #111), and /gen5-core/ our own build of
+// the core alone (scripts/gen5-core-build.ts, #266), which the built page holds beside the licences
+// page that describes it (scripts/gen5-own-core.ts).
 // scripts/gen5-serve.ts (Vite, for the shot script) and scripts/gen5-built.ts (the built page,
 // for the user's own check) import it. Showdown's client's server (scripts/live-client-serve.ts,
 // #185) sends its files through sendFile with answers of its own.
@@ -14,6 +16,7 @@ import { extname, isAbsolute, join, normalize, relative, sep } from 'node:path'
 
 import { BUILD_FILES, BUILD_PREFIX } from '../src/gen5/build-files.ts'
 import { isSaveName, SAVES_PREFIX } from '../src/gen5/save-file.ts'
+import { OWN_CORE_PATH } from '../src/gen5/unpacker.ts'
 import { archiveName, isServedSitePath, isSourceArchive, type Source } from './gen5-manifest.ts'
 
 /** Where the fetched EmulatorJS site answers on both servers. */
@@ -173,6 +176,14 @@ export function buildFileFor(url: string, folders: BuildFolders): string | undef
   return name === BUILD_FILES.routine ? folders.routineJson : undefined
 }
 
+/** The folder of our own core's one path, which both servers mount. */
+export const OWN_CORE_PREFIX = OWN_CORE_PATH.slice(0, OWN_CORE_PATH.lastIndexOf('/') + 1)
+
+/** Our own build of the core for its one path; undefined for any other path. */
+export function ownCoreFileFor(url: string, ownCore: string): string | undefined {
+  return decodedPath(url) === OWN_CORE_PATH ? ownCore : undefined
+}
+
 /** The folders the built server answers from. */
 export interface ServedFolders extends BuildFolders {
   built: string
@@ -182,8 +193,8 @@ export interface ServedFolders extends BuildFolders {
 }
 
 /** The built page's file for a request: SITE_PREFIX from the fetched site, SAVES_PREFIX from the
- * saves, SOURCE_PREFIX from the source archives, BUILD_PREFIX from the build files, the rest from
- * the built page. */
+ * saves, SOURCE_PREFIX from the source archives, BUILD_PREFIX from the build files, OWN_CORE_PREFIX
+ * our own core alone, the rest from the built page. */
 export function fileFor(url: string, folders: ServedFolders): string | undefined {
   const path = decodedPath(url)
   if (path === undefined) return undefined
@@ -191,6 +202,8 @@ export function fileFor(url: string, folders: ServedFolders): string | undefined
   if (path.startsWith(SAVES_PREFIX)) return savesFileFor(url, folders.saves)
   if (path.startsWith(SOURCE_PREFIX)) return sourceFileFor(url, folders.sources)
   if (path.startsWith(BUILD_PREFIX)) return buildFileFor(url, folders)
+  if (path.startsWith(OWN_CORE_PREFIX))
+    return ownCoreFileFor(url, join(folders.built, OWN_CORE_PATH))
   return inFolder(folders.built, path.replace(/^\/+/, ''))
 }
 
@@ -209,7 +222,8 @@ export function sendFile(
       'Content-Type': 'text/plain',
       'Cache-Control': 'no-store',
     })
-    res.end(`${answers.name}: no ${path}`)
+    const make = path === OWN_CORE_PATH ? '; node scripts/gen5-core-build.ts makes it' : ''
+    res.end(`${answers.name}: no ${path}${make}`)
     return
   }
   const type = answers.types[extname(file)] ?? 'application/octet-stream'

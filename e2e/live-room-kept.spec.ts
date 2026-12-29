@@ -51,6 +51,7 @@ test.afterAll(async () => {
 const nameButton = ({ game }: RoomPage) =>
   game.getByRole('button', { name: 'Black 2', exact: true })
 const panel = ({ game }: RoomPage) => game.locator('#room-kept')
+const keptWords = ({ game }: RoomPage) => game.locator('#room-kept-line')
 const forget = ({ game }: RoomPage) => game.getByRole('button', { name: 'Forget the game file' })
 
 /** The next battle: the page around the frame loads again, and its frame with it. */
@@ -77,7 +78,7 @@ test('keeps the picked file and takes it at the next battle without a press', as
   await playsByItself(room)
 
   await nameButton(room).click()
-  await expect(panel(room).locator('p')).toHaveText(keptLine('Black 2'))
+  await expect(keptWords(room)).toHaveText(keptLine('Black 2'))
   await expect(forget(room)).toBeVisible()
   await expect(room.game.getByRole('link', { name: 'Licences' })).toBeVisible()
   await page.keyboard.press('Escape')
@@ -93,7 +94,7 @@ test('asks again after "Forget the game file", while the game plays on', async (
   await startGame(room)
   await nameButton(room).click()
   await forget(room).click()
-  await expect(panel(room).locator('p')).toHaveText(forgottenLine('Black 2'))
+  await expect(keptWords(room)).toHaveText(forgottenLine('Black 2'))
   await expect(forget(room)).toBeHidden()
   await expect(room.game.locator('#game canvas')).toBeVisible()
   expect((await fake(room)).gain).toBe(0.5)
@@ -112,7 +113,7 @@ test('offers no "Forget" while the game still loads from the kept file', async (
   await hearBattle(room.page, battleTo(1).messages)
   await expect(nameButton(room)).toBeEnabled()
   await nameButton(room).click()
-  await expect(panel(room).locator('p')).toHaveText(keptLine('Black 2'))
+  await expect(keptWords(room)).toHaveText(keptLine('Black 2'))
   await expect(forget(room)).toBeHidden()
   // The loader has run: it marks the game's box.
   await expect(room.game.locator('#game')).toHaveAttribute('tabindex', '-1', { timeout: 30_000 })
@@ -180,7 +181,7 @@ test('plays on and says so in the panel where the write fails', async ({ page })
   const room = await openRoom(page, showdown.origin)
   await startGame(room)
   await nameButton(room).click()
-  await expect(panel(room).locator('p')).toHaveText(notKeptLine('Black 2'))
+  await expect(keptWords(room)).toHaveText(notKeptLine('Black 2'))
   await expect(forget(room)).toBeHidden()
   await nextBattle(room)
   await expect(room.game.locator('#room-pick')).toBeVisible()

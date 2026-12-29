@@ -20,6 +20,12 @@ export const GEN5_PATHS = {
   madeSaves: `${REPO}/build/gen5/saves`,
   /** The page as Vite builds it, for the user's own check (scripts/gen5-built.ts). */
   built: `${REPO}/build/gen5/page`,
+  /** The core as scripts/gen5-core-build.ts builds it (#266): its checkouts, a folder for each
+   * build, and the one file the servers answer. Never committed. */
+  core: `${REPO}/build/gen5/core`,
+  ownCore: `${REPO}/build/gen5/core/melonds-wasm.data`,
+  /** Emscripten at the release that built EmulatorJS's core. */
+  emsdk: `${REPO}/.cache/gen5/emsdk`,
   frames: `${REPO}/build/gen5/frames`,
   /** States saved at the route's marks (src/gen5/route.ts), never committed or served. */
   states: `${REPO}/build/gen5/states`,

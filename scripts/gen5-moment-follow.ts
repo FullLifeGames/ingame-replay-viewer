@@ -30,6 +30,7 @@ export const hook = (page: Pick<Page, 'evaluate'>) => ({
       ;(globalThis as unknown as Gen5Global).gen5.queueRun(queued)
     }, plan),
   runReport: () => page.evaluate(() => (globalThis as unknown as Gen5Global).gen5.runReport()),
+  figures: () => page.evaluate(() => (globalThis as unknown as Gen5Global).gen5.figures()),
   uncapped: (on = true) =>
     page.evaluate((fast) => {
       ;(globalThis as unknown as Gen5Global).gen5.uncapped(fast)

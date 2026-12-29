@@ -2,16 +2,20 @@
 // the real game (#247): Showdown, its client at both windows' addresses, and the page server with the
 // built Gen 5 page. Plain Node loads this module too (scripts/gen5-room-run.ts), so nothing here
 // imports the sample teams.
+import { existsSync } from 'node:fs'
 import { request, type Server } from 'node:http'
+import { join } from 'node:path'
 
 import type { BrowserContext } from '@playwright/test'
 import { build } from 'vite'
 
 import { startBuiltServer, writeUnpackerScript } from '../scripts/gen5-built.ts'
+import { placeOwnCore } from '../scripts/gen5-own-core.ts'
 import { GEN5_PATHS } from '../scripts/gen5-paths.ts'
 import { prepareEmerald } from '../scripts/live-emerald-build.ts'
 import { emeraldFolders } from '../scripts/live-emerald-files.ts'
 import { buildLivePages, type Live, LIVE_FOLDERS, startLive } from '../scripts/live-serve.ts'
+import { OWN_CORE_PATH } from '../src/gen5/unpacker.ts'
 import { ADDON_SCRIPT, LIVE_PAGE_PATH } from '../src/web/practice/live-names.ts'
 import { ROOM_QUERY } from '../src/web/live/room-port.ts'
 
@@ -31,6 +35,8 @@ export interface RoomStack {
   readonly page: string
   /** The add-on as the page server hands it out there. */
   readonly script: string
+  /** The Gen 5 page holds our own core. */
+  readonly ownCore: boolean
 }
 
 interface StackOptions {
@@ -92,13 +98,15 @@ export async function startRoomStack({
     build: { outDir: built, emptyOutDir: true },
   })
   await writeUnpackerScript(built)
+  placeOwnCore(built)
   await buildLivePages(folder)
   const addresses = { also, alsoClient }
   const served = { host: false, ports: PORTS, seed: 5, folder, gen5Folder: built, ...addresses }
   const live = await startLive({ ...served, ...(await emeraldPage(folder, emerald)) })
   const options = { host: false, port: PORTS.page }
   const pages = await startBuiltServer(options, { ...GEN5_PATHS, built }, live.routes)
-  return { live, pages, page: pageAt(host), script: await servedAddon(host) }
+  const ownCore = existsSync(join(built, OWN_CORE_PATH))
+  return { live, pages, page: pageAt(host), script: await servedAddon(host), ownCore }
 }
 
 export async function stopRoomStack({ live, pages }: Pick<RoomStack, 'live' | 'pages'>) {

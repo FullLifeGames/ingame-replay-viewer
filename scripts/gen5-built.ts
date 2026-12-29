@@ -19,6 +19,7 @@ import { build } from 'vite'
 import { UNPACKER_ENTRY, UNPACKER_SCRIPT } from '../src/gen5/unpacker.ts'
 import { fileFor, ISOLATION, sendFile, type ServedFolders } from './gen5-files.ts'
 import { readLicencesInput, writeLicencesPage } from './gen5-licences-read.ts'
+import { placeOwnCore } from './gen5-own-core.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 import { checkedOrigin } from './live-addon.ts'
 
@@ -126,8 +127,8 @@ export async function writeUnpackerScript(dir: string): Promise<void> {
 }
 
 /** Builds the page into GEN5_PATHS.built with Vite's build and none of the repository's config,
- * writes the unpacker's script beside it, then the licences page from the pinned sources
- * (scripts/gen5-licences-read.ts); without them it stops. */
+ * writes the unpacker's script and our own core beside it, then the licences page from the pinned
+ * sources (scripts/gen5-licences-read.ts); without them it stops. */
 export async function buildGen5Page(): Promise<void> {
   const licences = readLicencesInput(GEN5_PATHS.sources)
   await build({
@@ -138,6 +139,7 @@ export async function buildGen5Page(): Promise<void> {
     build: { outDir: GEN5_PATHS.built, emptyOutDir: true },
   })
   await writeUnpackerScript(GEN5_PATHS.built)
+  placeOwnCore(GEN5_PATHS.built)
   writeLicencesPage(GEN5_PATHS.built, licences)
 }
 
