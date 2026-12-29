@@ -169,3 +169,66 @@ export function watchFrame(): void {
 /** Whether the frame showed since `watchFrame` began to look. */
 export const frameShowed = (s: Page): Promise<boolean> =>
   s.evaluate(() => (globalThis as unknown as { irvShowed: boolean }).irvShowed)
+
+/** What the watch saw since its start: the browser's frames with our frame in sight and Showdown's
+ * buttons under the scene, the buttons that ours lay over then, by the window's height, and the
+ * sizes our frame had at those frames. */
+export interface Watched {
+  frames: number
+  covered: string[]
+  boxes: string[]
+}
+
+/** Runs in Showdown's page, with `crossingFrame` handed on: looks at each of the browser's frames,
+ * after the add-on's own look at it. */
+function watchingButtons(id: string, crossing: (id: string) => string[]): void {
+  interface Shown {
+    getBoundingClientRect(): Box
+  }
+  const scope = globalThis as unknown as {
+    irvWatched: Watched
+    innerHeight: number
+    document: { querySelector(selector: string): Shown | null }
+    getComputedStyle(element: Shown): { visibility: string }
+    requestAnimationFrame(look: () => void): void
+  }
+  const { document } = scope
+  scope.irvWatched = { frames: 0, covered: [], boxes: [] }
+  const underScene = (): boolean => {
+    const scene = document.querySelector(`#room-${id} .battle`)?.getBoundingClientRect()
+    const words = document.querySelector(`#room-${id} .battle-controls .whatdo`)
+    if (scene === undefined || words === null) return false
+    return words.getBoundingClientRect().top >= scene.top + scene.height
+  }
+  const note = (frame: Shown) => {
+    const watched = scope.irvWatched
+    watched.frames += 1
+    for (const text of crossing(id)) watched.covered.push(`${String(scope.innerHeight)}: ${text}`)
+    const { width, height } = frame.getBoundingClientRect()
+    const box = `${String(Math.round(width))} x ${String(Math.round(height))}`
+    if (!watched.boxes.includes(box)) watched.boxes.push(box)
+  }
+  const look = () => {
+    const frame = document.querySelector('#irv-room')
+    if (frame !== null && scope.getComputedStyle(frame).visibility === 'visible' && underScene()) {
+      note(frame)
+    }
+    scope.requestAnimationFrame(look)
+  }
+  scope.requestAnimationFrame(look)
+}
+
+/** Watches Showdown's buttons under our frame from now on; once per page. */
+export const watchButtons = ({ s, room }: RoomWindow) =>
+  s.evaluate(
+    `(${watchingButtons.toString()})(${JSON.stringify(room)}, ${crossingFrame.toString()})`,
+  )
+
+/** What `watchButtons` saw since the last call. */
+export const buttonsWatched = ({ s }: Pick<RoomWindow, 's'>): Promise<Watched> =>
+  s.evaluate(() => {
+    const scope = globalThis as unknown as { irvWatched: Watched }
+    const saw = scope.irvWatched
+    scope.irvWatched = { frames: 0, covered: [], boxes: [] }
+    return saw
+  })

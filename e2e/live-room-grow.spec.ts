@@ -13,10 +13,9 @@ import { clientFlow } from '../scripts/gen5-live-practice-client.ts'
 import { CLIENT_PATHS } from '../scripts/live-client.ts'
 import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
-import type { Box } from '../src/web/addon/room-place.ts'
 import { ROOM_QUERY } from '../src/web/live/room-port.ts'
 import { pickFile } from './live-room-page.ts'
-import { covered, crossingFrame, seen } from './live-room-seen.ts'
+import { buttonsWatched, covered, seen, watchButtons } from './live-room-seen.ts'
 import {
   atPreview,
   button,
@@ -76,58 +75,6 @@ function slowPorts([query, ms]: readonly [string, number]): void {
 const slowly = (context: BrowserContext) =>
   context.addInitScript(slowPorts, [ROOM_QUERY, SLOW_MS] as const).then(() => undefined)
 
-/** What the watch saw since its start: the browser's frames with our frame in sight and Showdown's
- * buttons under the scene, and the buttons that ours lay over then, by the window's height. */
-interface Watched {
-  frames: number
-  covered: string[]
-}
-
-/** Runs in Showdown's page, with `crossingFrame` handed on: looks at each of the browser's frames,
- * after the add-on's own look at it. */
-function watchButtons(id: string, crossing: (id: string) => string[]): void {
-  interface Shown {
-    getBoundingClientRect(): Box
-  }
-  const scope = globalThis as unknown as {
-    irvWatched: Watched
-    innerHeight: number
-    document: { querySelector(selector: string): Shown | null }
-    getComputedStyle(element: Shown): { visibility: string }
-    requestAnimationFrame(look: () => void): void
-  }
-  const { document } = scope
-  scope.irvWatched = { frames: 0, covered: [] }
-  const underScene = (): boolean => {
-    const scene = document.querySelector(`#room-${id} .battle`)?.getBoundingClientRect()
-    const words = document.querySelector(`#room-${id} .battle-controls .whatdo`)
-    if (scene === undefined || words === null) return false
-    return words.getBoundingClientRect().top >= scene.top + scene.height
-  }
-  const look = () => {
-    const frame = document.querySelector('#irv-room')
-    if (frame !== null && scope.getComputedStyle(frame).visibility === 'visible' && underScene()) {
-      const watched = scope.irvWatched
-      watched.frames += 1
-      for (const text of crossing(id)) watched.covered.push(`${String(scope.innerHeight)}: ${text}`)
-    }
-    scope.requestAnimationFrame(look)
-  }
-  scope.requestAnimationFrame(look)
-}
-
-const watch = ({ s, room }: RoomPlayer) =>
-  s.evaluate(`(${watchButtons.toString()})(${JSON.stringify(room)}, ${crossingFrame.toString()})`)
-
-/** What the watch saw since the last call. */
-const watched = ({ s }: RoomPlayer): Promise<Watched> =>
-  s.evaluate(() => {
-    const scope = globalThis as unknown as { irvWatched: Watched }
-    const saw = scope.irvWatched
-    scope.irvWatched = { frames: 0, covered: [] }
-    return saw
-  })
-
 /** Brings the window to `height` in steps of `by` px, each shown for some of the browser's frames. */
 async function growTo({ s }: RoomPlayer, height: number, by: number): Promise<void> {
   for (let now = LOW + by; now <= height; now += by) {
@@ -164,14 +111,14 @@ for (const client of ['old', 'new'] as const satisfies readonly Client[]) {
     await atStacked(player)
     await s.setViewportSize({ width: WIDTH, height: LOW })
     await onScene(player, true, 'both screens in the low window')
-    await watch(player)
+    await watchButtons(player)
     for (const by of [GROWN - LOW, 10]) {
       await test.step(`in steps of ${String(by)} px`, async () => {
         await growTo(player, GROWN, by)
         await topOnScene(player, 'the top screen in the grown window')
         // Past the page's answer.
         await s.waitForTimeout(2 * SLOW_MS)
-        const saw = await watched(player)
+        const saw = await buttonsWatched(player)
         process.stdout.write(
           `${client} client, ${String(by)} px: ${String(saw.frames)} frames of the browser's\n`,
         )
@@ -180,7 +127,7 @@ for (const client of ['old', 'new'] as const satisfies readonly Client[]) {
         expect(await covered(player)).toEqual([])
         await s.setViewportSize({ width: WIDTH, height: LOW })
         await onScene(player, true, 'the low window again')
-        await watched(player)
+        await buttonsWatched(player)
       })
     }
     await leave(player)
