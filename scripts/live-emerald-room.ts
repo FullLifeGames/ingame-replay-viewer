@@ -1,17 +1,18 @@
 // The run with the real Emerald in Showdown's battle room (#248), `npm run live:emerald -- --room`:
-// one browser with two windows from the start page, yours with the add-on and your friend's without,
-// in Showdown's own client on the local server. Red challenges Blue to Gen 9 OU, presses "Play in
-// Emerald" at Team Preview and picks the game file. The game's first menu is measured over a minute
-// at 1x, then come the turns (live-emerald-room-turns.ts), the end, a second battle from the kept
-// file and, for the sound's counts of the worker's way, the page in a tab of its own
+// one browser with two windows from the start page, yours with the add-on and your friend's
+// without, in Showdown's own client on the local server. Red challenges Blue to Gen 9 OU, presses
+// "Play in Emerald" at Team Preview and picks the game file. The game's first menu is measured over
+// a minute at 1x, then come the turns (live-emerald-room-turns.ts), the end, a second battle from
+// the kept file and, for the sound's counts of the worker's way, the page in a tab of its own
 // (live-emerald-room-end.ts). The report names each check; a miss gives exit 1.
 //
 // With --whole the run is one battle instead, played at random by both sides until it has a winner
 // (live-emerald-room-whole-turns.ts, #258).
 //
 // With --reload <turn> it is one battle with a reload of Red's Showdown tab at that turn's menu
-// (live-emerald-room-reload.ts, #260). With --held it is one battle that stands at held knock-outs
-// (live-emerald-room-held.ts, #265).
+// (live-emerald-room-reload.ts, #260), with --picked after a pick on Showdown that Blue leaves
+// standing (live-emerald-room-picked.ts, #270). With --held it is one battle that stands at held
+// knock-outs (live-emerald-room-held.ts, #265).
 //
 // With --https the proxy of the runs stands before Showdown's client and our page. Firefox runs
 // with a window, under `xvfb-run` and `LIBGL_ALWAYS_SOFTWARE=1`; its sound is judged where the
@@ -48,6 +49,7 @@ import {
   figureLine,
   figuresOf,
   HELD_RUN,
+  PICKED_RUN,
   RELOAD_RUN,
   soundVerdict,
   tabLines,
@@ -208,9 +210,10 @@ async function battles(run: EmeraldRun, tabs: Tabs, { way, stack }: Start): Prom
     const { whole, reload, held } = way
     if (held === true) await oneBattle(run, playHeld, HELD_FOE)
     else if (whole === true) await oneBattle(run, playWhole)
-    else if (reload !== undefined)
-      await oneBattle(run, (battle, menu) => playReload(battle, menu, reload, turnsOf(run)))
-    else {
+    else if (reload !== undefined) {
+      const at = { turn: reload, picked: way.picked === true }
+      await oneBattle(run, (battle, menu) => playReload(battle, menu, at, turnsOf(run)))
+    } else {
       const first = await firstBattle(run, way.https)
       const second = await lastBattle(run, first)
       await workerWay(run, tabs, stack.page, second)
@@ -260,11 +263,12 @@ async function windowsIn(
 }
 
 /** What the report must hold of the run. */
-function checksOf({ format }: RunOptions, { https, whole, reload, held }: RoomWay) {
+function checksOf({ format }: RunOptions, { https, whole, reload, held, picked }: RoomWay) {
   const offers = runFormat(format)
   if (held === true) return HELD_RUN
   if (whole === true) return wholeChecks(offers.gimmicks)
-  return reload === undefined ? wantedChecks(https, offers.doubles, offers) : RELOAD_RUN
+  if (reload === undefined) return wantedChecks(https, offers.doubles, offers)
+  return picked === true ? PICKED_RUN : RELOAD_RUN
 }
 
 /** Plays the run in the battle room; the exit code. */

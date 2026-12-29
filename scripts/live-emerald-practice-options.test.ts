@@ -53,6 +53,16 @@ describe('the options of the run in the battle room (#248)', () => {
     expect(of('--frames out --room --turns 2')).toThrow('--turns')
   })
 
+  // Scene: the pick stands on Showdown as the player reloads the tab (#270).
+  it('take a pick on Showdown before the reload', () => {
+    const picked = (args: string) => runOptions(args.split(' ')).room?.picked
+    expect(picked('--frames out --room --reload 3 --picked')).toBe(true)
+    expect(picked('--frames out --room --reload 3')).toBeUndefined()
+    const of = (args: string) => () => runOptions(args.split(' '))
+    expect(of('--frames out --room --picked')).toThrow('--picked needs --reload')
+    expect(of('--frames out --picked')).toThrow('--picked need --room')
+  })
+
   // Scene: the player reloads Showdown's tab in turn 4 (#260).
   it('take the turn of a reload', () => {
     const reload = (args: string) => runOptions(args.split(' ')).room?.reload

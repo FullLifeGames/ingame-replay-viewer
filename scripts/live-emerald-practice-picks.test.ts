@@ -5,6 +5,7 @@ import { Gen9Game } from '../src/gen3/live-sim-testing.ts'
 import { RELAY_KEYS, RELAY_VERSION } from '../src/live/relay.ts'
 import {
   catchingWords,
+  ownWords,
   doubleActorOf,
   foeTeamOf,
   hasEnded,
@@ -261,5 +262,12 @@ describe('the near side of a Random Battle (#258)', () => {
 describe('the status line on the way to a battle’s turn (#260)', () => {
   it('is the one of the battle room', () => {
     expect(catchingWords).toBe("Emerald is catching up. Pick on Showdown's buttons meanwhile.")
+  })
+})
+
+describe('the lines of a pick made on Showdown in the battle room (#270)', () => {
+  it('say that it stands on the way, and at a menu that a pick there replaces it', () => {
+    expect(ownWords.way).toBe('You picked on Showdown. Waiting for the other player.')
+    expect(ownWords.menu).toBe(`${ownWords.way} A pick here replaces it.`)
   })
 })
