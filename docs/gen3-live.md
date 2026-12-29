@@ -135,7 +135,7 @@ You reload the Showdown tab in turn 8 and press "Play in Emerald" again, or your
 - **The start** (`src/web/live/emerald-late.ts`). The game needs your party as it stood at your first request, and after a reload Showdown sends the newest one alone. The frame in the battle room keeps the first one in the tab (`first-kept.ts`). Without it the page builds the request from the log (`src/live/first-request.ts`), as Black 2's page does (`docs/gen5-backend.md`).
 - **The stream** (`src/gen3/live-late.ts`). The catch-up of the jump (`docs/jump.md`) takes the place of the turns before the newest one. Each foe that the log showed comes by its MON behind the intro. The game's last part corrects your bench from the request, as at each menu.
 - **What stops it.** The log can hide the first request: a Zoroark's disguise, two Pokémon with one name, a changed forme, an item it never names, copied moves other than a Ditto's. The page then says, for one, "Emerald cannot catch up with this battle, because your Zoroark's disguise hides who came in." It never guesses. With the kept request this did not happen in the battles we tried. Without it, it happens in some battles, most with random teams, and then lasts to the battle's end.
-- **What looks different.** After the catch-up a benched member's moves show their full PP until it comes in, since no request lists them. With a forced switch or a revival open at the reload, the Pokémon in place shows full PP too, since that request lists no moves. A Pokémon locked into its move shows 1 of 1 PP at that first menu. The rest is in `docs/jump.md`, "What does not come back, or looks different".
+- **What looks different.** The PP stay right after a reload: your bench and a Pokémon locked into its move show what Showdown has, counted from the battle log ("What works"). The rest is in `docs/jump.md`, "What does not come back, or looks different".
 
 ## In the battle room
 
@@ -181,7 +181,7 @@ Gen 9 singles and doubles with Team Preview, also where you bring part of the te
 - Revival Blessing: after the turn's lines the game's own list for reviving opens, and the page says "Pick the Pokémon to revive in the game." A on a fainted Pokémon picks it. B does nothing there, and neither does A on a Pokémon that has not fainted.
 - National Dex's Return and Frustration, and Eevee's Extreme Evoboost, which also plays in a replay.
 - A recharge turn: Emerald says that the Pokémon must recharge and opens the menu, and any move passes the turn.
-- A move the Pokémon is locked into shows the PP last seen, less one. Against Pressure the number is one too high on the first locked turn.
+- PP as Showdown has them, also on your bench and for a move the Pokémon is locked into. Showdown's request shows them for the Pokémon in place alone, so for the others the page takes the PP it saw last, less what the battle log has spent since, with Pressure, Spite and Leppa Berry (`src/live/spent-pp.ts`). One limit: the log names a Max Move or a Z-Move and not the move behind it. Of two moves that make the same one, such as two status moves under Max Guard, the page counts the first until a request shows both.
 - Join my battle waits two hours for a battle. The battle it took plays to its end, however long that takes.
 - A second battle on the same page, after the first one's result and with the same dump.
 - The result: the page holds its line until the game has played the last turn, so Join opens only then.

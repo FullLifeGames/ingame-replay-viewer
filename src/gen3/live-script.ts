@@ -5,6 +5,7 @@
 // no Team Preview, whose members the backend finds by those names, and one where a member of the
 // player's party has Illusion. In every other battle the log's own names tell each member already.
 import type { LiveBattle } from '../live/battle'
+import { spentPp, type SpentPp } from '../live/spent-pp'
 import { speciesIn, trueLog } from '../live/true-log'
 import { lateTruth, type Member, type Truth, truthAfter, truthOf } from '../live/truth'
 import { buildBattleScript } from '../script/build'
@@ -12,11 +13,13 @@ import type { BattleScript } from '../script/events'
 import type { TeamMember } from '../script/types'
 import { startOrder } from './live-pick'
 
-/** A battle script with the disguises of the player's own side. */
+/** A battle script with the disguises of the player's own side and the PP they spent. */
 export interface PosedScript extends BattleScript {
   /** By the log line of an entry of the player's that Illusion disguises: the row of the member it
    * shows in the first request's list. */
   readonly poses?: ReadonlyMap<number, number>
+  /** What the log has spent of each member's PP, by its index in the team of this script. */
+  readonly spent?: SpentPp
 }
 
 /** The details of a send-in's line without the Tera Type. */
@@ -114,8 +117,11 @@ export class LiveScripts {
 
   private scriptOf({ log, player }: LiveBattle): PosedScript {
     const { truth } = this
-    if (truth === undefined) return buildBattleScript(log, player)
+    if (truth === undefined) {
+      return { ...buildBattleScript(log, player), spent: spentPp(log, player) }
+    }
     const { log: named, poses } = trueLog(truth, log)
-    return posed(buildBattleScript(named, player), log, { members: truth.members, poses })
+    const script = posed(buildBattleScript(named, player), log, { members: truth.members, poses })
+    return { ...script, spent: spentPp(named, player) }
   }
 }

@@ -11,12 +11,11 @@ import type { Protocol } from '@pkmn/protocol'
 
 import type { PlacePick } from '../live/answer'
 import { followOrder } from '../live/party'
-import type { BattleScript } from '../script/events'
 import type { Fallback } from './fallbacks'
 import { chooseOf } from './live-choose'
 import { arrivals } from './live-arrivals'
 import { benchRecords } from './live-bench'
-import { NO_PP_SEEN, ppAfter, type PpSeen } from './live-pp'
+import { countPp, NO_PP_SEEN, ppAfter, ppNow, type PpSeen } from './live-pp'
 import { partyRecords, withListed } from './live-sets'
 import type { PosedScript } from './live-script'
 import { inSlots, placesOf, slotOf } from './live-slots'
@@ -92,25 +91,42 @@ export interface Ask {
   readonly picks?: readonly PlacePick[]
 }
 
+/** What the log has spent of the party's moves, where `indexes` has the team index at each row of
+ * the request's list and `order` its party slot. */
+function countedIn(
+  request: Protocol.Request,
+  { gen, spent = () => [] }: PosedScript,
+  indexes: readonly number[],
+  order: readonly number[],
+) {
+  const members = (request.side?.pokemon ?? []).map(({ moves }, row) => {
+    return { slot: order[row] ?? row, index: indexes[row] ?? row, moves }
+  })
+  return countPp(members, spent, gen)
+}
+
 /** The page's own instructions at the end of a part, what the request shows of the bench that no
  * log line told, the records of the player's party that changed, the line and the menu `request`
  * opens, or PART_END where it says to wait, with the PP seen from that request on. `whole` holds the
  * part's instructions before them. */
 function asked(
   { start, whole, pp, listed }: LiveStream,
-  script: BattleScript,
+  script: PosedScript,
   request: Protocol.Request | undefined,
   { line = '', picks }: Ask,
 ): (Pick<LiveStream, 'pp' | 'listed'> & { own: Instruction[] }) | undefined {
   if (request === undefined) return undefined
   const { places } = placesOf(start, script)
-  const order = followOrder(places.order, script.events, 'near').map((index) =>
-    slotOf(places.brought, index),
-  )
-  const choose = chooseOf(request, order, { seen: pp, ...(picks === undefined ? {} : { picks }) })
+  const indexes = followOrder(places.order, script.events, 'near')
+  const order = indexes.map((index) => slotOf(places.brought, index))
+  const counted = countedIn(request, script, indexes, order)
+  const seen = ppAfter(pp, counted, request, order)
+  const now = ppNow(seen, counted)
+  const from = { pp: now, ...(picks === undefined ? {} : { picks }) }
+  const choose = chooseOf(request, order, from)
   if (choose === undefined && request.requestType !== 'wait') return undefined
-  const seen = ppAfter(pp, request, order)
-  const records = partyRecords(whole, { request, order, seen, gen: script.gen }, listed)
+  const read = { request, order, pp: now, gen: script.gen }
+  const records = partyRecords(whole, read, listed)
   const own: Instruction[] = [
     ...benchRecords(start.tables, whole, request, order),
     ...records.instructions,

@@ -56,7 +56,7 @@ describe('a request with more than four moves (#230)', () => {
 })
 
 describe('a turn that repeats a move (#230)', () => {
-  it('prints why before the menu of a recharge turn, with the PP last seen', () => {
+  it('prints why before the menu of a recharge turn, with the PP that Showdown has', () => {
     const page = facing(['Hyper Beam', 'Splash'])
     page.picks('move', 0)
     page.play('move 1', 'move 1')
@@ -65,7 +65,8 @@ describe('a turn that repeats a move (#230)', () => {
       text: expect.stringContaining('must recharge. Any move passes this turn.') as string,
     })
     expect(menuOf(page)).toMatchObject({ op: 'choose' })
-    expect(firstPlace(page)).toEqual(placed('Hyper Beam', 8, 8))
+    // The request of a recharge turn shows none: the log says that Hyper Beam spent one (#271).
+    expect(firstPlace(page)).toEqual(placed('Hyper Beam', 7, 8))
   })
 
   it('shows a locked move with the PP last seen less one', () => {

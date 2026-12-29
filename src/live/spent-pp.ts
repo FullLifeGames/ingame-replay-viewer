@@ -102,7 +102,7 @@ function madeFrom(standIn: Move, moves: readonly Move[]): number {
 }
 
 /** What the log `log` of `player`'s battle has spent. */
-export function spentPp(log: string, player: Player): SpentPp {
+export function spentPp(log: string, player: Player = 'p1'): SpentPp {
   const battle = newBattle()
   const totals: Totals = new Map()
   for (const line of readLines(log)) {

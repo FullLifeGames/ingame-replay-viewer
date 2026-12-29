@@ -1,5 +1,6 @@
 // A battle of @pkmn/sim for the specs of a late start (#260): at each request of the player's the
 // stream of a page that comes to the battle there, beside the one of a page that played along.
+import { Dex } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
 import { firstBattle, isLate } from '../live/first-request'
@@ -10,7 +11,9 @@ import type { BattleState, PlaceState, SlotState } from './jump/battle-state'
 import { beginLive, type LivePart, type LiveStream, nextPart } from './live'
 import { type LatePart, lateLive } from './live-late'
 import { LiveScripts } from './live-script'
+import type { Instruction } from './stream/instructions'
 import { checkOrder } from './stream/order'
+import { moveOf } from './tables/lookup'
 
 const move = (request: Protocol.Request | undefined): Protocol.MoveRequest | undefined =>
   request?.requestType === 'move' ? request : undefined
@@ -85,12 +88,38 @@ function heldBy({ start, whole }: LiveStream) {
 
 type Held = ReturnType<typeof heldBy>
 
-/** The stats and moves of the party. No PP: a late page has a benched member's in full, and the PP
- * of the ones in place are compared in the CHOOSE. */
-const setsOf = ({ whole }: LiveStream) =>
+/** By the expansion's number, what a move's Max Move goes by: Max Guard for a status move, else its
+ * type. */
+const MAX_MOVES: ReadonlyMap<number, string> = new Map(
+  Dex.moves
+    .all()
+    .filter(({ isMax, isZ }) => !isMax && !isZ)
+    .flatMap(({ name, category, type }) => {
+      const { number, fallback } = moveOf(name)
+      return fallback ? [] : [[number, category === 'Status' ? 'Max Guard' : type] as const]
+    }),
+)
+
+type Places = Extract<Instruction, { op: 'set' }>['moves']
+
+/** The PP of the moves that a Gen 8 log does not tell apart, as Max Moves, summed. */
+function byMaxMove(moves: Places) {
+  const sums: Record<string, number> = {}
+  for (const { move, pp } of moves) {
+    const key = MAX_MOVES.get(move) ?? String(move)
+    sums[key] = (sums[key] ?? 0) + pp
+  }
+  return sums
+}
+
+/** The stats and moves of the party, with their PP; in Gen 8 by Max Move. */
+const setsOf = ({ whole, translated }: LiveStream) =>
   Array.from({ length: 6 }, (_, slot) => {
     const set = whole.findLast((one) => one.op === 'set' && one.slot === slot)
-    return set?.op === 'set' ? [set.stats, set.moves.map(({ move }) => move)] : undefined
+    if (set?.op !== 'set') return undefined
+    const { stats, moves } = set
+    if (translated?.script.gen !== 8) return [stats, moves]
+    return [stats, moves.map(({ move, maxPp }) => [move, maxPp]), byMaxMove(moves)]
   })
 
 /** Each record that a MON brought, with its level and its look, by the foe's slot. A slot holds
