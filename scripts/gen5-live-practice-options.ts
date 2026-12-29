@@ -14,6 +14,7 @@ import {
   FORMAT_LABELS,
   PRACTICE_FORMAT,
   type PRACTICE_FORMATS,
+  PRACTICE_RANDOM_FORMATS,
 } from '../src/web/practice/live-names.ts'
 import { type ClientChoice, parseClient } from './gen5-live-practice-driver.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
@@ -42,8 +43,12 @@ export function roomOf(value: string, format: PracticeFormat): PracticeRoom {
   return { n, id, background: roomBackground(id, format) }
 }
 
-/** The formats Black 2's practice run plays: Gen 5 OU and its Doubles OU (#199). */
-export const BLACK2_FORMATS = [PRACTICE_FORMAT, DOUBLES_FORMAT] as const
+/** Gen 5's Random Battle, for which Showdown draws the teams (#269). */
+const RANDOM_FORMAT = 'gen5randombattle'
+
+/** The formats Black 2's practice run plays: Gen 5 OU, its Doubles OU (#199) and its Random
+ * Battle (#269). */
+export const BLACK2_FORMATS = [PRACTICE_FORMAT, DOUBLES_FORMAT, RANDOM_FORMAT] as const
 export type Black2Format = (typeof BLACK2_FORMATS)[number]
 
 /** `--format`'s value; Gen 5 OU when none is given. Throws on any other. */
@@ -52,7 +57,7 @@ export function parseFormat(value: string | undefined): Black2Format {
   const known = BLACK2_FORMATS.find((each) => each === format)
   if (known === undefined) {
     throw new RangeError(
-      `gen5-live-practice: --format takes ${PRACTICE_FORMAT} or ${DOUBLES_FORMAT}, not "${format}"`,
+      `gen5-live-practice: --format takes ${BLACK2_FORMATS.join(' or ')}, not "${format}"`,
     )
   }
   return known
@@ -69,11 +74,20 @@ function wholeOf(option: string, value: string): number {
   return n
 }
 
-/** The player's side: the team's place in the list of all the sample teams, and the lead's place
- * in the team. */
+/** The player's side: the team's place in the stand-in's list, and the lead's place in the team;
+ * no lead where the battle asks for none. */
 export interface PracticeSide {
   readonly at: number
-  readonly lead: number
+  readonly lead: number | readonly []
+}
+
+/** The random format's side: its entry stands behind the `teams` sample teams in the stand-in's
+ * list, and it takes no team and no lead. */
+function randomSide(teams: number, team: number, lead: string | undefined): PracticeSide {
+  if (team !== 1 || lead !== undefined) {
+    throw new RangeError(`gen5-live-practice: ${RANDOM_FORMAT} takes no --team and no --lead`)
+  }
+  return { at: teams + PRACTICE_RANDOM_FORMATS.indexOf(RANDOM_FORMAT), lead: [] }
 }
 
 /** The side `--team` and `--lead` name in `format`: the format's team number `team`, from 1, and
@@ -84,6 +98,7 @@ export function sideOf(
   team: number,
   lead: string | undefined,
 ): PracticeSide {
+  if (format === RANDOM_FORMAT) return randomSide(teams.length, team, lead)
   const own = teams.filter((each) => each.format === format)
   const chosen = own[team - 1]
   if (chosen === undefined) {

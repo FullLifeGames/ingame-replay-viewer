@@ -115,7 +115,8 @@ const SHOWDOWN_TABS: Record<
   ClientChoice,
   (origin: string, team: PackedTeam, places: TabPlaces) => ShowdownTab
 > = {
-  'stand-in': (origin, _team, { at, lead }) => standInTab(origin, at, [lead].flat()[0]),
+  'stand-in': (origin, _team, { at, lead }) =>
+    standInTab(origin, at, Array.isArray(lead) && lead.length === 0 ? null : [lead].flat()[0]),
   old: (origin, team, { lead }) => clientTab('old', origin, team, lead),
   new: (origin, team, { lead }) => clientTab('new', origin, team, lead),
 }

@@ -295,11 +295,12 @@ async function playerSide(options: PracticeOptions) {
   const runner = { configFile: false, logLevel: 'silent' } as const
   const lists = (await runnerImport<typeof LiveTeams>(path, runner)).module
   const side = sideOf(lists.PRACTICE_TEAMS, options.format, options.team, options.lead)
-  const packed = lists.packedTeams()[side.at]
+  const packed = lists.offeredTeams()[side.at]
   if (packed === undefined)
     throw new Error(`gen5-live-practice: no sample team in ${options.format}`)
-  const species = lists.PRACTICE_TEAMS[side.at]?.sets[side.lead]?.species ?? ''
-  log(`the player's team: ${packed.name}, ${species} leading`)
+  const lead = typeof side.lead === 'number' ? side.lead : undefined
+  const species = lead === undefined ? '' : lists.PRACTICE_TEAMS[side.at]?.sets[lead]?.species
+  log(`the player's team: ${packed.name}${species ? `, ${species} leading` : ''}`)
   return { side, packed }
 }
 
