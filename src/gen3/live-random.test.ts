@@ -144,6 +144,16 @@ const HEALING: readonly (readonly [scene: string, RandomPair, seed: number])[] =
   ['a double whose team holds Ho-Oh', 'revival', 3],
 ]
 
+// A reload of the Showdown tab sends the log and the newest request again to a page that holds who
+// came in from the first request on. A truth read from that newest request alone named seven.
+it('keeps the party through a reload late in a Dynamax under a disguise (#271)', () => {
+  const { format, teams } = randomBattle('ownZoroark8')
+  const run = playRandom(format, teams, 3)
+
+  expect(run.rejoins).toBeGreaterThan(0)
+  expect(run.differences).toEqual([])
+})
+
 describe('a random battle with a heal on the bench (#261)', () => {
   it.each(HEALING)('keeps the whole near side equal in %s', (_, pair, seed) => {
     const { format, teams } = randomBattle(pair)
