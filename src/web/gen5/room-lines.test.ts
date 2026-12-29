@@ -42,6 +42,17 @@ describe('the line that says where to pick', () => {
   })
 })
 
+// Scene: the player picks a scenery with the turn's menu open and the top screen alone (#273).
+describe('the line while a change of the scenery holds the menu', () => {
+  it('still says where to pick', () => {
+    const held: LiveProgress = { ...at('playing', 'turn'), changing: true }
+    expect(pickLine('top', held, true)).toBe(TURN_BELOW)
+    expect(pickLine('both', held, true)).toBe('')
+    const idle: LiveProgress = { ...at('playing'), changing: true }
+    expect(pickLine('top', idle, true)).toBe('')
+  })
+})
+
 // Scene: the player reloaded Showdown at turn 8 and pressed the button again (#260).
 describe('the lines while the game goes to the turn of a late battle', () => {
   it('sends the player to Showdown’s buttons in both views, through each run on the way', () => {

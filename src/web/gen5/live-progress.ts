@@ -43,8 +43,10 @@ export function isAtPick({ plan }: Running, report: RunReport): boolean {
 }
 
 /** Whether the open menu's battle moved on: the Showdown tab answered first. */
-export const isOutrun = ({ request, log }: Running, now: LiveBattle): boolean =>
-  now.log !== log || now.request?.rqid !== request?.rqid
+export const isOutrun = (
+  { request, log }: Running,
+  now: Pick<LiveBattle, 'log' | 'request'>,
+): boolean => now.log !== log || now.request?.rqid !== request?.rqid
 
 /** What the progress reads of the page's live play. */
 interface Standing {
@@ -77,12 +79,20 @@ export function waitsForPick(player: Standing): boolean {
   return runs && free && battle.battle.request?.requestType === 'wait'
 }
 
+/** The menu that a change of the scenery holds for its frames, while its request still waits for
+ * the pick: the page's lines ask for the pick all the same (#273). */
+function heldMenu(running: Running | undefined, battle: Pick<LiveBattle, 'log' | 'request'>) {
+  if (running?.kind !== 'scenery' || running.request === undefined) return {}
+  const menu = isOutrun(running, battle) ? undefined : menuOf(running.request)
+  return menu === undefined ? {} : { menu }
+}
+
 /** Where `player` stands once the entry ended: at a menu, or playing blocks. */
 function playing(player: Standing, builds: number): LiveProgress {
   const { running } = player
   const request = running?.request
   if (running === undefined || request === undefined || !player.atPick(running)) {
-    return { phase: 'playing', builds }
+    return { phase: 'playing', builds, ...heldMenu(running, player.battle.battle) }
   }
   const menu = menuOf(request)
   return { phase: 'menu', builds, rqid: request.rqid, ...(menu && { menu }) }
@@ -103,9 +113,9 @@ export function progressOf(player: Standing): LiveProgress {
 
 /** The scenery that stands, and whether a change to it is still on its way. */
 function sceneryOf(player: Standing): Pick<LiveProgress, 'scenery' | 'changing'> {
-  const { running } = player
+  const { running, stopped } = player
   const scenery = player.scenery.stands
-  const changing = running?.kind === 'scenery' && !player.atPick(running)
+  const changing = stopped === undefined && running?.kind === 'scenery' && !player.atPick(running)
   return { ...(scenery !== undefined && { scenery }), ...(changing && { changing }) }
 }
 

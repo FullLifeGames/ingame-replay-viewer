@@ -4,9 +4,11 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import type { BackgroundName } from '../../gen5/background'
+import { setOf } from '../../gen5/backend/live-testing'
 import type { entryRun } from '../../gen5/replay-run'
 import type { scenerySteps } from '../../gen5/scenery'
 import {
+  ADDRESSES,
   AT_MENU,
   atMenu,
   BEACH,
@@ -16,9 +18,12 @@ import {
   FIGHT,
   idle,
   inEntry,
+  NUMBERS,
+  ROOM_ID,
   WINTER,
 } from './live-scenery-testing'
-import { planNames as names } from './live-testing'
+import { enteringPage, memoryStore, planNames as names } from './live-testing'
+import { sceneryOption } from './scenery-option'
 
 vi.mock('../../gen5/replay-run', async (original) => {
   const run = await original<{ entryRun: typeof entryRun }>()
@@ -64,9 +69,9 @@ describe('a change at the game’s open menu', () => {
     page.choose(BEACH)
     expect(names(page.plans.at(-1))).toEqual(AT_MENU)
     expect(changedTo()).toBe(BEACH)
-    expect(page.live.progress()).toMatchObject({ phase: 'playing', changing: true })
+    expect(page.live.progress()).toMatchObject({ phase: 'playing', menu: 'turn', changing: true })
     page.atPick()
-    expect(page.live.progress()).toMatchObject({ phase: 'menu', rqid })
+    expect(page.live.progress()).toMatchObject({ phase: 'menu', menu: 'turn', rqid })
     expect(page.live.progress().changing).toBeUndefined()
     page.pick(FIGHT)
     expect(page.live.choices()).toEqual([{ press: 1, choice: `move 1|${String(rqid)}` }])
@@ -90,6 +95,8 @@ describe('a change at the game’s open menu', () => {
     const queued = page.plans.length
     page.turn('move 2')
     expect(page.plans).toHaveLength(queued)
+    // The pick is made, so the menu that the change holds asks for nothing.
+    expect(page.live.progress().menu).toBeUndefined()
     page.atPick()
     expect(names(page.plans.at(-1))).toContain('write close')
     expect(page.live.choices()).toEqual([])
@@ -100,6 +107,8 @@ describe('a change at the game’s open menu', () => {
     page.choose(BEACH)
     page.end('failed')
     expect(page.live.progress().phase).toBe('stopped')
+    expect(page.live.progress().changing).toBeUndefined()
+    expect(page.live.progress().menu).toBeUndefined()
   })
 })
 
@@ -133,12 +142,14 @@ describe('a choice while a turn plays', () => {
     page.choose(BEACH)
     page.choose(WINTER)
     expect(page.plans).toHaveLength(queued)
-    expect(page.own.takes()).toBe('after-turn')
+    // The menu closes first, so no turn plays yet and the change goes in behind the close.
+    expect(page.own.takes()).toBe('now')
     page.end()
     expect(names(page.plans.at(-1))).toEqual(CHANGE)
     expect(changedTo()).toBe(WINTER)
     page.end()
     expect(names(page.plans.at(-1))).toContain('write menu-turn')
+    expect(page.own.takes()).toBe('after-turn')
   })
 })
 
@@ -199,7 +210,9 @@ describe('when a choice counts', () => {
   it('is said for each place of the battle', async () => {
     const page = await inEntry()
     expect(page.own.takes()).toBe('at-start')
+    // The hold of the first menu, before it waits for the pick: no turn plays.
     page.end()
+    expect(page.own.takes()).toBe('now')
     page.atPick()
     expect(page.own.takes()).toBe('now')
     page.choose(BEACH)
@@ -207,5 +220,79 @@ describe('when a choice counts', () => {
     page.atPick()
     page.pick(FIGHT)
     expect(page.own.takes()).toBe('now')
+  })
+})
+
+// Scene: the player picks with the top screen alone, and the first menu closes by itself.
+describe('the close of the first menu', () => {
+  it('takes a choice at once, since no turn plays', async () => {
+    const page = await inEntry({ elsewhere: true })
+    page.end()
+    expect(names(page.plans.at(-1))).toContain('write close')
+    expect(page.own.takes()).toBe('now')
+    expect(page.live.progress().menu).toBeUndefined()
+  })
+})
+
+/** The fixtures' switch action: its kind 5 sits ten bits up, over the slot that comes in. */
+const SWITCH = 5 * 2 ** 10 + 1
+
+// Scene: the game holds the party list's own memory, and after U-turn the turn is not over.
+describe('a choice at a party list', () => {
+  const own = (species: string, ...moves: string[]) =>
+    setOf(species, moves, { ability: 'Pressure' })
+
+  async function atList(move: string) {
+    const teams = {
+      p1: [own('Dragonite', move), own('Togekiss', 'Splash'), own('Skarmory', 'Roost')],
+      p2: [own('Gengar', 'Splash'), own('Blissey', 'Splash')],
+    }
+    const page = await enteringPage(NUMBERS, ROOM_ID, ADDRESSES, { teams })
+    page.end()
+    page.atPick()
+    page.turn('move 1')
+    page.end()
+    page.end()
+    page.atPick()
+    return page
+  }
+
+  it.each([
+    ['after a faint', 'Explosion', 'fainted'],
+    ['after U-turn, in the middle of the turn', 'U-turn', 'midTurn'],
+  ])('waits for the pick %s', async (_, move, menu) => {
+    const page = await atList(move)
+    expect(page.live.progress()).toMatchObject({ phase: 'menu', menu })
+    const queued = page.plans.length
+    page.live.scenery.choose(BEACH)
+    expect(page.plans).toHaveLength(queued)
+    expect(page.live.scenery.takes()).toBe('after-turn')
+    page.pick(SWITCH)
+    expect(page.live.choices()).toHaveLength(1)
+    expect(names(page.plans.at(-1))).toEqual(CHANGE)
+    expect(changedTo()).toBe(BEACH)
+  })
+})
+
+// Scene: the player has two battles open on one site, so both pages keep one store.
+describe('the choice with a second battle open', () => {
+  it('stays with each battle, and the next one starts on the latest', async () => {
+    const store = memoryStore()
+    const open = async () => {
+      const scenery = sceneryOption(store)
+      const page = await enteringPage(NUMBERS, ROOM_ID, ADDRESSES, { scenery })
+      page.end()
+      page.atPick()
+      return page
+    }
+    const [first, second] = [await open(), await open()]
+    first.live.scenery.choose(BEACH)
+    const queued = second.plans.length
+    second.atPick()
+    second.feed()
+    expect(second.plans).toHaveLength(queued)
+    expect(second.live.scenery.choice()).toBeUndefined()
+    await open()
+    expect(entered()).toBe(BEACH)
   })
 })

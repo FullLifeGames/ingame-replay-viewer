@@ -22,7 +22,7 @@ import {
   type SceneryMember,
 } from './scenery-order.ts'
 
-/** Frames the change may take: the trials' took 38 to 48. A run past them fails, since the client
+/** Frames the change may take: the routine's took 37 to 44. A run past them fails, since the client
  * may still hold our routine. */
 export const SCENERY_LIMIT = 300
 

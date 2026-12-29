@@ -1,7 +1,9 @@
 // The change of the scenery in the running Black 2 (#273), for scripts/gen5-backgrounds.ts with
 // --change: one test replay's battle, entered once, walks through the backgrounds at its open menu,
 // at the open move list, with the menu closed, after played blocks and at a menu opened after them.
-// Around each change it reads both parties and the client's words, which must stay the same. Each
+// Around each change it reads both parties and the client's words, which must stay the same, and at
+// the end the last menu must answer with a move. The move list and the B press that leads back have
+// frames alone. Each
 // mark's frame goes to build/gen5/frames/scenery-<replay>-<n>-<place>-<background>.png (gitignored,
 // ADR 0002). Exit 1 on a change that does not end or a battle that differs after one.
 import type { Page } from '@playwright/test'
@@ -15,7 +17,7 @@ import { menuActions, nearClientAt } from '../src/gen5/jump-run.ts'
 import { closeRun, roundRun } from '../src/gen5/live-plan.ts'
 import { mark, type MacroStep, press, wait } from '../src/gen5/macro.ts'
 import { MAIN_RAM_SIZE, MAIN_RAM_START } from '../src/gen5/main-ram.ts'
-import { openMenu } from '../src/gen5/menu.ts'
+import { openMenu, readPicks } from '../src/gen5/menu.ts'
 import type { RunPlan } from '../src/gen5/hook.ts'
 import type { SceneryBuild } from '../src/gen5/scenery-order.ts'
 import { entryRun, playerAdapter } from '../src/gen5/replay-run.ts'
@@ -32,14 +34,18 @@ import {
   changeProblems,
   changeRun,
   changeScenes,
+  CLIENT_WORDS,
+  lastPickSteps,
+  LIST_FRAMES,
   PART_BLOCKS,
   partsOf,
+  pickProblems,
+  pressed,
   type SceneryReading,
 } from './gen5-scenery-plan.ts'
 
-/** Frames a menu takes to open, and a list of it to slide in. */
+/** Frames a menu takes to open. */
 const MENU_FRAMES = 90
-const LIST_FRAMES = 40
 
 /** Frames after the press that wakes the first menu's cursor. */
 const WAKE_FRAMES = 20
@@ -144,7 +150,7 @@ async function reading(at: Standing): Promise<SceneryReading> {
       (mon) => hex(mon.address, monSize),
     )
   const { fields } = numbers.scenery.layouts.BtlClient
-  const words = ['cmdProc', 'mainSeq'].map((name) => {
+  const words = CLIENT_WORDS.map((name) => {
     const field = fields[name]
     return [name, field === undefined ? '' : hex(client + field.offset, field.size)] as const
   })
@@ -184,15 +190,18 @@ async function playPart(at: Standing, part: number): Promise<void> {
   log(`part ${String(part + 1)}: played ${blocks.map(({ name }) => name).join(' ')}`)
 }
 
-/** An A press at a menu whose cursor shows, with the time for what it opens. */
-const pressed = (name: string) => [press('A'), wait(LIST_FRAMES), mark(name)]
-
 /** From the battle's first menu into the move list. Its cursor sleeps until the first press of a
  * button, which picks nothing. */
 const wakeToMoves = planOf([press('A'), wait(WAKE_FRAMES), ...pressed('moves')])
 
-/** From a later menu, whose cursor stays awake, into the move list and through a pick in it. */
-const pickAgain = planOf([...pressed('moves-again'), ...pressed('picked')])
+/** Picks at the last menu, whose cursor stays awake, and reads the answer; throws by name where
+ * the client gives none in time. */
+async function lastPick(at: Standing): Promise<string[]> {
+  const { numbers, adapter } = at
+  const setup = { adapterNumbers: numbers, table: numbers, adapter }
+  await run(at, 'the last pick', planOf(lastPickSteps(setup)))
+  return pickProblems(readPicks(numbers, adapter, readerOf(await readRam(at.page))))
+}
 
 /** The whole battle: every place of the change, then a pick that the last menu must take. */
 export async function playChanges(page: Page, dump: string, options: BackgroundsOptions) {
@@ -216,8 +225,9 @@ export async function playChanges(page: Page, dump: string, options: Backgrounds
   const menu: MacroStep = { kind: 'write', name: 'menu-turn', writes: open }
   await run(at, 'the last menu', planOf([menu, wait(MENU_FRAMES), mark('menu-again')]))
   await change('menu', scenes.last)
-  await run(at, 'the last pick', pickAgain)
+  const picked = await lastPick(at)
+  log(`the last pick: ${picked.join('; ') || 'a move'}`)
   const { count, failed } = counts()
   log(`changes: ${String(count - failed)} of ${String(count)} left the battle as it was`)
-  return failed > 0 ? 1 : 0
+  return failed > 0 || picked.length > 0 ? 1 : 0
 }

@@ -120,6 +120,7 @@ export interface ReplayProgress {
  * with its sentence. `builds` counts the page's builds of the battle. */
 export interface LiveProgress {
   phase: 'loading' | 'waiting' | 'entry' | 'playing' | 'menu' | 'ended' | 'stopped'
+  /** The open menu, also while a change of the scenery holds it, in phase `playing` (#273). */
   menu?: Menu
   rqid?: number
   stopped?: string
