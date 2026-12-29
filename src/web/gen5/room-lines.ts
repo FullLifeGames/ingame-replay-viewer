@@ -30,7 +30,8 @@ export function pickLine(
   if (progress === undefined) return ''
   if (progress.going !== undefined) return roomWords(CATCHING_UP)
   if (view === 'both') return ''
-  if (progress.phase !== 'menu') return leadLine(progress, hasFile)
+  // A change of the scenery holds the menu in phase `playing`, and the player still has to pick.
+  if (progress.phase !== 'menu' && progress.menu === undefined) return leadLine(progress, hasFile)
   return progress.menu === 'turn' ? TURN_BELOW : NEXT_BELOW
 }
 
