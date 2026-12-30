@@ -9,7 +9,7 @@ import { expect, test } from '@playwright/test'
 import { CLIENT_PATHS } from '../scripts/live-client.ts'
 import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { coversNothing, done, picture, shoot, sizeButton, started } from './live-room-large-page.ts'
-import { goBack, goHome, seen } from './live-room-seen.ts'
+import { buttonsWatched, goBack, goHome, seen, watchButtons } from './live-room-seen.ts'
 import {
   atPreview,
   button,
@@ -123,12 +123,21 @@ test.describe('on a monitor at 125 %', () => {
   })
 })
 
+/** Our frame's size now, as `buttonsWatched` writes it. */
+async function sizeNow(player: RoomPlayer): Promise<string> {
+  const { width = 0, height = 0 } = (await seen(player)).frame ?? {}
+  return `${String(Math.round(width))} x ${String(Math.round(height))}`
+}
+
 for (const client of ['old', 'new'] as const satisfies readonly Client[]) {
   test(`stays larger through a turn and the battle's end in the ${client} client`, async ({
     browser,
   }) => {
     const player = await atPreview(browser, stack, client)
     await started(player)
+    await topOnScene(player, 'before the turn')
+    const size = await sizeNow(player)
+    await watchButtons(player)
     await playTo(player, '|turn|2')
     await topOnScene(player, 'after the turn')
     expect(await rule(player)).toBeDefined()
@@ -136,6 +145,11 @@ for (const client of ['old', 'new'] as const satisfies readonly Client[]) {
     await forfeit(player)
     await topOnScene(player, "after the battle's end")
     await coversNothing(player, "after the battle's end")
+    // The frame had one size at each of the browser's frames in between.
+    const saw = await buttonsWatched(player)
+    expect(saw.sizes).toEqual([size])
+    expect(saw.frames).toBeGreaterThan(3)
+    expect(saw.covered).toEqual([])
     await shoot(player.s, `${client}-ended`)
     await done(stack, player)
   })
