@@ -1,19 +1,18 @@
 // The larger battle in Showdown's battle room (#268), old client and new, in Chromium and Firefox:
 // the add-on's wider column with our page in it, which says the size and draws into the frame. A
-// drawn picture stands for Black 2. Emerald's part stops at the prompt for the game file, so it needs
-// its build outputs and no dump. With LIVE_ROOM_FRAMES set to a folder, the tests write pictures of
-// what the player sees.
-import { existsSync, mkdirSync } from 'node:fs'
+// drawn picture stands for Black 2. Emerald's part stops at the prompt for the game file, so it
+// needs its build outputs and no dump. With LIVE_ROOM_FRAMES set to a folder, the tests write
+// pictures of what the player sees.
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { expect, type Page, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 import { CLIENT_PATHS } from '../scripts/live-client.ts'
 import { outputFaults } from '../scripts/live-client-outputs.ts'
-import { unexpectedRefusals } from '../scripts/live-refused.ts'
 import type { Box } from '../src/web/addon/room-place.ts'
 import { atEmerald, missingForStack } from './live-room-emerald-client.ts'
-import { pickFile } from './live-room-page.ts'
+import { coversNothing, done, picture, shoot, sizeButton, started } from './live-room-large-page.ts'
 import { seen } from './live-room-seen.ts'
 import {
   atPreview,
@@ -31,16 +30,11 @@ import {
 import { type RoomStack, startRoomStack, stopRoomStack } from './live-room-stack.ts'
 import { SHOWDOWN_BUTTONS } from './live-room-windows.ts'
 
-const FRAMES = process.env.LIVE_ROOM_FRAMES
 const WINDOWS = [
   { width: 1280, height: 720, black2: [512, 384] },
   { width: 1600, height: 900, black2: [768, 576] },
   { width: 1920, height: 1080, black2: [768, 576] },
 ] as const
-/** Showdown's chat and its list of users, which the frame must leave free. */
-const CHAT_PARTS =
-  '.battle-log, .battle-log-add, .chat-log-add, .battle-userlist, .userlist, .textbox'
-
 test.skip(
   !existsSync(join(CLIENT_PATHS.server, 'dist')) || outputFaults(CLIENT_PATHS.client).length > 0,
   'no local Showdown server or client: node scripts/live-server.ts --fetch, then node scripts/live-client.ts --fetch',
@@ -58,72 +52,6 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await stopRoomStack(stack)
 })
-
-async function shoot(page: Page, name: string): Promise<void> {
-  if (FRAMES === undefined) return
-  mkdirSync(FRAMES, { recursive: true })
-  const browser = page.context().browser()?.browserType().name() ?? 'browser'
-  await page.screenshot({ path: join(FRAMES, `${browser}-large-${name}.png`) })
-}
-
-/** Runs in Showdown's page: the parts at `selector` in the room that show and cross our frame. */
-function partsUnder([room, selector]: readonly [string, string]): string[] {
-  interface Shown {
-    readonly className: string
-    readonly textContent: string
-    getBoundingClientRect(): Box
-    getClientRects(): { readonly length: number }
-  }
-  const { document, innerHeight } = globalThis as unknown as {
-    document: {
-      querySelector(selector: string): Shown | null
-      querySelectorAll(selector: string): Iterable<Shown>
-    }
-    innerHeight: number
-  }
-  const frame = document.querySelector('#irv-room')?.getBoundingClientRect()
-  const parts = [...document.querySelectorAll(`#room-${room} :is(${selector})`)].filter(
-    (each) => each.getClientRects().length > 0 && each.getBoundingClientRect().top < innerHeight,
-  )
-  if (frame === undefined || parts.length === 0) return ['no frame, or none of the parts']
-  return parts
-    .filter((each) => {
-      const box = each.getBoundingClientRect()
-      return (
-        box.left < frame.left + frame.width - 0.5 &&
-        frame.left < box.left + box.width - 0.5 &&
-        box.top < frame.top + frame.height - 0.5 &&
-        frame.top < box.top + box.height - 0.5
-      )
-    })
-    .map((each) => each.className || each.textContent.trim())
-}
-
-const under = ({ s, room }: RoomPlayer, selector: string) =>
-  s.evaluate(partsUnder, [room, selector] as const)
-
-/** The frame lies over no button, no line of the chat and no field of Showdown's. */
-async function coversNothing(player: RoomPlayer, message: string): Promise<void> {
-  await expect.poll(() => under(player, 'button'), { message }).toEqual([])
-  await expect.poll(() => under(player, CHAT_PARTS), { message }).toEqual([])
-}
-
-/** The size of the picture in our page. */
-async function picture({ game }: Pick<RoomPlayer, 'game'>, at = '#screen'): Promise<number[]> {
-  const box = await game.locator(at).boundingBox()
-  return box === null ? [] : [Math.round(box.width), Math.round(box.height)]
-}
-
-const sizeButton = ({ game }: Pick<RoomPlayer, 'game'>) => game.locator('#room-size')
-
-/** Black 2 runs in the room after the lead, with the larger frame. */
-async function started(player: RoomPlayer): Promise<void> {
-  await button(player).click()
-  await pickFile(player.inFrame)
-  await player.pickLead()
-  await expect(player.game.locator('#game canvas')).toBeVisible({ timeout: 60_000 })
-  await expect(sizeButton(player)).toHaveText('Smaller', { timeout: 60_000 })
-}
 
 /** Whether the battle's log shows its last line. */
 const atLogsEnd = ({ s, room }: RoomPlayer) =>
@@ -168,6 +96,38 @@ async function eachWindow(player: RoomPlayer, client: Client): Promise<void> {
   await s.setViewportSize({ width: 1600, height: 900 })
 }
 
+/** Runs in Showdown's page: whether `element` lies above all else where it crosses our frame, or
+ * at its middle where it does not. Showdown's info box takes no pointer (`pointer-events: none` in
+ * its battle.css), so `elementFromPoint` passes through it: it takes one for this look alone. */
+function liesAbove(element: unknown): boolean {
+  const { document } = globalThis as unknown as {
+    document: {
+      querySelector(selector: string): { getBoundingClientRect(): Box } | null
+      elementFromPoint(x: number, y: number): unknown
+    }
+  }
+  const tip = element as {
+    getBoundingClientRect(): Box
+    contains(other: unknown): boolean
+    readonly style: { pointerEvents: string }
+  }
+  const box = tip.getBoundingClientRect()
+  const frame = document.querySelector('#irv-room')?.getBoundingClientRect() ?? box
+  const middle = (start: number, size: number, from: number, length: number) => {
+    const low = Math.max(start, from)
+    const high = Math.min(start + size, from + length)
+    return high > low ? (low + high) / 2 : start + size / 2
+  }
+  const before = tip.style.pointerEvents
+  tip.style.pointerEvents = 'auto'
+  const found = document.elementFromPoint(
+    middle(box.left, box.width, frame.left, frame.width),
+    middle(box.top, box.height, frame.top, frame.height),
+  )
+  tip.style.pointerEvents = before
+  return tip.contains(found)
+}
+
 /** A popup and an info box of Showdown's lie over the frame. */
 async function showdownsBoxes(player: RoomPlayer): Promise<void> {
   const { s, room } = player
@@ -177,17 +137,7 @@ async function showdownsBoxes(player: RoomPlayer): Promise<void> {
   await s.locator(`#room-${room} .battle-controls .has-tooltip:visible`).first().hover()
   const tip = s.locator('#tooltipwrapper .tooltip').first()
   await expect(tip).toBeVisible()
-  const onTop = await tip.evaluate((element) => {
-    const { document } = globalThis as unknown as {
-      document: { elementFromPoint(x: number, y: number): unknown }
-    }
-    const box = element as unknown as {
-      getBoundingClientRect(): Box
-      contains(other: unknown): boolean
-    }
-    const { left, top, width, height } = box.getBoundingClientRect()
-    return box.contains(document.elementFromPoint(left + width / 2, top + height / 2))
-  })
+  const onTop = await tip.evaluate(liesAbove)
   expect(onTop).toBe(true)
 }
 
@@ -230,13 +180,6 @@ async function smaller(player: RoomPlayer, client: Client): Promise<void> {
   await forfeit(next)
 }
 
-async function done(player: RoomPlayer): Promise<void> {
-  expect(unexpectedRefusals(stack.live.showdown.refused())).toEqual([])
-  expect(player.tabs.aborted).toEqual([])
-  expect(player.tabs.errors).toEqual([])
-  await player.tabs.context.close()
-}
-
 for (const client of ['old', 'new'] as const satisfies readonly Client[]) {
   test(`shows Black 2 larger in the ${client} client and covers nothing`, async ({ browser }) => {
     const player = await atPreview(browser, stack, client)
@@ -251,7 +194,7 @@ for (const client of ['old', 'new'] as const satisfies readonly Client[]) {
     await chats(player, 'after my pick')
     await bothScreensEachWay(player, client)
     await smaller(player, client)
-    await done(player)
+    await done(stack, player)
   })
 }
 
@@ -273,5 +216,5 @@ test('shows Emerald’s place larger, at its prompt, and smaller again', async (
   await expect.poll(() => picture(player, '#screen')).toEqual([480, 320])
   expect((await seen(player)).larger).toBeUndefined()
   await forfeit(player)
-  await done(player)
+  await done(stack, player)
 })
