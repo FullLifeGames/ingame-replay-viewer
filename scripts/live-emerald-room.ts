@@ -9,11 +9,11 @@
 // With --whole the run is one battle instead, played at random by both sides until it has a winner
 // (live-emerald-room-whole-turns.ts, #258).
 //
-// With --reload <turn> it looks at the larger picture at the first menu (live-emerald-room-large.ts,
-// #268). Then it is one battle with a reload of Red's Showdown tab at that turn's menu
-// (live-emerald-room-reload.ts, #260), with --picked after a pick on Showdown that Blue leaves
-// standing (live-emerald-room-picked.ts, #270). With --held it is one battle that stands at held
-// knock-outs (live-emerald-room-held.ts, #265).
+// With --reload <turn> it looks at the larger picture at the first menu
+// (live-emerald-room-large.ts, #268). Then it is one battle with a reload of Red's Showdown tab at
+// that turn's menu (live-emerald-room-reload.ts, #260), with --picked after a pick on Showdown that
+// Blue leaves standing (live-emerald-room-picked.ts, #270). With --held it is one battle that
+// stands at held knock-outs (live-emerald-room-held.ts, #265).
 //
 // With --https the proxy of the runs stands before Showdown's client and our page. Firefox runs
 // with a window, under `xvfb-run` and `LIBGL_ALWAYS_SOFTWARE=1`; its sound is judged where the

@@ -1,6 +1,6 @@
-// Whether a game's picture is sharp on the screen (#268): drawn at a whole number of pixels for each
-// of the game's, every block of that many holds one colour. A blank picture does so too, so one of
-// few colours fails. Pure.
+// Whether a game's picture is sharp on the screen (#268): drawn at a whole number of pixels for
+// each of the game's, every block of that many holds one colour. A blank picture does so too, so
+// one of few colours fails. Pure.
 import type { Box, Size } from '../src/web/addon/room-place.ts'
 
 export interface Pixels extends Size {

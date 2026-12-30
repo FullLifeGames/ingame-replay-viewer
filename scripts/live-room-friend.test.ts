@@ -1,5 +1,5 @@
-// The other player's window of the battle room runs: the request that it reads from Showdown's page,
-// and the button it clicks for a turn.
+// The other player's window of the battle room runs: the request that it reads from Showdown's
+// page, and the button it clicks for a turn.
 import type { Page } from '@playwright/test'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 

@@ -1,8 +1,8 @@
 // The larger picture of Emerald in Showdown's battle room (#268), at the first menu of a run with a
-// reload, in its window of 1600 x 900: the picture stands at three of the screen's pixels to each of
-// the game's, and each block of that many holds one colour on a screenshot of the page. The game's
-// own canvas holds its 240 x 160 pixels, which the browser scales, so there is nothing to read
-// there. "Smaller" brings today's picture, and "Larger" the larger one again.
+// reload, in its window of 1600 x 900: the picture stands at three of the screen's pixels to each
+// of the game's, and each block of that many holds one colour on a screenshot of the page. The
+// game's own canvas holds its 240 x 160 pixels, which the browser scales, so there is nothing to
+// read there. "Smaller" brings today's picture, and "Larger" the larger one again.
 import { covered, frameFault, seen } from '../e2e/live-room-seen.ts'
 import type { Box } from '../src/web/addon/room-place.ts'
 import { FRAME_HEIGHT, FRAME_WIDTH } from '../src/web/wasm/frame.ts'
@@ -76,8 +76,8 @@ async function smaller(battle: Battle): Promise<void> {
   battle.run.report.check('smaller', ok, [saw, ...faults].join('; '))
 }
 
-/** Looks at both sizes and leaves the frame larger, as it opened. A step that fails is a miss of its
- * check, and the run goes on. */
+/** Looks at both sizes and leaves the frame larger, as it opened. A step that fails is a miss of
+ * its check, and the run goes on. */
 export async function checkLarger(battle: Battle): Promise<void> {
   // A press on the game ends the sentence on its sound, which lies over the picture.
   await battle.game.locator('#stage').click()

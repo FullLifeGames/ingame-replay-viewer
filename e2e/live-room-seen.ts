@@ -1,7 +1,7 @@
 // What the player sees of the game in Showdown's battle room (#247), read from Showdown's page: the
 // scene, the room and the frame by their rectangles, who has the keys, and whether the frame stands
-// where it belongs; and the ways out of the room and back. The specs of the room and the run with the
-// real game (scripts/gen5-room-run.ts) share it.
+// where it belongs; and the ways out of the room and back. The specs of the room and the run with
+// the real game (scripts/gen5-room-run.ts) share it.
 import type { Page } from '@playwright/test'
 
 import type { Box, Size } from '../src/web/addon/room-place.ts'
@@ -131,9 +131,9 @@ function todaysPlace(
 }
 
 /** Where the frame stands wrong, or none: it stands on the scene, else, for a game of two screens
- * after the lead, down to the room's foot. A game of one screen, as Black 2's top screen alone, reaches
- * as far under the scene as Showdown's buttons leave it (#257, #260). Where the add-on's rule moves
- * the chat and the buttons, it stands as large as the rule says (#268). */
+ * after the lead, down to the room's foot. A game of one screen, as Black 2's top screen alone,
+ * reaches as far under the scene as Showdown's buttons leave it (#257, #260). Where the add-on's
+ * rule moves the chat and the buttons, it stands as large as the rule says (#268). */
 export function frameFault(now: Seen, begun: boolean, screens: Screens = 2) {
   const { scene, room, frame, larger } = now
   if (scene === undefined || room === undefined || frame === undefined) return 'out of sight'
@@ -218,9 +218,10 @@ export interface Watched {
 }
 
 /** Runs in Showdown's page, with `crossingFrame` handed on: looks at each of the browser's frames,
- * after the add-on's own look at it. The words of a request or of a wait tell by their place whether
- * the controls stand under the scene. Skip and Timer alone stand there in the old client's low window
- * too, where both screens lie over them, so they count in a window higher than at the start. */
+ * after the add-on's own look at it. The words of a request or of a wait tell by their place
+ * whether the controls stand under the scene. Skip and Timer alone stand there in the old client's
+ * low window too, where both screens lie over them, so they count in a window higher than at the
+ * start. */
 function watchingButtons(id: string, crossing: (id: string) => string[]): void {
   interface Shown {
     getBoundingClientRect(): Box

@@ -4,8 +4,8 @@
 // is larger (../live/room-views.ts, ../addon/room-place.ts, #257). The screens show whole at every
 // size of the frame, and in the larger one by its rule (../addon/room-fit.ts, #268). While the top
 // screen shows alone, the frame is out of sight or the page presses keys, the player's own presses
-// reach no game (room-input.ts). A frame in a page over plain http is no secure context, and nothing
-// in this module needs one.
+// reach no game (room-input.ts). A frame in a page over plain http is no secure context, and
+// nothing in this module needs one.
 import './in-room.css'
 
 import { fitGrown } from '../addon/room-fit.ts'
@@ -118,7 +118,9 @@ function fitGame(
   return { look: tell }
 }
 
-/** The two lines of the bar that go by the view: where to pick, and live play's line above the game. */
+/** The two lines of the bar that go by the view: where to pick, and live play's line above the
+ * game.
+ */
 function roomLines(viewNow: () => ViewWord) {
   const where = document.createElement('p')
   where.id = 'room-where'
@@ -167,8 +169,8 @@ const inputTo = (hidden: () => boolean) =>
     window,
   })
 
-/** Sets the page up for Showdown's battle room; undefined in a tab of its own. `sound` is the game's
- * for the room's own silence, beside the cover's. */
+/** Sets the page up for Showdown's battle room; undefined in a tab of its own. `sound` is the
+ * game's for the room's own silence, beside the cover's. */
 export function inRoom(sound: GameSound): Black2Room | undefined {
   let shown: Shown = { view: 'both', asked: undefined }
   let away = false

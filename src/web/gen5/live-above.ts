@@ -22,8 +22,8 @@ export class AboveGame {
   /** The press of the game's last pick, until the game goes on, and whether the add-on sent it. */
   private press: number | undefined
   private wasSent = false
-  /** The requests that a pick on Showdown answers, with its place, and whose pick a Cancel there took
-   * back. */
+  /** The requests that a pick on Showdown answers, with its place, and whose pick a Cancel there
+   * took back. */
   private ownRequest: number | undefined
   private ownPlace: PickPlace = 'showdown'
   private undoneRequest: number | undefined

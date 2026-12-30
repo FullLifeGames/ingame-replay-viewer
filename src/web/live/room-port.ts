@@ -8,17 +8,18 @@
 // when the game shall take the keys. It says `ended` once the battle has its win or tie, for a page
 // that has not joined it (#260). The page says `back` when the player presses "Back to
 // Showdown's view", and `close` when the player presses "Close the game", which stands there once
-// the game played the battle to its end or stopped, or catches up with a battle that is over. From the port's arrival on it says `waiting`
-// while it has nothing for the player to do or read, and `show` once it has (room-waits.ts). For a
-// game of two screens (#257) the add-on says where Showdown's own buttons stand, `under` the scene
-// or `inside` it, and the page says which screens it shows, `top` or `both` (room-views.ts). It says
-// too where the player wants both to stand, `side` by side or `stacked`, or `auto` for no choice,
-// and the add-on answers with where they stand: `beside` each other on the scene, or `over` the
-// buttons' place. An add-on that never says it knows nothing of the choice. For both games (#268)
-// the page says the size that the player wants, `larger` or `smaller`, and the add-on answers what
-// became of it: the frame has `grown`, it `grows` at a `larger`, or it stays `fixed`. An add-on that
-// never answers knows no larger frame. Each end calls `hearWords` before the store's `connect`,
-// which starts the port, and leaves out a word that its build does not know.
+// the game played the battle to its end or stopped, or catches up with a battle that is over. From
+// the port's arrival on it says `waiting` while it has nothing for the player to do or read, and
+// `show` once it has (room-waits.ts). For a game of two screens (#257) the add-on says where
+// Showdown's own buttons stand, `under` the scene or `inside` it, and the page says which screens
+// it shows, `top` or `both` (room-views.ts). It says too where the player wants both to stand,
+// `side` by side or `stacked`, or `auto` for no choice, and the add-on answers with where they
+// stand: `beside` each other on the scene, or `over` the buttons' place. An add-on that never says
+// it knows nothing of the choice. For both games (#268) the page says the size that the player
+// wants, `larger` or `smaller`, and the add-on answers what became of it: the frame has `grown`, it
+// `grows` at a `larger`, or it stays `fixed`. An add-on that never answers knows no larger frame.
+// Each end calls `hearWords` before the store's `connect`, which starts the port, and leaves out a
+// word that its build does not know.
 import { isRecord } from '../../live/relay.ts'
 import type { Port } from '../addon/port-store'
 

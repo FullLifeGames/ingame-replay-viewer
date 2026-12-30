@@ -2,8 +2,8 @@
 // page, for the one room by its ID. The chat begins further right and the buttons further down, and
 // the column of the new client, which scrolls, is as wide as the frame. No node of Showdown's is
 // changed. The new client writes these places into its nodes' own styles, so the rule needs
-// `!important`. It stands only while the larger frame does. Both clients scroll the chat's log to its
-// end at the window's `resize`, so each change of the rule sends one.
+// `!important`. It stands only while the larger frame does. Both clients scroll the chat's log to
+// its end at the window's `resize`, so each change of the rule sends one.
 
 /** The column that the larger frame gives a room. */
 export interface Column {

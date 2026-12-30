@@ -4,8 +4,8 @@
 // own buttons and for its Cancel. In the battle room it finds the scene, asks whether the room is
 // still open and mutes the battle's sound. It sees whether the new client draws its controls into
 // the scene, in `.overlay-controls`, or under it, in `.battle-controls` with a `.whatdo` or the old
-// client's `.controls`. For the larger frame it moves the chat, its field, the list of users and the
-// new client's column by a style rule (src/web/addon/room-wide.ts).
+// client's `.controls`. For the larger frame it moves the chat, its field, the list of users and
+// the new client's column by a style rule (src/web/addon/room-wide.ts).
 //
 // This script reads fourteen files of the client's public source at a ref from GitHub's raw host
 // alone and looks for the names, signatures and build settings the add-on relies on. It prints each

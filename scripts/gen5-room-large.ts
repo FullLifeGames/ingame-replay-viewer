@@ -1,9 +1,9 @@
 // The larger battle in the run in Showdown's battle room (#268, `--large`): at the first menu, in a
-// window of 1600 x 900, the top screen stands at three of the screen's pixels to each of the game's,
-// and each block of that many holds one colour, read from the canvas and from a screenshot of the
-// page. `--ratio 1.25` does the same in a window of 1536 x 729 at that pixel ratio. At a ratio of 1
-// the run then takes the speed line at the larger and at the smaller size, in turn, three times
-// each.
+// window of 1600 x 900, the top screen stands at three of the screen's pixels to each of the
+// game's, and each block of that many holds one colour, read from the canvas and from a screenshot
+// of the page. `--ratio 1.25` does the same in a window of 1536 x 729 at that pixel ratio. At a
+// ratio of 1 the run then takes the speed line at the larger and at the smaller size, in turn,
+// three times each.
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
