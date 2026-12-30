@@ -98,8 +98,9 @@ for (const client of ['old', 'new'] as const satisfies readonly Client[]) {
   test(`keeps a double's second request under the frame in the ${client} client`, async ({
     browser,
   }) => {
-    const format = 'gen5doublesou'
-    const player = await atPreview(browser, stack, client, { format, places: [0, 1] })
+    // The team holds a Zoroark, and Showdown asks a team with Illusion for the order of all six.
+    const doubles = { format: 'gen5doublesou', places: [0, 1, 2, 3, 4, 5] }
+    const player = await atPreview(browser, stack, client, doubles)
     await started(player)
     await secondRequest(player, `${client}-double-second`)
   })
