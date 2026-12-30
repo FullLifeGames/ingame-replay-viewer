@@ -64,11 +64,12 @@ function windows({ own, friend }: StartPageLinks): string {
 }
 
 /** What the page says of the games: the ones to play in, the format of each and its button. */
+const LEAD =
+  'With a team, click in both windows the Pokémon that leads. A Random Battle has no lead to pick.'
 const BLACK2_ALONE = {
   games: 'Black 2',
   format: 'Choose the format [Gen 5] OU and one of your teams',
-  random: '',
-  lead: 'In both windows, click the Pokémon that leads.',
+  random: ' You can also choose [Gen 5] Random Battle, which needs no team.',
   button: '“Play in Black 2” stands',
 }
 const BOTH_GAMES = {
@@ -76,15 +77,14 @@ const BOTH_GAMES = {
   format:
     'Choose the format [Gen 5] OU for Black 2 or [Gen 9] OU for Emerald, and one of your teams',
   random:
-    ' For Emerald you can also choose [Gen 9] Random Battle, [Gen 9] Random Doubles Battle or [Gen 8] Random Battle, which need no team.',
-  lead: 'With a team, click in both windows the Pokémon that leads. A Random Battle has no lead to pick.',
+    ' You can also choose a format that needs no team: [Gen 5] Random Battle for Black 2, or [Gen 9] Random Battle, [Gen 9] Random Doubles Battle or [Gen 8] Random Battle for Emerald.',
   button: '“Play in Black 2” or “Play in Emerald” stands',
 }
 
 /** The steps, in the words of the buttons of Showdown's clients at the pin. */
 function steps({ addon, emerald }: StartPageLinks): string {
   const [you, friend] = [SEAT_NAMES.own, SEAT_NAMES.friend]
-  const { format, random, lead, button } = emerald ? BOTH_GAMES : BLACK2_ALONE
+  const { format, random, button } = emerald ? BOTH_GAMES : BLACK2_ALONE
   return `<h2>Then</h2>
 <ol>
 <li>Once on this browser, install <a href="${escapeHtml(addon)}">the add-on</a> with a userscript manager such as Violentmonkey, then reload your window. Your friend’s window plays on Showdown as always.</li>
@@ -92,7 +92,7 @@ function steps({ addon, emerald }: StartPageLinks): string {
 <li>In your window, press “Find a user” and type ${friend}, or the name your friend’s window shows. Press “Open” (in the new client, “Look up”), then “Challenge”.</li>
 <li>${format}, and press “Challenge”.${random}</li>
 <li>In your friend’s window, press “Accept”. It shows a challenge of ${you}.</li>
-<li>${lead} ${button} over the scene in your window.</li>
+<li>${LEAD} ${button} over the scene in your window.</li>
 </ol>`
 }
 
