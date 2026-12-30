@@ -16,9 +16,10 @@
 // own word again, which tells the answer from a press of the player's (#270). It says too where the
 // player wants both to stand, `side` by side or `stacked`, or `auto` for no choice, and the add-on
 // answers with where they stand: `beside` each other on the scene, or `over` the buttons' place. An
-// add-on that never says it knows nothing of the choice. For both games (#268) the page says the size that the player
-// wants, `larger` or `smaller`, and the add-on answers what became of it: the frame has `grown`, it
-// `grows` at a `larger`, or it stays `fixed`. An add-on that never answers knows no larger frame.
+// add-on that never says it knows nothing of the choice. For both games (#268) the page says the
+// size that the player wants, `larger` or `smaller`, and the add-on answers what became of it: the
+// frame has `grown`, it `grows` at a `larger`, or it stays `fixed`. An add-on that never answers
+// knows no larger frame.
 // Each end calls `hearWords` before the store's `connect`, which starts the port, and leaves out a
 // word that its build does not know.
 import { isRecord } from '../../live/relay.ts'

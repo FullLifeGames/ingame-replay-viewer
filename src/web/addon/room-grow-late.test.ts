@@ -135,8 +135,7 @@ describe.each(SETUPS)('a low window that grows in the $client client, $size', (s
   })
 
   // Scene: "Both screens", "Stacked", "Top screen", the low window and the higher one, each this
-  // long after the last. The answer about the low window arrives once it
-  // has grown.
+  // long after the last. The answer about the low window arrives once it has grown.
   it.each([32, 48, 96, 160, 304])('leaves them free after presses %i ms apart', (pause) => {
     const at = joined(setup)
     for (const id of ['room-view', 'room-stand', 'room-view'] as const) {
