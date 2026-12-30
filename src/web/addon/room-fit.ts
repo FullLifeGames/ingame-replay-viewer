@@ -19,6 +19,13 @@ import {
 /** A width such as 1.1 times 480 comes a little under its whole number. */
 const ROUNDING = 1e-6
 
+/** A zoom such as 90 % reaches a page as a float a little under its number, so what takes a whole
+ * number of CSS pixels comes a little over it, by more than `ROUNDING`. */
+const OVER = 1e-4
+
+/** `size` rounded up to whole CSS pixels. */
+export const wholeUp = (size: number): number => Math.ceil(size - OVER)
+
 /** How many whole pixels of the screen each pixel of the game takes at `scale`, which counts CSS
  * pixels, on a screen of `ratio` pixels to each of them. */
 export const wholeTimes = (scale: number, ratio: number): number =>
@@ -134,8 +141,8 @@ export function fitGrown(area: Size, screens: Screens, around: Around): Placed {
   }
   const all = fittings(area, screens, around)
   // The add-on holds a frame at the scene's height, with room to spare round a whole multiple of
-  // one screen. Two screens beside each other take no whole multiple in so low a frame (the add-on's
-  // would be narrower than today's).
+  // one screen. Two screens beside each other take no whole multiple in so low a frame (the
+  // add-on's would be narrower than today's).
   const held = screens.count === 1 && area.height < SCENE_PAGE
   const one = held ? chosenOf(all, ratio, 0) : largest(all)
   return placed(one, one.scale, ratio)

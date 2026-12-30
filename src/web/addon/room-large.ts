@@ -12,7 +12,7 @@
 // multiple that the add-on passed over, narrower than today's picture; the frame then stays.
 import { fitPicture } from '../live/emerald-picture'
 import { barFor } from '../live/room-narrow'
-import { chosenOf, type Fitting, fitGrown, fittings } from './room-fit'
+import { chosenOf, type Fitting, fitGrown, fittings, wholeUp } from './room-fit'
 import type { RoomGame } from './room-game'
 import {
   BAR_STRIP,
@@ -117,8 +117,8 @@ function pictureIn(most: Size, ground: Ground, before: number): Fitting {
  * the width from the height that it gets, so the width follows the rounded height, as far as the
  * room's width holds that and the bar's strip. */
 function hugged({ bar, unit, scale }: Fitting, most: Size): Size {
-  const picture = { width: Math.ceil(unit.width * scale), height: Math.ceil(unit.height * scale) }
-  const reckoned = Math.ceil((picture.height * unit.width) / unit.height)
+  const picture = { width: wholeUp(unit.width * scale), height: wholeUp(unit.height * scale) }
+  const reckoned = wholeUp((picture.height * unit.width) / unit.height)
   const held = bar === 'beside' && reckoned <= most.width - BORDERS - BAR_STRIP
   return held ? { ...picture, width: reckoned } : picture
 }

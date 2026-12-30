@@ -76,7 +76,8 @@ interface Wanted {
   readonly picture: string
   readonly line?: string
   readonly place: BarPlace
-  /** The picture is a whole multiple of the game's, so beside the bar it can be lower than the page. */
+  /** The picture is a whole multiple of the game's, so beside the bar it can be lower than the
+   * page. */
   readonly multiple?: boolean
 }
 

@@ -215,6 +215,17 @@ describe('a window whose larger frame would draw a smaller picture', () => {
   })
 })
 
+// Review 4, S6: the browser gives 90 % as a float a little under 0.9, so 720 of the screen's pixels
+// come a little over 800 CSS pixels, which must not round up to 801.
+it('leaves the chat its width at a zoom of 90 %', () => {
+  const room = { left: -1, top: 56, width: 1121, height: 816 }
+  const window = { width: 1604, height: 872 }
+  const emerald = { game: EMERALD, screens: EMERALD.screens }
+  const at = ground('1600x900', 'old', { ...emerald, room, window, ratio: Math.fround(0.9) })
+  const width = largeFrame(at)?.frame.width ?? Number.NaN
+  expect(room.left + room.width - width).toBeGreaterThanOrEqual(CHAT)
+})
+
 describe('a frame that cannot grow', () => {
   const at = (change: Change) => largeFrame(ground('1600x900', 'new', change))
   const room: Box = { left: -1, top: 56, width: 1181, height: 844 }
