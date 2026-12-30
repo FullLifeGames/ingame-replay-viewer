@@ -43,7 +43,7 @@ describe('the frame over Showdown’s lead buttons', () => {
   })
 
   // The page then lays its screens out before anyone sees them (#270).
-  it('has the size it will show at while it clears the view', () => {
+  it('has the size of the scene while it clears the view before the battle', () => {
     const showdown = waiting()
     expect(showdown.frame.hiddenSize).toMatchObject({ width: 640, height: 360 })
     showdown.press()

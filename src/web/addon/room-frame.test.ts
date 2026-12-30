@@ -195,6 +195,22 @@ describe('the frame on the page', () => {
     expect(box.style).toMatchObject({ ...corner, width: '640px', height: '480px' })
   })
 
+  it('comes back at the place it had', () => {
+    const { frame, box } = opened()
+    frame.place(AT)
+    frame.hide()
+    frame.place(AT)
+    expect(box.style).toMatchObject({ visibility: 'visible', left: '10px', top: '56px' })
+  })
+
+  // Scene: the window changes its size while the frame makes way.
+  it('takes a new size while it is hidden', () => {
+    const { frame, box } = opened()
+    frame.hide({ width: 640, height: 360 })
+    frame.hide({ width: 500, height: 281 })
+    expect(box.style).toMatchObject({ visibility: 'hidden', width: '500px', height: '281px' })
+  })
+
   // Showdown's info box is hidden over a frame in sight alone (room-css.ts).
   it('says whether it is in sight', () => {
     const { frame, box } = opened()

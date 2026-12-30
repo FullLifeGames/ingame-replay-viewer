@@ -180,8 +180,8 @@ function isClosed({ parts, battle }: View, held: Held): boolean {
   return battle?.room !== held.room || parts.now() - held.goneAt >= REJOIN_MS
 }
 
-/** Hides the frame; the game runs on, silent, and no key reaches it. `size` is the one it will come
- * back with. */
+/** Hides the frame; the game runs on, silent, and no key reaches it. `size` is the one the frame has
+ * as long as the battle has not begun for it. Once it has, the frame can come back higher. */
 function hide({ parts }: View, held: Held, size?: Size): void {
   held.frame.hide(size)
   parts.widen(undefined)
