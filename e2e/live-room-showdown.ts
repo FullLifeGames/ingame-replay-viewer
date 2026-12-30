@@ -11,6 +11,7 @@ import type { Box } from '../src/web/addon/room-place.ts'
 import { drawGame, type FakeGame, type RoomPage } from './live-room-page.ts'
 import { frameFault, type RoomWindow, type Screens, seen } from './live-room-seen.ts'
 import { countLoads, framePage, type RoomStack } from './live-room-stack.ts'
+import { BATTLE_IN_SCENE } from './live-room-windows.ts'
 import { type CLIENT_OBJECT, openTabs, type Tabs } from './live-tabs.ts'
 
 export type Client = keyof typeof CLIENT_OBJECT
@@ -295,7 +296,7 @@ export async function pickLeadInScene(player: RoomPlayer): Promise<void> {
 /** "Battle" among the buttons the new client draws into the scene. It opens on this menu at times,
  * as after a reload, with the moves behind it. */
 export const battleInScene = ({ s, room }: RoomWindow) =>
-  s.locator(`#room-${room} .overlay-controls button[data-cmd="/movemenu"]`)
+  s.locator(`#room-${room} ${BATTLE_IN_SCENE}`)
 
 /** Picks the first move behind "Battle", as the player does. */
 export async function pickMoveInScene(player: RoomWindow): Promise<void> {

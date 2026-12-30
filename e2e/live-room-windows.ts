@@ -72,6 +72,10 @@ export const SHOWDOWN_BUTTONS: Record<
   },
 }
 
+/** "Battle" among the buttons that the new client draws into the scene at a turn's request, with the
+ * moves behind it. No button of `SHOWDOWN_BUTTONS` stands there then. */
+export const BATTLE_IN_SCENE = '.overlay-controls button[data-cmd="/movemenu"]'
+
 /** Gives a window of Showdown its size. */
 export type SetSize = (page: Page, size: Size) => Promise<void>
 const setViewport: SetSize = (page, size) => page.setViewportSize(size)

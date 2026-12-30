@@ -24,7 +24,7 @@ import {
   watchButtons,
   watchFrame,
 } from '../e2e/live-room-seen.ts'
-import { SHOWDOWN_BUTTONS } from '../e2e/live-room-windows.ts'
+import { BATTLE_IN_SCENE, SHOWDOWN_BUTTONS } from '../e2e/live-room-windows.ts'
 import type { Size } from '../src/web/addon/room-place.ts'
 import { livePage } from './gen5-live-page.ts'
 import type { OpenMenu } from './gen5-live-practice-steps.ts'
@@ -81,7 +81,8 @@ async function lowWindow({ run, game }: RoomBattle, size: Size): Promise<void> {
 const isPlaying = async ({ game }: RoomBattle) =>
   (await livePage(game).progress())?.phase === 'playing'
 
-/** Blue's pick, and the wait until Showdown's client offers the next turn's picks. */
+/** Blue's pick, and the wait until Showdown's client offers the next turn's picks, under the scene
+ * or in it. */
 async function toNextButtons(battle: RoomBattle): Promise<void> {
   const { run, room } = battle
   const next = turnOf(battle) + 1
@@ -90,7 +91,7 @@ async function toNextButtons(battle: RoomBattle): Promise<void> {
   const offered = async () => {
     // The new turn's number stands beside the old one while the client fades it out.
     const turns = await run.red.locator(`#room-${room} .battle .turn`).allTextContents()
-    const buttons = run.red.locator(`${moves}, ${switches}`).first()
+    const buttons = run.red.locator([moves, switches, BATTLE_IN_SCENE].join(', ')).first()
     return turns.includes(`Turn ${String(next)}`) && (await buttons.isVisible())
   }
   await waitFor(`Showdown's picks of turn ${String(next)}`, offered, WAIT_MS)
