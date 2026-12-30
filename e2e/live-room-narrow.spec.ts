@@ -28,6 +28,9 @@ test.describe.configure({ timeout: 300_000 })
 /** The frames' sizes, border of 2 px on each side included, as the add-on makes them: the page is
  * 4 px less each way. They stand on both sides of the widths at which the bar takes another row. */
 const FRAMES = [564, 563, 516, 476, 360, 356, 355, 300] as const
+/** The narrowest frame that gets the button of the size (#268): the scene at Showdown's full width.
+ * Under it the add-on says `fixed`, and the button goes. */
+const SIZED = 640
 const HEIGHT = 359
 
 /** Every text among a module's exports, and in the records among them. */
@@ -73,6 +76,8 @@ interface Wanted {
   readonly picture: string
   readonly line?: string
   readonly place: BarPlace
+  /** The picture is a whole multiple of the game's, so beside the bar it can be lower than the page. */
+  readonly multiple?: boolean
 }
 
 /** The parts of the DOM that `faultWith` reads; the e2e compiles without its types. */
@@ -100,7 +105,7 @@ interface Box {
  * that lacks the page's height. One call, which puts the line back, so no look of the page comes
  * between. */
 const faultWith = ({ game }: Pick<RoomPage, 'game'>, wanted: Wanted) =>
-  game.locator('#room-bar').evaluate((element, { picture, line: text, place }) => {
+  game.locator('#room-bar').evaluate((element, { picture, line: text, place, multiple }) => {
     const { document, innerWidth, innerHeight } = globalThis as unknown as {
       document: {
         querySelector(selector: string): Box
@@ -117,7 +122,11 @@ const faultWith = ({ game }: Pick<RoomPage, 'game'>, wanted: Wanted) =>
       const shown = document.querySelector(picture).getBoundingClientRect()
       const free = place === 'above' ? shown.top - edge.bottom : edge.left - shown.right
       if (free < -0.5) wrong.push('the bar covers the picture')
-      if (place === 'beside' && shown.bottom - shown.top < 0.99 * innerHeight) {
+      if (
+        place === 'beside' &&
+        multiple !== true &&
+        shown.bottom - shown.top < 0.99 * innerHeight
+      ) {
         wrong.push('the picture is lower than the page')
       }
       return wrong
@@ -158,14 +167,22 @@ const frameOf = (page: Page, width: number) =>
     [width - 4, HEIGHT - 4] as const,
   )
 
-/** The bar stands at the height of `width`'s page, and each of `lines` stands whole in it, without
- * and with the list's button. */
+interface Whole {
+  readonly picture: string
+  readonly lines: readonly string[]
+  readonly width: number
+  readonly place?: BarPlace
+  readonly multiple?: boolean
+}
+
+/** The bar stands at its `place`, above the picture at the height of `width`'s page, and each of
+ * `lines` stands whole in it, without and with the list's button. */
 async function expectWhole(
   room: RoomPage,
-  { picture, lines, width }: { picture: string; lines: readonly string[]; width: number },
+  { picture, lines, width, place = 'above', multiple = false }: Whole,
 ): Promise<void> {
   await frameOf(room.page, width)
-  const height = barFor(width - 4)
+  const height = place === 'above' ? barFor(width - 4) : HEIGHT - 4
   await expect
     .poll(async () => (await room.game.locator('#room-bar').boundingBox())?.height, {
       message: `the bar at ${String(width)}`,
@@ -179,9 +196,23 @@ async function expectWhole(
     }, list)
     for (const line of lines) {
       const message = `${String(width)}${list ? ' with the list' : ''}: ${line}`
-      expect(await faultWith(room, { picture, line, place: 'above' }), message).toBe('')
+      expect(await faultWith(room, { picture, line, place, multiple }), message).toBe('')
     }
   }
+}
+
+/** `expectWhole` for each frame that the add-on makes: the widest with the button of the size, the
+ * others without it. */
+async function expectFrames(
+  room: RoomPage,
+  { place, ...game }: Omit<Whole, 'width' | 'place'> & { readonly place: BarPlace },
+): Promise<void> {
+  await say(room.page, 'grows')
+  await expect(room.game.locator('#room-size')).toBeVisible()
+  await expectWhole(room, { ...game, width: SIZED, place })
+  await say(room.page, 'fixed')
+  await expect(room.game.locator('#room-size')).toBeHidden()
+  for (const width of FRAMES) await expectWhole(room, { ...game, width })
 }
 
 test.describe('Black 2 on the stand-in', () => {
@@ -203,17 +234,13 @@ test.describe('Black 2 on the stand-in', () => {
       const room = await openRoom(page, showdown.origin)
       await startGame(room)
       await say(page, 'under')
-      // The button of the size stands with the views (#268).
-      await say(page, 'grows')
-      await expect(room.game.locator('#room-size')).toBeVisible()
       if (view === 'both screens') {
         await room.game.getByRole('button', { name: 'Both screens' }).click()
         await say(page, 'over')
         await expect(room.game.locator('#room-stand')).toBeVisible()
       }
-      for (const width of FRAMES) {
-        await expectWhole(room, { picture: '#game canvas', lines: BLACK2_LINES, width })
-      }
+      const place = view === 'both screens' ? 'above' : 'beside'
+      await expectFrames(room, { picture: '#game canvas', lines: BLACK2_LINES, place })
       expect(room.faults).toEqual([])
     })
   }
@@ -236,11 +263,7 @@ test.describe('Emerald on the stand-in', () => {
     if (frame === undefined) throw new Error('no frame holds our page')
     const lines = await frame.evaluate<string[]>(EMERALD_LINES)
     expect(lines.length).toBeGreaterThan(30)
-    await say(page, 'grows')
-    await expect(room.game.locator('#room-size')).toBeVisible()
-    for (const width of FRAMES) {
-      await expectWhole(room, { picture: '#screen', lines, width })
-    }
+    await expectFrames(room, { picture: '#screen', lines, place: 'beside', multiple: true })
     expect(room.faults).toEqual([])
   })
 })
