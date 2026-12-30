@@ -94,6 +94,32 @@ describe('the frame of a low window that grows', () => {
     expect(place()).toEqual(COLUMN)
   })
 
+  // Scene: the frame has just opened in a low window, and the window grows, or goes high, low and
+  // high, before the page said which screens it shows.
+  it.each([1, 2])(
+    'waits for each word it said before the page’s first, grown %i times',
+    (times) => {
+      const { frame, follow, see, look } = playing(INSIDE)
+      follow(battle(1))
+      for (let time = 0; time < times; time += 1) {
+        see(ROOM, INSIDE)
+        see(ROOM, UNDER)
+      }
+      const answer = (word: 'both' | 'top') => {
+        frame.heard.answers()
+        frame.heard.view(word)
+        frame.heard.stand('stacked')
+        look()
+      }
+      for (let word = 1; word < 2 * times; word += 1) {
+        answer('both')
+        expect(frame.place?.frame).toEqual(TOP)
+      }
+      answer('both')
+      expect(frame.place?.frame).toEqual(COLUMN)
+    },
+  )
+
   it('waits for no word of a page that never said which screens it shows', () => {
     const { frame, follow, see } = playing(INSIDE)
     follow(battle(1))

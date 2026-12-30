@@ -51,14 +51,16 @@ function viewsPage() {
   return { page, views: { place, turned: () => undefined } }
 }
 
-/** Black 2 in play in a wide window, and the page that it hears from `LATE` ms after each word. */
-function joined({ client, size }: Setup) {
+/** Black 2 in play, and the page that it hears from `LATE` ms after each word: in a wide window for
+ * a while, or in the window `opens`, where the frame has just opened. */
+function joined({ client, size }: Setup, opens?: typeof LOW) {
   const { page, views } = viewsPage()
   const { heard, connect } = roomViews(views, () => undefined)
-  const showdown = playing({ buttons: 'under' })
+  const showdown = playing(opens ? { buttons: 'inside', overlaid: true } : { buttons: 'under' })
   const { frame, page: window } = showdown
   let now = 0
-  let told = 0
+  // What the add-on said before the page answered got lost on the way (room-link.ts).
+  let told = frame.words.findLastIndex(isButtons)
   let speaks = true
   const coming: { readonly at: number; readonly word: string }[] = []
   connect({
@@ -84,7 +86,8 @@ function joined({ client, size }: Setup) {
   const looks = (ms: number) => Array.from({ length: Math.ceil(ms / FRAME) }, look).flat()
   showdown.follow(battle(1))
   frame.heard.size(size)
-  looks(3 * LATE)
+  if (opens) window.size = opens
+  else looks(3 * LATE)
   return {
     looks,
     place: () => frame.place?.frame,
@@ -145,6 +148,19 @@ describe.each(SETUPS)('a low window that grows in the $client client, $size', (s
     at.turn(LOW)
     at.looks(pause)
     expect(grown(at, 60)).toEqual([])
+    expect(at.place()).toMatchObject({ width: 640, height: 367 })
+  })
+
+  // Scene: the browser keeps "Stacked", and the window grows 96 ms after the frame opened. What the
+  // page shows is unknown up to its first word, which is about the low window.
+  it('leaves them free from the page’s first word on', () => {
+    const kept = JSON.stringify({ stand: 'stacked' })
+    vi.stubGlobal('localStorage', { getItem: () => kept, setItem: () => undefined })
+    const at = joined(setup, LOW)
+    at.looks(96)
+    at.turn(GROWN)
+    at.looks(LATE - 96)
+    expect(at.looks(3 * LATE)).toEqual([])
     expect(at.place()).toMatchObject({ width: 640, height: 367 })
   })
 

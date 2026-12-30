@@ -22,7 +22,8 @@ export interface Told {
   readonly frame: { say(word: ToPage): void }
   /** The page's last word on the screens it shows; none from Emerald's page and an older one. */
   view: ViewWord | undefined
-  /** The words on the buttons that the page has not answered yet. */
+  /** The words on the buttons that the page has not answered yet, those before its first answer
+   * among them. */
   unanswered: number
   /** Whether the page's next word on its screens is an answer; unknown of a page that never says so,
    * such as an older one, whose every word counts as one. */
@@ -51,12 +52,12 @@ export const UNTOLD = {
   ended: false,
 } satisfies Partial<Told>
 
-/** Says where the buttons stand to the page of a game with two screens. One that never said which
- * it shows answers nothing. */
+/** Says where the buttons stand to the page of a game with two screens, which owes an answer from
+ * then on. */
 function sayButtons(held: Told): void {
   if (held.game.screens.count === 1 || held.buttons === undefined) return
   held.frame.say(held.buttons)
-  if (held.view !== undefined) held.unanswered += 1
+  held.unanswered += 1
 }
 
 /** Keeps where Showdown's buttons stand, and says it once per change. */
@@ -76,9 +77,10 @@ export function heardView(held: Told, view: ViewWord): void {
   if (held.answers) held.answers = false
 }
 
-/** The buttons stand under the scene, and the page has not said yet which screens it shows there. */
-export const awaitsView = ({ buttons, unanswered }: Told): boolean =>
-  buttons === 'under' && unanswered > 0
+/** The buttons stand under the scene, and the page has not said yet which screens it shows there. A
+ * page that never said which it shows may be an older one, which answers nothing. */
+export const awaitsView = ({ buttons, view, unanswered }: Told): boolean =>
+  buttons === 'under' && view !== undefined && unanswered > 0
 
 /** Tells a page that asks where both screens stand, once per change. */
 export function tellStand(held: Told, window: Size): void {
