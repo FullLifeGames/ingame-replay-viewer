@@ -1,5 +1,5 @@
-// The frame in the larger size (#268): the page says the player's choice, and the frame, the chat and
-// Showdown's buttons move in one look.
+// The frame in the larger size (#268): the page says the player's choice, and the frame, the chat
+// and Showdown's buttons move in one look.
 import { describe, expect, it } from 'vitest'
 
 import type { Box } from './room-place'
@@ -15,7 +15,8 @@ const LARGE = { ...SCENE, width: 772, height: 624 }
 const LARGE_COLUMN = { room: ROOM, width: 772, buttons: 627 }
 const SIZE_WORDS = ['grown', 'grows', 'fixed']
 
-/** A battle in play with the top screen over Showdown's buttons; the page said nothing of a size. */
+/** A battle in play with the top screen over Showdown's buttons; the page said nothing of a size.
+ */
 function inPlay(more: Partial<RoomSight> = {}) {
   const showdown = playing({ ...UNDER, ...more })
   showdown.follow(battle(1))
@@ -140,6 +141,19 @@ describe('a larger frame that the player scrolls', () => {
     const { frame, look, place } = scrolled()
     frame.heard.size('larger')
     look()
+    expect(place()).toEqual(LARGE)
+  })
+
+  // Scene: today's size overflows too, so the column stays scrolled, and the player presses
+  // "Larger" there. A scrolled room has no place for the larger frame, which must not take the
+  // button away.
+  it('keeps the button at a `larger` in a column still scrolled, and grows once it is back', () => {
+    const { frame, see, place, answers } = scrolled()
+    see(ROOM, SCROLLED)
+    frame.heard.size('larger')
+    see(ROOM, SCROLLED)
+    expect(answers()).toEqual(['grown', 'grows'])
+    see(ROOM, UNDER)
     expect(place()).toEqual(LARGE)
   })
 

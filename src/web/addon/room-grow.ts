@@ -83,9 +83,12 @@ function grownIn(
 ): Large | undefined {
   const large = largeIn(parts, held, sight, today)
   const scrolled = wasScrolled(held, sight, parts.size())
+  // A column that stays scrolled at today's size has no place for the larger frame until the player
+  // scrolls back, so the answer stays as it was, and the page keeps its button.
+  const stillScrolled = held.growth === 'grows' && isScrolled(sight)
   const grown = held.size === 'larger' && !scrolled ? large : undefined
   if (grown !== undefined) answer(held, 'grown')
-  else answer(held, large !== undefined || scrolled ? 'grows' : 'fixed')
+  else answer(held, large !== undefined || scrolled || stillScrolled ? 'grows' : 'fixed')
   return grown
 }
 
