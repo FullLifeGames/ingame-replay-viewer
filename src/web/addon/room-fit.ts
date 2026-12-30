@@ -4,12 +4,13 @@
 //
 // Emerald's page takes whole multiples by a rule of its own (../live/emerald-picture.ts), and the
 // top screen in today's frame the largest picture (`fitTop`, room-place.ts). `fitGrown` is for the
-// larger frame, which hugs the picture that the add-on chose.
+// larger frame, which hugs the picture that the add-on chose: where no whole multiple fills it, it
+// takes the largest fitting, as the add-on does. So a page whose border is thinner than it says,
+// which is a pixel larger than the add-on reckoned, keeps the bar's place.
 import {
   BAR_STRIP,
   type Box,
   fitScreens,
-  fitTop,
   type Layout,
   type Screens,
   type Size,
@@ -46,6 +47,10 @@ export interface Fitting {
   readonly unit: Size
   readonly scale: number
 }
+
+/** The first of `all` with the largest scale. */
+export const largest = <Of extends Pick<Fitting, 'scale'>>(all: readonly [Of, ...Of[]]): Of =>
+  all.reduce((most, next) => (next.scale > most.scale ? next : most))
 
 /** `unit` at `scale`. */
 const scaled = ({ width, height }: Size, scale: number): Size => ({
@@ -99,7 +104,7 @@ function fills(stage: Size, picture: Size): boolean {
 /** The place of `screens` and of the bar in the larger frame's `area`: the whole multiple that the
  * add-on made the frame for, else the largest picture. */
 export function fitGrown(area: Size, screens: Screens, around: Around): Placed {
-  const { ratio, bar, asked } = around
+  const { ratio } = around
   for (const fitting of fittings(area, screens, around)) {
     const { stage, unit } = fitting
     // One pixel more in each direction, for the part that the page's size lost.
@@ -107,7 +112,6 @@ export function fitGrown(area: Size, screens: Screens, around: Around): Placed {
     const scale = wholeTimes(most, ratio) / ratio
     if (fills(stage, scaled(unit, scale))) return placed(fitting, scale, ratio)
   }
-  if (screens.count === 1) return fitTop(area, screens, bar)
-  const stage = { width: area.width, height: area.height - bar }
-  return { bar: 'above', picture: fitScreens(stage, screens, asked).picture }
+  const most = largest(fittings(area, screens, around))
+  return placed(most, most.scale, ratio)
 }

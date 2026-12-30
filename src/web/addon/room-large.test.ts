@@ -3,10 +3,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { barFor } from '../live/room-narrow'
-import { fitGrown } from './room-fit'
+import { fitGrown, fittings } from './room-fit'
 import { BLACK2, EMERALD } from './room-game'
 import { CHAT, type Ground, largeFrame } from './room-large'
-import { type Box, placeRoom, type Screens } from './room-place'
+import { type Box, type Layout, placeRoom, type Screens } from './room-place'
 import { reachOf } from './room-stand'
 
 const TOP: Screens = { ...BLACK2.screens, count: 1 }
@@ -19,6 +19,8 @@ const ROOMS = {
   '1920x1080': { old: 1180, new: 1256 },
   '2560x1440': { old: 1180, new: 1743 },
   '1536x729': { old: 1086, new: 1180 },
+  '1536x700': { old: 1086, new: 1180 },
+  '1576x748': { old: 1126, new: 1180 },
 } as const
 
 type WindowSize = keyof typeof ROOMS
@@ -47,10 +49,14 @@ function ground(size: WindowSize, client: Client, change: Change = {}): Ground {
   return { ...at, today }
 }
 
+/** The layout of two screens that the page asks for. */
+const askedOf = ({ stand }: Ground): Layout => (stand === 'beside' ? 'side' : 'stacked')
+
 /** What the page draws in a frame, and the page's size. */
-function pageIn({ width, height }: Box, { screens, stand, ratio }: Ground) {
+function pageIn({ width, height }: Box, at: Ground) {
+  const { screens, ratio } = at
   const area = { width: width - 4, height: height - 4 }
-  const asked = stand === 'beside' ? 'side' : 'stacked'
+  const asked = askedOf(at)
   return { area, ...fitGrown(area, screens, { bar: barFor(area.width), ratio, asked }) }
 }
 
@@ -119,6 +125,23 @@ describe('Emerald’s picture in the larger frame', () => {
     for (const client of BOTH_CLIENTS) {
       expect(large(ground('1280x720', client, emerald))).toBeUndefined()
     }
+  })
+})
+
+// Where the largest fit takes the bar beside and no whole number does, the frame's height and width
+// are whole pixels. The page fits again into what they leave (review 3, F2).
+describe('the bar beside a picture that is no whole multiple', () => {
+  // `controls` of 205 and 170 give the frame's height that these windows were found at.
+  const emerald = { game: { ...EMERALD, controls: 205 }, screens: EMERALD.screens }
+  const black2 = { game: { ...BLACK2, controls: 170 } }
+
+  it.each([
+    ['Emerald', ground('1536x700', 'old', emerald), [769, 434], [645, 430, 'beside']],
+    ['Emerald', ground('1536x700', 'new', emerald), [772, 436], [648, 432, 'beside']],
+    ['Black 2', ground('1576x748', 'old', black2), [810, 518], [685.3, 514, 'beside']],
+    ['Black 2', ground('1576x748', 'new', black2), [811, 519], [686.7, 515, 'beside']],
+  ] as const)('stays beside for %s', (_, at, frame, picture) => {
+    expect(large(at)).toMatchObject({ frame, picture })
   })
 })
 
@@ -222,6 +245,19 @@ describe('at every size of the window', () => {
       const foot = buttons === undefined ? frame.height : buttons + game.controls
       expect(foot).toBeLessThanOrEqual(room.height)
       expect(frame.width).toBeGreaterThanOrEqual(640)
+    }
+  })
+
+  it('gets the largest picture that it takes from the page', () => {
+    for (const { at, frame } of grown) {
+      const { area, picture } = pageIn(frame, at)
+      const around = { bar: barFor(area.width), asked: askedOf(at) }
+      const most = fittings(area, at.screens, around).map(({ unit, scale }) => unit.width * scale)
+      // A whole multiple stands as the add-on chose it. Any other picture is the largest there is,
+      // but for the parts of a pixel that the frame's whole numbers leave.
+      const times = (picture.width / at.screens.width) * at.ratio
+      if (Math.abs(times - Math.round(times)) < 0.001) continue
+      expect(picture.width).toBeGreaterThan(Math.max(...most) - 3)
     }
   })
 

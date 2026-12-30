@@ -39,6 +39,17 @@ describe('the picture in the frame that the add-on made larger (#268)', () => {
     })
   })
 
+  // Scene: a monitor at 125 %, whose browser draws the frame's border thinner than it says, so the
+  // page is a pixel higher than the add-on reckoned. The strip beside then lacks half a pixel.
+  it('keeps the bar beside in a page a pixel larger than its frame was made for', () => {
+    const { bar, picture } = fit(637, 345, 1.25, EMERALD.screens)
+    expect([bar, Math.round(picture.width), Math.round(picture.height)]).toEqual([
+      'beside',
+      517,
+      345,
+    ])
+  })
+
   it('keeps both screens in the layout that is asked for', () => {
     const both = BLACK2.screens
     const area = { width: 1024, height: 428 }

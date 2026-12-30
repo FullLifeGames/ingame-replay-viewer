@@ -10,7 +10,7 @@
 // the picture, and the page in it finds the same place again (`fitGrown`, room-fit.ts).
 import { fitPicture } from '../live/emerald-picture'
 import { barFor } from '../live/room-narrow'
-import { type Fitting, fittings, wholeTimes } from './room-fit'
+import { type Fitting, fittings, largest, wholeTimes } from './room-fit'
 import type { RoomGame } from './room-game'
 import {
   BAR_STRIP,
@@ -105,10 +105,6 @@ function mostOf(ground: Ground): Size {
 
 type Sized = Pick<Fitting, 'bar' | 'unit' | 'scale'>
 
-/** The first of `all` with the largest scale. */
-const largest = (all: readonly [Sized, ...Sized[]]): Sized =>
-  all.reduce((most, next) => (next.scale > most.scale ? next : most))
-
 /** The picture for a frame of at most `most`. */
 function pictureIn(most: Size, ground: Ground, before: number): Sized {
   const { screens, ratio } = ground
@@ -122,6 +118,18 @@ function pictureIn(most: Size, ground: Ground, before: number): Sized {
   return enough ? whole : any
 }
 
+/** The picture's width in the frame, and its height, both in whole CSS pixels but for a width that
+ * the frame rounds up anyway. Beside the bar the page reckons the width from the height that it
+ * gets, and the frame's width holds that and the bar's strip: so the width follows the rounded
+ * height, which the room's width may hold lower. */
+function hugged({ bar, unit, scale }: Sized, most: Size): Size {
+  const height = Math.ceil(unit.height * scale)
+  if (bar === 'above') return { width: Math.ceil(unit.width * scale), height }
+  const room = most.width - BORDERS - BAR_STRIP
+  const held = Math.min(height, Math.floor((room * unit.height) / unit.width))
+  return { width: Math.ceil((held * unit.width) / unit.height), height: held }
+}
+
 /** The larger frame and the place of Showdown's buttons under it; none where the frame stays as it
  * stands today. */
 export function largeFrame(ground: Ground): Large | undefined {
@@ -130,13 +138,15 @@ export function largeFrame(ground: Ground): Large | undefined {
   const most = mostOf(ground)
   if (most.width < scene.width) return undefined
   const before = widthToday(ground)
-  const { bar, unit, scale } = pictureIn(most, ground, before)
+  const chosen = pictureIn(most, ground, before)
+  const { bar, unit, scale } = chosen
   if (unit.width * scale < before * GAIN) return undefined
+  const picture = hugged(chosen, most)
   const strip = bar === 'beside' ? BAR_STRIP : 0
   // No narrower than the scene, which Showdown would show beside it.
-  const width = Math.max(scene.width, Math.ceil(unit.width * scale) + strip + BORDERS)
+  const width = Math.max(scene.width, picture.width + strip + BORDERS)
   const above = bar === 'above' ? barFor(width - BORDERS) : 0
-  const hugs = Math.ceil(unit.height * scale) + above + BORDERS
+  const hugs = picture.height + above + BORDERS
   const height = covers(ground) ? most.height : hugs
   const frame = { left: scene.left, top: scene.top, width, height }
   return { frame, buttons: covers(ground) ? undefined : height + GAP }
