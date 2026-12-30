@@ -9,6 +9,7 @@ import { expect, test } from '@playwright/test'
 import { CLIENT_PATHS } from '../scripts/live-client.ts'
 import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { coversNothing, done, picture, shoot, sizeButton, started } from './live-room-large-page.ts'
+import { atEmerald, missingForStack } from './live-room-emerald-client.ts'
 import { buttonsWatched, goBack, goHome, seen, watchButtons } from './live-room-seen.ts'
 import {
   atPreview,
@@ -35,7 +36,7 @@ let stack: RoomStack
 
 test.beforeAll(async () => {
   test.setTimeout(300_000)
-  stack = await startRoomStack()
+  stack = await startRoomStack({ emerald: missingForStack() === undefined })
 })
 
 test.afterAll(async () => {
@@ -74,6 +75,23 @@ const underTheWindow = ({ s, room }: RoomPlayer) =>
     return Math.ceil(Math.max(...shown.map((box) => box.bottom)) - innerHeight)
   }, room)
 
+/** Picks the first Pokémon's move in the battle's first request: the second Pokémon's buttons must
+ * fit under the larger frame. */
+async function secondRequest(player: RoomPlayer, shot: string): Promise<void> {
+  await player.s.setViewportSize({ width: 1600, height: 780 })
+  await topOnScene(player, 'the first request')
+  await pickMove(player)
+  const back = player.s.locator(`#room-${player.room} .battle-controls`).locator(BACK).first()
+  await expect(back).toBeVisible()
+  await shoot(player.s, shot)
+  await expect.poll(() => underTheWindow(player)).toBeLessThanOrEqual(0)
+  expect(await rule(player)).toBeDefined()
+  await expect(sizeButton(player)).toHaveText('Smaller')
+  await coversNothing(player, 'the second request')
+  await forfeit(player)
+  await done(stack, player)
+}
+
 // Scene (review 3, F1): the second Pokémon's request has a line more than the first. Its buttons
 // have to fit under the larger frame, else the player scrolls and the frame shrinks.
 for (const client of ['old', 'new'] as const satisfies readonly Client[]) {
@@ -83,20 +101,24 @@ for (const client of ['old', 'new'] as const satisfies readonly Client[]) {
     const format = 'gen5doublesou'
     const player = await atPreview(browser, stack, client, { format, places: [0, 1] })
     await started(player)
-    await player.s.setViewportSize({ width: 1600, height: 780 })
-    await topOnScene(player, 'the first request')
-    await pickMove(player)
-    const back = player.s.locator(`#room-${player.room} .battle-controls`).locator(BACK).first()
-    await expect(back).toBeVisible()
-    await shoot(player.s, `${client}-double-second`)
-    await expect.poll(() => underTheWindow(player)).toBeLessThanOrEqual(0)
-    expect(await rule(player)).toBeDefined()
-    await expect(sizeButton(player)).toHaveText('Smaller')
-    await coversNothing(player, 'the second request')
-    await forfeit(player)
-    await done(stack, player)
+    await secondRequest(player, `${client}-double-second`)
   })
 }
+
+// Emerald's request is the highest of all (Gen 9, with Terastallization). Its page stays at the
+// prompt for the game file, so Showdown's buttons pick.
+test("keeps a double's second request under Emerald's larger frame in the new client", async ({
+  browser,
+}) => {
+  test.skip(missingForStack() !== undefined, missingForStack() ?? '')
+  const doubles = { client: 'new', format: 'gen9doublesou', places: [0, 1] } as const
+  const player = await atEmerald(browser, stack, doubles)
+  await button(player).click()
+  await expect(player.game.locator('#room-pick')).toBeVisible(STEP)
+  await player.pickLead()
+  await expect(sizeButton(player)).toHaveText('Smaller', STEP)
+  await secondRequest(player, 'new-double-second-emerald')
+})
 
 test.describe('on a monitor at 125 %', () => {
   test.use({ deviceScaleFactor: 1.25 })

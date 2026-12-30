@@ -24,8 +24,9 @@ export interface RoomGame {
   readonly screens: Screens
   /** The height that Showdown's buttons take under a larger frame (room-large.ts): those of a move
    * request in the client that draws them higher, with a few pixels to spare. In a double the new
-   * client's request for the second Pokémon has one line more than the first, "X will use Y.",
-   * reckoned at 24 px on the first's 164 px (Gen 5) and 192 px (Gen 9, with Terastallization). */
+   * client's request for the second Pokémon has one line more than the first, "X will use Y.".
+   * Measured there: 164 px for the first and 188 px for the second (Gen 5), 192 px and 216 px
+   * (Gen 9, with Terastallization). The old client takes 151 px and 206 px for the second. */
   readonly controls: number
   /** The path of its live page on the page server. */
   readonly page: string
