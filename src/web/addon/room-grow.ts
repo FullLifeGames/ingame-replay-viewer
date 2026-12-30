@@ -8,11 +8,11 @@
 // place than room-game.ts gives them. The frame then goes back to today's size, which leaves all of
 // them in sight. It stays there until the player asks for the larger one again or the window
 // changes, else the scene would jump between both.
-import type { GrowthWord, SizeWord } from '../live/room-port'
+import { type GrowthWord, ROOM_BAR, type SizeWord } from '../live/room-port'
 import type { FramePlace } from './room-frame'
 import { type Large, largeFrame } from './room-large'
-import type { Size } from './room-place'
-import { screensOf } from './room-stand'
+import { placeRoom, type Size } from './room-place'
+import { reachOf, screensOf } from './room-stand'
 import { awaitsView, type Told } from './room-tell'
 import type { RoomSight, ViewParts } from './room-view'
 
@@ -47,13 +47,13 @@ export function tellGrowth({ growth, frame }: Growing & Pick<Told, 'frame'>): vo
 }
 
 /** The larger frame that the room has place for. */
-function largeIn(parts: ViewParts, held: Held, sight: RoomSight, today: FramePlace) {
+function largeIn(parts: ViewParts, held: Held, sight: RoomSight, today: FramePlace['frame']) {
   const { game, view, begun, stand = 'over' } = held
   if (held.buttons !== 'under') return undefined
   const { scene, room, flush = false } = sight
   const screens = screensOf(game.screens, view)
   const at = { scene, room, flush, window: parts.size(), ratio: parts.ratio() }
-  return largeFrame({ ...at, game, screens, stand, begun, today: today.frame })
+  return largeFrame({ ...at, game, screens, stand, begun, today })
 }
 
 /** The new client's column is scrolled, so its scene stands higher than the room. */
@@ -64,6 +64,19 @@ function wasScrolled(held: Held, sight: RoomSight, { width, height }: Size): boo
   const window = `${String(width)}x${String(height)}`
   if (held.growth === 'grown' && isScrolled(sight)) held.scrolledIn = window
   return held.scrolledIn === window
+}
+
+/** Whether the frame could grow once the player scrolls the column back: the scene at the room's
+ * top, and today's frame as it stands there. */
+function growsAtTop(parts: ViewParts, held: Held, sight: RoomSight): boolean {
+  const { room, flush = false } = sight
+  const scene = { ...sight.scene, top: room.top }
+  const { game, view, begun, stand } = held
+  const screens = screensOf(game.screens, view)
+  const under = reachOf(screens, { scene, flush }, stand)
+  const at = { scene, room, window: parts.size(), bar: ROOM_BAR, screens, begun, under }
+  const today = placeRoom(at, stand)?.frame
+  return today !== undefined && largeIn(parts, held, { ...sight, scene }, today) !== undefined
 }
 
 /** Says what became of the page's choice, once per change. */
@@ -81,11 +94,13 @@ function grownIn(
   sight: RoomSight,
   today: FramePlace,
 ): Large | undefined {
-  const large = largeIn(parts, held, sight, today)
+  const large = largeIn(parts, held, sight, today.frame)
   const scrolled = wasScrolled(held, sight, parts.size())
   // A column that stays scrolled at today's size has no place for the larger frame until the player
-  // scrolls back, so the answer stays as it was, and the page keeps its button.
-  const stillScrolled = held.growth === 'grows' && isScrolled(sight)
+  // scrolls back, so the answer stays `grows`, and the page keeps its button, where scrolling back
+  // would let the frame grow.
+  const stillScrolled =
+    held.growth === 'grows' && isScrolled(sight) && growsAtTop(parts, held, sight)
   const grown = held.size === 'larger' && !scrolled ? large : undefined
   if (grown !== undefined) answer(held, 'grown')
   else answer(held, large !== undefined || scrolled || stillScrolled ? 'grows' : 'fixed')

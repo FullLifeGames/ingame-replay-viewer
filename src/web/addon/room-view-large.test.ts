@@ -157,6 +157,17 @@ describe('a larger frame that the player scrolls', () => {
     expect(place()).toEqual(LARGE)
   })
 
+  // Scene: the window turns narrow, to one panel, while the column is still scrolled. No scrolling
+  // brings the larger frame back there, so the button goes.
+  it('takes the button away once the window turns too narrow, scrolled or not', () => {
+    const { page, see, answers } = scrolled()
+    see(ROOM, SCROLLED)
+    page.size = { width: 620, height: 900 }
+    const room = { ...WIDE, width: 621 }
+    see(ROOM, { ...SCROLLED, room, scene: { ...SCROLLED.scene, width: 620, height: 349 } })
+    expect(answers()).toEqual(['grown', 'grows', 'fixed'])
+  })
+
   it('grows again in a window of another size', () => {
     const { page, look, place } = scrolled()
     page.size = { width: 1610, height: 900 }
