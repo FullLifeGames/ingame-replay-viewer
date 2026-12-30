@@ -2,7 +2,7 @@
 // scene, the room and the frame by their rectangles, who has the keys, and whether the frame stands
 // where it belongs; and the ways out of the room and back. The specs of the room and the run with
 // the real game (scripts/gen5-room-run.ts) share it.
-import type { Page } from '@playwright/test'
+import type { FrameLocator, Page } from '@playwright/test'
 
 import { overlapOf } from '../scripts/live-room-crossing.ts'
 import type { Box, Size } from '../src/web/addon/room-place.ts'
@@ -288,3 +288,35 @@ export const buttonsWatched = ({ s }: Pick<RoomWindow, 's'>): Promise<Watched> =
     scope.irvWatched = { frames: 0, covered: [], boxes: [], sizes: [] }
     return saw
   })
+
+/** Runs in the frame's page: how many animation frames the browser gives it from now on. */
+function countFrames(): void {
+  const scope = globalThis as unknown as {
+    irvFrames: number
+    requestAnimationFrame(look: () => void): void
+  }
+  scope.irvFrames = 0
+  const look = () => {
+    scope.irvFrames += 1
+    scope.requestAnimationFrame(look)
+  }
+  scope.requestAnimationFrame(look)
+}
+
+/** The animation frames that the browser gives the page `game` in `ms`. The core of Black 2 runs on
+ * them in Chromium. Firefox gives a hidden frame one a second, and runs the core all the same. */
+export async function framesIn(game: FrameLocator, ms: number): Promise<number> {
+  const page = game.locator('html')
+  await page.evaluate(countFrames)
+  // A page that gets no animation frame still runs its timers.
+  return page.evaluate(
+    (_, wait) =>
+      new Promise<number>((resolve) => {
+        const scope = globalThis as unknown as { irvFrames: number }
+        setTimeout(() => {
+          resolve(scope.irvFrames)
+        }, wait)
+      }),
+    ms,
+  )
+}

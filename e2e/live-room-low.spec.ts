@@ -12,7 +12,7 @@ import { unexpectedRefusals } from '../scripts/live-refused.ts'
 import { CATCHING_UP } from '../src/web/gen5/live-words.ts'
 import { roomWords } from '../src/web/live/room-words.ts'
 import { pickFile } from './live-room-page.ts'
-import { frameShowed, seen, watchFrame } from './live-room-seen.ts'
+import { framesIn, frameShowed, seen, watchFrame } from './live-room-seen.ts'
 import {
   atPreview,
   battleInScene,
@@ -96,6 +96,7 @@ test('never lays the frame over the lead with a kept file', async ({ browser }) 
   await player.s.waitForTimeout(3000)
   await expect(player.game.locator('#room-pick')).toBeHidden()
   expect(await frameShowed(player.s)).toBe(false)
+  expect(await framesIn(player.game, 5000)).toBeGreaterThan(1)
   await pickLeadInScene(player)
   await expect(player.game.locator('#game canvas')).toBeVisible({ timeout: 60_000 })
   await onScene(player, true, 'at turn 1')
@@ -131,3 +132,39 @@ test('leaves the move buttons free while the game goes to a later turn', async (
   expect(tabs.errors).toEqual([])
   await tabs.context.close()
 })
+
+// Scene: the same with a kept file, so the frame never had a place in sight when the game starts
+// (#270). The core of Black 2 needs the browser's animation frames, which the drawn game does not.
+for (const way of IN_SCENE) {
+  test(`runs the page of a game that starts out of sight ${way.how}`, async ({ browser }) => {
+    const player = await atPreview(browser, stack, 'new')
+    const { s, tabs, game } = player
+    await button(player).click()
+    await pickFile(player.inFrame)
+    await expect(game.locator('#room-name')).toBeEnabled({ timeout: 60_000 })
+    await player.pickLead()
+    await playTo(player, '|turn|2')
+    await s.setViewportSize(way.size)
+    await setLayout(player, way.layout)
+    await tabs.reload(s)
+    await expect(button(player)).toHaveText('Play in Black 2', { timeout: 60_000 })
+    await expect(battleInScene(player)).toBeVisible({ timeout: 60_000 })
+    await s.evaluate(watchFrame)
+    await button(player).click()
+    await expect(button(player)).toHaveText('Back to Black 2 Black 2 is catching up.', {
+      timeout: 60_000,
+    })
+    await expect(game.locator('#room-where')).toHaveText(roomWords(CATCHING_UP), {
+      timeout: 60_000,
+    })
+    expect(await framesIn(game, 5000)).toBeGreaterThan(1)
+    expect(await frameShowed(s)).toBe(false)
+    await pickMoveInScene(player)
+    await setLayout(player, null)
+    await forfeit(player)
+    expect(unexpectedRefusals(stack.live.showdown.refused())).toEqual([])
+    expect(tabs.aborted).toEqual([])
+    expect(tabs.errors).toEqual([])
+    await tabs.context.close()
+  })
+}

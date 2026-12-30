@@ -42,6 +42,14 @@ describe('the frame over Showdown’s lead buttons', () => {
     expect(frame.words.at(-1)).toBe('hidden')
   })
 
+  // The page then lays its screens out before anyone sees them (#270).
+  it('has the size it will show at while it clears the view', () => {
+    const showdown = waiting()
+    expect(showdown.frame.hiddenSize).toMatchObject({ width: 640, height: 360 })
+    showdown.press()
+    expect(showdown.frame.place?.frame).toMatchObject({ width: 640, height: 360 })
+  })
+
   it('stays where Showdown’s controls stand under the scene', () => {
     const showdown = playing()
     showdown.frame.heard.waits(true)

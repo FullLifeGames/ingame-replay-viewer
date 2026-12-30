@@ -178,9 +178,21 @@ describe('the frame on the page', () => {
     })
     frame.place({ ...AT, cut: 40 })
     expect(box.style.clipPath).toBe('inset(40px 0 0 0)')
-    frame.place(undefined)
-    expect(box.style.visibility).toBe('hidden')
-    expect(box.style.width).toBe('640px')
+    frame.hide()
+    expect(box.style).toMatchObject({ visibility: 'hidden', width: '640px', height: '360px' })
+  })
+
+  // Chromium gives a frame of another site outside the window no animation frame, so Black 2's core
+  // would stand still (#270).
+  it('stands in the window from its first moment on, and whenever it hides', () => {
+    const { frame, box } = opened()
+    const corner = { visibility: 'hidden', left: '0px', top: '0px', clipPath: 'none' }
+    expect(box.style).toMatchObject({ ...corner, width: '640px', height: '360px' })
+    frame.hide({ width: 700, height: 500 })
+    expect(box.style).toMatchObject({ ...corner, width: '700px', height: '500px' })
+    frame.place({ frame: { left: 900, top: -80, width: 640, height: 480 }, cut: 130 })
+    frame.hide()
+    expect(box.style).toMatchObject({ ...corner, width: '640px', height: '480px' })
   })
 
   // Showdown's info box is hidden over a frame in sight alone (room-css.ts).
@@ -188,7 +200,7 @@ describe('the frame on the page', () => {
     const { frame, box } = opened()
     frame.place(AT)
     expect(box.className).toBe('irv-shown')
-    frame.place(undefined)
+    frame.hide()
     expect(box.className).toBe('')
   })
 

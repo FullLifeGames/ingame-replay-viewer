@@ -4,7 +4,7 @@
 import type { ToPage } from '../live/room-port'
 import { EMERALD_LIVE_PATH, LIVE_PAGE_PATH } from '../practice/live-names'
 import { portStore } from './port-store'
-import type { Box } from './room-place'
+import type { Box, Size } from './room-place'
 import type { RoomGame } from './room-game'
 import type { RoomHalf } from './room-half'
 import { startRoomView } from './room-view'
@@ -33,6 +33,8 @@ interface Shown {
   /** The page took its port: before that the real frame gives nothing the focus. */
   answers: boolean
   place: FramePlace | undefined
+  /** The size that a hidden frame was last given. */
+  hiddenSize: Size | undefined
   line: boolean
   gone: boolean
 }
@@ -81,6 +83,10 @@ const fakeFrame = (shown: Shown, page: PageState): ViewFrame => ({
   place: (place) => {
     shown.place = place
   },
+  hide: (size) => {
+    shown.place = undefined
+    shown.hiddenSize = size
+  },
   say: (word) => shown.words.push(word),
   focused: () => page.focus === 'game',
   focus: () => {
@@ -111,6 +117,7 @@ const framesInto =
       answers: false,
       words: [],
       place: undefined,
+      hiddenSize: undefined,
       line: false,
       gone: false,
     }

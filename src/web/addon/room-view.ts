@@ -180,9 +180,10 @@ function isClosed({ parts, battle }: View, held: Held): boolean {
   return battle?.room !== held.room || parts.now() - held.goneAt >= REJOIN_MS
 }
 
-/** Hides the frame; the game runs on, silent, and no key reaches it. */
-function hide({ parts }: View, held: Held): void {
-  held.frame.place(undefined)
+/** Hides the frame; the game runs on, silent, and no key reaches it. `size` is the one it will come
+ * back with. */
+function hide({ parts }: View, held: Held, size?: Size): void {
+  held.frame.hide(size)
   parts.widen(undefined)
   if (!held.shown) return
   held.shown = false
@@ -258,7 +259,8 @@ function followFrame(view: View, held: Held): Box | undefined {
     return undefined
   }
   if (isAway(view, held, sight)) {
-    hide(view, held)
+    // A frame that makes way by itself may never have had a place, and comes back by itself.
+    hide(view, held, held.cleared ? at.frame : undefined)
     return sight.scene
   }
   show(view, held, growFrame(parts, held, sight, at), sight.focused)

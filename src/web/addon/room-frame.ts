@@ -1,8 +1,11 @@
 // The frame with our live page in Showdown's battle room (#247): a box on the page's body that is
 // put there once and never moves in the document, since a frame that moves loads anew and ends the
 // game. It takes its place by `position: fixed` and hides by `visibility`, which leaves the page in
-// it running. Until our page took its port (room-link.ts) the box holds a sentence in the frame's
-// place, so the player sees neither a half-loaded page nor the browser's error page.
+// it running as long as the box lies in the window: Chromium gives a frame of another site that
+// stands outside it no animation frame, and Black 2's core then runs none either. So a hidden box
+// stands in the window's corner, from its first moment on (#270). Until our page took its port
+// (room-link.ts) the box holds a sentence in the frame's place, so the player sees neither a
+// half-loaded page nor the browser's error page.
 
 import {
   handPort,
@@ -15,7 +18,7 @@ import {
 import type { PortStore } from './port-store'
 import { frameLink } from './room-link'
 import type { FrameLink } from './room-link'
-import type { Box } from './room-place'
+import { type Box, SCENE_WIDTH, type Size } from './room-place'
 
 export interface FramePlace {
   readonly frame: Box
@@ -51,8 +54,10 @@ export interface FrameHeard {
 export interface ViewFrame {
   /** There is no page that the browser would load, so the frame holds a sentence alone. */
   readonly pageless?: boolean | undefined
-  /** Puts the frame there, or hides it. */
-  place(at: FramePlace | undefined): void
+  /** Shows the frame there. */
+  place(at: FramePlace): void
+  /** Hides the frame, whose page runs on. With `size` it takes the size it will show at. */
+  hide(size?: Size): void
   say(word: ToPage): void
   focused(): boolean
   focus(): void
@@ -170,15 +175,29 @@ function pageFrame(
   return { element, link, answered: () => answered }
 }
 
-/** Puts `box` at `at`, or hides it where it was. */
-function place(box: HTMLElement, at: FramePlace | undefined): void {
-  box.style.visibility = at === undefined ? 'hidden' : 'visible'
-  box.classList.toggle('irv-shown', at !== undefined)
-  if (at === undefined) return
+/** The size of a frame that never had a place: Showdown's scene at its own size. */
+const FIRST_SIZE: Size = { width: SCENE_WIDTH, height: 360 }
+
+/** Puts `box` at `at`, whole or cut at its top. */
+function lay(box: HTMLElement, at: Partial<Box>, cut = 0): void {
   for (const side of ['left', 'top', 'width', 'height'] as const) {
-    box.style[side] = `${String(at.frame[side])}px`
+    if (at[side] !== undefined) box.style[side] = `${String(at[side])}px`
   }
-  box.style.clipPath = at.cut > 0 ? `inset(${String(at.cut)}px 0 0 0)` : 'none'
+  box.style.clipPath = cut > 0 ? `inset(${String(cut)}px 0 0 0)` : 'none'
+}
+
+/** Shows `box` at `at`. */
+function show(box: HTMLElement, { frame, cut }: FramePlace): void {
+  lay(box, frame, cut)
+  box.style.visibility = 'visible'
+  box.classList.toggle('irv-shown', true)
+}
+
+/** Hides `box` in the window's corner, which no size of the window takes out of it. */
+function hide(box: HTMLElement, size?: Size): void {
+  box.style.visibility = 'hidden'
+  box.classList.toggle('irv-shown', false)
+  lay(box, { ...(size && { width: size.width, height: size.height }), left: 0, top: 0 })
 }
 
 /** Opens the frame for `game`, out of sight until it gets its place. */
@@ -186,7 +205,7 @@ export function roomFrame(parts: FrameParts, game: string, heard: FrameHeard): V
   const { document } = parts
   const box = document.createElement('div')
   box.id = 'irv-room'
-  box.style.visibility = 'hidden'
+  hide(box, FIRST_SIZE)
   const words = placeWords(document, heard.closed)
   const frame =
     parts.page === undefined ? undefined : pageFrame(parts, parts.page, { game, words, heard })
@@ -195,13 +214,23 @@ export function roomFrame(parts: FrameParts, game: string, heard: FrameHeard): V
   box.append(words.panel)
   document.body.append(box)
   let last: string | undefined
+  /** Runs `change` unless the last call was the same. */
+  const once = (key: string, change: () => void) => {
+    if (key === last) return
+    last = key
+    change()
+  }
   return {
     pageless: frame === undefined,
     place: (at) => {
-      const next = JSON.stringify(at)
-      if (next === last) return
-      last = next
-      place(box, at)
+      once(JSON.stringify(at), () => {
+        show(box, at)
+      })
+    },
+    hide: (size) => {
+      once(`hidden ${size ? JSON.stringify(size) : ''}`, () => {
+        hide(box, size)
+      })
     },
     say: (word) => frame?.link.say(word),
     focused: () => document.activeElement === frame?.element,
