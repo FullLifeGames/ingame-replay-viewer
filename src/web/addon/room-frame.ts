@@ -37,7 +37,7 @@ export interface FrameHeard {
   /** The page's game waits for the battle to begin, or no longer does; neither is known of a page
    * that just loaded. */
   readonly waits: (on: boolean | undefined) => void
-  /** The page's next word on its screens answers the add-on's last word on the buttons. */
+  /** The page's next word on its screens answers a word of the add-on's on the buttons. */
   readonly answers: () => void
   /** The page says which of the game's screens it shows. */
   readonly view: (view: ViewWord) => void

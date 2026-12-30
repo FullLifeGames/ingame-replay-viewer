@@ -312,7 +312,8 @@ export async function openTabs(
       return tab
     },
     /** From now on every window at `origin`, one a click opens included, has the manager and the
-     * script, as the manager runs it on the pages it matches. Their store starts empty. */
+     * script, as the manager runs it on the pages it matches. Their store starts empty; after a
+     * `reload` of one, a window that loads later starts with the store as it was at that reload. */
     everyWindowAt: (origin: string) => everywhere.install({}, origin),
     /** From now on the store loses every write of `tab`, as a manager may lose a closing tab's. */
     loseWrites: (tab: Page) => {

@@ -193,6 +193,8 @@ for (const client of ['old', 'new'] as const satisfies readonly Client[]) {
     for (const name of ['Both screens', 'Top screen'])
       await game.getByRole('button', { name }).click()
     await s.setViewportSize({ width: WIDTH, height: LOW })
+    // The page heard of the low window, and its answer is on its way behind the presses' words.
+    await game.locator('#room-view:disabled').waitFor()
     await watchButtons(player)
     await growTo(player, GROWN, GROWN - LOW)
     // Past the page's answers.
