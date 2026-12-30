@@ -7,10 +7,11 @@
 // it can at a whole number of the screen's pixels to each of its own, if that is at least three
 // quarters of the largest picture and no smaller than today's. Else it takes the largest picture.
 // The bar stands above it, or beside one screen where that gives the larger picture. The frame hugs
-// the picture, and the page in it finds the same place again (`fitGrown`, room-fit.ts).
+// the picture, but is no narrower and no lower than the scene, which would show round it. The page in
+// it finds the same place again (`fitGrown`, room-fit.ts).
 import { fitPicture } from '../live/emerald-picture'
 import { barFor } from '../live/room-narrow'
-import { type Fitting, fittings, largest, wholeTimes } from './room-fit'
+import { chosenOf, type Fitting, fittings } from './room-fit'
 import type { RoomGame } from './room-game'
 import {
   BAR_STRIP,
@@ -103,31 +104,22 @@ function mostOf(ground: Ground): Size {
   }
 }
 
-type Sized = Pick<Fitting, 'bar' | 'unit' | 'scale'>
-
 /** The picture for a frame of at most `most`. */
-function pictureIn(most: Size, ground: Ground, before: number): Sized {
+function pictureIn(most: Size, ground: Ground, before: number): Fitting {
   const { screens, ratio } = ground
   const area = pageOf(most)
   const around = { bar: barFor(area.width), asked: askedOf(ground) }
-  const [first, ...more] = fittings(area, screens, around)
-  const any = largest([first, ...more])
-  const crisp = (one: Sized) => ({ ...one, scale: wholeTimes(one.scale, ratio) / ratio })
-  const whole = largest([crisp(first), ...more.map(crisp)])
-  const enough = whole.scale * 4 >= any.scale * 3 && whole.unit.width * whole.scale >= before
-  return enough ? whole : any
+  return chosenOf(fittings(area, screens, around), ratio, before)
 }
 
-/** The picture's width in the frame, and its height, both in whole CSS pixels but for a width that
- * the frame rounds up anyway. Beside the bar the page reckons the width from the height that it
- * gets, and the frame's width holds that and the bar's strip: so the width follows the rounded
- * height, which the room's width may hold lower. */
-function hugged({ bar, unit, scale }: Sized, most: Size): Size {
-  const height = Math.ceil(unit.height * scale)
-  if (bar === 'above') return { width: Math.ceil(unit.width * scale), height }
-  const room = most.width - BORDERS - BAR_STRIP
-  const held = Math.min(height, Math.floor((room * unit.height) / unit.width))
-  return { width: Math.ceil((held * unit.width) / unit.height), height: held }
+/** The room for the picture in the frame, in whole CSS pixels. Beside the bar the page can reckon
+ * the width from the height that it gets, so the width follows the rounded height, as far as the
+ * room's width holds that and the bar's strip. */
+function hugged({ bar, unit, scale }: Fitting, most: Size): Size {
+  const picture = { width: Math.ceil(unit.width * scale), height: Math.ceil(unit.height * scale) }
+  const reckoned = Math.ceil((picture.height * unit.width) / unit.height)
+  const held = bar === 'beside' && reckoned <= most.width - BORDERS - BAR_STRIP
+  return held ? { ...picture, width: reckoned } : picture
 }
 
 /** The larger frame and the place of Showdown's buttons under it; none where the frame stays as it
@@ -147,7 +139,8 @@ export function largeFrame(ground: Ground): Large | undefined {
   const width = Math.max(scene.width, picture.width + strip + BORDERS)
   const above = bar === 'above' ? barFor(width - BORDERS) : 0
   const hugs = picture.height + above + BORDERS
-  const height = covers(ground) ? most.height : hugs
+  // No lower than the scene either, which would show under it.
+  const height = Math.max(Math.ceil(scene.height), covers(ground) ? most.height : hugs)
   const frame = { left: scene.left, top: scene.top, width, height }
   return { frame, buttons: covers(ground) ? undefined : height + GAP }
 }

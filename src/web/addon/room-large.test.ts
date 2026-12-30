@@ -153,9 +153,9 @@ describe('the bar beside a picture that is no whole multiple', () => {
   const black2 = { game: { ...BLACK2, controls: 170 } }
 
   it.each([
-    ['Emerald', ground('1536x700', 'old', emerald), [769, 434], [645, 430, 'beside']],
+    ['Emerald', ground('1536x700', 'old', emerald), [770, 435], [646, 430.7, 'beside']],
     ['Emerald', ground('1536x700', 'new', emerald), [772, 436], [648, 432, 'beside']],
-    ['Black 2', ground('1616x748', 'old', black2), [810, 518], [685.3, 514, 'beside']],
+    ['Black 2', ground('1616x748', 'old', black2), [810, 519], [686, 514.5, 'beside']],
     ['Black 2', ground('1616x748', 'new', black2), [811, 519], [686.7, 515, 'beside']],
   ] as const)('stays beside for %s', (_, at, frame, picture) => {
     expect(large(at)).toMatchObject({ frame, picture })
@@ -168,8 +168,8 @@ describe('both screens in the larger frame', () => {
 
   it('stand beside each other as large as they fit where no whole number does', () => {
     expect(large(ground('1600x900', 'old', beside))).toMatchObject({
-      frame: [802, 348],
-      buttons: 351,
+      frame: [802, 360],
+      buttons: 363,
     })
     expect(large(ground('1600x900', 'old', beside))?.picture[0]).toBeCloseTo(798, 0)
     expect(large(ground('1600x900', 'new', beside))?.picture[0]).toBeCloseTo(860, 0)
@@ -259,8 +259,9 @@ describe('at every size of the window', () => {
     for (const { at, frame, buttons } of grown) {
       const { room, game } = at
       expect(room.left + room.width - frame.left - frame.width).toBeGreaterThanOrEqual(CHAT)
+      // A frame held at the scene's height leaves the buttons where they stand today.
       const foot = buttons === undefined ? frame.height : buttons + game.controls
-      expect(foot).toBeLessThanOrEqual(room.height)
+      if (frame.height > SCENE.height) expect(foot).toBeLessThanOrEqual(room.height)
       expect(frame.width).toBeGreaterThanOrEqual(640)
     }
   })
@@ -278,6 +279,30 @@ describe('at every size of the window', () => {
     }
   })
 
+  // The client's box of the scene is 360 px high, and up to two more with its border.
+  it('is never lower than the scene, with the buttons under the frame', () => {
+    for (const { frame, buttons } of grown) {
+      expect(frame.height).toBeGreaterThanOrEqual(360)
+      expect(buttons ?? frame.height + 3).toBe(frame.height + 3)
+    }
+    const high = { ...SCENE, height: 361 }
+    const at = ground('1600x900', 'old', { screens: BLACK2.screens, stand: 'beside', scene: high })
+    expect(largeFrame(at)).toMatchObject({ frame: { height: 361 }, buttons: 364 })
+  })
+
+  // Scene: a frame as wide as the scene and no higher than it has room to spare round a small
+  // picture, which must stay the whole multiple that the add-on chose.
+  it('keeps a whole multiple whole in a frame held at the scene’s size', () => {
+    const at = ground('1600x900', 'old', {
+      game: EMERALD,
+      screens: EMERALD.screens,
+      ratio: 1.5,
+      room: { left: -1, top: 56, width: 957, height: 558 },
+      window: { width: 1276, height: 614 },
+    })
+    expect(large(at)).toMatchObject({ frame: [640, 360], picture: [480, 320, 'beside'] })
+  })
+
   it('hugs the picture that the page draws in it', () => {
     for (const { at, frame } of grown) {
       const { area, bar, picture } = pageIn(frame, at)
@@ -286,7 +311,8 @@ describe('at every size of the window', () => {
       expect(picture.height).toBeLessThanOrEqual(area.height - above + 0.001)
       // The frame is no higher than it needs to be, or no wider where it reaches the room's foot.
       const rest = area.height - above - picture.height
-      expect(Math.min(rest, bar === 'above' ? free : rest)).toBeLessThan(1.5)
+      const held = frame.height === SCENE.height
+      if (!held) expect(Math.min(rest, bar === 'above' ? free : rest)).toBeLessThan(1.5)
     }
   })
 })

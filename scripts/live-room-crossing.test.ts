@@ -2,7 +2,7 @@ import { runInNewContext } from 'node:vm'
 
 import { describe, expect, it } from 'vitest'
 
-import { overlapOf } from './live-room-crossing.ts'
+import { outsideOf, overlapOf } from './live-room-crossing.ts'
 
 /** A frame whose right edge stands at 739 and whose foot at 465. */
 const FRAME = { left: 0, top: 0, width: 739, height: 465 }
@@ -36,5 +36,20 @@ describe('how far a button of Showdown’s lies under our frame', () => {
   it('works from its text alone', () => {
     const rebuilt = runInNewContext(`(${overlapOf.toString()})`) as typeof overlapOf
     expect(rebuilt(button(737), FRAME)).toBe(2)
+  })
+})
+
+describe('how far Showdown’s scene stands out round our frame', () => {
+  const scene = (height: number, width = 640) => ({ left: 0, top: 0, width, height })
+
+  it('is nothing inside the frame, and up to half a pixel past it', () => {
+    expect(outsideOf(scene(360), FRAME)).toBe(0)
+    expect(outsideOf(scene(465.5, 739.5), FRAME)).toBe(0)
+  })
+
+  it('is the widest strip in px past that', () => {
+    expect(outsideOf(scene(468), FRAME)).toBe(3)
+    expect(outsideOf(scene(468, 751), FRAME)).toBe(12)
+    expect(outsideOf({ ...scene(360), left: -2 }, FRAME)).toBe(2)
   })
 })

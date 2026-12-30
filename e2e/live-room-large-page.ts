@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { expect, type Page } from '@playwright/test'
 
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
-import { overlapOf } from '../scripts/live-room-crossing.ts'
+import { outsideOf, overlapOf } from '../scripts/live-room-crossing.ts'
 import type { Box } from '../src/web/addon/room-place.ts'
 import { pickFile } from './live-room-page.ts'
 import { button, type RoomPlayer } from './live-room-showdown.ts'
@@ -59,8 +59,19 @@ export const under = ({ s, room }: RoomPlayer, selector: string) =>
     `(${partsUnder.toString()})(${JSON.stringify([room, selector])}, ${overlapOf.toString()})`,
   )
 
-/** The frame lies over no button, no line of the chat and no field of Showdown's. */
+/** How far Showdown's scene in the room stands out round our frame. */
+async function sceneOut({ s, room }: RoomPlayer): Promise<number> {
+  const scene = await s.locator(`#room-${room} .battle`).boundingBox()
+  const frame = await s.locator('#irv-room').boundingBox()
+  if (scene === null || frame === null) return Number.NaN
+  const box = ({ x, y, width, height }: typeof scene) => ({ left: x, top: y, width, height })
+  return outsideOf(box(scene), box(frame))
+}
+
+/** The frame lies over no button, no line of the chat and no field of Showdown's, and nothing of
+ * Showdown's scene shows round it. */
 export async function coversNothing(player: RoomPlayer, message: string): Promise<void> {
+  await expect.poll(() => sceneOut(player), { message }).toBe(0)
   await expect.poll(() => under(player, 'button'), { message }).toEqual([])
   await expect.poll(() => under(player, CHAT_PARTS), { message }).toEqual([])
 }

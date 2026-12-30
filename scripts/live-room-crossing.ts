@@ -12,3 +12,14 @@ export function overlapOf(a: Box, b: Box): number {
   const over = Math.min(across, down)
   return over > 0.5 ? over : 0
 }
+
+/** How far `inner` stands out past `outer` on any side, in CSS pixels; 0 up to half a pixel. */
+export function outsideOf(inner: Box, outer: Box): number {
+  const out = Math.max(
+    outer.left - inner.left,
+    outer.top - inner.top,
+    inner.left + inner.width - outer.left - outer.width,
+    inner.top + inner.height - outer.top - outer.height,
+  )
+  return out > 0.5 ? out : 0
+}

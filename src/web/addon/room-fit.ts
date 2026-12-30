@@ -49,8 +49,28 @@ export interface Fitting {
 }
 
 /** The first of `all` with the largest scale. */
-export const largest = <Of extends Pick<Fitting, 'scale'>>(all: readonly [Of, ...Of[]]): Of =>
+const largest = <Of extends Pick<Fitting, 'scale'>>(all: readonly [Of, ...Of[]]): Of =>
   all.reduce((most, next) => (next.scale > most.scale ? next : most))
+
+/** The picture to take of `all`: the one at the largest whole number of the screen's pixels to each
+ * of the game's, where that is at least three quarters of the largest picture and no narrower than
+ * `least`, else the largest one. */
+export function chosenOf(
+  [first, ...more]: readonly [Fitting, ...Fitting[]],
+  ratio: number,
+  least: number,
+): Fitting {
+  const any = largest([first, ...more])
+  const crisp = (one: Fitting) => ({ ...one, scale: wholeTimes(one.scale, ratio) / ratio })
+  const whole = largest([crisp(first), ...more.map(crisp)])
+  const enough = whole.scale * 4 >= any.scale * 3 && whole.unit.width * whole.scale >= least
+  return enough ? whole : any
+}
+
+/** The most that a page no higher than Showdown's scene measures: the client's box of the scene is
+ * 360 px and its border, the frame's border takes 4 px of it, and a thin one gives a part of one
+ * back. */
+const SCENE_PAGE = 359
 
 /** `unit` at `scale`. */
 const scaled = ({ width, height }: Size, scale: number): Size => ({
@@ -112,6 +132,11 @@ export function fitGrown(area: Size, screens: Screens, around: Around): Placed {
     const scale = wholeTimes(most, ratio) / ratio
     if (fills(stage, scaled(unit, scale))) return placed(fitting, scale, ratio)
   }
-  const most = largest(fittings(area, screens, around))
-  return placed(most, most.scale, ratio)
+  const all = fittings(area, screens, around)
+  // The add-on holds a frame at the scene's height, with room to spare round a whole multiple of one
+  // screen. Two screens beside each other take no whole multiple in so low a frame (the add-on's
+  // would be narrower than today's).
+  const held = screens.count === 1 && area.height < SCENE_PAGE
+  const one = held ? chosenOf(all, ratio, 0) : largest(all)
+  return placed(one, one.scale, ratio)
 }
