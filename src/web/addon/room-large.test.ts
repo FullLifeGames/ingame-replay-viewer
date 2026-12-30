@@ -201,6 +201,20 @@ describe('both screens in the larger frame', () => {
   })
 })
 
+// Review 4, F1: the add-on takes the largest picture here, with the bar beside it. In the frame made
+// for that one, the page finds the whole multiple with the bar above, which is narrower than today's.
+describe('a window whose larger frame would draw a smaller picture', () => {
+  it.each([
+    ['old', '1292x652', 964, 1.1],
+    ['new', '1280x656', 956, 1.125],
+  ] as const)('keeps today’s frame: %s client, %s', (client, size, roomWidth, ratio) => {
+    const [width = 0, height = 0] = size.split('x').map(Number)
+    const room = { left: -1, top: 56, width: roomWidth + 1, height: height - 56 }
+    const at = ground('1600x900', client, { room, window: { width, height }, ratio })
+    expect(largeFrame(at)).toBeUndefined()
+  })
+})
+
 describe('a frame that cannot grow', () => {
   const at = (change: Change) => largeFrame(ground('1600x900', 'new', change))
   const room: Box = { left: -1, top: 56, width: 1181, height: 844 }

@@ -8,10 +8,11 @@
 // quarters of the largest picture and no smaller than today's. Else it takes the largest picture.
 // The bar stands above it, or beside one screen where that gives the larger picture. The frame hugs
 // the picture, but is no narrower and no lower than the scene, which would show round it. The page
-// in it finds the same place again (`fitGrown`, room-fit.ts).
+// in it finds the same place again (`fitGrown`, room-fit.ts). At a few zooms it finds a whole
+// multiple that the add-on passed over, narrower than today's picture; the frame then stays.
 import { fitPicture } from '../live/emerald-picture'
 import { barFor } from '../live/room-narrow'
-import { chosenOf, type Fitting, fittings } from './room-fit'
+import { chosenOf, type Fitting, fitGrown, fittings } from './room-fit'
 import type { RoomGame } from './room-game'
 import {
   BAR_STRIP,
@@ -122,6 +123,14 @@ function hugged({ bar, unit, scale }: Fitting, most: Size): Size {
   return held ? { ...picture, width: reckoned } : picture
 }
 
+/** The width of the picture that the page draws in a larger frame of this size. */
+function widthGrown(frame: Size, ground: Ground): number {
+  const { screens, ratio } = ground
+  const area = pageOf(frame)
+  const around = { bar: barFor(area.width), ratio, asked: askedOf(ground) }
+  return fitGrown(area, screens, around).picture.width
+}
+
 /** The larger frame and the place of Showdown's buttons under it; none where the frame stays as it
  * stands today. */
 export function largeFrame(ground: Ground): Large | undefined {
@@ -141,6 +150,7 @@ export function largeFrame(ground: Ground): Large | undefined {
   const hugs = picture.height + above + BORDERS
   // No lower than the scene either, which would show under it.
   const height = Math.max(Math.ceil(scene.height), covers(ground) ? most.height : hugs)
+  if (widthGrown({ width, height }, ground) < before * GAIN) return undefined
   const frame = { left: scene.left, top: scene.top, width, height }
   return { frame, buttons: covers(ground) ? undefined : height + GAP }
 }
