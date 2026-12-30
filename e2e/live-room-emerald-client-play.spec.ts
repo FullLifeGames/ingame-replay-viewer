@@ -176,7 +176,7 @@ for (const client of ['old', 'new'] as const) {
     await expect(note(inFrame).locator('p')).toHaveText(HTTP_LINE, { timeout: 90_000 })
     await shoot(red, `${client}-5-over-http`)
     await expect(game.locator('#room-sound')).toBeDisabled()
-    await clientFlow(client).send(red, '/forfeit', new URL(red.url()).pathname.slice(1))
+    await forfeit({ s: red, room: new URL(red.url()).pathname.slice(1), client })
     expect([...tabs.errors, ...errors]).toEqual([])
     expect(tabs.aborted).toEqual([])
     await tabs.context.close()

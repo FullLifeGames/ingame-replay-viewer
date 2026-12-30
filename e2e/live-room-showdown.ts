@@ -254,12 +254,21 @@ export async function playTo(player: RoomPlayer, line: string): Promise<void> {
     .toBe(true)
 }
 
-/** Forfeits the battle; resolves once the client's log holds its end. */
-export async function forfeit({ s, room, client }: RoomPlayer): Promise<void> {
+/** Forfeits the battle; resolves once the client's log holds its end. A window that closes before
+ * that can leave the battle open, and the server puts the next test's player of the same name into
+ * it, where the room covers the client's menu. */
+export async function forfeit({
+  s,
+  room,
+  client,
+}: Pick<RoomPlayer, 's' | 'room' | 'client'>): Promise<void> {
   const flow = clientFlow(client)
   await flow.send(s, '/forfeit', room)
   await expect
-    .poll(async () => (await flow.log(s, room)).some((each) => each.startsWith('|win|')))
+    .poll(async () => (await flow.log(s, room)).some((each) => each.startsWith('|win|')), {
+      timeout: 60_000,
+      message: `the end of ${room} after the forfeit`,
+    })
     .toBe(true)
 }
 

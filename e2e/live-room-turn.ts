@@ -8,11 +8,11 @@ import {
   type Page,
 } from '@playwright/test'
 
-import { clientFlow } from '../scripts/gen5-live-practice-client.ts'
 import type { RealClient } from '../scripts/gen5-live-practice-driver.ts'
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
 import { packedTeams } from '../scripts/live-teams.ts'
 import { drawGame, pickFile } from './live-room-page.ts'
+import { forfeit } from './live-room-showdown.ts'
 import type { RoomStack } from './live-room-stack.ts'
 import { battle, bothWindows, onePc } from './live-room-windows.ts'
 
@@ -62,7 +62,7 @@ export async function leave(
   client: RealClient,
   at: Awaited<ReturnType<typeof atBattle>>,
 ): Promise<void> {
-  await clientFlow(client).send(at.red, '/forfeit', at.room)
+  await forfeit({ s: at.red, room: at.room, client })
   expect(unexpectedRefusals(stack.live.showdown.refused())).toEqual([])
   expect(at.tabs.aborted).toEqual([])
   expect([...at.tabs.errors, ...at.errors]).toEqual([])

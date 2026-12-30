@@ -7,12 +7,12 @@ import { join } from 'node:path'
 
 import { expect, type Page, test } from '@playwright/test'
 
-import { clientFlow } from '../scripts/gen5-live-practice-client.ts'
 import { CLIENT_PATHS } from '../scripts/live-client.ts'
 import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
 import { TEAMS_KEY, teamLine } from '../scripts/live-team-line.ts'
 import { packedTeams } from '../scripts/live-teams.ts'
+import { forfeit } from './live-room-showdown.ts'
 import { type RoomStack, startRoomStack, stopRoomStack } from './live-room-stack.ts'
 import { battle, bothWindows, named, onePc } from './live-room-windows.ts'
 
@@ -91,7 +91,7 @@ for (const client of ['old', 'new'] as const) {
     })
 
     await test.step('a second visit keeps a changed name and a changed team', async () => {
-      await clientFlow(client).send(red, '/forfeit', new URL(red.url()).pathname.slice(1))
+      await forfeit({ s: red, room: new URL(red.url()).pathname.slice(1), client })
       const own = teamLine({ ...team, name: 'My own team' })
       await change(red, own)
       await red.close()
