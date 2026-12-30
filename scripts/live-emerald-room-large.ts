@@ -4,15 +4,15 @@
 // own canvas holds its 240 x 160 pixels, which the browser scales, so there is nothing to read
 // there. "Smaller" brings today's picture, and "Larger" the larger one again.
 import { covered, frameFault, seen } from '../e2e/live-room-seen.ts'
-import { EMERALD } from '../src/web/addon/room-game.ts'
 import type { Box } from '../src/web/addon/room-place.ts'
+import { FRAME_HEIGHT, FRAME_WIDTH } from '../src/web/wasm/frame.ts'
 import { pause } from './gen5-live-waits.ts'
 import type { Battle } from './live-emerald-room-battle.ts'
 import { blockVerdict } from './live-room-blocks.ts'
 import { waitFor } from './live-room-game.ts'
 import { boxOf, shotPixels, sizeSaid } from './live-room-pictures.ts'
 
-const NATIVE = EMERALD.screens
+const NATIVE = { width: FRAME_WIDTH, height: FRAME_HEIGHT }
 const BLOCK = 3
 /** For the sentence on the sound to go after a press. */
 const SETTLE_MS = 2_000
