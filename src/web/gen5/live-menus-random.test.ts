@@ -32,7 +32,8 @@ const FAR: readonly Member[] = [
 
 type Simulated = NonNullable<CopyBattle['game']['battle']['sides'][number]['active'][number]>
 
-const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1)
+/** The battles in groups of ten: one test over all 30 comes too near the time a test may take. */
+const GROUPS = [1, 11, 21].map((first) => Array.from({ length: 10 }, (_, i) => first + i))
 const ROUNDS = 40
 
 /** What the menus of the battles held. */
@@ -140,24 +141,27 @@ function playOne(seed: number, count: Count): void {
 }
 
 describe('the menus of random battles', () => {
-  it('say the lock’s words and show no PP only where the simulator does', () => {
-    const count: Count = {
-      menus: 0,
-      words: 0,
-      struggles: 0,
-      falseWords: [],
-      otherWords: [],
-      falseZeros: [],
-      open: [],
-      hidden: 0,
-    }
-    for (const seed of SEEDS) playOne(seed, count)
-    expect(count.menus).toBeGreaterThan(300)
-    expect(count.words).toBeGreaterThan(40)
-    expect(count.struggles).toBeGreaterThan(40)
-    expect(count.falseWords).toEqual([])
-    expect(count.otherWords).toEqual([])
-    expect(count.falseZeros).toEqual([])
-    expect(count.open).toEqual([])
-  })
+  it.each(GROUPS)(
+    'say the lock’s words and show no PP only where the simulator does, from seed %i',
+    (...seeds) => {
+      const count: Count = {
+        menus: 0,
+        words: 0,
+        struggles: 0,
+        falseWords: [],
+        otherWords: [],
+        falseZeros: [],
+        open: [],
+        hidden: 0,
+      }
+      for (const seed of seeds) playOne(seed, count)
+      expect(count.menus).toBeGreaterThan(100)
+      expect(count.words).toBeGreaterThan(20)
+      expect(count.struggles).toBeGreaterThan(15)
+      expect(count.falseWords).toEqual([])
+      expect(count.otherWords).toEqual([])
+      expect(count.falseZeros).toEqual([])
+      expect(count.open).toEqual([])
+    },
+  )
 })
