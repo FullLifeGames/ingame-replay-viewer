@@ -32,6 +32,9 @@ const FRAMES = [564, 563, 516, 476, 360, 356, 355, 300] as const
  * Under it the add-on says `fixed`, and the button goes. */
 const SIZED = 640
 const HEIGHT = 359
+/** The lowest frames that the add-on makes larger with the bar beside and a strip of 120 px (#268):
+ * those of Black 2's top screen and of Emerald at a ratio of 1. */
+const GROWN = { black2: [808, 517], emerald: [765, 431] } as const
 
 /** Every text among a module's exports, and in the records among them. */
 const texts = (from: object): string[] =>
@@ -157,21 +160,23 @@ const faultWith = ({ game }: Pick<RoomPage, 'game'>, wanted: Wanted) =>
     return faults.join(', ')
   }, wanted)
 
-/** Gives the frame the size of one that is `width` px wide with the add-on's border. */
-const frameOf = (page: Page, width: number) =>
+/** Gives the frame the size of one that is `width` x `tall` px with the add-on's border. */
+const frameOf = (page: Page, width: number, tall: number) =>
   page.locator('iframe').evaluate(
     (frame, size) => {
       const { style } = frame as unknown as { style: { width: string; height: string } }
       style.width = `${String(size[0])}px`
       style.height = `${String(size[1])}px`
     },
-    [width - 4, HEIGHT - 4] as const,
+    [width - 4, tall - 4] as const,
   )
 
 interface Whole {
   readonly picture: string
   readonly lines: readonly string[]
   readonly width: number
+  /** The frame's height; `HEIGHT` unless the frame stands larger. */
+  readonly tall?: number
   readonly place?: BarPlace
   readonly multiple?: boolean
 }
@@ -180,10 +185,10 @@ interface Whole {
  * `lines` stands whole in it, without and with the list's button. */
 async function expectWhole(
   room: RoomPage,
-  { picture, lines, width, place = 'above', multiple = false }: Whole,
+  { picture, lines, width, tall = HEIGHT, place = 'above', multiple = false }: Whole,
 ): Promise<void> {
-  await frameOf(room.page, width)
-  const height = place === 'above' ? barFor(width - 4) : HEIGHT - 4
+  await frameOf(room.page, width, tall)
+  const height = place === 'above' ? barFor(width - 4) : tall - 4
   await expect
     .poll(async () => (await room.game.locator('#room-bar').boundingBox())?.height, {
       message: `the bar at ${String(width)}`,
@@ -216,6 +221,19 @@ async function expectFrames(
   for (const width of FRAMES) await expectWhole(room, { ...game, width })
 }
 
+/** `expectWhole` in a larger frame, where "Smaller" stands in the strip beside the picture. */
+async function expectGrown(
+  room: RoomPage,
+  [width, tall]: readonly [number, number],
+  game: Pick<Whole, 'picture' | 'lines' | 'multiple'>,
+): Promise<void> {
+  await say(room.page, 'grown')
+  await expect(room.game.locator('#room-size')).toHaveText('Smaller')
+  await expectWhole(room, { ...game, width, tall, place: 'beside' })
+  const bar = await room.game.locator('#room-bar').boundingBox()
+  expect(Math.floor(bar?.width ?? 0)).toBe(120)
+}
+
 test.describe('Black 2 on the stand-in', () => {
   let gen5: ViteDevServer
   let showdown: Awaited<ReturnType<typeof startShowdownPage>>
@@ -241,7 +259,9 @@ test.describe('Black 2 on the stand-in', () => {
         await expect(room.game.locator('#room-stand')).toBeVisible()
       }
       const place = view === 'both screens' ? 'above' : 'beside'
-      await expectFrames(room, { picture: '#game canvas', lines: BLACK2_LINES, place })
+      const game = { picture: '#game canvas', lines: BLACK2_LINES }
+      await expectFrames(room, { ...game, place })
+      if (view === 'the top screen') await expectGrown(room, GROWN.black2, game)
       expect(room.faults).toEqual([])
     })
   }
@@ -264,7 +284,9 @@ test.describe('Emerald on the stand-in', () => {
     if (frame === undefined) throw new Error('no frame holds our page')
     const lines = await frame.evaluate<string[]>(EMERALD_LINES)
     expect(lines.length).toBeGreaterThan(30)
-    await expectFrames(room, { picture: '#screen', lines, place: 'beside', multiple: true })
+    const game = { picture: '#screen', lines, multiple: true }
+    await expectFrames(room, { ...game, place: 'beside' })
+    await expectGrown(room, GROWN.emerald, game)
     expect(room.faults).toEqual([])
   })
 })
