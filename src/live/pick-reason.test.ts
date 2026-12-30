@@ -1,5 +1,6 @@
-// Which reason of a refused pick leaves the Showdown tab (#270): it can name the move or the Pokémon,
-// which the player never told our page. Invented teams and rooms; the open request has the ID 7.
+// Which reason of a refused pick leaves the Showdown tab (#270): it can name the move or the
+// Pokémon, which the player never told our page. Invented teams and rooms; the open request has the
+// ID 7.
 import { describe, expect, it } from 'vitest'
 
 import { Gen9Game, setOf } from '../gen3/live-sim-testing'
@@ -50,15 +51,15 @@ describe('the reason of a refused pick', () => {
     expect(ownRequest(then(picked(), WHY))).toBeUndefined()
   })
 
-  // Scene: a choice typed as `/move Surf`, one from a second tab, one kept while offline: the add-on
-  // notes none of them.
+  // Scene: a choice typed as `/move Surf`, one from a second tab, one kept while offline: the
+  // add-on notes none of them.
   it('stays in the Showdown tab for a pick that the add-on knows nothing of', () => {
     expect(last(open(), WHY)).toBe(INVALID)
     expect(last(ownPicked(open(), 'picked', true), WHY)).toBe(INVALID)
   })
 
-  // Scenes: the player types `/move Splash`, or picks it on another device, after the game's Surf; or
-  // clicks Splash and picks Surf in the game before Showdown answers.
+  // Scenes: the player types `/move Splash`, or picks it on another device, after the game's Surf;
+  // or clicks Splash and picks Surf in the game before Showdown answers.
   it('stays in the Showdown tab where it names another move than the game’s', () => {
     expect(last(played(), OTHER_MOVE)).toBe(INVALID)
     expect(last(played(picked()), OTHER_MOVE)).toBe(INVALID)
@@ -106,8 +107,8 @@ describe('the reason of a refused pick', () => {
     expect(last(open(), text)).toBe(text)
   })
 
-  // Scene: the player picks and reloads at once. The server notes a pick before it judges it, so its
-  // refusal can come after the join that brought the pick.
+  // Scene: the player picks and reloads at once. The server notes a pick before it judges it, so
+  // its refusal can come after the join that brought the pick.
   it('stays in the Showdown tab for a pick that the server held at the join', () => {
     expect(last(standing(), WHY)).toBe(INVALID)
     const whole = after(inRoom(`${JOIN}\n${MOVE}\n|sentchoice|move 1`))
@@ -170,6 +171,16 @@ describe('the reasons that fit the game’s command', () => {
   })
 })
 
+/** What leaves the tab of `game`'s refusal of `sent`, after the game's own `command`. */
+function refusedIn(game: Gen9Game, sent: string, command: string) {
+  const before = game.messages.p1.length
+  const relay = after(inRoom('|init|battle'), ...game.messages.p1.map((text) => inRoom(text)))
+  game.offer('p1', sent)
+  const error = game.messages.p1.slice(before).find((text) => text.startsWith('|error|')) ?? ''
+  const request = String(relay.requestId)
+  return { error, left: last(gamePicked(relay, `/choose ${command}|${request}`), error) }
+}
+
 // The words are the simulator's own, so a change of them shows here.
 describe('a refusal of Showdown’s simulator', () => {
   /** Red after the moves of turn 1: Imprison seals Tackle, which the request only hints at. */
@@ -182,21 +193,28 @@ describe('a refusal of Showdown’s simulator', () => {
     game.choose('move 2', 'move 1')
     return game
   }
-  /** What leaves the tab of the refusal of `sent`, after the game's own `command`. */
-  const refusal = (sent: string, command: string) => {
-    const game = sealed()
-    const before = game.messages.p1.length
-    const relay = after(inRoom('|init|battle'), ...game.messages.p1.map((text) => inRoom(text)))
-    game.offer('p1', sent)
-    const error = game.messages.p1.slice(before).find((text) => text.startsWith('|error|')) ?? ''
-    const request = String(relay.requestId)
-    return { error, left: last(gamePicked(relay, `/choose ${command}|${request}`), error) }
-  }
-
   it('passes for the game’s move and stays for another', () => {
-    const { error, left } = refusal('move 1', 'move 1')
+    const { error, left } = refusedIn(sealed(), 'move 1', 'move 1')
     expect(error).toContain("Snorlax's Tackle is disabled")
     expect(left).toBe(error)
-    expect(refusal('move 3', 'move 1').left).toBe(UNAVAILABLE)
+    expect(refusedIn(sealed(), 'move 3', 'move 1').left).toBe(UNAVAILABLE)
+  })
+
+  /** Red after turn 1, held by Mean Look. */
+  const held = () => {
+    const game = new Gen9Game({
+      p1: [setOf('Snorlax', ['Splash']), setOf('Blissey', ['Splash'])],
+      p2: [setOf('Gengar', ['Mean Look'])],
+    })
+    game.choose('team 12', 'team 1')
+    game.choose('move 1', 'move 1')
+    return game
+  }
+
+  it('passes on a trapped Pokémon for the game’s switch and stays for its move', () => {
+    const { error, left } = refusedIn(held(), 'switch 2', 'switch 2')
+    expect(error).toContain("Can't switch: The active Pokémon is trapped")
+    expect(left).toBe(error)
+    expect(refusedIn(held(), 'switch 2', 'move 1').left).toBe(INVALID)
   })
 })
