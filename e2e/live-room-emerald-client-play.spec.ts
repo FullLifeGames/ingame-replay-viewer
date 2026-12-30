@@ -22,6 +22,7 @@ import {
   PLAIN_FRIEND,
   shoot,
 } from './live-room-emerald-client.ts'
+import { picture, sizeButton } from './live-room-large-page.ts'
 import { frame as gameFrame, HTTP_LINE, note, play, report } from './live-room-emerald-page.ts'
 import { chooseFile, PLAIN_HOST, type RoomPage } from './live-room-parent.ts'
 import { seen } from './live-room-seen.ts'
@@ -115,8 +116,15 @@ for (const client of ['old', 'new'] as const) {
     await expect.poll(() => gameFrame(inFrame), { timeout: 90_000 }).toBeGreaterThan(0)
     await expect.poll(async () => (await seen(player)).focus).toBe('game')
     await onScene(player, 'in play')
-    const screen = await game.locator('#screen').boundingBox()
-    expect([screen?.width, screen?.height]).toEqual([480, 320])
+    // The larger frame is the default (#268).
+    await expect(sizeButton(player)).toHaveText('Smaller')
+    await expect.poll(() => picture(player)).toEqual([720, 480])
+    await sizeButton(player).click()
+    await expect(sizeButton(player)).toHaveText('Larger')
+    await onScene(player, "today's size")
+    await expect.poll(() => picture(player)).toEqual([480, 320])
+    await sizeButton(player).click()
+    await expect.poll(() => picture(player)).toEqual([720, 480])
     // A press on the game, which also ends a sentence on its sound.
     await game.locator('#stage').click()
 
