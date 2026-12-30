@@ -1,5 +1,5 @@
-// What the specs of the larger battle in Showdown's battle room share (#268): what of Showdown's our
-// frame covers, the picture's size, the size button and a battle started with Black 2.
+// What the specs of the larger battle in Showdown's battle room share (#268): what of Showdown's
+// our frame covers, the picture's size, the size button and a battle started with Black 2.
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 

@@ -133,8 +133,8 @@ export function fitGrown(area: Size, screens: Screens, around: Around): Placed {
     if (fills(stage, scaled(unit, scale))) return placed(fitting, scale, ratio)
   }
   const all = fittings(area, screens, around)
-  // The add-on holds a frame at the scene's height, with room to spare round a whole multiple of one
-  // screen. Two screens beside each other take no whole multiple in so low a frame (the add-on's
+  // The add-on holds a frame at the scene's height, with room to spare round a whole multiple of
+  // one screen. Two screens beside each other take no whole multiple in so low a frame (the add-on's
   // would be narrower than today's).
   const held = screens.count === 1 && area.height < SCENE_PAGE
   const one = held ? chosenOf(all, ratio, 0) : largest(all)

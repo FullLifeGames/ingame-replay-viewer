@@ -1,6 +1,7 @@
-// Whether a part of Showdown's page lies under our frame in the battle room (#268), for the specs and
-// the runs that look at it. At a ratio such as 1.25 a box of the page can come a part of a CSS pixel
-// short of the edge that it stands at, with no pixel of the screen to show it.
+// Whether a part of Showdown's page lies under our frame in the battle room or stands out round it
+// (#268), for the specs and the runs that look at it. At a ratio such as 1.25 a box of the page can
+// come a part of a CSS pixel short of the edge that it stands at, with no pixel of the screen to
+// show it.
 import type { Box } from '../src/web/addon/room-place.ts'
 
 /** How far `a` and `b` lie over each other, in CSS pixels: the smaller of the two directions, and 0

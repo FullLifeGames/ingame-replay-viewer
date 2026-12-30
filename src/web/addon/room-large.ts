@@ -7,8 +7,8 @@
 // it can at a whole number of the screen's pixels to each of its own, if that is at least three
 // quarters of the largest picture and no smaller than today's. Else it takes the largest picture.
 // The bar stands above it, or beside one screen where that gives the larger picture. The frame hugs
-// the picture, but is no narrower and no lower than the scene, which would show round it. The page in
-// it finds the same place again (`fitGrown`, room-fit.ts).
+// the picture, but is no narrower and no lower than the scene, which would show round it. The page
+// in it finds the same place again (`fitGrown`, room-fit.ts).
 import { fitPicture } from '../live/emerald-picture'
 import { barFor } from '../live/room-narrow'
 import { chosenOf, type Fitting, fittings } from './room-fit'
