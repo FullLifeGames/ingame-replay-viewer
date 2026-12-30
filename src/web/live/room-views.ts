@@ -116,13 +116,15 @@ function viewState({ views, buttons }: Parts) {
   let port: Pick<Port, 'postMessage'> | undefined
   let view: ViewWord = 'both'
   let layout: Layout | undefined
-  const say = () => {
+  /** Says what shows; `answers` is the add-on's word on the buttons that asked for it. */
+  const say = (answers?: Buttons) => {
     if (!port || heard.buttons === undefined) return
+    if (answers !== undefined) sayWord(port, answers)
     sayWord(port, view)
     sayWord(port, choice.stand ?? 'auto')
   }
   /** Takes what stands now; whether it is another view, which the add-on then heard. */
-  const turn = (): boolean => {
+  const turn = (answers?: Buttons): boolean => {
     const next = viewOf({ buttons: heard.buttons, full: isFullScreen(), choice: choice.view })
     const nextLayout = layoutNow(heard, next, choice)
     show(buttons, heard, next)
@@ -131,7 +133,7 @@ function viewState({ views, buttons }: Parts) {
     ;[view, layout] = [next, nextLayout]
     views.place.inert = view === 'top'
     views.turned(view, layout)
-    if (turned) say()
+    if (turned) say(answers)
     return turned
   }
   return {
@@ -193,7 +195,7 @@ export function roomViews(views: GameViews | undefined, giveKeys: () => void): R
       }
       state.heard.buttons = word
       // The add-on may have lost its frame's page since the last word, so it always gets an answer.
-      if (!state.turn()) state.say()
+      if (!state.turn(word)) state.say(word)
     },
     connect: state.connect,
   }

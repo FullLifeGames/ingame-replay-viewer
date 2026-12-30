@@ -2,10 +2,11 @@
 // buttons into the scene there, the old one in a dark strip over the scene's foot. While the window
 // grows, no frame of the browser's shows our frame over a button that stands under the scene, with a
 // page that takes its time to answer. In the old client's low window the lead takes a click and the
-// game then shows both screens. The same growth after a pick, with the other player still to pick:
-// then Showdown shows the wait with its Cancel, in the old client in a box of its own. And the
-// growth while a turn plays in the old client, with Skip and Timer alone in sight. The setup
-// is that of live-room-client.spec.ts, with a drawn picture for the game.
+// game then shows both screens. The same growth after presses in the page's bar whose words are still
+// on their way. The same after a pick, with the other player still to pick: then Showdown shows the
+// wait with its Cancel, in the old client in a box of its own. And the growth while a turn plays in
+// the old client, with Skip and Timer alone in sight. The setup is that of live-room-client.spec.ts,
+// with a drawn picture for the game.
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -178,6 +179,29 @@ for (const client of ['old', 'new'] as const satisfies readonly Client[]) {
     await s.setViewportSize({ width: WIDTH, height: LOW })
     await onScene(player, true, 'both screens in the low window')
     await growsClear(player, `${client} client`)
+    await leave(player)
+  })
+
+  // Scene: the player goes to both screens and back and drags the window low and high again, all
+  // before the page's word about the first press is there.
+  test(`covers no button of the ${client} client while the page's words lag behind`, async ({
+    browser,
+  }) => {
+    const player = await atPreview(browser, stack, client, { before: slowly })
+    const { s, game } = player
+    await atStacked(player)
+    for (const name of ['Both screens', 'Top screen'])
+      await game.getByRole('button', { name }).click()
+    await s.setViewportSize({ width: WIDTH, height: LOW })
+    await watchButtons(player)
+    await growTo(player, GROWN, GROWN - LOW)
+    // Past the page's answers.
+    await s.waitForTimeout(3 * SLOW_MS)
+    const saw = await buttonsWatched(player)
+    expect(saw.covered).toEqual([])
+    expect(saw.frames).toBeGreaterThan(3)
+    await topOnScene(player, 'the top screen in the grown window')
+    expect(await covered(player)).toEqual([])
     await leave(player)
   })
 

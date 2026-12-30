@@ -129,7 +129,7 @@ describe('the top screen', () => {
   it('comes by itself where the buttons stand under the scene, and shuts the game off', () => {
     const { page, turned, focus, words, button } = told('under')
     expect(turned).toEqual(['top'])
-    expect(words()).toEqual(['top', 'auto'])
+    expect(words()).toEqual(['under', 'top', 'auto'])
     expect([button.hidden, button.disabled, button.textContent]).toEqual([
       false,
       false,
@@ -152,7 +152,7 @@ describe('the top screen', () => {
   it('is said again to an add-on that asks again', () => {
     const { words, say, turned } = told('under')
     say('under')
-    expect(words()).toEqual(['top', 'auto', 'top', 'auto'])
+    expect(words()).toEqual(['under', 'top', 'auto', 'under', 'top', 'auto'])
     expect(turned).toEqual(['top'])
   })
 })
@@ -168,7 +168,7 @@ describe('the button of the views', () => {
     expect(button.textContent).toBe('Both screens')
     expect(focus).toHaveBeenCalledOnce()
     expect(turned).toEqual(['top', 'both', 'top'])
-    expect(words()).toEqual(['top', 'auto', 'both', 'auto', 'top', 'auto'])
+    expect(words()).toEqual(['under', 'top', 'auto', 'both', 'auto', 'top', 'auto'])
   })
 
   it('is off with its reason where the buttons lie in the scene', () => {
@@ -176,7 +176,7 @@ describe('the button of the views', () => {
     expect([button.hidden, button.disabled, button.title]).toEqual([false, true, IN_SCENE_TITLE])
     // A layout of the player's own choice keeps them there in a window of any height.
     expect(IN_SCENE_TITLE).toMatch(/layout with controls below in Showdown's Battle options/)
-    expect([turned, words()]).toEqual([[], ['both', 'auto']])
+    expect([turned, words()]).toEqual([[], ['inside', 'both', 'auto']])
   })
 
   // Scene: the player makes a low window higher, and lower again.
@@ -278,7 +278,7 @@ describe('what the browser keeps of the views', () => {
     first.stand.click()
     const next = told('under')
     expect(next.turned).toEqual([])
-    expect(next.words()).toEqual(['both', 'stacked'])
+    expect(next.words()).toEqual(['under', 'both', 'stacked'])
     expect(next.button.textContent).toBe('Top screen')
   })
 
@@ -298,7 +298,7 @@ describe('what the browser keeps of the views', () => {
     const made = tin({ browser: broken ? () => vi.stubGlobal('localStorage', broken) : getter })
     made.say('under')
     const button = made.page.get('room-view')
-    expect(made.words()).toEqual(['top', 'auto'])
+    expect(made.words()).toEqual(['under', 'top', 'auto'])
     button.click()
     expect(button.textContent).toBe('Top screen')
   })
@@ -307,7 +307,7 @@ describe('what the browser keeps of the views', () => {
     'takes %s for no choice',
     (value) => {
       store = memory(value)
-      expect(told('under').words()).toEqual(['top', 'auto'])
+      expect(told('under').words()).toEqual(['under', 'top', 'auto'])
     },
   )
 })

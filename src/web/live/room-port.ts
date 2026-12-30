@@ -12,10 +12,11 @@
 // the port's arrival on it says `waiting` while it has nothing for the player to do or read, and
 // `show` once it has (room-waits.ts). For a game of two screens (#257) the add-on says where
 // Showdown's own buttons stand, `under` the scene or `inside` it, and the page says which screens
-// it shows, `top` or `both` (room-views.ts). It says too where the player wants both to stand,
-// `side` by side or `stacked`, or `auto` for no choice, and the add-on answers with where they
-// stand: `beside` each other on the scene, or `over` the buttons' place. An add-on that never says
-// it knows nothing of the choice. For both games (#268) the page says the size that the player
+// it shows, `top` or `both` (room-views.ts). Before an answer to that, the page says the add-on's
+// own word again, which tells the answer from a press of the player's (#270). It says too where the
+// player wants both to stand, `side` by side or `stacked`, or `auto` for no choice, and the add-on
+// answers with where they stand: `beside` each other on the scene, or `over` the buttons' place. An
+// add-on that never says it knows nothing of the choice. For both games (#268) the page says the size that the player
 // wants, `larger` or `smaller`, and the add-on answers what became of it: the frame has `grown`, it
 // `grows` at a `larger`, or it stays `fixed`. An add-on that never answers knows no larger frame.
 // Each end calls `hearWords` before the store's `connect`, which starts the port, and leaves out a
@@ -99,6 +100,7 @@ export const TO_SHOWDOWN = [
   'close',
   'waiting',
   'show',
+  ...BUTTONS,
   ...VIEW_WORDS,
   ...STAND_WORDS,
   ...SIZE_WORDS,

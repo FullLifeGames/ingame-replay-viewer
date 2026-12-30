@@ -37,6 +37,8 @@ export interface FrameHeard {
   /** The page's game waits for the battle to begin, or no longer does; neither is known of a page
    * that just loaded. */
   readonly waits: (on: boolean | undefined) => void
+  /** The page's next word on its screens answers the add-on's last word on the buttons. */
+  readonly answers: () => void
   /** The page says which of the game's screens it shows. */
   readonly view: (view: ViewWord) => void
   /** The page says where the player wants both screens. */
@@ -151,6 +153,7 @@ function pageFrame(
       back: heard.back,
       closed: heard.closed,
       waits: heard.waits,
+      answers: heard.answers,
       view: heard.view,
       stand: heard.stand,
       size: heard.size,

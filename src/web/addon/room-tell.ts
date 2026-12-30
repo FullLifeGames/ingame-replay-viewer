@@ -6,6 +6,8 @@
 // page that is busy with the game takes up to half a second for it. In a low window it shows both
 // screens because it must; once the window grew, both would lie over the buttons that now stand
 // under the scene. So until its answer there the frame keeps the top screen's place (#270).
+// The page speaks of its screens at a press of the player's too, and such a word can come in late,
+// while the add-on waits. So the page says the add-on's own word again before each answer.
 
 import type { Buttons, StandWord, ToPage, ViewWord } from '../live/room-port'
 import type { Battle, RoomSight } from './room-view'
@@ -22,6 +24,9 @@ export interface Told {
   view: ViewWord | undefined
   /** The words on the buttons that the page has not answered yet. */
   unanswered: number
+  /** Whether the page's next word on its screens is an answer; unknown of a page that never says so,
+   * such as an older one, whose every word counts as one. */
+  answers: boolean | undefined
   /** The page's last word on where both screens stand, and where they stand by it; none for a page
    * that says nothing of it. */
   asked: StandWord | undefined
@@ -38,6 +43,7 @@ export interface Told {
 export const UNTOLD = {
   view: undefined,
   unanswered: 0,
+  answers: undefined,
   asked: undefined,
   stand: undefined,
   buttons: undefined,
@@ -65,7 +71,9 @@ export function tellButtons(held: Told, sight: RoomSight | undefined, { height }
 /** The page said which of the game's screens it shows. */
 export function heardView(held: Told, view: ViewWord): void {
   held.view = view
+  if (held.answers === false) return
   held.unanswered = Math.max(0, held.unanswered - 1)
+  if (held.answers) held.answers = false
 }
 
 /** The buttons stand under the scene, and the page has not said yet which screens it shows there. */
@@ -90,6 +98,7 @@ export function tellEnd(held: Told, battle: Battle | undefined): void {
 /** Tells a page that just answered all of it: it may have loaded anew. */
 export function tellAgain(held: Told): void {
   held.unanswered = 0
+  held.answers = undefined
   sayButtons(held)
   if (held.stand !== undefined) held.frame.say(held.stand)
   if (held.ended) held.frame.say('ended')

@@ -29,6 +29,7 @@ function link() {
     back: vi.fn(),
     closed: vi.fn(),
     waits: vi.fn<(on: boolean | undefined) => void>(),
+    answers: vi.fn(),
     view: vi.fn<(view: string) => void>(),
     stand: vi.fn<(word: string) => void>(),
     size: vi.fn<(word: string) => void>(),
@@ -108,8 +109,9 @@ describe('the page’s wait for the battle', () => {
     const { handed, heard, made } = link()
     made.loaded()
     const { port } = pageOn(handed)
-    for (const word of ['top', 'both'] as const) sayWord(port, word)
+    for (const word of ['inside', 'top', 'both'] as const) sayWord(port, word)
     await portsQuiet()
+    expect(heard.answers).toHaveBeenCalledOnce()
     expect(heard.view.mock.calls).toEqual([['top'], ['both']])
     expect(heard.waits.mock.calls).toEqual([[undefined]])
   })

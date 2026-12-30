@@ -134,11 +134,14 @@ function todaysPlace(
 /** Where the frame stands wrong, or none: it stands on the scene, else, for a game of two screens
  * after the lead, down to the room's foot. A game of one screen, as Black 2's top screen alone,
  * reaches as far under the scene as Showdown's buttons leave it (#257, #260). Where the add-on's
- * rule moves the chat and the buttons, it stands as large as the rule says (#268). */
+ * rule moves the chat and the buttons, it stands as large as the rule says (#268). That rule leaves
+ * the buttons their place under every frame but the one of both screens down to the room's foot. */
 export function frameFault(now: Seen, begun: boolean, screens: Screens = 2) {
   const { scene, room, frame, larger } = now
   if (scene === undefined || room === undefined || frame === undefined) return 'out of sight'
   const at = { ...now, scene, room }
+  const reaches = begun && screens === 2
+  if (larger && (larger.buttons === undefined) !== reaches) return 'larger, for other screens'
   const wanted = larger ? largerPlace(at, larger) : todaysPlace(at, begun, screens)
   const got = [frame.left, frame.top, frame.width, frame.height]
   const off = got.map((value, index) => Math.abs(value - (wanted[index] ?? 0)))

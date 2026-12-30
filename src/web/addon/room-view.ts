@@ -339,6 +339,9 @@ function begin(view: View, room: string, game: RoomGame): void {
       held.waits = on
       if (on === undefined) held.answeredAt = undefined
     },
+    answers: () => {
+      held.answers = true
+    },
     view: (word) => {
       heardView(held, word)
     },

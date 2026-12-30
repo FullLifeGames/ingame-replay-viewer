@@ -98,6 +98,7 @@ function opened({ page }: { page: string | undefined } = { page: PAGE }) {
     back: vi.fn(),
     closed: vi.fn(),
     waits: vi.fn(),
+    answers: vi.fn(),
     view: vi.fn(),
     stand: vi.fn(),
     size: vi.fn(),

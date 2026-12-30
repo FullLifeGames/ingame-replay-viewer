@@ -158,6 +158,8 @@ describe('the words both ends say', () => {
       'close',
       'waiting',
       'show',
+      'under',
+      'inside',
       'top',
       'both',
       'side',
