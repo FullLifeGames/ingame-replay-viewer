@@ -29,7 +29,7 @@ describe('which game a battle room gets', () => {
     const black2 = {
       name: 'Black 2',
       screens: { count: 2, width: 256, height: 192 },
-      controls: 170,
+      controls: 196,
       page: LIVE_PAGE_PATH,
       needsSuspension: false,
     }
@@ -55,7 +55,7 @@ describe('which game a battle room gets', () => {
     expect(roomGame('battle-gen9ou-12')).toEqual({
       name: 'Emerald',
       screens: { count: 1, width: 240, height: 160 },
-      controls: 205,
+      controls: 230,
       page: EMERALD_LIVE_PATH,
       needsSuspension: true,
     })

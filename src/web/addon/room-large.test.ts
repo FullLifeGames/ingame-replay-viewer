@@ -19,8 +19,10 @@ const ROOMS = {
   '1920x1080': { old: 1180, new: 1256 },
   '2560x1440': { old: 1180, new: 1743 },
   '1536x729': { old: 1086, new: 1180 },
+  '1440x780': { old: 1038, new: 1084 },
   '1536x700': { old: 1086, new: 1180 },
-  '1576x748': { old: 1126, new: 1180 },
+  '1600x780': { old: 1118, new: 1180 },
+  '1616x748': { old: 1126, new: 1180 },
 } as const
 
 type WindowSize = keyof typeof ROOMS
@@ -128,6 +130,21 @@ describe('Emerald’s picture in the larger frame', () => {
   })
 })
 
+// The windows of review 3's F1: the height that a double's second request needs under the buttons'
+// top goes from the frame.
+describe('the larger frame in a window 780 px high', () => {
+  const emerald = { game: EMERALD, screens: EMERALD.screens }
+
+  it.each([
+    ['Black 2, new client', ground('1600x780', 'new'), [819, 525], [694.7, 521, 'beside']],
+    ['Black 2, old client', ground('1600x780', 'old'), [640, 432], [512, 384, 'above']],
+    ['Emerald, new client', ground('1440x780', 'new', emerald), [669, 491], [664.5, 443, 'above']],
+    ['Emerald, old client', ground('1440x780', 'old', emerald), [669, 491], [664.5, 443, 'above']],
+  ] as const)('is for %s', (_, at, frame, picture) => {
+    expect(large(at)).toEqual({ frame, picture, buttons: frame[1] + 3 })
+  })
+})
+
 // Where the largest fit takes the bar beside and no whole number does, the frame's height and width
 // are whole pixels. The page fits again into what they leave (review 3, F2).
 describe('the bar beside a picture that is no whole multiple', () => {
@@ -138,8 +155,8 @@ describe('the bar beside a picture that is no whole multiple', () => {
   it.each([
     ['Emerald', ground('1536x700', 'old', emerald), [769, 434], [645, 430, 'beside']],
     ['Emerald', ground('1536x700', 'new', emerald), [772, 436], [648, 432, 'beside']],
-    ['Black 2', ground('1576x748', 'old', black2), [810, 518], [685.3, 514, 'beside']],
-    ['Black 2', ground('1576x748', 'new', black2), [811, 519], [686.7, 515, 'beside']],
+    ['Black 2', ground('1616x748', 'old', black2), [810, 518], [685.3, 514, 'beside']],
+    ['Black 2', ground('1616x748', 'new', black2), [811, 519], [686.7, 515, 'beside']],
   ] as const)('stays beside for %s', (_, at, frame, picture) => {
     expect(large(at)).toMatchObject({ frame, picture })
   })
@@ -208,8 +225,8 @@ describe('a frame that cannot grow', () => {
 
   // The top screen could be 505 px wide there, and it has 485 today.
   it('is one that would gain less than a twentieth', () => {
-    expect(at({ room: { ...room, height: 556 } })).toBeUndefined()
-    expect(at({ room: { ...room, height: 570 } })).toBeDefined()
+    expect(at({ room: { ...room, height: 582 } })).toBeUndefined()
+    expect(at({ room: { ...room, height: 596 } })).toBeDefined()
   })
 })
 

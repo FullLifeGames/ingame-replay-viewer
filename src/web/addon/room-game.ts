@@ -22,7 +22,9 @@ export interface RoomGame {
   readonly name: string
   readonly screens: Screens
   /** The height that Showdown's buttons take under a larger frame (room-large.ts): those of a move
-   * request in the client that draws them higher, with a few pixels to spare. */
+   * request in the client that draws them higher, with a few pixels to spare. In a double the new
+   * client's request for the second Pokémon has one line more than the first, "X will use Y.",
+   * reckoned at 24 px on the first's 164 px (Gen 5) and 192 px (Gen 9, with Terastallization). */
   readonly controls: number
   /** The path of its live page on the page server. */
   readonly page: string
@@ -34,7 +36,7 @@ export interface RoomGame {
 export const BLACK2: RoomGame = {
   name: 'Black 2',
   screens: { count: 2, width: 256, height: 192 },
-  controls: 170,
+  controls: 196,
   page: LIVE_PAGE_PATH,
   needsSuspension: false,
 }
@@ -42,7 +44,7 @@ export const BLACK2: RoomGame = {
 export const EMERALD: RoomGame = {
   name: 'Emerald',
   screens: { count: 1, width: FRAME_WIDTH, height: FRAME_HEIGHT },
-  controls: 205,
+  controls: 230,
   page: EMERALD_LIVE_PATH,
   needsSuspension: true,
 }
