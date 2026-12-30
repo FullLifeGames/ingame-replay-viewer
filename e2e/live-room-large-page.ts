@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { expect, type Page } from '@playwright/test'
 
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
+import { overlapOf } from '../scripts/live-room-crossing.ts'
 import type { Box } from '../src/web/addon/room-place.ts'
 import { pickFile } from './live-room-page.ts'
 import { button, type RoomPlayer } from './live-room-showdown.ts'
@@ -24,7 +25,10 @@ export async function shoot(page: Page, name: string): Promise<void> {
 }
 
 /** Runs in Showdown's page: the parts at `selector` in the room that show and cross our frame. */
-function partsUnder([room, selector]: readonly [string, string]): string[] {
+function partsUnder(
+  [room, selector]: readonly [string, string],
+  overlap: (a: Box, b: Box) => number,
+): string[] {
   interface Shown {
     readonly className: string
     readonly textContent: string
@@ -43,21 +47,17 @@ function partsUnder([room, selector]: readonly [string, string]): string[] {
     (each) => each.getClientRects().length > 0 && each.getBoundingClientRect().top < innerHeight,
   )
   if (frame === undefined || parts.length === 0) return ['no frame, or none of the parts']
-  return parts
-    .filter((each) => {
-      const box = each.getBoundingClientRect()
-      return (
-        box.left < frame.left + frame.width - 0.5 &&
-        frame.left < box.left + box.width - 0.5 &&
-        box.top < frame.top + frame.height - 0.5 &&
-        frame.top < box.top + box.height - 0.5
-      )
-    })
-    .map((each) => each.className || each.textContent.trim())
+  return parts.flatMap((each) => {
+    const over = overlap(each.getBoundingClientRect(), frame)
+    const name = each.className || each.textContent.trim()
+    return over > 0 ? [`${name} (${over.toFixed(2)} px)`] : []
+  })
 }
 
 export const under = ({ s, room }: RoomPlayer, selector: string) =>
-  s.evaluate(partsUnder, [room, selector] as const)
+  s.evaluate<string[]>(
+    `(${partsUnder.toString()})(${JSON.stringify([room, selector])}, ${overlapOf.toString()})`,
+  )
 
 /** The frame lies over no button, no line of the chat and no field of Showdown's. */
 export async function coversNothing(player: RoomPlayer, message: string): Promise<void> {
