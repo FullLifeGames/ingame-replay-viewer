@@ -96,10 +96,11 @@ async function eachWindow(player: RoomPlayer, client: Client): Promise<void> {
   await s.setViewportSize({ width: 1600, height: 900 })
 }
 
-/** Runs in Showdown's page: whether `element` lies above all else where it crosses our frame, or
- * at its middle where it does not. Showdown's info box takes no pointer (`pointer-events: none` in
- * its battle.css), so `elementFromPoint` passes through it: it takes one for this look alone. */
-function liesAbove(element: unknown): boolean {
+/** Runs in Showdown's page: whether `element` lies above all else where it crosses our frame,
+ * `under` if it does not, and `apart` where the two do not cross. Showdown's info box takes no
+ * pointer (`pointer-events: none` in its battle.css), so `elementFromPoint` passes through it: it
+ * takes one for this look alone. */
+function liesAbove(element: unknown): 'above' | 'under' | 'apart' {
   const { document } = globalThis as unknown as {
     document: {
       querySelector(selector: string): { getBoundingClientRect(): Box } | null
@@ -112,20 +113,21 @@ function liesAbove(element: unknown): boolean {
     readonly style: { pointerEvents: string }
   }
   const box = tip.getBoundingClientRect()
-  const frame = document.querySelector('#irv-room')?.getBoundingClientRect() ?? box
-  const middle = (start: number, size: number, from: number, length: number) => {
+  const frame = document.querySelector('#irv-room')?.getBoundingClientRect()
+  if (frame === undefined) return 'apart'
+  const crossing = (start: number, size: number, from: number, length: number) => {
     const low = Math.max(start, from)
     const high = Math.min(start + size, from + length)
-    return high > low ? (low + high) / 2 : start + size / 2
+    return high > low ? (low + high) / 2 : undefined
   }
+  const x = crossing(box.left, box.width, frame.left, frame.width)
+  const y = crossing(box.top, box.height, frame.top, frame.height)
+  if (x === undefined || y === undefined) return 'apart'
   const before = tip.style.pointerEvents
   tip.style.pointerEvents = 'auto'
-  const found = document.elementFromPoint(
-    middle(box.left, box.width, frame.left, frame.width),
-    middle(box.top, box.height, frame.top, frame.height),
-  )
+  const found = document.elementFromPoint(x, y)
   tip.style.pointerEvents = before
-  return tip.contains(found)
+  return tip.contains(found) ? 'above' : 'under'
 }
 
 /** A popup and an info box of Showdown's lie over the frame. */
@@ -137,8 +139,7 @@ async function showdownsBoxes(player: RoomPlayer): Promise<void> {
   await s.locator(`#room-${room} .battle-controls .has-tooltip:visible`).first().hover()
   const tip = s.locator('#tooltipwrapper .tooltip').first()
   await expect(tip).toBeVisible()
-  const onTop = await tip.evaluate(liesAbove)
-  expect(onTop).toBe(true)
+  expect(await tip.evaluate(liesAbove)).toBe('above')
 }
 
 /** Both screens, beside each other and stacked, and back to the top one. */
