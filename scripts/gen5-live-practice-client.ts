@@ -13,6 +13,7 @@ import type { Tabs } from '../e2e/live-tabs.ts'
 import { PRACTICE_FOE } from '../src/web/practice/live-names.ts'
 import type { RealClient, ShowdownTab } from './gen5-live-practice-driver.ts'
 import { NEW_CLIENT_COOKIE } from './live-client-config.ts'
+import { clickOrTell } from './live-client-layout.ts'
 import { closeTab, crashTab, tabShot } from './gen5-live-practice-tabs.ts'
 import { log } from './gen5-page.ts'
 import { TEAMS_KEY, teamLine } from './live-team-line.ts'
@@ -80,7 +81,7 @@ async function oldChallenge(
   team: PackedTeam,
   foe = PRACTICE_FOE,
 ): Promise<void> {
-  await s.locator('button[name="finduser"]:not(.disabled)').click({ timeout: STEP_MS })
+  await clickOrTell(s, 'button[name="finduser"]:not(.disabled)', STEP_MS)
   // Enter, not the prompt's button, whose click Firefox lost in a run of 26 December 2026.
   const name = s.locator('.ps-popup input[name="data"]')
   await name.fill(foe)
@@ -107,7 +108,7 @@ async function newChallenge(
   opponent = PRACTICE_FOE,
 ): Promise<void> {
   const foe = toID(opponent)
-  await s.locator('a.mainmenu[href="users"]:not(.disabled)').click({ timeout: STEP_MS })
+  await clickOrTell(s, 'a.mainmenu[href="users"]:not(.disabled)', STEP_MS)
   const users = s.locator('#room-users')
   await users.locator('input[name="username"]').fill(opponent, { timeout: STEP_MS })
   await users.locator('button[type="submit"]').click()
