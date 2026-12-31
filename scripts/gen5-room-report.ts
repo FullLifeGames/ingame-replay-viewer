@@ -54,7 +54,7 @@ export const ROOM_CHECKS = {
   lowFlash: 'after the press in a low window the frame does not show before the game stands',
   lowWords: 'on the way the button over the scene says in a second line that Black 2 catches up',
   lowLine: 'at the turn the bar says that the pick made on Showdown stands, in both views',
-  lowList: 'with no row in the list the bar shows no button for it',
+  lowList: 'the bar shows the button of the list where the list has a row, and there alone',
   lowPicked: 'the turn plays the pick made on Showdown before the reload',
   lowBoth: 'in the old client’s low window both screens show, with no choice of views',
   lowGame: 'a pick by taps in that window stands in the server’s log',

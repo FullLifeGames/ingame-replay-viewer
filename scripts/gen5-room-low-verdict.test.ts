@@ -58,10 +58,26 @@ describe('the verdicts of the run in a low window of Black 2 (#270)', () => {
     expect(wordsVerdict([]).ok).toBe(false)
   })
 
-  it("wants the list's button away, and fails where the bar holds none", () => {
-    expect(listVerdict({ found: 1, visible: false }).ok).toBe(true)
-    expect(listVerdict({ found: 1, visible: true }).ok).toBe(false)
-    expect(listVerdict({ found: 0, visible: false })).toEqual({
+  // Scene: Showdown gives a guest one of a few trainer pictures by chance, and Black 2 has no match
+  // for some of them. The list then holds one row, and its button belongs in the bar.
+  it("wants the list's button where the list has a row, and there alone", () => {
+    expect(listVerdict({ found: 1, visible: false, rows: 0 })).toEqual({
+      ok: true,
+      saw: 'away, with no row in the list',
+    })
+    expect(listVerdict({ found: 1, visible: true, rows: 1 })).toEqual({
+      ok: true,
+      saw: 'shows, with 1 in the list',
+    })
+    expect(listVerdict({ found: 1, visible: true, rows: 0 })).toEqual({
+      ok: false,
+      saw: 'shows, with no row in the list',
+    })
+    expect(listVerdict({ found: 1, visible: false, rows: 2 })).toEqual({
+      ok: false,
+      saw: 'away, with 2 in the list',
+    })
+    expect(listVerdict({ found: 0, visible: false, rows: 0 })).toEqual({
       ok: false,
       saw: 'the bar holds no button of the list',
     })

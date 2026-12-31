@@ -57,10 +57,19 @@ export function wordsVerdict(read: readonly (string | undefined)[]): Verdict {
   return miss(last === undefined ? 'no button found' : `the button read "${last}"`)
 }
 
-/** The bar's button of the list: how many the page holds, and whether it shows. */
-export function listVerdict({ found, visible }: { found: number; visible: boolean }): Verdict {
+/** The bar's button of the list: how many the page holds, whether it shows, and the list's open
+ * rows. */
+export interface ListButton {
+  found: number
+  visible: boolean
+  rows: number
+}
+
+/** The button belongs in the bar where the list has an open row, and there alone. */
+export function listVerdict({ found, visible, rows }: ListButton): Verdict {
   if (found === 0) return miss('the bar holds no button of the list')
-  return visible ? miss('the button of the list shows') : { ok: true, saw: 'away' }
+  const saw = `${visible ? 'shows' : 'away'}, with ${rows === 0 ? 'no row' : String(rows)} in the list`
+  return { ok: visible === rows > 0, saw }
 }
 
 /** The width over the height of both screens, one above the other and beside each other. */

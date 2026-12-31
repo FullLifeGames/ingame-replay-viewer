@@ -219,7 +219,11 @@ async function atTheMenu(battle: RoomBattle): Promise<void> {
   await run.shots.red('line-both')
   run.report.check('lowLine', top.ok && both.ok, `top: ${top.saw}; both: ${both.saw}`)
   const button = game.locator('#room-not-shown')
-  const list = listVerdict({ found: await button.count(), visible: await button.isVisible() })
+  const list = listVerdict({
+    found: await button.count(),
+    visible: await button.isVisible(),
+    rows: await game.locator('#not-shown-rows li').count(),
+  })
   run.report.check('lowList', list.ok, list.saw)
   await setView(battle, 'top')
 }
