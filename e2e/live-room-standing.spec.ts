@@ -14,6 +14,7 @@ import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
 import { CATCHING_UP } from '../src/web/gen5/live-words.ts'
 import { roomWords } from '../src/web/live/room-words.ts'
+import { wayLines } from '../src/web/practice/live-said.ts'
 import { pickFile } from './live-room-page.ts'
 import { frameShowed, seen, watchFrame } from './live-room-seen.ts'
 import { atPreview, bothScreens, button, forfeit, playTo, setLayout } from './live-room-showdown.ts'
@@ -21,10 +22,11 @@ import { type RoomStack, startRoomStack, stopRoomStack } from './live-room-stack
 import { atBattle, inShowdown, leave, STEP } from './live-room-turn.ts'
 import { SHOWDOWN_BUTTONS } from './live-room-windows.ts'
 
-const OWN_TOP = 'You picked on Showdown. Waiting for the other player.'
+// The drawn game never comes to its first menu, so the page says in both views that Black 2 starts.
+const { showdown, unknown } = wayLines('Black 2')
+const OWN = showdown.starting
 /** After the reload: the pick may have been made in the game. */
-const HELD_TOP = 'Your pick stands. Waiting for the other player.'
-const HELD = `${HELD_TOP} A pick here replaces it.`
+const HELD = unknown.starting
 
 test.skip(
   !existsSync(join(CLIENT_PATHS.server, 'dist')) || outputFaults(CLIENT_PATHS.client).length > 0,
@@ -64,12 +66,12 @@ for (const client of ['old', 'new'] as const) {
     const { moves, cancel } = SHOWDOWN_BUTTONS[client]
 
     await inShowdown(red, game, moves)
-    await expect(line).toHaveText(OWN_TOP, STEP)
+    await expect(line).toHaveText(OWN, STEP)
     await tabs.reload(red)
     await expect(red.locator('#irv-play')).toHaveText('Play in Black 2', STEP)
     await playAgain(red, game)
 
-    await expect(line).toHaveText(HELD_TOP, STEP)
+    await expect(line).toHaveText(HELD, STEP)
     await expect(line).toBeVisible()
     await bothScreens({ game })
     await expect(line).toHaveText(HELD, STEP)

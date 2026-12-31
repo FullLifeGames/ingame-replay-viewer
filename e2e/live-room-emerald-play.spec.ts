@@ -140,7 +140,9 @@ test('says in the bar that Emerald catches up while the game goes to the turn', 
       'Going to turn 5',
       "Emerald is catching up. Pick on Showdown's buttons meanwhile.",
     ])
-  await expect(room.game.locator('#status')).toHaveText('Emerald plays your battle.', {
+  // At the turn: the line of the game, or of the menu that opens there.
+  const arrived = /^(Emerald plays your battle\.|Pick (your next Pokémon )?in the game\.)$/
+  await expect(room.game.locator('#status')).toHaveText(arrived, {
     timeout: 120_000,
   })
   await expect(note(room)).toBeHidden()

@@ -4,12 +4,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
-import { PICK_WAITS } from '../practice/live-said'
-import { atFirstMenu, ROOM } from './emerald-testing'
+import { OWN_LINE, PICK_WAITS } from '../practice/live-said'
+import { atFirstMenu, emeraldPage, ROOM } from './emerald-testing'
 import { EMERALD, moreMovesLine } from './emerald-words'
 
 /** Hands both players' choices to the simulator, one after the other, and the page its messages. */
-function chooses(page: ReturnType<typeof atFirstMenu>, p1: string, p2?: string) {
+function chooses(page: ReturnType<typeof emeraldPage>, p1: string, p2?: string) {
   expect(page.battle.offer('p1', p1)).toBe(true)
   if (p2 !== undefined) expect(page.battle.offer('p2', p2)).toBe(true)
   page.feed()
@@ -72,5 +72,23 @@ describe('a menu left behind while the foe decides (#231)', () => {
     page.live.rejoin(ROOM, { ...page.battle.live.p1, request: undefined })
     expect(page.game.asked).toEqual(['start', 'close 1'])
     expect(page.said.at(-1)).toBe(EMERALD.playing)
+  })
+})
+
+// Scene: turn 1 is played on Showdown while Emerald starts, and the player picks turn 2 there before
+// Emerald comes to its first menu. Turn 1 then plays in sight.
+describe('a first menu left behind while a pick stands', () => {
+  it('no longer says that Emerald starts', () => {
+    const page = emeraldPage()
+    page.live.picked(page.game.channel)
+    page.play('team 123', 'team 1')
+    page.live.own(Number(page.rqid()))
+    page.live.tick()
+    expect(page.said.at(-1)).toBe('You picked on Showdown. Emerald is starting.')
+    chooses(page, 'move 1', 'move 1')
+    page.live.own(Number(page.rqid()))
+    page.opens(1)
+    expect(page.game.asked).toContain('close 1')
+    expect(page.said.at(-1)).toBe(OWN_LINE)
   })
 })

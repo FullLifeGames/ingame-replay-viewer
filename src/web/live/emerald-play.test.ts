@@ -73,6 +73,15 @@ describe('the Emerald live player before the first menu (#193)', () => {
     expect(live.progress()).toEqual({ phase: 'waiting' })
   })
 
+  // Scene: a reload with a pick standing on a browser that keeps no game file. The page asks for
+  // the file, and no line of the pick offers a game to pick in.
+  it('keeps the ask for the dump over a pick that stands', () => {
+    const { live, play, rqid, said: lines } = emeraldPage()
+    play('team 123', 'team 1')
+    live.own(Number(rqid()), 'unknown')
+    expect(lines.at(-1)).toBe(EMERALD.noDump)
+  })
+
   // Scene: the dump was picked after the player answered turn 1 in the Showdown tab. The game goes to
   // turn 2 out of sight (#260).
   it('catches up with a battle that moved on before the game was ready', () => {
@@ -109,8 +118,10 @@ describe('a pick in Emerald’s menus (#193)', () => {
   it('becomes the answer to the request, once', () => {
     const { live, picks, rqid, chosen, said: lines } = atFirstMenu()
     expect(live.progress()).toEqual({ phase: 'menu', menu: 1, rqid: Number(rqid()) })
-    expect(lines.at(-1)).toBe(EMERALD.playing)
+    // The frame of a low window covers Showdown's buttons here (test of stage 3).
+    expect(lines.at(-1)).toBe('Pick in the game.')
     picks('move', 1)
+    expect(lines.at(-1)).toBe(EMERALD.playing)
     live.tick()
     expect(chosen).toEqual([{ press: 1, choice: `move 2|${rqid()}` }])
     expect(live.choices()).toEqual(chosen)

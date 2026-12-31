@@ -13,7 +13,7 @@ import type { PlaceReason } from '../../live/answer.ts'
 import { FirstUnknownError } from '../../live/first-unknown.ts'
 import { GameTypeRefusal } from '../../script/errors.ts'
 import { catchingUpLine, lateLine } from '../live/late-words.ts'
-import { LATE_LINE } from '../practice/live-said.ts'
+import { LATE_LINE, wayLines } from '../practice/live-said.ts'
 
 // The lines both games' live pages say.
 export {
@@ -26,6 +26,9 @@ export {
   showdownLine,
   UNDONE_LINE,
 } from '../practice/live-said.ts'
+
+/** The lines of a pick that stands while Black 2 is not at the battle yet. */
+export const BLACK2_WAY = wayLines('Black 2')
 
 export const LIVE_LOADING = 'Loading the numbers for live play.'
 export const LIVE_STARTING = 'Your battle is ready. Starting Black 2.'

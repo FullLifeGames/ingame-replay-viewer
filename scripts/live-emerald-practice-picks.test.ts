@@ -267,7 +267,9 @@ describe('the status line on the way to a battle’s turn (#260)', () => {
 
 describe('the lines of a pick that stands after a reload in the battle room (#270)', () => {
   it('say on the way that it stands, and at a menu that a pick there replaces it', () => {
-    expect(heldWords.way).toBe('Your pick stands. Waiting for the other player.')
-    expect(heldWords.menu).toBe(`${heldWords.way} A pick here replaces it.`)
+    expect(heldWords.way).toBe('Your pick stands. Emerald is catching up.')
+    expect(heldWords.menu).toBe(
+      'Your pick stands. Waiting for the other player. A pick here replaces it.',
+    )
   })
 })

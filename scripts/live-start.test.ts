@@ -85,12 +85,34 @@ describe('the start page', () => {
     const body = at('/start', { ...CONFIG, emerald: true })?.body ?? ''
     expect(body).toContain('You play your battle in Black 2 or in Emerald.')
     expect(body).toContain('Choose the format [Gen 5] OU for Black 2 or [Gen 9] OU for Emerald')
-    expect(body).toContain('“Play in Black 2” or “Play in Emerald” stands over the scene')
+    expect(body).toContain('Press “Play in Black 2” (or “Play in Emerald”) over the scene')
     // Scene: Random Battles and Random Doubles take neither a paste nor a lead (#258, #269).
     expect(body).toContain(
       'You can also choose a format that needs no team: [Gen 5] Random Battle for Black 2, or [Gen 9] Random Battle, [Gen 9] Random Doubles Battle or [Gen 8] Random Battle for Emerald.',
     )
     expect(body).toContain('A Random Battle has no lead to pick.')
+  })
+
+  // Scene: somebody who tried an earlier add-on reads the steps from the top (test of stage 3).
+  it('asks for the add-on again, opens the windows next and ends at the player’s own picks', () => {
+    const body = at('/start')?.body ?? ''
+    const steps = [...body.matchAll(/<li>([^]*?)<\/li>/g)].map(([, step]) =>
+      (step ?? '').replaceAll(/<[^>]*>/g, ''),
+    )
+    expect(steps).toHaveLength(7)
+    expect(steps[0]).toBe(
+      'Install the add-on, also if you have one from an earlier day. You need a userscript manager such as Violentmonkey.',
+    )
+    expect(steps[1]).toBe(
+      'Open both windows with the two links above. If one was open already, reload it. A larger window shows the battle larger, so make yours as large as you like. Your friend’s window plays on Showdown as always.',
+    )
+    expect(steps[4]).toContain('press “Accept”')
+    expect(steps[5]).toBe(
+      'With a team, click in both windows the Pokémon that leads. A Random Battle has no lead to pick. Press “Play in Black 2” over the scene in your window. The page asks for your game file the first time.',
+    )
+    expect(steps[6]).toBe(
+      'Pick your moves in the game or on Showdown’s buttons, whichever you see.',
+    )
   })
 
   // Scene: the client opened over https behind a proxy, for Emerald's frame (#248). The friend's

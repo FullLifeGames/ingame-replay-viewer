@@ -36,9 +36,20 @@ describe('the line that says where to pick', () => {
     },
   )
 
-  it('says nothing with both screens, where the game itself asks', () => {
-    for (const phase of ['waiting', 'playing', 'menu'] as const) {
-      expect(pickLine('both', at(phase, 'turn'), true)).toBe('')
+  // Scene: a low window, where the frame covers Showdown's buttons at an open menu.
+  it('says to pick in the game at a menu with both screens', () => {
+    expect(pickLine('both', at('menu', 'turn'), true)).toBe('Pick in the game.')
+    for (const menu of ['fainted', 'midTurn'] as const) {
+      expect(pickLine('both', at('menu', menu), true)).toBe('Pick your next Pokémon in the game.')
+    }
+  })
+
+  it('says nothing with both screens while no menu is open, or another line speaks', () => {
+    for (const phase of ['waiting', 'entry', 'playing', 'ended', 'stopped'] as const) {
+      expect(pickLine('both', at(phase), true)).toBe('')
+    }
+    for (const above of [HELD_LINE, OWN_LINE, SENT_LINE]) {
+      expect(pickLine('both', at('menu', 'turn'), true, above)).toBe('')
     }
   })
 })
@@ -48,6 +59,7 @@ describe('the line while a change of the scenery holds the menu', () => {
   it('still says where to pick', () => {
     const held: LiveProgress = { ...at('playing', 'turn'), changing: true }
     expect(pickLine('top', held, true)).toBe(TURN_BELOW)
+    // The game takes no pick while the change holds its menu.
     expect(pickLine('both', held, true)).toBe('')
     const idle: LiveProgress = { ...at('playing'), changing: true }
     expect(pickLine('top', idle, true)).toBe('')
@@ -64,10 +76,6 @@ describe('the lines while the game goes to the turn of a late battle', () => {
       }
     }
   })
-
-  it('offers no pick in the game over one on Showdown', () => {
-    expect(aboveLine(OWN_LINE, 'both', true)).toBe(OWN_WAITS)
-  })
 })
 
 describe('the line above the game', () => {
@@ -79,12 +87,15 @@ describe('the line above the game', () => {
 
   it('says the same of a pick that may have been made here, and names no place', () => {
     expect(aboveLine(HELD_LINE, 'top')).toBe(HELD_WAITS)
-    expect(aboveLine(HELD_LINE, 'both', true)).toBe(HELD_WAITS)
     expect(aboveLine(HELD_LINE, 'both')).toBe(HELD_LINE)
   })
 
   it('stays as it is for every other line', () => {
-    for (const line of ['', SENT_LINE]) {
+    const onTheWay = [
+      'Your pick stands. Black 2 is starting.',
+      'You picked on Showdown. Black 2 is catching up.',
+    ]
+    for (const line of ['', SENT_LINE, ...onTheWay]) {
       expect(aboveLine(line, 'top')).toBe(line)
       expect(aboveLine(line, 'both')).toBe(line)
     }
@@ -97,6 +108,7 @@ describe('the line of the lead once the pick stands', () => {
     const before = { ...at('waiting'), preview: true }
     expect(pickLine('top', before, true, OWN_WAITS)).toBe('')
     expect(pickLine('top', before, true, HELD_WAITS)).toBe('')
+    expect(pickLine('top', before, true, 'Your pick stands. Black 2 is starting.')).toBe('')
     expect(pickLine('top', before, true, '')).toBe(WAITS_BELOW)
     expect(pickLine('top', at('menu', 'turn'), true, OWN_WAITS)).toBe(TURN_BELOW)
   })

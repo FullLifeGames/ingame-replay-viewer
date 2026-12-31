@@ -16,16 +16,18 @@ import { clientFlow } from '../scripts/gen5-live-practice-client.ts'
 import { CLIENT_PATHS } from '../scripts/live-client.ts'
 import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { shownIn } from '../scripts/live-room-log.ts'
+import { PICK_HERE, wayLines } from '../src/web/practice/live-said.ts'
 import { type RoomPage, rowsOf } from './live-room-page.ts'
 import { bothScreens } from './live-room-showdown.ts'
 import { type RoomStack, startRoomStack, stopRoomStack } from './live-room-stack.ts'
 import { atBattle, inShowdown, leave, SHOWDOWNS_VIEW, STEP } from './live-room-turn.ts'
 import { SHOWDOWN_BUTTONS } from './live-room-windows.ts'
 
-const OWN_TOP = 'You picked on Showdown. Waiting for the other player.'
 const PICK = "Pick below, on Showdown's buttons."
-const OWN = 'You picked on Showdown. Waiting for the other player. A pick here replaces it.'
-const HELD = 'Your pick stands. Waiting for the other player. A pick here replaces it.'
+// The drawn game never comes to its first menu, so the page says in both views that Black 2 starts.
+const { showdown, unknown } = wayLines('Black 2')
+const OWN = showdown.starting
+const HELD = unknown.starting
 
 test.skip(
   !existsSync(join(CLIENT_PATHS.server, 'dist')) || outputFaults(CLIENT_PATHS.client).length > 0,
@@ -87,7 +89,7 @@ const askedMove = (page: Page, room: string, place: number) =>
   )
 
 /** The bar's line over the top screen, with the click on Showdown's own button and no change of view;
- * then both screens. */
+ * then both screens, where the open menu is picked in the game. */
 async function overTheTop(
   red: Page,
   game: FrameLocator,
@@ -103,13 +105,13 @@ async function overTheTop(
   await expect(where).toHaveText(PICK, STEP)
   await expect(game.locator('#room-lines #status')).toBeHidden()
   await red.locator(moves).first().click(STEP)
-  await expect(line).toHaveText(OWN_TOP, STEP)
+  await expect(line).toHaveText(OWN, STEP)
   await expect(where).toBeHidden()
   await red.locator(cancel).first().click(STEP)
   await expect(line).toHaveText('', STEP)
   await expect(where).toBeVisible()
   await bothScreens({ game })
-  await expect(where).toHaveText('')
+  await expect(where).toHaveText(PICK_HERE)
 }
 
 /** The line of the player's pick stands whole in the bar, in a large window and in a small one. */

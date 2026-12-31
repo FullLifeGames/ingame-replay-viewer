@@ -98,6 +98,24 @@ export const PICK_LINES: Record<PickPlace, { readonly menu: string; readonly wai
   unknown: { menu: HELD_LINE, waits: HELD_WAITS },
 }
 
+/** Where the player picks while the game's own menu is open and no other line speaks: a frame may
+ * cover Showdown's buttons. `NEXT_HERE` where the menu asks for a Pokémon to send in. */
+export const PICK_HERE = 'Pick in the game.'
+export const NEXT_HERE = 'Pick your next Pokémon in the game.'
+
+/** Why a pick that stands waits while its game is not at the battle yet: it starts at turn 1 and
+ * has not opened its first menu, or it is catching up with the battle's turn. */
+export type PickWay = 'starting' | 'catching'
+
+/** The lines of a pick that stands meanwhile, for `game`, by the place it was made in. */
+export function wayLines(game: string): Record<PickPlace, Record<PickWay, string>> {
+  const after = (first: string) => ({
+    starting: `${first} ${game} is starting.`,
+    catching: `${first} ${game} is catching up.`,
+  })
+  return { showdown: after('You picked on Showdown.'), unknown: after('Your pick stands.') }
+}
+
 /** The line after the player took the game's pick back with Showdown's Cancel: the game's menu is
  * closed, so the next pick is made there (#260). The battle room says it in its own words
  * (../live/room-words.ts). */

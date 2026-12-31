@@ -4,8 +4,11 @@
 // decides what to say.
 import type { LiveStream } from '../../gen3/live'
 import type { PickPlace } from '../../live/own-pick'
-import { PICK_LINES, SENT_LINE, UNDONE_LINE } from '../practice/live-said'
+import { PICK_LINES, SENT_LINE, UNDONE_LINE, wayLines } from '../practice/live-said'
 import { EMERALD } from './emerald-words'
+
+/** The lines of a pick that stands while Emerald is not at the battle yet. */
+const WAY = wayLines('Emerald')
 
 /** The lines while the game goes to the battle's turn out of sight. */
 const ON_THE_WAY: ReadonlySet<string> = new Set([EMERALD.catchingUp, EMERALD.catchingUpWaits])
@@ -41,6 +44,11 @@ export class StatusLine {
   private line: string | undefined
   private under: string = EMERALD.playing
   private menuLine: string | undefined
+  /** Whether the game started at turn 1 and no menu of it has come yet, and the line of a pick on
+   * Showdown written last, with its place. */
+  private starting = false
+  private ownSaid: string | undefined
+  private ownPlace: PickPlace = 'showdown'
   /** What a refused Cancel brings back. */
   private beforeUndone: string | undefined
   private readonly write: (line: string) => void
@@ -61,23 +69,27 @@ export class StatusLine {
     this.line = undefined
   }
 
-  /** The line of a pick on Showdown made at `place`. A game that catches up has no menu, so no pick
-   * there replaces it. */
+  /** The line of a pick on Showdown made at `place`. A game on its way has no menu, so no pick
+   * there replaces it, and it says why the pick waits. */
   private ownLine(place: PickPlace): string {
-    return PICK_LINES[place][ON_THE_WAY.has(this.under) ? 'waits' : 'menu']
+    this.ownPlace = place
+    if (ON_THE_WAY.has(this.under)) this.ownSaid = WAY[place].catching
+    else if (this.starting) this.ownSaid = WAY[place].starting
+    else this.ownSaid = PICK_LINES[place].menu
+    return this.ownSaid
   }
 
   /** Writes `line`, or the line of a pick on Showdown over it while one is `owned`: its place. */
   tell(line: string, owned: PickPlace | undefined): void {
     this.under = line
+    if (line === EMERALD.starting) this.starting = true
     this.say(owned ? this.ownLine(owned) : line)
   }
 
   /** Puts the line of a pick on Showdown over the one that stands, or takes it away. */
   own(owned: PickPlace | undefined): void {
     if (owned) this.say(this.ownLine(owned))
-    else if (this.line === this.ownLine('showdown') || this.line === this.ownLine('unknown'))
-      this.say(this.under)
+    else if (this.line === this.ownSaid) this.say(this.under)
   }
 
   /** The pick of the game went out. */
@@ -105,14 +117,19 @@ export class StatusLine {
     this.tell(line, owned)
   }
 
-  /** A menu opened, with a line of its own or none. */
-  opened(line: string | undefined, owned: PickPlace | undefined): void {
+  /** A menu opened, with its own line or the one that says where to pick. */
+  opened(line: string, owned: PickPlace | undefined): void {
     this.menuLine = line
-    this.tell(line ?? EMERALD.playing, owned)
+    this.starting = false
+    this.tell(line, owned)
   }
 
-  /** The menu closed, and what its line asked for with it. */
+  /** The menu closed, or its pick was handed out, and what its line asked for goes with it. */
   left(): void {
+    // A first menu left behind ends the start: a pick's line that says it is written anew.
+    const started = this.starting && this.line === this.ownSaid
+    this.starting = false
+    if (started) this.say(this.ownLine(this.ownPlace))
     if (this.under === this.menuLine) this.under = EMERALD.playing
     if (this.line !== undefined && this.line === this.menuLine) this.say(EMERALD.playing)
   }

@@ -70,7 +70,7 @@ const BLACK2_ALONE = {
   games: 'Black 2',
   format: 'Choose the format [Gen 5] OU and one of your teams',
   random: ' You can also choose [Gen 5] Random Battle, which needs no team.',
-  button: '“Play in Black 2” stands',
+  button: '“Play in Black 2”',
 }
 const BOTH_GAMES = {
   games: 'Black 2 or in Emerald',
@@ -78,21 +78,22 @@ const BOTH_GAMES = {
     'Choose the format [Gen 5] OU for Black 2 or [Gen 9] OU for Emerald, and one of your teams',
   random:
     ' You can also choose a format that needs no team: [Gen 5] Random Battle for Black 2, or [Gen 9] Random Battle, [Gen 9] Random Doubles Battle or [Gen 8] Random Battle for Emerald.',
-  button: '“Play in Black 2” or “Play in Emerald” stands',
+  button: '“Play in Black 2” (or “Play in Emerald”)',
 }
 
 /** The steps, in the words of the buttons of Showdown's clients at the pin. */
 function steps({ addon, emerald }: StartPageLinks): string {
   const [you, friend] = [SEAT_NAMES.own, SEAT_NAMES.friend]
   const { format, random, button } = emerald ? BOTH_GAMES : BLACK2_ALONE
-  return `<h2>Then</h2>
+  return `<h2>Steps</h2>
 <ol>
-<li>Once on this browser, install <a href="${escapeHtml(addon)}">the add-on</a> with a userscript manager such as Violentmonkey, then reload your window. Your friend’s window plays on Showdown as always.</li>
-<li>Open both windows with the two links above.</li>
+<li>Install <a href="${escapeHtml(addon)}">the add-on</a>, also if you have one from an earlier day. You need a userscript manager such as Violentmonkey.</li>
+<li>Open both windows with the two links above. If one was open already, reload it. A larger window shows the battle larger, so make yours as large as you like. Your friend’s window plays on Showdown as always.</li>
 <li>In your window, press “Find a user” and type ${friend}, or the name your friend’s window shows. Press “Open” (in the new client, “Look up”), then “Challenge”.</li>
 <li>${format}, and press “Challenge”.${random}</li>
 <li>In your friend’s window, press “Accept”. It shows a challenge of ${you}.</li>
-<li>${LEAD} ${button} over the scene in your window.</li>
+<li>${LEAD} Press ${button} over the scene in your window. The page asks for your game file the first time.</li>
+<li>Pick your moves in the game or on Showdown’s buttons, whichever you see.</li>
 </ol>`
 }
 

@@ -7,7 +7,7 @@ import { roundRun } from '../../gen5/live-plan'
 import { enteringPage, liveNumbers, livePage } from './live-testing'
 import { roomWords } from '../live/room-words'
 import { LATE_LINE, LIVE_ENDED, OWN_LINE, SENT_LINE, UNDONE_LINE } from './live-words'
-import { HELD_WAITS, OWN_WAITS } from '../practice/live-said'
+import { HELD_LINE, HELD_WAITS, OWN_WAITS } from '../practice/live-said'
 
 vi.mock('../../gen5/live-plan', async (original) => {
   const plan = await original<{ roundRun: typeof roundRun }>()
@@ -206,16 +206,44 @@ describe('livePlayer after a pick on Showdown', () => {
   })
 
   // Scene: the player is faster than the game's entry.
-  it('keeps the line while the game goes on to the menu, and drops it with the turn', async () => {
+  it('says that Black 2 starts until the first menu, and drops the line with the turn', async () => {
     const page = await enteringPage(NUMBERS, ROOM_ID, ADDRESSES)
     page.live.own(open(page))
-    expect(page.line()).toBe(OWN_LINE)
+    expect(page.line()).toBe('You picked on Showdown. Black 2 is starting.')
+    page.live.own(open(page), 'unknown')
+    expect(page.line()).toBe('Your pick stands. Black 2 is starting.')
     page.end()
+    expect(page.line()).toBe('Your pick stands. Black 2 is starting.')
     page.atPick()
+    expect(page.line()).toBe(HELD_LINE)
+    page.live.own(open(page))
     expect(page.line()).toBe(OWN_LINE)
     page.turn('move 2')
     page.end()
     expect(page.line()).toBe('')
+  })
+
+  // Scene: the player picks on Showdown, and the top screen shows alone: the page closes the first
+  // menu at once, and the game stands in the battle.
+  it('ends the start once the first menu closed at once', async () => {
+    const page = await enteringPage(NUMBERS, ROOM_ID, ADDRESSES, { picksElsewhere: () => true })
+    page.live.own(open(page), 'unknown')
+    page.end()
+    expect(page.line()).toBe('Your pick stands. Black 2 is starting.')
+    page.end()
+    expect(page.line()).toBe(HELD_LINE)
+  })
+
+  // Scene: turn 1 is played on Showdown while Black 2 starts, and the player picks turn 2 there.
+  it('says no longer that Black 2 starts once it closed the first menu for a later turn', async () => {
+    const page = await enteringPage(NUMBERS, ROOM_ID, ADDRESSES)
+    page.live.own(open(page))
+    page.turn('move 2')
+    page.live.own(open(page))
+    expect(page.line()).toBe('You picked on Showdown. Black 2 is starting.')
+    page.end()
+    page.end()
+    expect(page.line()).toBe(OWN_LINE)
   })
 
   it('leaves a stop’s sentence above the game', async () => {
@@ -285,6 +313,24 @@ describe('livePlayer after a Cancel on Showdown', () => {
     page.atPick()
     expect(page.line()).toBe('')
     expect(page.live.progress()).toMatchObject({ phase: 'menu', menu: 'turn' })
+  })
+})
+
+// Scene: a reload with a pick standing on a browser that keeps no game file: the page asks for it,
+// and no game is there to pick in.
+describe('livePlayer with a pick standing before it has the game file', () => {
+  it('offers no pick in the game, and says that Black 2 starts once it has the file', async () => {
+    const page = livePage(NUMBERS, ROOM_ID, ADDRESSES)
+    await page.live.load()
+    page.feed()
+    page.preview()
+    const request = () => page.game.live.p1.request?.rqid
+    page.live.own(request(), 'unknown')
+    expect(page.line()).toBe(HELD_WAITS)
+    page.live.own(request())
+    expect(page.line()).toBe(OWN_WAITS)
+    page.live.picked(() => undefined)
+    expect(page.line()).toBe('You picked on Showdown. Black 2 is starting.')
   })
 })
 

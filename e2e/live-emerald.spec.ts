@@ -128,9 +128,10 @@ test('gives the focus back once the dump is taken', async ({ browser }) => {
   const page = await joined(browser, battle('gen9ou'))
   await page.locator('#dump').focus()
   await page.locator('#dump').setInputFiles(DUMP)
-  // The line of the start gives way to the second one at the game's first look.
+  // The line of the start gives way to the second one at the game's first look, and that one to the
+  // first menu's.
   await expect(page.locator('#status')).toHaveText(
-    /^(Your battle is ready\. Starting Emerald\.|Emerald plays your battle\.)$/,
+    /^(Your battle is ready\. Starting Emerald\.|Emerald plays your battle\.|Pick in the game\.)$/,
     { timeout: 60_000 },
   )
   await expect(page.locator('#dump')).not.toBeFocused()

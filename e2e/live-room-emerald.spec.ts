@@ -5,7 +5,7 @@
 import { expect, test } from '@playwright/test'
 
 import { roomWords } from '../src/web/live/room-words.ts'
-import { OWN_LINE, SAID, STATE_SAID } from '../src/web/practice/live-said.ts'
+import { OWN_LINE, SAID, STATE_SAID, wayLines } from '../src/web/practice/live-said.ts'
 import { openEmerald, PICK_LINE, startEmeraldParent } from './live-room-emerald-page.ts'
 import { rowsOf } from './live-room-page.ts'
 import {
@@ -126,8 +126,8 @@ const TAB_LINES = [
 /** The status lines that can stand while the game's place names the turn it goes to (#260). */
 const CATCHING_UP_LINES = [
   "Emerald is catching up. Pick on Showdown's buttons meanwhile.",
-  'You picked on Showdown. Waiting for the other player.',
-  'Your pick stands. Waiting for the other player.',
+  wayLines('Emerald').showdown.catching,
+  wayLines('Emerald').unknown.catching,
 ]
 
 /** What shows of `line` in the bar under a note of the kind `kind`, and how many pixels of it are

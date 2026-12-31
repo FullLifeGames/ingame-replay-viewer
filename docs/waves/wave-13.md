@@ -9,10 +9,11 @@ The user played battles of their own in both games at wave 12's gate and set the
 | S2    | a    | #267                 | #275         | 5d6f651e |          |                   |
 | S2    | a    | #273, stages 1 and 2 | #275         | 5d6f651e |          |                   |
 | S2    | b    | #271                 | #275         | 5d6f651e |          |                   |
-| S3    | a    | #269                 |              |          |          |                   |
-| S3    | a    | #272                 |              |          |          |                   |
-| S3    | b    | #270                 |              |          |          |                   |
-| S3    | b    | #268                 |              |          |          |                   |
+| S3    | a    | #269                 | #276         | 62317079 |          |                   |
+| S3    | a    | #272                 | #276         | 62317079 |          |                   |
+| S3    | b    | #270                 | #276         | 62317079 |          |                   |
+| S3    | b    | #268                 | #276         | 62317079 |          |                   |
+| S4    | a    | #270, #248: words    | #277         |          |          |                   |
 
 The working files sit under `.waves/13/` (gitignored); this booking keeps what lasts.
 
@@ -74,10 +75,11 @@ Why the picture turned black: the game ended a live battle as it ends a replay. 
 
 ### The battle room after a reload and in a small window (#270)
 
-- A pick you made on Showdown before a reload still stands after it, and both games say so: "Your pick stands. Waiting for the other player." At a menu they add "A pick here replaces it."
-- After a reload the bar says "Black 2 is catching up." until the game stands at the battle's turn.
+- A pick you made on Showdown before a reload still stands after it, and both games say so. While the game is on its way they read "Your pick stands. Black 2 is catching up." or "Your pick stands. Emerald is catching up.", and in turn 1 "is starting" until the first menu. Until Black 2 has its game file they read "Your pick stands. Waiting for the other player." At a menu of the turn they read "Your pick stands. Waiting for the other player. A pick here replaces it."
+- After a reload without a pick the bar says "Black 2 is catching up." until the game stands at the battle's turn.
 - Showdown's server names your move when the page asks for the battle anew. The add-on cuts the name in the Showdown tab, so the game's page learns that you picked and never which move. A refused pick made on Showdown's buttons passes without its reason, which can name the move.
-- The frame keeps off Showdown's buttons in a low window, with Cancel, Skip and Timer among them, and while the window grows. In the old client a window of 570 px and less had them covered for good.
+- In a low window, where Showdown draws its buttons into the scene, the frame leaves them free before turn 1 and, after a reload, until the game stands at the battle's turn, except while it asks for the game file. From then on it covers them, at an open menu as well as while a turn plays or a pick stands. You pick in the game, or take "Back to Showdown's view" for Cancel. Before this stage an old client's window of 570 px and less had them covered from the start.
+- While the window grows and the buttons move under the scene, the frame stays off them until the page has answered. With both screens one above the other the touch screen then lies over them, as it does in any higher window.
 - After a reload in a low window, or with the layout that draws Showdown's buttons into the scene, Black 2 starts in Chromium too. The game never started there before.
 - In a page under 560 px the bar's lines have a row of their own above the buttons.
 - "Not shown in the game" holds the format, its rules and Team Preview in its closed part, on the replay pages too. On one test replay 30 lines stand in the open part, where 57 stood before.
@@ -96,6 +98,12 @@ Why the picture turned black: the game ended a live battle as it ends a replay. 
 - "Smaller" in the bar goes back to the old size and "Larger" returns. Your browser keeps the choice for both games.
 - The picture takes a whole multiple of the game's pixels where that costs it less than a quarter of its size, counted on the monitor's own pixels, and else the largest size that fits.
 - With an add-on from before this stage the game stands as before, without the button.
+
+### Words after the test of stage 3
+
+- The start page asks for the add-on again, also from somebody who has an older one. It opens the two windows before it speaks of reloading one, and it ends with the button over the scene, the game file and the picks (#248).
+- A pick that stands while its game starts or catches up says so. Before, the bar spoke of the other player through a start of 57 seconds (#270).
+- At an open menu the bar says "Pick in the game.", or "Pick your next Pokémon in the game." where a Pokémon has to come in. Black 2 says it with both screens, Emerald at each menu that has no line of its own (#270).
 
 ## Evidence
 
@@ -180,6 +188,14 @@ Why the picture turned black: the game ended a live battle as it ends a replay. 
 - `npm run check` on the build machine: 14,520 unit tests in 1,038 files, 97.7 % of lines and 93.7 % of branches covered (W13-193).
 - The browser specs of the battle room on the stage's last code: 129 tests in Chromium, 55 of them in Firefox as well (low, narrow and growing windows, the larger battle, the top screen, a standing pick, the player's own pick and Showdown's info box). All passed (W13-191 to W13-195).
 
+### Words after the test of stage 3
+
+- The test on stage 3's code, Firefox with sound: seven battles in both games and both of Showdown's clients, among them a Gen 5 Random Battle of nine turns. No wrong picture, Pokémon or HP. A pick made before a reload played in both games, at 1600 x 900 and in a low window (W13-201).
+- The browser specs that show the changed lines: 66 passed in Chromium and 51 in Firefox on the first code, and after the review's fixes the three that show them again: 16 of 16 in Chromium and 16 of 16 in Firefox (W13-205).
+- The real Emerald in the battle room with a reload and a pick standing: no check failed, and one stayed open: the Pokémon fainted before it could play its later pick. On the way to the turn the bar read "Emerald is catching up.", at the menu "Your pick stands. Waiting for the other player.", and Emerald played the move picked before the reload. The real Black 2 in a low window with the same: all 18 checks passed, and Black 2 stood at the turn 66 s after the press. The run before it missed one of the 18 by a fault of its own. It wanted the button of "Not shown in the game" away in every battle, but Showdown gives a guest one of a few trainer pictures by chance, and Black 2 has no match for some of them. That battle's list held such a row, so the button belonged in the bar. The run now compares the button with the list. (W13-206).
+- `npm run check`: 14,537 tests passed and 40 skipped in 1,038 files, 97.7 % of lines and 93.73 % of branches. One commit came after it, a check of the low window's run; its specs and CI passed.
+- One review with six findings. The one fault: Emerald's "is starting" stayed through turn 1 when its first menu was left behind, as after two picks on Showdown during the start. A spec holds it now (W13-204).
+
 ## Decided without the user
 
 Each entry gives the scene, the choice and what a reversal costs.
@@ -220,6 +236,9 @@ Each entry gives the scene, the choice and what a reversal costs.
 - **A scroll in the new client's column (#268).** The frame goes back to the old size until you press "Larger" or change the window. Reversal: one field (W13-113).
 - **Where "Larger" would draw a smaller picture (#268).** The old frame stays, without the button where the window is too narrow to ever grow it. Reversal: one comparison (W13-146).
 - **Our style rule in Showdown's page (#268).** One rule for the one room moves the chat and the buttons; ADR 0012 has a note on it. Reversal: none (W13-106).
+- **Where to pick, in every window (#270).** The game's open menu says "Pick in the game." also where Showdown's buttons stand free under it, so the page needs no word from the add-on about what the frame covers. Reversal: one condition for Black 2, one word of the port for Emerald (W13-203).
+- **"You picked on Showdown first." with both screens (#270).** At the next menu "Pick in the game." takes its place, since the game's text box has said it. Reversal: one condition (W13-204).
+- **The words in a stage of their own.** #275 and #276 stay the state that the user was asked about. Reversal: none (W13-202).
 
 ## Gate
 
@@ -234,3 +253,6 @@ Collected at the wave's end. So far:
 - In a replay a Mew that copied an ability holds it in its party from the start.
 - Two tabs of one battle, and a pick made while the client was offline: the page does not know such a pick as yours.
 - In a double a foe's Zoroark that comes in beside the Pokémon it poses as stops Black 2 (5 of 200 battles of a probe). The document names it under "What stops".
+- Black 2 leaves out Truant's "is loafing around!", so that Pokémon's turn seems lost. It has a line for sleep, full paralysis, freeze, a flinch and a barred move; every other reason stands in "Not shown in the game" alone.
+- In Showdown's old client at a width of 640 px and less the "Chat" button lies under the frame.
+- At an address of 127.0.0.1 or localhost EmulatorJS asks its public server for the newest version number. Over the network it does not, by its code.
