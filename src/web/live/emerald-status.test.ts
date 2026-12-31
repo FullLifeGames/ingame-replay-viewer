@@ -76,6 +76,16 @@ describe('the line of a standing pick from the start to the first menu', () => {
     expect(last()).toBe(HELD_LINE)
   })
 
+  it('writes the standing line anew as it closes that menu', () => {
+    const { status, last } = lineOver(EMERALD.starting)
+    status.own('showdown')
+    status.opens(EMERALD.playing, 'showdown')
+    status.left()
+    expect(last()).toBe(OWN_LINE)
+    status.own(undefined)
+    expect(last()).toBe(EMERALD.playing)
+  })
+
   it('stays with the game at the turn it went to', () => {
     const { status, last } = lineOver(EMERALD.catchingUp)
     status.own('unknown')

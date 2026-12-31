@@ -234,6 +234,18 @@ describe('livePlayer after a pick on Showdown', () => {
     expect(page.line()).toBe(HELD_LINE)
   })
 
+  // Scene: turn 1 is played on Showdown while Black 2 starts, and the player picks turn 2 there.
+  it('says no longer that Black 2 starts once it closed the first menu for a later turn', async () => {
+    const page = await enteringPage(NUMBERS, ROOM_ID, ADDRESSES)
+    page.live.own(open(page))
+    page.turn('move 2')
+    page.live.own(open(page))
+    expect(page.line()).toBe('You picked on Showdown. Black 2 is starting.')
+    page.end()
+    page.end()
+    expect(page.line()).toBe(OWN_LINE)
+  })
+
   it('leaves a stop’s sentence above the game', async () => {
     const page = await atFirstMenu()
     const request = open(page)

@@ -45,9 +45,10 @@ export class StatusLine {
   private under: string = EMERALD.playing
   private menuLine: string | undefined
   /** Whether the game started at turn 1 and no menu of it has come yet, and the line of a pick on
-   * Showdown written last. */
+   * Showdown written last, with its place. */
   private starting = false
   private ownSaid: string | undefined
+  private ownPlace: PickPlace = 'showdown'
   /** What a refused Cancel brings back. */
   private beforeUndone: string | undefined
   private readonly write: (line: string) => void
@@ -71,6 +72,7 @@ export class StatusLine {
   /** The line of a pick on Showdown made at `place`. A game on its way has no menu, so no pick
    * there replaces it, and it says why the pick waits. */
   private ownLine(place: PickPlace): string {
+    this.ownPlace = place
     if (ON_THE_WAY.has(this.under)) this.ownSaid = WAY[place].catching
     else if (this.starting) this.ownSaid = WAY[place].starting
     else this.ownSaid = PICK_LINES[place].menu
@@ -124,7 +126,10 @@ export class StatusLine {
 
   /** The menu closed, or its pick was handed out, and what its line asked for goes with it. */
   left(): void {
+    // A first menu left behind ends the start: a pick's line that says it is written anew.
+    const started = this.starting && this.line === this.ownSaid
     this.starting = false
+    if (started) this.say(this.ownLine(this.ownPlace))
     if (this.under === this.menuLine) this.under = EMERALD.playing
     if (this.line !== undefined && this.line === this.menuLine) this.say(EMERALD.playing)
   }
