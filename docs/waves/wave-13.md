@@ -6,14 +6,14 @@ The user played battles of their own in both games at wave 12's gate and set the
 | ----- | ---- | -------------------- | ------------ | -------- | -------- | ----------------- |
 | S1    | b    | #265                 | #274         | a49b74ca | d088ce6a | 29.12.2026, 05:14 |
 | S1    | a    | #266                 | #274         | a49b74ca | d088ce6a | 29.12.2026, 05:14 |
-| S2    | a    | #267                 | #275         | 5d6f651e |          |                   |
-| S2    | a    | #273, stages 1 and 2 | #275         | 5d6f651e |          |                   |
-| S2    | b    | #271                 | #275         | 5d6f651e |          |                   |
-| S3    | a    | #269                 | #276         | 62317079 |          |                   |
-| S3    | a    | #272                 | #276         | 62317079 |          |                   |
-| S3    | b    | #270                 | #276         | 62317079 |          |                   |
-| S3    | b    | #268                 | #276         | 62317079 |          |                   |
-| S4    | a    | #270, #248: words    | #277         |          |          |                   |
+| S2    | a    | #267                 | #275         | 5d6f651e | a78d0ea3 | 31.12.2026, 22:45 |
+| S2    | a    | #273, stages 1 and 2 | #275         | 5d6f651e | a78d0ea3 | 31.12.2026, 22:45 |
+| S2    | b    | #271                 | #275         | 5d6f651e | a78d0ea3 | 31.12.2026, 22:45 |
+| S3    | a    | #269                 | #276         | 62317079 | cd7b3822 | 31.12.2026, 22:46 |
+| S3    | a    | #272                 | #276         | 62317079 | cd7b3822 | 31.12.2026, 22:46 |
+| S3    | b    | #270                 | #276         | 62317079 | cd7b3822 | 31.12.2026, 22:46 |
+| S3    | b    | #268                 | #276         | 62317079 | cd7b3822 | 31.12.2026, 22:46 |
+| S4    | a    | #270, #248: words    | #277         | 34b05459 | d8ad9967 | 31.12.2026, 22:46 |
 
 The working files sit under `.waves/13/` (gitignored); this booking keeps what lasts.
 
@@ -243,6 +243,12 @@ Each entry gives the scene, the choice and what a reversal costs.
 ## Gate
 
 Open until the wave ends.
+
+Answers on the way, 31.12.2026, after battles on the preview:
+
+- The larger battle has the size the user wants (`try-larger` a), and a Random Battle works in Black 2 (`try-random-black2` a).
+- #275, #276 and #277 merged on the user's yes (`merge-275-276-277` a).
+- The player picks the scenery by small pictures, which the browser takes from the player's own game (`scenery-picker` b). The recommendation was a list of names. #273's stages 3 and 4 follow that answer.
 
 ## Rests
 
