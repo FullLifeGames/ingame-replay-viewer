@@ -10,7 +10,7 @@ import { parseArgs } from 'node:util'
 
 import { Dex } from '@pkmn/sim'
 
-import { PRACTICE_RANDOM_FORMATS } from '../src/web/practice/live-names.ts'
+import { EMERALD_RANDOM_FORMATS } from '../src/web/practice/live-names.ts'
 import { parseClient, type RealClient } from './gen5-live-practice-driver.ts'
 import { ROOM_BROWSERS, type RoomBrowser } from './live-room-browser.ts'
 
@@ -30,13 +30,13 @@ const RUN_FORMATS = [
   'gen9championsvgc2026regmd',
   'gen9nationaldex',
   'gen9nationaldexdoubles',
-  ...PRACTICE_RANDOM_FORMATS,
+  ...EMERALD_RANDOM_FORMATS,
 ] as const
 export type RunFormat = (typeof RUN_FORMATS)[number]
 /** The run in the battle room plays all of them but Gen 9 VGC, which Champions' VGC stands for. */
 const ROOM_FORMATS: readonly RunFormat[] = RUN_FORMATS.filter((each) => each !== 'gen9vgc2025regi')
 /** The whole battle in the room (#258): Gen 9 OU and the random formats, single and double. */
-const WHOLE_FORMATS: readonly RunFormat[] = ['gen9ou', 'gen9doublesou', ...PRACTICE_RANDOM_FORMATS]
+const WHOLE_FORMATS: readonly RunFormat[] = ['gen9ou', 'gen9doublesou', ...EMERALD_RANDOM_FORMATS]
 /** A sample team's size. */
 const TEAM = 6
 
@@ -117,6 +117,8 @@ export interface RoomWay {
   readonly whole?: true
   /** The turn at whose menu the run reloads the player's Showdown tab (#260). */
   readonly reload?: number
+  /** The player picks on Showdown before the reload, and Blue waits (#270). */
+  readonly picked?: true
   /** The run stands at knock-outs of the foe that wait for its next Pokémon (#265). */
   readonly held?: true
 }
@@ -136,6 +138,7 @@ interface RoomValues {
   readonly turns?: string | undefined
   readonly reload?: string | undefined
   readonly held: boolean
+  readonly picked: boolean
   readonly format: string
 }
 
@@ -161,9 +164,17 @@ function reloadTurn(value: string, whole: boolean): number {
 }
 
 /** Refuses the options of the battle room in a run without it. */
-function noRoom({ browser, https, whole, reload, held }: RoomValues): void {
+function noRoom({ browser, https, whole, reload, held, picked }: RoomValues): void {
   if (browser !== undefined || https || whole || held || reload !== undefined)
     throw fault('--browser, --https, --whole, --held and --reload need --room')
+  if (picked) throw fault('--picked need --room')
+}
+
+/** A pick on Showdown before the reload, which alone makes one. */
+function pickedWay({ picked, reload }: RoomValues): Pick<RoomWay, 'picked'> {
+  if (!picked) return {}
+  if (reload === undefined) throw fault('--picked needs --reload')
+  return { picked }
 }
 
 /** The run at held knock-outs plays Gen 9 OU against a team of its own, and picks by itself. */
@@ -190,6 +201,7 @@ function roomWay(values: RoomValues): RoomWay | undefined {
     ...(whole ? { whole } : {}),
     ...(reload === undefined ? {} : { reload: reloadTurn(reload, whole) }),
     ...heldWay(values),
+    ...pickedWay(values),
   }
 }
 
@@ -210,6 +222,7 @@ export function runOptions(args: readonly string[]): RunOptions {
       whole: { type: 'boolean', default: false },
       reload: { type: 'string' },
       held: { type: 'boolean', default: false },
+      picked: { type: 'boolean', default: false },
     },
   })
   const client = parseClient(values.client)

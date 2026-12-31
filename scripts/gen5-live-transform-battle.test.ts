@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures'
-import { TRANSFORM_SCENES, TRANSFORM_SEED, TransformRun } from './gen5-live-transform-battle'
+import {
+  TRANSFORM_PLAN,
+  TRANSFORM_SCENES,
+  TRANSFORM_SEED,
+  TransformRun,
+} from './gen5-live-transform-battle'
 import { dryRun, EXPECTED_BARS, seedWithEveryScene } from './gen5-live-transform-dry'
 
 // Scene: the live run of copied moves and the Choice lock (#241, `--transform`): a near Ditto leads
@@ -136,7 +141,7 @@ describe('TransformRun', () => {
   // Scene: at each menu the live run reads both parties from main RAM and compares them with the
   // backend's: the backend must build the battle so far.
   it('has the backend build the battle at each of its menus', () => {
-    const live = new TransformRun(TRANSFORM_SEED)
+    const live = new TransformRun(TRANSFORM_SEED, TRANSFORM_PLAN)
     let menus = 0
     for (let act = live.next(); act !== undefined; act = live.next()) {
       const { request, near } = live.orders(REPLAY_NUMBERS)

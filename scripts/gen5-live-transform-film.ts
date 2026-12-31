@@ -18,15 +18,19 @@ async function sight(ctx: BaseCtx, rqid: number | undefined): Promise<'over' | '
   return now?.phase === 'loading' || now?.phase === 'waiting' ? 'wait' : 'shoot'
 }
 
-/** Frames of the game named `<name>-<i>` until the menu of request `rqid` stands. */
-export async function film(ctx: BaseCtx, name: string, rqid: number | undefined): Promise<void> {
+/** Frames of the game named `<name>-<i>` until the menu of request `rqid` stands; their names. */
+export async function film(ctx: BaseCtx, name: string, rqid: number | undefined) {
+  const names: string[] = []
   for (let i = 1; i <= FILM_SHOTS && Date.now() < ctx.deadline; i += 1) {
     const seen = await sight(ctx, rqid)
-    if (seen === 'over') return
+    if (seen === 'over') break
     if (seen === 'wait') await pause(LOOK_MS)
     else {
       await waitFrames(ctx.page, FILM_EVERY)
-      await shot(ctx.page, ctx.frames, `${name}-${String(i).padStart(3, '0')}`)
+      const frame = `${name}-${String(i).padStart(3, '0')}`
+      await shot(ctx.page, ctx.frames, frame)
+      names.push(frame)
     }
   }
+  return names
 }

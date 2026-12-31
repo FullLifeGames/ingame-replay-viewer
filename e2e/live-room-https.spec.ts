@@ -19,6 +19,7 @@ import { hasOpenssl, type HttpsProxy, startHttpsProxy } from '../scripts/live-ht
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
 import { packedTeams } from '../scripts/live-teams.ts'
 import { ADDON_SCRIPT, LIVE_PAGE_PATH } from '../src/web/practice/live-names.ts'
+import { forfeit } from './live-room-showdown.ts'
 import {
   framePage,
   PORTS,
@@ -224,7 +225,7 @@ async function theTurn(client: RealClient, red: Page, blue: Page) {
           .toBeGreaterThan(0)
       }
     }
-    await clientFlow(client).send(red, '/forfeit', room)
+    await forfeit({ s: red, room, client })
   })
 }
 

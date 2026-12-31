@@ -123,7 +123,8 @@ export interface BattleNumbers {
   party: StructLayout
   /** BattleMonCore up to the mon ID; it is BattleMon's first member, so its offsets are hers. */
   monCore: StructLayout
-  /** BattleMon up to its move count (#241): the move slots at `moves`, each a BattleMoveWork, and
+  /** BattleMon up to its form: what a foe's join writes (#269, foe-join.ts), the pointer to its
+   * party Pokémon (`core.src`), the move slots at `moves` (#241), each a BattleMoveWork, and
    * `moveCount`, the moves its menu shows. A slot holds its true move (`truth`), the one in use
    * (`surface`) and `linked`, set while the two are one, so that PP changes go to both. */
   mon: StructLayout
@@ -273,6 +274,8 @@ export interface PkmNumbers {
   items: Record<string, number>
   abilities: Record<string, number>
   natures: Record<string, number>
+  /** The types by name (`TYPE_*`), for the battle's Pokémon (#269). */
+  types: Record<string, number>
 }
 
 /** The characters the battle's fonts draw (scripts/gen5-bw2-font.ts): the game draws "?" for any
@@ -350,9 +353,10 @@ export interface GrowthNumbers {
  * (#202), 21 since the backgrounds hold the mixes on five more grounds (#204), 22 since the effects
  * hold the values of the conditions that the menu bars (#226), 23 since the game's own skip joined
  * (#223), 24 since the trainer pictures did (#232), 25 since the battle's Pokémon holds its move slots and
- * the effects the Choice lock's condition (#241), 26 since the change of the scenery joined (#273);
- * the files before the text box carry none. */
-export const BW2_NUMBERS_VERSION = 26
+ * the effects the Choice lock's condition (#241), 26 since the change of the scenery joined (#273), 27
+ * since the types did and the battle's Pokémon reaches to its form (#269); the files before the
+ * text box carry none. */
+export const BW2_NUMBERS_VERSION = 27
 
 /** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */
 export interface AdapterNumbers {

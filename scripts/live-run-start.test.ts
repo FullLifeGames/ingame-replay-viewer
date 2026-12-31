@@ -26,6 +26,10 @@ describe('the live run scripts start under plain Node', () => {
     ['gen5-live-practice.ts', ['--format', 'none'], /--format takes/],
     ['gen5-live-practice.ts', ['--client', 'none'], /--client takes/],
     ['live-emerald-practice.ts', ['--client', 'none'], /--client takes|takes/],
+    ['gen5-room-run.ts', ['--no-such-flag'], /Unknown option/],
+    ['gen5-live.ts', ['--random', '--seed', '3'], /--random takes no --seed/],
+    ['gen5-live.ts', ['--team', 'main'], /--team and --late go with --random alone/],
+    ['gen5-live.ts', ['--double', '--late', '2'], /--team and --late go with --random alone/],
   ]
   it.each(cases)('%s %j reaches its own refusal', (file, args, refusal) => {
     const { status, stderr } = started(file, args)

@@ -32,7 +32,57 @@ describe("the options of the run in Showdown's battle room (#247)", () => {
       ratio: 2,
       pace: true,
       held: false,
+      whole: false,
+      low: false,
+      large: false,
     })
+  })
+
+  // Scene: the plan's runs of a Random Battle, one played to its end and one with a reload (#269).
+  it('takes a whole Random Battle, and a reload in one', () => {
+    expect(roomOptions(['--format', 'gen5randombattle', '--whole'])).toMatchObject({
+      format: 'gen5randombattle',
+      whole: true,
+      view: 'top',
+    })
+    expect(
+      roomOptions(['--format', 'gen5randombattle', '--client', 'new', '--reload', '4']).reload,
+    ).toBe(4)
+  })
+
+  // Scene: the plan's runs in a low window (#270): the new client's buttons and the old one's.
+  it('takes the run in a low window, which plays its own scenes', () => {
+    expect(roomOptions(['--low', '--client', 'new', '--browser', 'chromium'])).toMatchObject({
+      low: true,
+      view: 'top',
+      format: 'gen5ou',
+    })
+    expect(roomOptions([]).low).toBe(false)
+    const of = (args: string) => () => roomOptions(args.split(' '))
+    for (const other of ['--view both', '--turns 3', '--pace', '--reload 2', '--held', '--whole']) {
+      const name = other.split(' ')[0] ?? ''
+      expect(of(`--low ${other}`)).toThrow(`--low plays its own picks, without ${name}`)
+    }
+    expect(of('--low --format gen5doublesou')).toThrow('--low plays gen5ou alone')
+  })
+
+  // Scene: the plan's runs of the larger frame at two pixel ratios (#268).
+  it('takes the run of the larger frame at its two pixel ratios', () => {
+    const large = ['--large', '--browser', 'chromium', '--client', 'new']
+    expect(roomOptions(large)).toMatchObject({ large: true, ratio: 1 })
+    expect(roomOptions([...large, '--ratio', '1.25'])).toMatchObject({ large: true, ratio: 1.25 })
+    expect(() => roomOptions([...large, '--ratio', '2'])).toThrow('--large takes --ratio 1 or 1.25')
+    expect(() => roomOptions(['--large'])).toThrow('--large needs --browser chromium')
+    for (const other of ['--view top', '--turns 3', '--pace', '--reload 2', '--held', '--low']) {
+      const name = other.split(' ')[0] ?? ''
+      expect(() => roomOptions([...large, ...other.split(' ')])).toThrow(
+        `--large plays no turn of its own, without ${name}`,
+      )
+    }
+    expect(() => roomOptions([...large, '--format', 'gen5doublesou'])).toThrow(
+      '--large plays gen5ou alone',
+    )
+    expect(roomOptions([]).large).toBe(false)
   })
 
   // Scene: the plan's runs with a reload of Showdown's tab (#260).
@@ -59,7 +109,20 @@ describe("the options of the run in Showdown's battle room (#247)", () => {
     [['--minutes', 'x'], '--minutes takes a whole number from 1, not "x"'],
     [['--ratio', '2'], '--ratio needs --browser chromium'],
     [['--view', 'side'], '--view takes top or both, not "side"'],
-    [['--format', 'gen9ou'], '--format takes gen5ou or gen5doublesou, not "gen9ou"'],
+    [
+      ['--format', 'gen9ou'],
+      '--format takes gen5ou or gen5doublesou or gen5randombattle, not "gen9ou"',
+    ],
+    [['--format', 'gen5randombattle'], 'gen5randombattle takes --whole or --reload'],
+    [['--whole'], '--whole plays gen5randombattle alone'],
+    [
+      ['--whole', '--format', 'gen5randombattle', '--turns', '3'],
+      '--whole plays its own picks, without --turns',
+    ],
+    [
+      ['--whole', '--format', 'gen5randombattle', '--reload', '4'],
+      '--whole plays its own picks, without --reload',
+    ],
     [['--view', 'both', '--format', 'gen5doublesou'], '--view both plays a single alone'],
     [['--reload', '1'], '--reload takes a turn from 2, not "1"'],
     [['--reload', 'x'], '--reload takes a whole number from 1, not "x"'],

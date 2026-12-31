@@ -285,7 +285,7 @@ describe('the words over the port', () => {
     await looks()
     expect(back.textContent).toBe('Close the game')
     back.click()
-    const words = ['waiting', 'back', 'show', 'close'].map((room) => ({ room }))
+    const words = ['larger', 'waiting', 'back', 'show', 'close'].map((room) => ({ room }))
     expect(heard).toEqual([{ content: [] }, ...words])
   })
 

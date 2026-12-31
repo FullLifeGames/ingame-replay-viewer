@@ -24,24 +24,38 @@
 // unless the player is typing, and again when the room comes back into sight if it had it when the
 // player left. While the page shows the top screen alone the player picks among Showdown's buttons
 // (#257): the frame ends above them, takes no focus and shows no line. What the look finds of the
-// buttons' place goes to the page of a game with two screens. Nothing of the battle goes to the
-// frame here: the page joins by itself over the port (ADR 0011).
+// buttons' place goes to the page of a game with two screens. Where the page asks for it and the
+// room has the place, the frame stands larger, and the chat and the buttons make way (room-grow.ts,
+// #268). Nothing of the battle goes to the frame here: the page joins by itself over the port (ADR
+// 0011).
 //
 // This module decides; what it sees and does goes through `ViewParts` (room-screen.ts).
 
 import type { Followed as Battle } from '../../live/follow'
 import { RELAY_KEYS, sameBattle } from '../../live/relay'
-import { type Buttons, ROOM_BAR, type StandWord, type ViewWord } from '../live/room-port'
+import { type Buttons, ROOM_BAR } from '../live/room-port'
 import { addonOf } from './page'
 import type { FrameHeard, FramePlace, ViewFrame } from './room-frame'
 import type { RoomHalf } from './room-half'
 import { needsLine, roomGame } from './room-game'
 import type { RoomGame } from './room-game'
+import { growFrame, type Growing, heardSize, tellGrowth, UNGROWN } from './room-grow'
 import { buttonPlace, cutAbove, placeRoom } from './room-place'
 import type { Box, RoomView, Size, Stand } from './room-place'
 import type { ShowdownSound } from './room-sound'
-import { buttonsOf, reachOf, screensOf, standOf } from './room-stand'
+import { reachOf, screensOf } from './room-stand'
+import {
+  awaitsView,
+  heardView,
+  tellAgain,
+  tellButtons,
+  tellEnd,
+  tellStand,
+  type Told,
+  UNTOLD,
+} from './room-tell'
 import { type Begin, begins, keepsClear, REJOIN_MS } from './room-wait'
+import type { Column } from './room-wide'
 
 export type { Battle }
 
@@ -51,15 +65,18 @@ export interface RoomSight {
   readonly room: Box
   /** The focus lies in the room, such as in its chat field. */
   readonly focused: boolean
-  /** Showdown's controls lie in the scene, where our frame would cover them. */
+  /** Showdown's controls lie over the scene, where our frame would cover them. */
   readonly overlaid: boolean
-  /** Where the controls of an open request stand; none while no request shows. */
+  /** Where the controls of a request or of a wait stand; none while neither shows. */
   readonly buttons?: Buttons | undefined
+  /** A button shows under the scene and neither of those, such as Skip (room-stand.ts). */
+  readonly bare?: boolean
   /** The chat with the controls begins right under the scene, with no free strip between. */
   readonly flush?: boolean
 }
 
 export interface ViewButton {
+  /** One line or more. */
   readonly text: string
   readonly left: number
   readonly top: number
@@ -77,6 +94,10 @@ export interface ViewParts {
   typing(): boolean
   /** The window's size. */
   size(): Size
+  /** The monitor's pixels to each CSS pixel, by its scale and the page's zoom. */
+  ratio(): number
+  /** Gives a room the column of a larger frame, or takes it back (room-wide.ts). */
+  widen(column: Column | undefined): void
   /** Whether the client still has the room. */
   holds(room: string): boolean
   /** Shows the button, or none. */
@@ -93,10 +114,9 @@ export interface ViewParts {
 }
 
 /** The frame that is there, for its one room. */
-interface Held extends Begin {
+interface Held extends Begin, Told, Growing {
   /** The server may give the room another ID. */
   room: string
-  readonly game: RoomGame
   readonly frame: ViewFrame
   /** The player went back to Showdown's view. */
   off: boolean
@@ -110,16 +130,6 @@ interface Held extends Begin {
   cleared: boolean
   /** The battle began for the frame (room-wait.ts), so it reaches the room's foot. */
   begun: boolean
-  /** The page's last word on the screens it shows; none from Emerald's page and an older one. */
-  view: ViewWord | undefined
-  /** The page's last word on where both screens stand, and where they stand by it; none for a page
-   * that says nothing of it. */
-  asked: StandWord | undefined
-  stand: Stand | undefined
-  /** Where Showdown's buttons stood at the last open request. */
-  buttons: Buttons | undefined
-  /** The page heard that the battle ended (#260). */
-  ended: boolean
   shown: boolean
   /** The game had the keys when it was last in sight, or gets them once it is. */
   keys: boolean
@@ -170,9 +180,11 @@ function isClosed({ parts, battle }: View, held: Held): boolean {
   return battle?.room !== held.room || parts.now() - held.goneAt >= REJOIN_MS
 }
 
-/** Hides the frame; the game runs on, silent, and no key reaches it. */
-function hide({ parts }: View, held: Held): void {
-  held.frame.place(undefined)
+/** Hides the frame; the game runs on, silent, and no key reaches it. `size` is the one the frame has
+ * as long as the battle has not begun for it. Once it has, the frame can come back higher. */
+function hide({ parts }: View, held: Held, size?: Size): void {
+  held.frame.hide(size)
+  parts.widen(undefined)
   if (!held.shown) return
   held.shown = false
   held.frame.say('hidden')
@@ -216,40 +228,20 @@ function drop(view: View, held: Held): void {
 }
 
 /** Whether the frame is away from its room in sight: the player sent it, or it makes way for
- * Showdown's lead buttons. A frame that comes back by itself leaves a typing player the keys. */
+ * Showdown's buttons in the scene, also while none show between two requests. A frame that comes
+ * back by itself leaves a typing player the keys. */
 function isAway({ parts }: View, held: Held, { overlaid }: RoomSight): boolean {
-  const clear = !held.begun && !held.stays && overlaid && keepsClear(held, parts.now())
+  const inScene = overlaid || held.buttons === 'inside'
+  const clear = !held.begun && !held.stays && inScene && keepsClear(held, parts.now())
   if (!clear && held.cleared && parts.typing()) held.keys = false
   held.cleared = clear
   return held.off || clear
 }
 
-/** Tells the page of a game with two screens where Showdown's buttons stand, once per change. */
-function tellButtons(held: Held, sight: RoomSight | undefined): void {
-  const now = buttonsOf(held.buttons, sight?.buttons)
-  if (held.game.screens.count === 1 || now === undefined || now === held.buttons) return
-  held.buttons = now
-  held.frame.say(now)
-}
-
-/** Tells a page that asks where both screens stand, once per change. */
-function tellStand({ parts }: View, held: Held): void {
-  const now = standOf(held.asked, parts.size(), held.buttons)
-  if (now === held.stand) return
-  held.stand = now
-  if (now) held.frame.say(now)
-}
-
-/** Tells the page once that its battle ended: one that still asks for its game file has not joined. */
-function tellEnd({ battle }: View, held: Held): void {
-  if (held.ended || battle?.room !== held.room || !battle.ended) return
-  held.ended = true
-  held.frame.say('ended')
-}
-
 /** What the frame shows now, as its place depends on it. */
-const shownOf = ({ game, view, begun, stand }: Held, sight: RoomSight) => {
-  const screens = screensOf(game.screens, view)
+const shownOf = (held: Held, sight: RoomSight) => {
+  const { game, view, begun, stand } = held
+  const screens = screensOf(game.screens, awaitsView(held) ? 'top' : view)
   return { screens, begun, under: reachOf(screens, sight, stand) }
 }
 
@@ -258,19 +250,20 @@ function followFrame(view: View, held: Held): Box | undefined {
   const { battle, parts } = view
   const starts = begins(held, battle, parts.now())
   const sight = parts.sight(held.room)
-  tellButtons(held, sight)
-  tellStand(view, held)
-  tellEnd(view, held)
+  tellButtons(held, sight, parts.size())
+  tellStand(held, parts.size())
+  tellEnd(held, battle)
   const at = sight && placeOf(view, sight, shownOf(held, sight), held.stand)
   if (sight === undefined || at === undefined) {
     hide(view, held)
     return undefined
   }
   if (isAway(view, held, sight)) {
-    hide(view, held)
+    // A frame that makes way by itself may never have had a place, and comes back by itself.
+    hide(view, held, held.cleared ? at.frame : undefined)
     return sight.scene
   }
-  show(view, held, at, sight.focused)
+  show(view, held, growFrame(parts, held, sight, at), sight.focused)
   if (starts) takeKeys(view, held)
   return undefined
 }
@@ -296,6 +289,13 @@ function startButton(
   return { text: `Play in ${game.name}`, ...place, press }
 }
 
+/** The words on the way back to the game. While the game goes to the battle's turn, the page says so
+ * in its bar, which is away with the frame, so the button says it too (#270). */
+function backWords({ battle }: View, { game: { name }, room, waits }: Held): string {
+  const going = waits === true && battle?.room === room && battle.turn > 1
+  return going ? `Back to ${name}\n${name} is catching up.` : `Back to ${name}`
+}
+
 /** One look at the page: the frame and the button, each where it belongs now. */
 function look(view: View): void {
   if (view.held !== undefined && isClosed(view, view.held)) drop(view, view.held)
@@ -311,7 +311,7 @@ function look(view: View): void {
       Object.assign(held, { off: false, stays: held.stays || held.cleared, keys: true })
       look(view)
     }
-    parts.button({ text: `Back to ${held.game.name}`, ...buttonPlace(back), press })
+    parts.button({ text: backWords(view, held), ...buttonPlace(back), press })
   } else parts.button(undefined)
 }
 
@@ -323,9 +323,8 @@ function begin(view: View, room: string, game: RoomGame): void {
       held.answeredAt = view.parts.now()
       if (!held.shown) frame.say('hidden')
       else if (held.keys) frame.focus()
-      if (held.buttons !== undefined) frame.say(held.buttons)
-      if (held.stand !== undefined) frame.say(held.stand)
-      if (held.ended) frame.say('ended')
+      tellAgain(held)
+      tellGrowth(held)
     },
     back: () => {
       held.off = true
@@ -342,11 +341,17 @@ function begin(view: View, room: string, game: RoomGame): void {
       held.waits = on
       if (on === undefined) held.answeredAt = undefined
     },
+    answers: () => {
+      held.answers = true
+    },
     view: (word) => {
-      held.view = word
+      heardView(held, word)
     },
     stand: (word) => {
       held.asked = word
+    },
+    size: (word) => {
+      heardSize(held, word)
     },
   })
   const held: Held = {
@@ -360,11 +365,8 @@ function begin(view: View, room: string, game: RoomGame): void {
     cleared: false,
     lead: false,
     begun: false,
-    view: undefined,
-    asked: undefined,
-    stand: undefined,
-    buttons: undefined,
-    ended: false,
+    ...UNTOLD,
+    ...UNGROWN,
     shown: false,
     keys: true,
     goneAt: undefined,

@@ -43,6 +43,10 @@ const ALLOWED: Readonly<Record<string, { uses: readonly string[]; why: string }>
     uses: ['localStorage'],
     why: 'it hides the browser’s storage from EmulatorJS where the browser refuses it, and keeps nothing there',
   },
+  '../live/room-size.ts': {
+    uses: ['localStorage'],
+    why: 'the size of the frame in the battle room, in the same key of ../live/room-memory.ts',
+  },
   './replay-controls.ts': { uses: ['sessionStorage'], why: 'the side the visitor chose' },
   '../live/room-views.ts': {
     uses: ['localStorage'],

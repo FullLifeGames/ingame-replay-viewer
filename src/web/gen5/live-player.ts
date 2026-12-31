@@ -19,6 +19,7 @@ import { nearClientAt } from '../../gen5/jump-run.ts'
 import { liveAnswer, menuOf } from '../../gen5/live-round.ts'
 import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveChoice } from '../../live/choice.ts'
+import type { PickPlace } from '../../live/own-pick.ts'
 import { AboveGame } from './live-above.ts'
 import { LiveCatchUp } from './live-catch-up.ts'
 import type { LiveDeps } from './live-deps.ts'
@@ -65,6 +66,7 @@ export class LivePlayer {
     this.above = new AboveGame(deps.above, () => ({
       open: this.battle.battle.request?.rqid,
       handed: this.answeredRqid,
+      lead: this.battle.battle.request?.requestType === 'team',
     }))
     this.list = new LiveList(deps.notShown)
     this.runs = new LiveRuns(this.battle, deps)
@@ -139,8 +141,8 @@ export class LivePlayer {
   }
 
   /** The request that a pick on Showdown answers, or none; the open menu stays as it is. */
-  own(request: number | undefined): void {
-    this.above.own(request)
+  own(request: number | undefined, place?: PickPlace): void {
+    this.above.own(request, place)
   }
 
   /** The request whose pick the player took back on Showdown, or none. The game's menu stays closed:
@@ -238,7 +240,8 @@ export class LivePlayer {
     return isAtPick(running, this.deps.hook.runReport())
   }
 
-  /** The run to the newest turn of a battle the page came late to, else a round. */
+  /** The run to the newest turn of a battle the page came late to, else a round; either begins with
+   * the foes that join (#269). */
   private next({ numbers }: Files): void {
     const run =
       this.late.run(numbers, this.runs.adapter) ??
@@ -247,7 +250,7 @@ export class LivePlayer {
       this.checkEnd()
       return
     }
-    this.queue(run)
+    this.queue(this.runs.joined(numbers, run))
     if (run.kind !== 'round') return
     this.deps.say(playingLine(this.print))
     this.print = undefined

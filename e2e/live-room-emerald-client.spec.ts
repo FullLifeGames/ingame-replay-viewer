@@ -232,7 +232,7 @@ for (const client of ['old', 'new'] as const) {
     await expect(red.locator(flow.controls).first()).toBeVisible({ timeout: 60_000 })
     await red.waitForTimeout(3000)
     await expect(red.locator('#irv-play')).toBeHidden()
-    await flow.send(red, '/forfeit', new URL(red.url()).pathname.slice(1))
+    await forfeit({ s: red, room: new URL(red.url()).pathname.slice(1), client })
     expect([...tabs.errors, ...errors]).toEqual([])
     expect(tabs.aborted).toEqual([])
     await tabs.context.close()

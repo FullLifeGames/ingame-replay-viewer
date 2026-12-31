@@ -3,7 +3,7 @@
 // when the battle begins.
 import { describe, expect, it } from 'vitest'
 
-import { battle, playing, SCENE, tab, type Tab } from './room-view-testing'
+import { battle, EMERALD_ROOM, playing, SCENE, tab, type Tab } from './room-view-testing'
 import { OTHER, ROOM } from './testing'
 
 const IN_SCENE = { overlaid: true }
@@ -40,6 +40,14 @@ describe('the frame over Showdown’s lead buttons', () => {
     expect(where(showdown)).toEqual(AWAY)
     expect([page.focus, page.quiet, frame.line]).toEqual(['nothing', false, false])
     expect(frame.words.at(-1)).toBe('hidden')
+  })
+
+  // The page then lays its screens out before anyone sees them (#270).
+  it('has the size of the scene while it clears the view before the battle', () => {
+    const showdown = waiting()
+    expect(showdown.frame.hiddenSize).toMatchObject({ width: 640, height: 360 })
+    showdown.press()
+    expect(showdown.frame.place?.frame).toMatchObject({ width: 640, height: 360 })
   })
 
   it('stays where Showdown’s controls stand under the scene', () => {
@@ -152,6 +160,36 @@ describe('the frame over Showdown’s lead buttons', () => {
     expect(where(showdown)).toEqual({ frame: 'away', button: undefined })
     showdown.see(ROOM, IN_SCENE)
     expect(where(showdown)).toEqual(AWAY)
+  })
+})
+
+// Scene: the old client's low window draws its buttons in a strip over the scene, and empties it
+// between two requests: after the lead's click until turn 1, and in a turn that plays (#270).
+describe('the frame while the old client shows no request', () => {
+  const STRIP = { overlaid: true, buttons: 'inside' } as const
+
+  it.each([
+    ['Black 2', ROOM],
+    ['Emerald', EMERALD_ROOM],
+  ])('stays away from the buttons that come again, for %s', (name, room) => {
+    const showdown = tab()
+    showdown.follow(battle(0, { room }))
+    showdown.see(room, STRIP)
+    showdown.press()
+    const [frame] = showdown.frames
+    frame?.heard.answered()
+    frame?.heard.waits(true)
+    showdown.look()
+    const away = { frame: 'away', button: `Back to ${name}` }
+    expect(where(showdown)).toEqual(away)
+    showdown.see(room)
+    expect(where(showdown)).toEqual(away)
+    showdown.see(room, STRIP)
+    expect(where(showdown)).toEqual(away)
+    showdown.see(room, { buttons: 'under' })
+    expect(where(showdown)).toEqual(THERE)
+    showdown.see(room)
+    expect(where(showdown)).toEqual(THERE)
   })
 })
 

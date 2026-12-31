@@ -18,19 +18,19 @@ function request(open: readonly string[], item = 'choicescarf', fainted = false)
   return asked as unknown as Protocol.Request
 }
 
-const only = (id: string, rest: object = {}) =>
+const only = (id: string, rest: object = {}, item = '') =>
   ({
     requestType: 'move',
     active: [{ moves: [{ move: id, id, ...rest }] }],
-    side: { pokemon: [{ ident: 'p1: Mew', item: '', moves: MOVES, fainted: false }] },
+    side: { pokemon: [{ ident: 'p1: Mew', item, moves: MOVES, fainted: false }] },
     rqid: 4,
   }) as unknown as Protocol.Request
 
 /** A Pokémon that selected `moves` since it came in, the last one last. */
-const front = (...moves: (string | undefined)[]): LockFront => ({
-  monId: 30,
-  selected: moves.flatMap((move) => (move === undefined ? [] : [gen5Move(move)])),
-})
+const front = (...moves: (string | undefined)[]): LockFront => {
+  const selected = moves.flatMap((move) => (move === undefined ? [] : [gen5Move(move)]))
+  return { monId: 30, selected, worked: selected, bars: () => false }
+}
 
 const { choiceLock } = NUMBERS.effects.moveConditions
 const LOCK = NUMBERS.battle.constants.CONDITION_CHOICE_LOCK ?? NaN
@@ -96,7 +96,7 @@ describe('the Choice lock before a turn’s menu', () => {
 
   // A list of one move says nothing: Struggle where every move is barred, or a move the game locks.
   it.each([
-    ['Struggle', only('struggle', { disabled: false })],
+    ['Struggle for a holder', only('struggle', { disabled: false }, 'choicescarf')],
     ['a lock with no PP', only('outrage')],
     ['a switch', { requestType: 'switch', forceSwitch: [true] } as unknown as Protocol.Request],
   ])('leaves the lock as it is for %s', (_, asked) => {

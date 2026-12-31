@@ -8,7 +8,8 @@ import { expect, type Page, test } from '@playwright/test'
 const REST = { x: 100, y: 380 }
 
 interface Frame {
-  place(at: unknown): void
+  place(at: typeof AT): void
+  hide(): void
 }
 
 interface Scope {
@@ -141,7 +142,7 @@ test("leaves a resting mouse's box alone in Showdown's own view", async ({ page 
   await room(page)
   await page.mouse.move(REST.x, REST.y)
   await page.evaluate(() => {
-    ;(globalThis as unknown as Scope).frame.place(undefined)
+    ;(globalThis as unknown as Scope).frame.hide()
   })
   await redraw(page, true)
   await expect(box(page)).toBeVisible()

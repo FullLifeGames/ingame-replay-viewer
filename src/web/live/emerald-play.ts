@@ -21,7 +21,7 @@ import { LiveScripts, type PosedScript } from '../../gen3/live-script'
 import { type LiveBattle, NO_BATTLE, receive } from '../../live/battle'
 import type { LiveChoice } from '../../live/choice'
 import { isLate } from '../../live/first-request'
-import { ownStands } from '../../live/own-pick'
+import { ownStands, type PickPlace } from '../../live/own-pick'
 import { gen3Rows } from '../gen3-rows'
 import type { NotShownRow } from '../not-shown-list'
 import { showdownLine } from '../practice/live-said'
@@ -60,6 +60,7 @@ class EmeraldPlayer {
   private readonly status: StatusLine
   /** The request a pick on Showdown answers (#247). */
   private ownRqid: number | undefined
+  private ownPlace: PickPlace = 'showdown'
   private reopening: Reopening | undefined
   /** The request that is answered, so that no menu opens for it: by a pick of the game that went
    * out and was not refused, or by the Showdown tab (`late`). */
@@ -157,8 +158,9 @@ class EmeraldPlayer {
   }
 
   /** The request that a pick on Showdown answers, or none; the open menu stays as it is. */
-  own(request: number | undefined): void {
+  own(request: number | undefined, place: PickPlace = 'showdown'): void {
     this.ownRqid = request
+    this.ownPlace = place
     if (!this.parts.started || this.stopped !== undefined) return
     this.status.own(this.owned())
   }
@@ -171,8 +173,10 @@ class EmeraldPlayer {
     this.status.takenBack(request !== undefined && request === open && request === this.handed)
   }
 
-  private owned(): boolean {
-    return ownStands(this.ownRqid, this.battle.request?.rqid, this.handed)
+  /** Where the pick was made that stands for the open request, or none. */
+  private owned(): PickPlace | undefined {
+    const stands = ownStands(this.ownRqid, this.battle.request?.rqid, this.handed)
+    return stands ? this.ownPlace : undefined
   }
 
   /** Says that the pick went out, unless the battle moved on before the answer came. */

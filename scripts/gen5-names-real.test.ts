@@ -6,7 +6,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { Generations } from '@pkmn/data'
+import { Generations, type TypeName } from '@pkmn/data'
 import { Dex } from '@pkmn/dex'
 import { describe, expect, it } from 'vitest'
 
@@ -20,6 +20,7 @@ import {
   gen5Move,
   gen5Nature,
   gen5Species,
+  gen5Type,
   type NameKind,
 } from '../src/gen5/backend/names.ts'
 import type { Bw2Numbers, FormNumbers, PkmNumbers } from '../src/gen5/bw2-numbers.ts'
@@ -92,6 +93,15 @@ function natureFails(natures: PkmNumbers['natures'], name: string): boolean {
   }
 }
 
+/** The number of a type in the generated list, or undefined where it misses its constant. */
+function typeOf(types: PkmNumbers['types'], name: TypeName): number | undefined {
+  try {
+    return gen5Type(types, name)
+  } catch {
+    return undefined
+  }
+}
+
 /** Every forme of @pkmn's Gen 5 data, by name: each Gen 5 species in a base species'
  * `formeOrder` other than the base, the formes that change only the look among them. The list
  * copies the generator's selection (`gen5FormeOrders`) on purpose, as an oracle of its own: when
@@ -145,6 +155,16 @@ describe.skipIf(!existsSync(FILE))("the maps on pokebw2's lists", () => {
     const failing = names.filter((name) => natureFails(natures, name))
     expect(failing).toEqual([])
     expect(Object.keys(natures).length === names.length, 'one constant per nature').toBe(true)
+  })
+
+  // Scene (#269): a foe of any type joins a running battle, and the battle's Pokémon takes its types.
+  it('give every Gen 5 type of @pkmn its constant by name, apart from the others', () => {
+    const { types } = real()
+    const names = [...gen5.types].map((one) => one.name)
+    expect(names.length > 0, '@pkmn has Gen 5 types').toBe(true)
+    const numbers = new Map(names.map((name) => [name, typeOf(types, name)]))
+    expect(names.filter((name) => numbers.get(name) === undefined)).toEqual([])
+    expect(new Set(numbers.values()).size === names.length, 'a number for each type').toBe(true)
   })
 
   // Scene: a replay names any forme of Gen 5, and the party writes its form (#140).

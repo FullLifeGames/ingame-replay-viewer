@@ -6,22 +6,27 @@
 // wait until a round takes them; a played or waiting block that a later build changes throws by
 // name (newBlocks). A battle that is past its first request for a move when it comes, as after a
 // reload of the Showdown tab, starts from that request all the same (#260): the one the page kept,
-// else the one the log gives back (../../live/first-request.ts).
+// else the one the log gives back (../../live/first-request.ts). In a Random Battle the foe's party
+// grows with the log (#269): a foe that shows takes its slot in the start and is due to join
+// (live-joins.ts).
 import type { Protocol } from '@pkmn/protocol'
 
-import {
-  buildLiveReplay,
-  type LiveStart,
-  liveStart,
-  newBlocks,
-} from '../../gen5/backend/live-replay.ts'
+import { buildLiveReplay, type LiveStart, newBlocks } from '../../gen5/backend/live-replay.ts'
 import { blockTurns, lastTurnOf } from '../../gen5/backend/block-turns.ts'
 import { type Jump, jumpTo } from '../../gen5/backend/jump.ts'
+import { foeJoins, meetFoes, wholeNear } from '../../gen5/backend/live-random.ts'
 import { unshownFoes } from '../../gen5/backend/live-party.ts'
 import type { Gen5Block, Gen5Replay, ReplayNumbers } from '../../gen5/backend/replay.ts'
 import { withOwnMoves } from '../../gen5/backend/own-moves.ts'
 import { setupOf } from '../../gen5/backend/slots.ts'
-import { choiceLocks, copiedMoves, dryMove, selectedMoves } from '../../gen5/live-locks.ts'
+import { clientBars } from '../../gen5/backend/menu-bars.ts'
+import {
+  choiceLocks,
+  copiedMoves,
+  dryMoves,
+  lockingMoves,
+  selectedMoves,
+} from '../../gen5/live-locks.ts'
 import { type CopiedMoves, type Front, frontsOf, menuMoves } from '../../gen5/live-moves.ts'
 import { forcedPlaces, liveReady, nearParty, type NearSide } from '../../gen5/live-round.ts'
 import { fillPositions } from '../../gen5/menu.ts'
@@ -30,6 +35,7 @@ import { type FirstKept, keepFirst } from '../live/first-kept.ts'
 import { hasEnded, type LiveBattle, NO_BATTLE, receive } from '../../live/battle.ts'
 import type { NotShownRow } from '../not-shown-list.ts'
 import type { ServerCommand } from '../../gen5/server-cmd.ts'
+import { LiveJoins, startIn } from './live-joins.ts'
 import { liveRows } from './live-rows.ts'
 import { trueLog } from '../../live/true-log.ts'
 import { lateTruth, type Truth, truthAfter, truthOf } from '../../live/truth.ts'
@@ -53,10 +59,13 @@ export class LiveFollow {
   private room = ''
   /** Team Preview's request, which lists each Pokémon's own moves (own-moves.ts). */
   private preview: Protocol.Request | undefined
-  /** Both parties and their order, fixed once the battle is ready. */
+  /** Both parties and their order, fixed once the battle is ready, but for the placeholders of a
+   * Random Battle, which each new foe takes the next of. */
   start: LiveStart | undefined
   /** The battle at its first menu, once the start is fixed. */
   first: FirstMenu | undefined
+  /** The foes that no run wrote into the game yet. */
+  readonly joins = new LiveJoins()
   private script: BattleScript | undefined
   private truth: Truth | undefined
   /** Whether the truth still stands at the first request of a battle that went on since. */
@@ -126,20 +135,24 @@ export class LiveFollow {
     this.build(truth, first, numbers)
     this.truth = truth
     this.late = isLate(this.battle)
-    this.first = { request, log, copies: menuMoves(request, this.fronts(numbers)).copies }
+    this.first = { request, log, copies: menuMoves(request, this.fronts(numbers, request)).copies }
   }
 
   private build(truth: Truth, { log, player, request }: LiveBattle, numbers: ReplayNumbers): void {
     const { log: named, poses } = trueLog(truth, log)
-    const script = buildBattleScript(named, player)
+    const script = wholeNear(buildBattleScript(named, player), truth.members)
     if (request?.requestType === 'move') {
-      this.start ??= liveStart(script, withOwnMoves(request, this.preview, log), numbers, this.room)
+      const own = withOwnMoves(request, this.preview, log)
+      this.start ??= startIn(this.room, script, own, numbers)
     }
     if (this.start === undefined) return
+    const { start, slots } = meetFoes(script, this.start, numbers)
+    this.start = start
     this.builds += 1
     this.built = log
-    this.replay = buildLiveReplay(script, numbers, this.start, poses)
+    this.replay = buildLiveReplay(script, numbers, start, poses)
     this.script = script
+    this.joins.add(foeJoins(start, this.replay, slots))
     this.pending.push(...newBlocks([...this.played, ...this.pending], this.replay.blocks))
   }
 
@@ -201,16 +214,21 @@ export class LiveFollow {
     return request ? fillPositions(this.side(numbers).setup, forcedPlaces(request)) : []
   }
 
-  /** The player's Pokémon in place now with the moves its party holds, the left one first. */
-  fronts({ battle }: Pick<ReplayNumbers, 'battle'>): Front[] {
+  /** The player's Pokémon in place now with the moves its party holds, the left one first;
+   * `request` says what each holds. */
+  fronts(
+    { battle }: Pick<ReplayNumbers, 'battle'>,
+    request: Protocol.Request | undefined = this.battle.request,
+  ): Front[] {
     const { script, start } = this
     if (script === undefined || start === undefined) return []
     const { slots, order } = this.near()
-    return frontsOf(battle, start, slots, this.style() === 'double').map((front, place) => ({
-      ...front,
-      dry: dryMove(script.events, order[place] ?? NaN),
-      copied: copiedMoves(script.events, order[place] ?? NaN),
-    }))
+    return frontsOf(battle, start, slots, this.style() === 'double').map((front, place) => {
+      const index = order[place] ?? NaN
+      const holder = request?.side?.pokemon[place]
+      const dry = holder && dryMoves(script, index, holder)
+      return { ...front, dry, copied: copiedMoves(script.events, index) }
+    })
   }
 
   /** The commands for the Choice locks of the menu that `request` opens. */
@@ -221,10 +239,15 @@ export class LiveFollow {
     const { script } = this
     if (script === undefined || this.start === undefined) return []
     const { order } = this.near()
-    const fronts = this.fronts(numbers).map(({ monId }, place) => ({
-      monId,
-      selected: selectedMoves(script.events, order[place] ?? NaN),
-    }))
+    const fronts = this.fronts(numbers, request).map(({ monId }, place) => {
+      const index = order[place] ?? NaN
+      return {
+        monId,
+        selected: selectedMoves(script.events, index),
+        worked: lockingMoves(script.events, index),
+        bars: clientBars(script, { side: 'near', index }),
+      }
+    })
     return this.locks.before(numbers, request, fronts)
   }
 

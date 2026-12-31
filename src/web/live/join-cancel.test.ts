@@ -43,12 +43,13 @@ describe('a Cancel on Showdown', () => {
   it('reaches the game after its own pick, and its refusal takes it back', () => {
     const { page, said, click, receive, line } = joined()
     page.chose({ press: 1, choice: 'move 1|7' })
-    expect(said).toEqual({ own: undefined, undone: undefined })
+    // The game that handed the pick out says that it was sent (`ownStands`).
+    expect(said).toEqual({ own: 7, undone: undefined })
     click('/undo |7')
     expect(said).toEqual({ own: undefined, undone: 7 })
     expect(line()).toBe('')
     receive(CANT_UNDO)
-    expect(said).toEqual({ own: undefined, undone: undefined })
+    expect(said).toEqual({ own: 7, undone: undefined })
   })
 
   it('takes a pick on Showdown back, and its refusal brings that pick again', () => {

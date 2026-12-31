@@ -5,7 +5,8 @@
 import type { Protocol } from '@pkmn/protocol'
 import { PRNG } from '@pkmn/sim'
 
-import { liveStart, type LiveStart, partiesAt } from '../src/gen5/backend/live-replay.ts'
+import { meetFoes, wholeNear } from '../src/gen5/backend/live-random.ts'
+import { type LiveStart, partiesAt } from '../src/gen5/backend/live-replay.ts'
 import { writeScript } from '../src/gen5/backend/moves.ts'
 import { baseSpecie } from '../src/gen5/backend/names.ts'
 import type { ReplayNumbers } from '../src/gen5/backend/replay.ts'
@@ -18,6 +19,7 @@ import { trueLog } from '../src/live/true-log.ts'
 import { type Truth, truthAfter, truthOf } from '../src/live/truth.ts'
 import type { Player } from '../src/script/types.ts'
 import { buildBattleScript } from '../src/script/build.ts'
+import { startIn } from '../src/web/gen5/live-joins.ts'
 import { type Option as SingleOption, optionsOf } from './gen5-live-acts.ts'
 import type { DoubleGame } from './gen5-live-double.ts'
 import { gameOfDouble } from './gen5-live-double-game.ts'
@@ -180,10 +182,14 @@ export class PracticeBattle {
   orders(numbers: ReplayNumbers): { request: string[]; near: number[]; far: number[] } {
     const { player } = this.first
     const firstRequest = this.first.request as Protocol.MoveRequest
-    const scriptOf = (log: string) => buildBattleScript(trueLog(this.truth, log).log, player)
-    this.start ??= liveStart(scriptOf(this.first.log), firstRequest, numbers, this.room)
+    // A Random Battle's script has the near members that came in alone, and grows the foe's team.
+    const members = truthOf(this.first).members
+    const scriptOf = (log: string) =>
+      wholeNear(buildBattleScript(trueLog(this.truth, log).log, player), members)
+    this.start ??= startIn(this.room, scriptOf(this.first.log), firstRequest, numbers)
     const script = scriptOf(this.log)
-    const { orders } = writeScript(script, numbers, partiesAt(script, this.start))
+    const { start } = meetFoes(script, this.start, numbers)
+    const { orders } = writeScript(script, numbers, partiesAt(script, start))
     const last = orders.at(-1)
     const pokemon = (this.now.request ?? firstRequest).side?.pokemon ?? []
     const request = pokemon.map((mon) => baseSpecie(mon.speciesForme).name)

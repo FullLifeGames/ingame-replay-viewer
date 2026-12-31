@@ -3,9 +3,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { isRecord } from '../../live/relay'
+import { SAID } from '../practice/live-said'
 import { fakePage } from './room-dom-testing'
 import type { Note } from './room-note'
 import { type GameInRoom, roomPage } from './room-page'
+import { roomWords } from './room-words'
 
 const kept = vi.hoisted(() => ({ file: undefined as File | undefined }))
 
@@ -45,12 +47,18 @@ function tin(more: Partial<GameInRoom> = {}) {
   return { page, now, room }
 }
 
+/** The words on the wait among `heard`; the one on the frame's size is room-size.ts's. */
+const waitWords = (heard: readonly unknown[]) =>
+  heard.flatMap((each) =>
+    isRecord(each) && each.room && each.room !== 'larger' ? [each.room] : [],
+  )
+
 /** The page with the add-on's port and its file, and the words it said so far. */
 async function withFile(more?: Partial<GameInRoom>) {
   const made = tin(more)
   const { heard } = made.page.connect()
   made.room.picked(new File(['tin'], 'tin.bin'))
-  const words = () => heard.flatMap((each) => (isRecord(each) && each.room ? [each.room] : []))
+  const words = () => waitWords(heard)
   await looks()
   return { ...made, words }
 }
@@ -79,7 +87,7 @@ describe('the word that the game waits', () => {
   it('is taken back for the prompt, and goes out again with the picked file', async () => {
     const { page, room } = tin()
     const { heard } = page.connect()
-    const words = () => heard.flatMap((each) => (isRecord(each) && each.room ? [each.room] : []))
+    const words = () => waitWords(heard)
     room.takeKept(() => Promise.resolve())
     await looks()
     expect(words()).toEqual(['waiting', 'show'])
@@ -158,5 +166,19 @@ describe('the word that the game waits', () => {
     page.get('link').textContent = ''
     await looks()
     expect(words()).toEqual(['waiting', 'show', 'waiting'])
+  })
+})
+
+// Scene: right after the press the page reads the battle and has nothing to say yet. The line for
+// the Showdown tab names that work, which the player does not have to read (#270).
+describe('the word over the page’s own reading', () => {
+  it('stays waiting over "Reading your battle from Showdown."', async () => {
+    const { page, words } = await withFile()
+    page.get('link').textContent = roomWords(SAID.noBattle)
+    await looks(2)
+    expect(words()).toEqual(['waiting'])
+    page.get('link').textContent = roomWords(SAID.lapsed)
+    await looks()
+    expect(words()).toEqual(['waiting', 'show'])
   })
 })

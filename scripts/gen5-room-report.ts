@@ -48,9 +48,30 @@ export const ROOM_CHECKS = {
     'full screen from the top screen shows both screens beside each other over the whole page, ' +
     'and the top screen comes back after it',
   ...RELOAD_CHECKS,
+  lowGrown:
+    'while a turn plays a low window grows, and at no frame of the browser’s does ours lie over ' +
+    'a button of Showdown',
+  lowFlash: 'after the press in a low window the frame does not show before the game stands',
+  lowWords: 'on the way the button over the scene says in a second line that Black 2 catches up',
+  lowLine: 'at the turn the bar says that the pick made on Showdown stands, in both views',
+  lowList: 'with no row in the list the bar shows no button for it',
+  lowPicked: 'the turn plays the pick made on Showdown before the reload',
+  lowBoth: 'in the old client’s low window both screens show, with no choice of views',
+  lowGame: 'a pick by taps in that window stands in the server’s log',
+  largeGrown:
+    'the frame stands larger, with the top screen at three of the screen’s pixels to each of the ' +
+    'game’s, and no button of Showdown under it',
+  largeCanvas: 'read from the canvas, every block of 3 x 3 pixels of the picture holds one colour',
+  largeScreen: 'so does every block on a screenshot of the page',
+  largeSpeed:
+    'at one menu the core’s time a frame differs by under 7 % between the larger picture and the ' +
+    'smaller one',
   heldKo: 'at a held knock-out the server’s log shows the faint, and Blue is asked',
   heldWords: 'the line of the wait comes once the turn has played, and stands',
   heldNext: 'Blue picks, Red’s next menu opens and the line is gone',
+  foes: 'at each menu the foe’s Pokémon in main RAM are those Blue’s client holds',
+  words:
+    'the text of the frame’s page holds neither a call to pick a lead nor the placeholder species',
   reloadWords: 'on the way the bar says that Black 2 catches up, and the cover names the turn',
   reloadSilent: 'under the cover the game is silent',
   reloadGame: 'with both screens a pick by taps in the game stands in the server’s log',
@@ -131,14 +152,42 @@ const RELOAD: Wanted = {
   reloadTop: 1,
 }
 
+/** A whole Random Battle's, beside what every run shows. */
+const WHOLE: Wanted = { foes: 1, words: 1 }
+
 const HELD: Wanted = { topPlace: 1, heldKo: 1, heldWords: 1, heldNext: 1 }
 
-type Played = Pick<RoomOptions, 'turns' | 'view' | 'format' | 'reload'> &
-  Partial<Pick<RoomOptions, 'held'>>
+/** A low window's, by Showdown's client (#270). */
+const LOW_NEW: Wanted = {
+  lowGrown: 1,
+  lowFlash: 1,
+  lowWords: 1,
+  lowLine: 1,
+  lowList: 1,
+  lowPicked: 1,
+}
+const LOW_OLD: Wanted = { lowBoth: 1, lowGame: 1 }
 
-const tableOf = ({ view, format, reload, held }: Played): Wanted => {
+/** The larger frame's, at its first menu (#268); the speed at a pixel ratio of 1 alone. */
+const LARGE: Wanted = { largeGrown: 1, largeCanvas: 1, largeScreen: 1 }
+/** What a run that makes no pick never comes to. */
+const PICKS: ReadonlySet<RoomCheck> = new Set(['turns', 'parties'])
+
+type Played = Pick<RoomOptions, 'turns' | 'view' | 'format' | 'reload'> &
+  Partial<Pick<RoomOptions, 'held' | 'whole' | 'low' | 'client' | 'large' | 'ratio'>>
+
+const largeTable = ({ ratio = 1 }: Played): Wanted =>
+  ratio === 1 ? { ...LARGE, largeSpeed: 1 } : LARGE
+
+const tableOf = (options: Played): Wanted => {
+  const { view, format, reload, held, whole, low, client, large } = options
+  if (large === true) return largeTable(options)
+  if (low === true) return client === 'old' ? LOW_OLD : LOW_NEW
   if (held === true) return HELD
-  if (reload !== undefined) return RELOAD
+  if (whole === true) return WHOLE
+  if (reload !== undefined) {
+    return format === 'gen5randombattle' ? { ...RELOAD, ...WHOLE } : RELOAD
+  }
   if (view === 'both') return BOTH
   return format === 'gen5ou' ? TOP : DOUBLE
 }
@@ -146,7 +195,8 @@ const tableOf = ({ view, format, reload, held }: Played): Wanted => {
 /** The checks a run of these options wants: a scene that the turns leave out asks for nothing. */
 export function wantedChecks(options: Played): RoomCheck[] {
   const scenes = Object.entries(tableOf(options)) as [RoomCheck, number][]
-  return [...ALWAYS, ...scenes.flatMap(([name, from]) => (options.turns >= from ? [name] : []))]
+  const always = options.large === true ? ALWAYS.filter((name) => !PICKS.has(name)) : ALWAYS
+  return [...always, ...scenes.flatMap(([name, from]) => (options.turns >= from ? [name] : []))]
 }
 
 export class RoomReport extends ReportOf<RoomCheck> {

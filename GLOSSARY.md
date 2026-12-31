@@ -321,11 +321,15 @@ What the renderer shows in place of a content gap, such as a generic animation f
 _Avoid_: placeholder, substitute (a move)
 
 **Live play**:
-Using a target game's own menus to play a battle on Showdown as it runs. The battle stays in the player's own Showdown tab, and the add-on carries it to the game and the game's picks back (ADR 0010). Black 2 plays it since #178, Gen 5 singles and, since #199, doubles; Emerald since #193, with Gen 9 singles and Team Preview and, since #251, doubles and formats that bring part of the team, and since #258 and #259 the random formats.
+Using a target game's own menus to play a battle on Showdown as it runs. The battle stays in the player's own Showdown tab, and the add-on carries it to the game and the game's picks back (ADR 0010). Black 2 plays it since #178, Gen 5 singles and, since #199, doubles; Emerald since #193, with Gen 9 singles and Team Preview and, since #251, doubles and formats that bring part of the team, and since #258 and #259 the random formats. Of the random formats Black 2 plays Gen 5's Random Battle alone (#269).
 _Avoid_: online mode, reverse mode
 
+**Placeholder**:
+The Pokémon that holds a hidden foe's party slot in a live Random Battle in Black 2: Unown at level 1 with no move, which never comes in. A foe that shows is written over the first one left before the command that sends it in (#269).
+_Avoid_: dummy, stand-in
+
 **Random format**:
-A format in which Showdown draws both teams and which has no Team Preview. Live play in Emerald holds those that `src/live/random-formats.ts` lists (#258, #259).
+A format in which Showdown draws both teams and which has no Team Preview. Live play holds those that `src/live/random-formats.ts` lists, for Emerald (#258, #259) and for Black 2 (#269).
 _Avoid_: rand bats, random mode
 
 **Part**:
@@ -353,11 +357,11 @@ Our user script for Violentmonkey (`src/web/addon/`). In the Showdown tab it hoo
 _Avoid_: extension, plugin
 
 **Battle room**:
-The part of Showdown's page that holds one battle: the scene, the buttons under it and the chat. The add-on offers "Play in Black 2" over the scene of a Gen 5 battle and "Play in Emerald" over that of a Gen 9 battle with Team Preview, singles or doubles, or of a listed random format.
+The part of Showdown's page that holds one battle: the scene, the buttons under it and the chat. The add-on offers "Play in Black 2" over the scene of a Gen 5 battle with Team Preview or of Gen 5's Random Battle, and "Play in Emerald" over that of a Gen 9 battle with Team Preview, singles or doubles, or of a listed random format.
 _Avoid_: battle page, battle tab
 
 **Frame**:
-Our live page inside the battle room, in the Showdown tab, over the scene. Black 2 shows its top screen there and leaves Showdown's buttons free, or both screens, by the room view (`src/web/addon/room-*.ts`, ADR 0012). It talks with the tab over a message port in place of the script manager's storage. Its page keeps the picked game file in the browser for the next battle, one file for each game.
+Our live page inside the battle room, in the Showdown tab, over the scene. Where the room has the place it stands larger than the scene, and the chat and Showdown's buttons move for it, until the player picks "Smaller". Black 2 shows its top screen there and leaves Showdown's buttons free, or both screens, by the room view (`src/web/addon/room-*.ts`, ADR 0012). It talks with the tab over a message port in place of the script manager's storage. Its page keeps the picked game file in the browser for the next battle, one file for each game.
 _Avoid_: overlay, embed, widget
 
 **First request**:

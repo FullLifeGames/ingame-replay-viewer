@@ -29,6 +29,9 @@ const sidesOf = ({ left, top, width, height }: Box) => [left, top, width, height
 export function viewFaults(before: Seen, after: Seen): string[] {
   const faults: string[] = []
   if (after.frame !== undefined) faults.push('the frame still shows')
+  if (after.larger !== undefined) {
+    faults.push(`the column is still ${String(after.larger.width)} px wide`)
+  }
   if (after.muted !== before.muted) faults.push("Showdown's sound is not as before")
   const [was, is] = [before.scene, after.scene]
   const same =

@@ -6,10 +6,13 @@
 
 import {
   hearWords,
+  isButtons,
+  isSizeWord,
   isStandWord,
   isView,
   PORT_MS,
   sayWord,
+  type SizeWord,
   TO_SHOWDOWN,
   type ToPage,
   type StandWord,
@@ -33,10 +36,14 @@ export interface LinkParts {
     /** The page's game waits for the battle to begin, or no longer does; neither is known of a page
      * that just loaded and has said nothing. */
     readonly waits: (on: boolean | undefined) => void
+    /** The page's next word on its screens answers where the buttons stand (#270). */
+    readonly answers: () => void
     /** The page says which of the game's screens it shows (#257). */
     readonly view: (view: ViewWord) => void
     /** The page says where the player wants both screens. */
     readonly stand: (word: StandWord) => void
+    /** The page says which size the player wants (#268). */
+    readonly size: (word: SizeWord) => void
   }
 }
 
@@ -77,8 +84,10 @@ export function frameLink({ store, hand, heard }: LinkParts): FrameLink {
       if (port !== port1) return
       if (word === 'back') heard.back()
       else if (word === 'close') heard.closed()
+      else if (isButtons(word)) heard.answers()
       else if (isView(word)) heard.view(word)
       else if (isStandWord(word)) heard.stand(word)
+      else if (isSizeWord(word)) heard.size(word)
       else heard.waits(word === 'waiting')
     })
     store.connect(port1)

@@ -82,6 +82,21 @@ export function countColours(png: Buffer, max: number): number {
   return seen.size
 }
 
+/** The pixels of `png` one by one: its size and the red, green and blue at a point. */
+export function pixelsOf(png: Buffer) {
+  const image = readImage(png)
+  const data = unfilter(image)
+  const { width, height, bpp } = image
+  return {
+    width,
+    height,
+    at(x: number, y: number): readonly [number, number, number] {
+      const at = (y * width + x) * bpp
+      return [data.readUInt8(at), data.readUInt8(at + 1), data.readUInt8(at + 2)]
+    },
+  }
+}
+
 /** The share of the pixels of the lower half that differ between `a` and `b`, two frames of one
  * size: the touch screen of a Gen 5 frame, which holds both screens one above the other. */
 export function changedBelow(a: Buffer, b: Buffer): number {

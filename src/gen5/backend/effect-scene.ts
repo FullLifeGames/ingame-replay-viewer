@@ -143,9 +143,14 @@ export function recoverHp(
 }
 
 /** `commands` inside the ability pop-up of the Pokémon `monId` (ServerDisplay_AbilityPopupAdd,
- * ServerDisplay_AbilityPopupRemove). */
-export const inPopup = (monId: number, commands: readonly ServerCommand[]): ServerCommand[] => [
-  { command: 'SC_ABILITY_POPUP_IN', args: [monId] },
+ * ServerDisplay_AbilityPopupRemove). `ability` is the number of the pop-up's where no line of the
+ * log names it. */
+export const inPopup = (
+  monId: number,
+  commands: readonly ServerCommand[],
+  ability?: number,
+): ServerCommand[] => [
+  { command: 'SC_ABILITY_POPUP_IN', args: [monId], ...(ability === undefined ? {} : { ability }) },
   ...commands,
   { command: 'SC_ABILITY_POPUP_OUT', args: [monId] },
 ]

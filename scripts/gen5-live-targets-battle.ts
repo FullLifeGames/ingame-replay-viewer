@@ -1,14 +1,17 @@
 // The simulated battle of the live run of the targets (#230, `--targets`): a short double of
-// @pkmn/sim's Gen 5 custom game, whose two players play the steps of gen5-live-targets-acts.ts, and
-// its dry mode, which plays it without the emulator so that a spec checks every scene. Pure: no
-// DOM; scripts/gen5-live.ts loads it through Vite's module runner, as src/script/ needs it.
+// @pkmn/sim's Gen 5 custom game, whose two players play the steps of gen5-live-targets-acts.ts.
+// gen5-live-targets-dry.ts plays it without the emulator. Pure: no DOM; scripts/gen5-live.ts loads
+// it through Vite's module runner, as src/script/ needs it.
 import type { PokemonSet } from '@pkmn/sim'
 
 import { LIVE_TEAMS, setOf } from '../src/gen5/backend/live-testing.ts'
 import type { ReplayNumbers } from '../src/gen5/backend/replay.ts'
 import { menuOf } from '../src/gen5/live-round.ts'
 import type { Player } from '../src/script/types.ts'
+import type { HeldMove } from './gen5-live-page.ts'
 import { RunBase } from './gen5-live-run.ts'
+import { movesOf } from './gen5-live-transform-battle.ts'
+import type { ClientWant } from './gen5-live-transform-verdict.ts'
 import {
   STEPS,
   type TargetsAct,
@@ -36,27 +39,39 @@ const held = (ability: string) => ({
   evs: { ...NONE, hp: 252, def: 252 },
 })
 
-/** Two teams of six: the two in front, and four of the specs' team behind them. */
+/** Two teams of six: the first of `front` in front, and of the specs' team behind them. */
 const behind = (player: Player, front: PokemonSet[]) => [
   ...front,
   ...LIVE_TEAMS[player]
     .filter((set) => !front.some(({ species }) => species === set.species))
-    .slice(0, 4),
+    .slice(0, 6 - front.length),
 ]
 
-/** The Mew outspeeds both foes, as Me First needs; the Dusclops is a Ghost, whose Curse aims. */
+/** The Mew outspeeds both foes, as Me First needs, and later uses Transform; the Dusclops is a
+ * Ghost, whose Curse aims. */
 const NEAR = behind('p1', [
-  setOf('Mew', ['Me First', 'Protect', 'Soft-Boiled', 'Splash'], held('Synchronize')),
+  setOf('Mew', ['Me First', 'Protect', 'Soft-Boiled', 'Transform'], held('Synchronize')),
   setOf('Dusclops', ['Curse', 'Night Shade', 'Protect', 'Pain Split'], held('Pressure')),
 ])
 
-/** Two bulky foes with one move each that Me First copies and a Ghost does not feel. */
+/** Two bulky foes with one move each that Me First copies and a Ghost does not feel, and behind
+ * them the Ditto with Imposter and the Chansey that the Mew turns into. */
 const FAR = behind('p2', [
   setOf('Snorlax', ['Strength'], held('Thick Fat')),
   setOf('Blissey', ['Seismic Toss'], held('Natural Cure')),
+  setOf('Ditto', ['Transform'], held('Imposter')),
+  setOf('Chansey', ['Seismic Toss', 'Soft-Boiled'], held('Natural Cure')),
 ])
 
-const TEAMS: Readonly<Record<Player, PokemonSet[]>> = { p1: NEAR, p2: FAR }
+export const TEAMS: Readonly<Record<Player, PokemonSet[]>> = { p1: NEAR, p2: FAR }
+
+/** What the open menu must show. */
+export interface AtMenu {
+  /** The Mew's mon ID, and its moves by Showdown's request. */
+  readonly front: { readonly monId: number; readonly moves: readonly HeldMove[] }
+  /** What the clients' copies of the two near and the two far Pokémon in front must be. */
+  readonly clients: readonly (ClientWant & { readonly monId: number })[]
+}
 
 export class TargetsRun extends RunBase<TargetsScene> {
   private acted: number | undefined
@@ -79,6 +94,23 @@ export class TargetsRun extends RunBase<TargetsScene> {
     if (request.rqid === this.acted) throw new Error(`request ${String(request.rqid)} got its act`)
     this.acted = request.rqid
     return targetsAct(request, step)
+  }
+
+  /** What the open menu must show. */
+  menu(numbers: ReplayNumbers): AtMenu {
+    const request = this.request()
+    if (request?.requestType !== 'move') throw new Error('the battle holds no turn to show')
+    const { near, far } = this.orders(numbers)
+    const sides = this.game.battle.sides.slice(0, 2)
+    const clients = sides.flatMap(({ active }, side) =>
+      active.map((mon, place) => ({
+        monId: (side === 0 ? near : far)[place] ?? NaN,
+        species: `the ${side === 0 ? 'near' : 'far'} ${mon.set.species}`,
+        transformed: mon.transformed,
+      })),
+    )
+    const moves = movesOf(request, sides[0]?.active[0]?.moveSlots ?? [])
+    return { front: { monId: near[0] ?? NaN, moves }, clients }
   }
 
   /** Hands the near player's `choice` to the simulator, which ends the step; false when it
@@ -108,59 +140,4 @@ export class TargetsRun extends RunBase<TargetsScene> {
   endScenes(): void {
     // Each scene is met at its step.
   }
-}
-
-/** What the dry mode met. */
-export interface DryTargets {
-  readonly scenes: ReadonlySet<TargetsScene>
-  readonly acts: readonly TargetsAct[]
-  readonly log: string
-  /** The target plates each of the two moves' screens offers, and those its picks press. */
-  readonly offered: Readonly<Record<'meFirst' | 'curse', readonly number[]>>
-  readonly aimed: Readonly<Record<'meFirst' | 'curse', readonly number[]>>
-  /** Choices that the simulator refused. */
-  readonly refused: string[]
-}
-
-/** The places of the two moves' users. */
-const MOVES = [
-  ['meFirst', 0],
-  ['curse', 1],
-] as const
-
-/** The offered and the pressed plates of the moves of `act` into `into`. */
-function addPlates(act: TargetsAct, into: Pick<DryTargets, 'offered' | 'aimed'>): void {
-  for (const [scene, at] of MOVES) {
-    const place = act.option.game.places[at]
-    if (place?.kind !== 'move' || !act.scenes.includes(scene)) continue
-    const add = (list: readonly number[], more: readonly number[]) =>
-      [...new Set([...list, ...more])].sort()
-    const offered = into.offered as Record<string, readonly number[]>
-    const aimed = into.aimed as Record<string, readonly number[]>
-    offered[scene] = add(offered[scene] ?? [], place.offered)
-    const pick = act.option.picks[at]
-    if (pick?.kind === 'move') aimed[scene] = add(aimed[scene] ?? [], [pick.target ?? 0])
-  }
-}
-
-/** The battle of `seed` played without the emulator; the refusal of RUN counts where a step
- * taps it, since the game alone shows it. */
-export function dryTargets(numbers: ReplayNumbers, seed: number): DryTargets {
-  const run = new TargetsRun(seed)
-  const scenes = new Set<TargetsScene>()
-  const acts: TargetsAct[] = []
-  const plates = { offered: { meFirst: [], curse: [] }, aimed: { meFirst: [], curse: [] } }
-  const refused: string[] = []
-  for (let act = run.next(); act !== undefined; act = run.next()) {
-    run.orders(numbers)
-    acts.push(act)
-    addPlates(act, plates)
-    if (act.tapRun) scenes.add('runRefused')
-    if (!run.send(act.option.choice)) {
-      refused.push(act.option.choice)
-      break
-    }
-    for (const scene of act.scenes) scenes.add(scene)
-  }
-  return { scenes, acts, log: run.game.live.p1.log, refused, ...plates }
 }

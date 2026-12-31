@@ -69,7 +69,7 @@ export function refusedLine(refusal: Refusal): string {
   const play = PLAY
   switch (refusal.kind) {
     case 'preview':
-      return `Black 2 plays battles with Team Preview only. ${play}`
+      return `Black 2 plays only Gen 5 Random Battles and battles with Team Preview. ${play}`
     case 'gen':
       return `Black 2 plays Gen 5 battles only, and this one is Gen ${String(refusal.gen)}. ${play}`
     case 'move':

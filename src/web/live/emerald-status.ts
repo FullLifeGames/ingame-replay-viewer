@@ -3,7 +3,8 @@
 // that a Cancel on Showdown put the line of its own over (#260). The player (emerald-play.ts)
 // decides what to say.
 import type { LiveStream } from '../../gen3/live'
-import { OWN_LINE, OWN_WAITS, SENT_LINE, UNDONE_LINE } from '../practice/live-said'
+import type { PickPlace } from '../../live/own-pick'
+import { PICK_LINES, SENT_LINE, UNDONE_LINE } from '../practice/live-said'
 import { EMERALD } from './emerald-words'
 
 /** The lines while the game goes to the battle's turn out of sight. */
@@ -60,22 +61,23 @@ export class StatusLine {
     this.line = undefined
   }
 
-  /** The line of a pick on Showdown. A game that catches up has no menu, so no pick there replaces
-   * it. */
-  private get ownLine(): string {
-    return ON_THE_WAY.has(this.under) ? OWN_WAITS : OWN_LINE
+  /** The line of a pick on Showdown made at `place`. A game that catches up has no menu, so no pick
+   * there replaces it. */
+  private ownLine(place: PickPlace): string {
+    return PICK_LINES[place][ON_THE_WAY.has(this.under) ? 'waits' : 'menu']
   }
 
-  /** Writes `line`, or the line of a pick on Showdown over it while one is `owned`. */
-  tell(line: string, owned: boolean): void {
+  /** Writes `line`, or the line of a pick on Showdown over it while one is `owned`: its place. */
+  tell(line: string, owned: PickPlace | undefined): void {
     this.under = line
-    this.say(owned ? this.ownLine : line)
+    this.say(owned ? this.ownLine(owned) : line)
   }
 
   /** Puts the line of a pick on Showdown over the one that stands, or takes it away. */
-  own(owned: boolean): void {
-    if (owned) this.say(this.ownLine)
-    else if (this.line === this.ownLine) this.say(this.under)
+  own(owned: PickPlace | undefined): void {
+    if (owned) this.say(this.ownLine(owned))
+    else if (this.line === this.ownLine('showdown') || this.line === this.ownLine('unknown'))
+      this.say(this.under)
   }
 
   /** The pick of the game went out. */
@@ -96,7 +98,7 @@ export class StatusLine {
   /** The game shows its opening, or the turn it went to, so the line of its start gives way to
    * `line`, which says whether the battle is over by now. A game that has played up to a wait or
    * the end takes that `line` in place of the line of a turn in sight. */
-  opens(line: string, owned: boolean): void {
+  opens(line: string, owned: PickPlace | undefined): void {
     const stands =
       this.under === EMERALD.playing && (line === EMERALD.waits || line === EMERALD.ended)
     if (!stands && this.under !== EMERALD.starting && !ON_THE_WAY.has(this.under)) return
@@ -104,7 +106,7 @@ export class StatusLine {
   }
 
   /** A menu opened, with a line of its own or none. */
-  opened(line: string | undefined, owned: boolean): void {
+  opened(line: string | undefined, owned: PickPlace | undefined): void {
     this.menuLine = line
     this.tell(line ?? EMERALD.playing, owned)
   }

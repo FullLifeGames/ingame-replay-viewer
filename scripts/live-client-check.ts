@@ -3,9 +3,12 @@
 // `PS`, both read from the window. It looks at what that `send` sends for a pick among the client's
 // own buttons and for its Cancel. In the battle room it finds the scene, asks whether the room is
 // still open and mutes the battle's sound. It sees whether the new client draws its controls into
-// the scene, in `.overlay-controls`, or under it, in `.battle-controls` with a `.whatdo`. This
-// script reads fourteen files of the client's public source at a ref from GitHub's raw host alone
-// and looks for the names, signatures and build settings the add-on relies on. It prints each
+// the scene, in `.overlay-controls`, or under it, in `.battle-controls` with a `.whatdo` or the old
+// client's `.controls`. For the larger frame it moves the chat, its field, the list of users and
+// the new client's column by a style rule (src/web/addon/room-wide.ts).
+//
+// This script reads fourteen files of the client's public source at a ref from GitHub's raw host
+// alone and looks for the names, signatures and build settings the add-on relies on. It prints each
 // anchor found or missing and exits 1 on a missing one. The anchors are names, no copied code. It
 // never asks Showdown's own servers.
 //
@@ -95,6 +98,22 @@ export const CLIENT_FILES: readonly ClientFile[] = [
         text: `'<div class="whatdo">' + requestTitle`,
         role: 'the words of an open request there, by which the page shows the top screen alone',
       },
+      {
+        text: `var buf = '<div class="controls">'`,
+        role: 'the box of the old client’s wait with its Cancel, whose place tells the frame’s',
+      },
+      {
+        text: 'name="skipTurn"',
+        role: 'the old client’s Skip under the scene while a turn plays',
+      },
+      {
+        text: 'class="battle-log-add"',
+        role: 'the old client’s chat field, which makes way for the larger frame',
+      },
+      {
+        text: 'class="battle-userlist userlist',
+        role: 'the old client’s list of users, which makes way with it',
+      },
       { text: "var buf = '/choose ';", role: 'the old client sends a pick as /choose' },
       { text: "this.send('/undo')", role: 'the old client takes a pick back with /undo' },
     ],
@@ -107,6 +126,14 @@ export const CLIENT_FILES: readonly ClientFile[] = [
         role: 'the new client sends a pick as /choose',
       },
       { text: 'this.sendDirect(`/undo |', role: 'the new client takes a pick back with /undo' },
+      {
+        text: 'class="chat-log-add',
+        role: 'the new client’s chat field, which makes way for the larger frame',
+      },
+      {
+        text: "class={'userlist'",
+        role: 'the new client’s list of users, which makes way with it',
+      },
     ],
   },
   {
@@ -132,6 +159,14 @@ export const CLIENT_FILES: readonly ClientFile[] = [
       {
         text: '<div class="whatdo">',
         role: 'the words of an open request there, by which the page shows the top screen alone',
+      },
+      {
+        text: 'class="scrollable-battle-container" style={`width:${battleWidth}px`}',
+        role: 'the new client’s column with the battle, as wide as the larger frame',
+      },
+      {
+        text: 'class="battle-log hasuserlist" room={room} left={battleWidth}',
+        role: 'the new client’s chat beside that column, which makes way for the larger frame',
       },
     ],
   },

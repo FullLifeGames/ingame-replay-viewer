@@ -146,7 +146,8 @@ describe('the practice battle’s sample teams', () => {
   // Scene: a Random Battle takes no team, so Showdown draws both (#258, D12).
   it('takes no team into a random format of the list', () => {
     const teams = packedTeams()
-    for (const format of RANDOM_FORMATS) expect(foeTeam(teams, format)?.team).toBe('null')
+    const formats = [...RANDOM_FORMATS.emerald, ...RANDOM_FORMATS.black2]
+    for (const format of formats) expect(foeTeam(teams, format)?.team).toBe('null')
     expect(foeTeam(teams, 'gen9babyrandombattle')).toBeUndefined()
   })
 
@@ -155,12 +156,13 @@ describe('the practice battle’s sample teams', () => {
       'gen9randombattle',
       'gen9randomdoublesbattle',
       'gen8randombattle',
+      'gen5randombattle',
     ])
     expect(PRACTICE_RANDOM_FORMATS.every(playsRandom)).toBe(true)
     expect(offeredTeams()).toEqual([...packedTeams(), ...PRACTICE_RANDOM_FORMATS.map(randomTeam)])
     for (const format of PRACTICE_RANDOM_FORMATS) {
       expect(PRACTICE_FORMATS).toContain(format)
-      expect(FORMAT_LABELS[format]).toMatch(/^Gen [89] Random /)
+      expect(FORMAT_LABELS[format]).toMatch(/^Gen [589] Random /)
     }
   })
 

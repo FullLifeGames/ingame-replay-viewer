@@ -4,11 +4,14 @@
 // assertion compares names, counts or booleans and shows no number of pokebw2.
 import { existsSync, readFileSync } from 'node:fs'
 
-import { toID } from '@pkmn/data'
+import { type Specie, toID } from '@pkmn/data'
 import { describe, expect, it } from 'vitest'
 
-import { gen5 } from '../src/gen5/backend/names.ts'
+import { gen5, gen5Specie } from '../src/gen5/backend/names.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
+import { weightOf } from '../src/gen5/foe-join.ts'
+import { gen5BaseNames, GROWTH_FILES } from './gen5-bw2-growth.ts'
+import { listedReader } from './gen5-bw2-source.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
 const FILE = GEN5_PATHS.bw2Json
@@ -19,6 +22,32 @@ const OLD_FULL_EXP = 2_000_000
 // Scene: CI must never pass with the spec on the real numbers skipped.
 it.runIf(Boolean(process.env.CI))('finds build/gen5/bw2.json under CI', () => {
   expect(existsSync(FILE), 'build/gen5/bw2.json exists').toBe(true)
+})
+
+/** What a species' data.json holds of the members that a foe's join takes from @pkmn (#269). */
+interface SpeciesData {
+  readonly types: readonly string[]
+  readonly base_stats: { readonly attack: number }
+  readonly weight: number
+}
+
+// Scene: a foe of any species joins a running battle, and the battle's Pokémon takes its types, its
+// base Attack and its weight from @pkmn, where the game reads its own data. The files are those of
+// the growth rates, so the check stands beside theirs.
+describe.skipIf(!existsSync(FILE))('what a join takes from @pkmn on pokebw2’s species', () => {
+  const read = listedReader(GEN5_PATHS.pokebw2)
+  const apart = (differs: (specie: Specie, data: SpeciesData) => boolean) =>
+    gen5BaseNames().filter((name) =>
+      differs(gen5Specie(name), JSON.parse(read(GROWTH_FILES[name] ?? '')) as SpeciesData),
+    )
+
+  it('is the game’s own for every base species', () => {
+    const types = ([first, second = first]: readonly string[]) =>
+      [first, second].map((type = '') => `TYPE_${type.toUpperCase()}`).join()
+    expect(apart((specie, data) => types(specie.types) !== data.types.join())).toEqual([])
+    expect(apart(({ baseStats }, data) => baseStats.atk !== data.base_stats.attack)).toEqual([])
+    expect(apart((specie, data) => weightOf(specie) !== data.weight)).toEqual([])
+  })
 })
 
 describe.skipIf(!existsSync(FILE))('the growth numbers on pokebw2’s real file', () => {

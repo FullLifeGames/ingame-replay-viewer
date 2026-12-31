@@ -1,13 +1,13 @@
 // The "Not shown in the game" list in its two parts, one split for every page that shows it (#204,
-// #229): the rows with something to show, and apart from them the rows that hold nothing to show,
-// which a closed part under the list holds. `holdsNothing` (not-shown-list.ts) decides by the
+// #229): the rows that leave something out of the battle, and apart from them the rows that leave
+// nothing out, which a closed part under the list holds. `leavesNothingOut` (not-shown-list.ts) decides by the
 // row's own reason, so no page keeps a list of line texts. Every row is in one part, in the order
 // it came in. A page gives its own rows (gen3-rows.ts, gen5/not-shown.ts); not-shown-view.ts writes
 // the result. No DOM and no game backend.
 import {
   apartSummary,
   countText,
-  holdsNothing,
+  leavesNothingOut,
   notShownCounts,
   notShownHeading,
   type NotShownRow,
@@ -15,7 +15,7 @@ import {
   type RowParts,
 } from './not-shown-list.ts'
 
-/** The rows that hold nothing to show: the closed part's summary, its counts and its rows. */
+/** The rows that leave nothing out: the closed part's summary, its counts and its rows. */
 export interface NotShownApart {
   readonly summary: string
   readonly counts: readonly string[]
@@ -38,8 +38,8 @@ const parts = (rows: readonly NotShownRow[]) => ({
 
 /** `rows` in the pages' words, parted into the list and its closed part. */
 export function notShownList(rows: readonly NotShownRow[]): NotShownList {
-  const apart = rows.filter(holdsNothing)
-  const shown = rows.filter((row) => !holdsNothing(row))
+  const apart = rows.filter(leavesNothingOut)
+  const shown = rows.filter((row) => !leavesNothingOut(row))
   const list = { heading: notShownHeading(shown.length), ...parts(shown) }
   if (apart.length === 0) return list
   return { ...list, apart: { summary: apartSummary(apart.length), ...parts(apart) } }

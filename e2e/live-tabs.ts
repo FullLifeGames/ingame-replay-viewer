@@ -243,6 +243,25 @@ function teller(errors: string[]) {
   }
 }
 
+/** The add-on in every window of `context` at one origin; a new `install` replaces the last one, for
+ * the pages that load from then on. */
+function everyWindow(context: BrowserContext, script: string) {
+  let origin: string | undefined
+  let scripts: readonly Disposable[] = []
+  return {
+    covers: (tab: Page) => origin !== undefined && new URL(tab.url()).origin === origin,
+    install: async (seed: Record<string, unknown>, at = origin) => {
+      for (const each of scripts) await each.dispose()
+      const matched = `location.origin === ${JSON.stringify(at)}`
+      scripts = [
+        await context.addInitScript(installManager, seed),
+        await context.addInitScript({ content: `if (${matched}) {\n${script}\n}` }),
+      ]
+      origin = at
+    },
+  }
+}
+
 /** The manager's stand-in for one browser context: its store, its tabs and the request guard. */
 export async function openTabs(
   browser: Browser,
@@ -277,6 +296,7 @@ export async function openTabs(
       await tab.addInitScript({ content: script }),
     ])
   }
+  const everywhere = everyWindow(context, script)
   return {
     context,
     store,
@@ -292,19 +312,18 @@ export async function openTabs(
       return tab
     },
     /** From now on every window at `origin`, one a click opens included, has the manager and the
-     * script, as the manager runs it on the pages it matches. Their store starts empty. */
-    everyWindowAt: async (origin: string) => {
-      const matched = `location.origin === ${JSON.stringify(origin)}`
-      await context.addInitScript(installManager, {})
-      await context.addInitScript({ content: `if (${matched}) {\n${script}\n}` })
-    },
+     * script, as the manager runs it on the pages it matches. Their store starts empty; after a
+     * `reload` of one, a window that loads later starts with the store as it was at that reload. */
+    everyWindowAt: (origin: string) => everywhere.install({}, origin),
     /** From now on the store loses every write of `tab`, as a manager may lose a closing tab's. */
     loseWrites: (tab: Page) => {
       lost.add(tab)
     },
-    /** Reloads `tab` with the store as it is now, as the manager hands it to a new page. */
+    /** Reloads `tab` with the store as it is now, as the manager hands it to a new page. A window
+     * that `everyWindowAt` covers has the add-on from there, so it gets no second one. */
     reload: async (tab: Page) => {
-      await install(tab)
+      if (everywhere.covers(tab)) await everywhere.install(Object.fromEntries(store))
+      else await install(tab)
       await tab.reload()
     },
   }

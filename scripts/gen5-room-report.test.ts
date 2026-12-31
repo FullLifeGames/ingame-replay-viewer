@@ -99,6 +99,19 @@ describe("the report of the run in Showdown's battle room (#247)", () => {
     }
   })
 
+  // Scene: the runs of the larger frame make no pick, so they name no turn and no party (#268).
+  it('wants of a run of the larger frame its own checks, the speed at a ratio of 1 alone', () => {
+    const large = { turns: 5, view: 'top', format: 'gen5ou', large: true } as const
+    const one = wantedChecks({ ...large, ratio: 1 })
+    expect(one).toEqual(
+      expect.arrayContaining(['largeGrown', 'largeCanvas', 'largeScreen', 'largeSpeed', 'close']),
+    )
+    expect(one).not.toContain('turns')
+    expect(one).not.toContain('parties')
+    expect(wantedChecks({ ...large, ratio: 1.25 })).not.toContain('largeSpeed')
+    expect(wantedChecks({ ...large, large: false })).not.toContain('largeGrown')
+  })
+
   // Scene: a run with a reload of Showdown's tab plays no other scene and no second battle (#260).
   it('wants of a run with a reload its own checks, in a single and a double', () => {
     for (const format of ['gen5ou', 'gen5doublesou'] as const) {
@@ -149,5 +162,40 @@ describe('ranCore', () => {
 
   it('is wanted in every run', () => {
     expect(wantedChecks({ turns: 1, view: 'top', format: 'gen5doublesou' })).toContain('core')
+  })
+})
+
+describe('the checks of a Random Battle in the room (#269)', () => {
+  const of = (more: { whole?: boolean; reload?: number; format: 'gen5ou' | 'gen5randombattle' }) =>
+    wantedChecks({ turns: 5, view: 'top', ...more })
+
+  it('wants of a whole battle the foes, the words and no scene of the other runs', () => {
+    const wanted = of({ format: 'gen5randombattle', whole: true })
+    expect(wanted).toEqual(expect.arrayContaining(['foes', 'words', 'parties', 'end', 'close']))
+    for (const name of ['topMove', 'second', 'reloadButton']) expect(wanted).not.toContain(name)
+  })
+
+  it('wants them beside the reload’s own, in a Random Battle alone', () => {
+    expect(of({ format: 'gen5randombattle', reload: 4 })).toEqual(
+      expect.arrayContaining(['foes', 'words', 'reloadButton', 'reloadParties']),
+    )
+    expect(of({ format: 'gen5ou', reload: 4 })).not.toContain('foes')
+  })
+})
+
+describe('the checks of the run in a low window (#270)', () => {
+  const low = (client: 'old' | 'new') =>
+    wantedChecks({ turns: 5, view: 'top', format: 'gen5ou', low: true, client })
+
+  it('wants the growth, the press and the standing pick of the new client', () => {
+    expect(low('new')).toEqual(
+      expect.arrayContaining(['lowGrown', 'lowFlash', 'lowWords', 'lowLine', 'lowList']),
+    )
+    expect(low('new')).toEqual(expect.arrayContaining(['lowPicked', 'end', 'close', 'parties']))
+    expect(low('new').filter((name) => /^(lowBoth|lowGame|second|top)/.test(name))).toEqual([])
+  })
+
+  it('wants both screens and a pick in the game of the old client', () => {
+    expect(low('old').filter((name) => name.startsWith('low'))).toEqual(['lowBoth', 'lowGame'])
   })
 })

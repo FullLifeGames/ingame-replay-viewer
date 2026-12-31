@@ -1,7 +1,8 @@
 // Black 2's top screen alone in the battle room of Showdown's own client (#257), old and new, in
 // Chromium and Firefox: the picture stands over the real scene and every button of Showdown's stays
 // free, so the player picks there. "Both screens" and "Top screen" change between the views, "Side
-// by side" and "Stacked" where both stand, and the browser keeps both choices. The setup is that of
+// by side" and "Stacked" where both stand, and the browser keeps both choices. The picture is looked
+// at in the larger frame, the default, and after "Smaller" (#268). The setup is that of
 // live-room-client.spec.ts, with a drawn picture for the game.
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -11,6 +12,7 @@ import { expect, test } from '@playwright/test'
 import { CLIENT_PATHS } from '../scripts/live-client.ts'
 import { outputFaults } from '../scripts/live-client-outputs.ts'
 import { unexpectedRefusals } from '../scripts/live-refused.ts'
+import { sizeButton } from './live-room-large-page.ts'
 import { fake, pickFile } from './live-room-page.ts'
 import { covered, goBack, goHome, seen } from './live-room-seen.ts'
 import {
@@ -28,6 +30,7 @@ import {
   watchKeys,
 } from './live-room-showdown.ts'
 import { type RoomStack, startRoomStack, stopRoomStack } from './live-room-stack.ts'
+import { largerPicture, smallerPicture } from './live-room-top-picture.ts'
 import { SHOWDOWN_BUTTONS } from './live-room-windows.ts'
 
 /** Full HD, a scaled laptop's window and half of one. */
@@ -75,18 +78,16 @@ async function allFree(player: RoomPlayer, when: string): Promise<void> {
   await topOnScene(player, when)
 }
 
-/** The picture is the top screen alone, whole, and fills the frame's height beside the bar. */
-async function topPicture(player: RoomPlayer): Promise<void> {
-  await expect
-    .poll(async () => (await fake(player.inFrame)).sets.at(-1))
-    .toEqual(['melonds_screen_layout', 'Top Only'])
-  const box = await player.game.locator('#game canvas').boundingBox()
-  const { frame } = await seen(player)
-  if (box === null || frame === undefined) throw new Error('no picture')
-  expect(box.width / box.height).toBeCloseTo(4 / 3, 1)
-  expect(box.height).toBeGreaterThanOrEqual(0.99 * (frame.height - 4))
-  const bar = await player.game.locator('#room-bar').boundingBox()
-  expect(bar?.x ?? 0).toBeGreaterThanOrEqual(box.x + box.width)
+/** Turn 1 at both sizes: the picture, and Showdown's buttons free in each window. */
+async function bothSizes(player: RoomPlayer): Promise<void> {
+  await largerPicture(player)
+  await allFree(player, 'after the lead')
+  await expect(sizeButton(player)).toHaveText('Smaller')
+  await sizeButton(player).click()
+  await smallerPicture(player)
+  await allFree(player, 'after the lead, smaller')
+  await sizeButton(player).click()
+  await largerPicture(player)
 }
 
 /** Asks the game's place for the focus, from the frame's page. A place that is shut takes none, and
@@ -152,8 +153,7 @@ for (const client of ['old', 'new'] as const) {
       await expect(s.locator(SHOWDOWN_BUTTONS[client].moves).first()).toBeVisible({
         timeout: 60_000,
       })
-      await topPicture(player)
-      await allFree(player, 'after the lead')
+      await bothSizes(player)
       expect(await seen(player)).toMatchObject({ line: false, muted: true })
     })
 
@@ -172,7 +172,7 @@ for (const client of ['old', 'new'] as const) {
       expect((await fake(player.inFrame)).inputs).toEqual(['x', 'tap'])
       await game.getByRole('button', { name: 'Top screen' }).click()
       await topOnScene(player, 'the top screen again')
-      await topPicture(player)
+      await largerPicture(player)
       await focusTheGame(player)
       await s.keyboard.press('x')
       const after = await fake(player.inFrame)

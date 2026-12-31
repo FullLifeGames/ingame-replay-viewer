@@ -65,6 +65,8 @@ describe('the lines Black 2 prints', () => {
 
   // Scene: the player picked a choice-locked Pokémon's other move, which Showdown refuses itself.
   it("print Showdown's own refusal without its bracket", () => {
+    // The add-on keeps the reason of a pick made on Showdown to itself (#270).
+    expect(showdownLine('[Invalid choice]')).toBe('Showdown refused your pick.')
     expect(showdownLine("[Invalid choice] Can't move: Starmie's Hydro Pump is disabled")).toBe(
       "Can't move: Starmie's Hydro Pump is disabled",
     )
@@ -75,7 +77,9 @@ describe('the lines Black 2 prints', () => {
 describe('the status line', () => {
   it('names the generation it refuses', () => {
     expect(refusedLine({ kind: 'gen', gen: 4 })).toMatch(/Gen 4/)
-    expect(refusedLine({ kind: 'preview' })).toMatch(/Team Preview/)
+    expect(refusedLine({ kind: 'preview' })).toBe(
+      'Black 2 plays only Gen 5 Random Battles and battles with Team Preview. Play it in your Showdown tab.',
+    )
   })
 
   // Scene: the Showdown tab reloaded, and the log leaves open who came in first (#260).

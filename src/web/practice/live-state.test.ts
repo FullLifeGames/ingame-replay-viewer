@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { RELAY_VERSION } from '../../live/relay'
 import type { BattleValue, SentValue } from '../../live/relay'
 import { member, requestLine } from '../../live/testing'
-import { OWN_LINE, SAID } from './live-said'
+import { HELD_LINE, HELD_WAITS, OWN_LINE, SAID } from './live-said'
 import {
   ANSWER_WAIT_MS,
   answerLine,
@@ -241,5 +241,36 @@ describe('the line of a pick made among Showdown’s own buttons (#247)', () => 
     const page = pressed(followed(joinedPage()), addon, { kind: 'move', slot: 0 }, 0)
     expect(answerLine(page, sentOf(1), 0)).toBe('')
     expect(answerLine(page, sentOf(1, 'offline'), 0)).toBe(SAID.refusals.offline)
+  })
+})
+
+// Scene: the page or the Showdown tab was reloaded with the pick standing (#270).
+describe('the line of a pick that the server holds', () => {
+  const HELD = `${MOVE}\n|sentchoice|`
+  const followed = (value: BattleValue) => follow(joinedPage(), value).page
+  const line = (value: BattleValue) => answerLine(followed(value), undefined, 0)
+  const holding = (request: string): BattleValue => ({
+    ...valueOf([JOIN, `${request}\n|sentchoice|`]),
+    held: 7,
+  })
+
+  // It may have been made on this page.
+  it('says that it stands, and names no place', () => {
+    expect(line(holding(MOVE))).toBe(HELD_LINE)
+    expect(HELD_LINE).toBe(
+      'Your pick stands. Waiting for the other player. A pick here replaces it.',
+    )
+    expect(line(valueOf([JOIN, INTRO, MOVE]))).toBe('')
+  })
+
+  it('says nothing once the player took it back', () => {
+    expect(line({ ...valueOf([JOIN, INTRO, HELD]), undone: 7 })).toBe('')
+    expect(line(valueOf([JOIN, INTRO, HELD]))).toBe('')
+  })
+
+  it('says at Team Preview that the pick stands, with nothing to replace it here', () => {
+    const preview = requestLine({ teamPreview: true }, [member('Tyranitar')])
+    expect(line(holding(preview))).toBe(HELD_WAITS)
+    expect(HELD_WAITS).toBe('Your pick stands. Waiting for the other player.')
   })
 })

@@ -32,7 +32,7 @@ import { GEN5_DOUBLES_LINES } from './doubles-lines.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { type EffectScene, inPopup, message, recoverHp, type Sequences } from './effect-scene.ts'
 import { sameRef } from './hits.ts'
-import { constantMatches, effectId, gen5 } from './names.ts'
+import { constantMatches, effectId, gen5, gen5Ability } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { aimsAt } from './spread.ts'
 import { STAT_SEQUENCES } from './stats.ts'
@@ -123,15 +123,19 @@ function holderOf(scene: EffectScene, event: ScriptEvent, moveAt: number): InPla
 }
 
 /** The doesn't-affect line inside the holder's pop-up (BattleHandler_Message with the pop-up). */
-const noEffect = (scene: EffectScene, holder: InPlace) =>
-  inPopup(holder.monId, [message(scene, LINES.noEffect, [holder.monId])])
+const noEffect = (scene: EffectScene, holder: InPlace, ability?: number) =>
+  inPopup(holder.monId, [message(scene, LINES.noEffect, [holder.monId])], ability)
+
+/** The one ability here that no line of the log names. */
+const STICKY_HOLD = 'Sticky Hold'
 
 /** Whether the species `name` can hold Sticky Hold, by @pkmn's Gen 5 data. */
 function canHoldStickyHold(name: string): boolean {
   const entry = gen5.species.get(name)
   if (entry === undefined) return false
   const { 0: first, 1: second, H: hidden } = entry.abilities
-  return [first, second, hidden].some((one) => effectId('ability', one) === 'stickyhold')
+  const sticky = effectId('ability', STICKY_HOLD)
+  return [first, second, hidden].some((one) => effectId('ability', one) === sticky)
 }
 
 /** Trick or Switcheroo into Sticky Hold: Showdown's immunity with no cause on the move's target
@@ -141,7 +145,7 @@ function stickyHoldTrick(scene: EffectScene, event: EventOf<'immune'>): InPlace 
   const move = scene.action[scene.index - 1]
   if (move?.kind !== 'move' || event.cause !== undefined) return undefined
   const { noEffectAbilities, stickyHoldMoves } = scene.numbers.effects
-  const named = atNoEffect(noEffectAbilities, 'Sticky Hold')
+  const named = atNoEffect(noEffectAbilities, STICKY_HOLD)
   const holds = named && canHoldStickyHold(scene.state.speciesOf(event.who))
   const taken = stickyHoldMoves.some((constant) => constantMatches(constant, move.move))
   return taken && holds && sameRef(event.who, move.target)
@@ -151,8 +155,10 @@ function stickyHoldTrick(scene: EffectScene, event: EventOf<'immune'>): InPlace 
 
 /** An immunity from an ability that takes the move in, or Trick's into Sticky Hold. */
 function immune(scene: EffectScene, event: EventOf<'immune'>): ServerCommand[] | undefined {
-  const holder = holderOf(scene, event, scene.index - 1) ?? stickyHoldTrick(scene, event)
-  return holder && noEffect(scene, holder)
+  const holder = holderOf(scene, event, scene.index - 1)
+  if (holder) return noEffect(scene, holder)
+  const sticky = stickyHoldTrick(scene, event)
+  return sticky && noEffect(scene, sticky, gen5Ability(STICKY_HOLD))
 }
 
 /** CommonTypeRecoverHP's heal: the pop-up, ServerControl_RecoverHPCore's effect, HP and gauge,

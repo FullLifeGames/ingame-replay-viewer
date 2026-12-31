@@ -78,7 +78,7 @@ describe('the words of the battle room', () => {
       "Black 2 stopped following this battle. Your picks here no longer reach Showdown. Finish it in Showdown's view. Reason: the run failed.",
     )
     expect(roomWords(said.refusedLine({ kind: 'preview' }))).toBe(
-      "Black 2 plays battles with Team Preview only. Play it in Showdown's view.",
+      "Black 2 plays only Gen 5 Random Battles and battles with Team Preview. Play it in Showdown's view.",
     )
   })
 

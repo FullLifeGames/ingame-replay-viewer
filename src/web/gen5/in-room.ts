@@ -2,15 +2,18 @@
 // game. The top screen shows alone over Showdown's scene, with the bar beside it where there is
 // room, or both screens show, stacked or beside each other, by the player's choice, else whichever
 // is larger (../live/room-views.ts, ../addon/room-place.ts, #257). The screens show whole at every
-// size of the frame. While the top screen shows alone, the frame is out of sight or the page presses
-// keys, the player's own presses reach no game (room-input.ts). A frame in a page over plain http
-// is no secure context, and nothing in this module needs one.
+// size of the frame, and in the larger one by its rule (../addon/room-fit.ts, #268). While the top
+// screen shows alone, the frame is out of sight or the page presses keys, the player's own presses
+// reach no game (room-input.ts). A frame in a page over plain http is no secure context, and
+// nothing in this module needs one.
 import './in-room.css'
 
+import { fitGrown } from '../addon/room-fit.ts'
 import { BLACK2 } from '../addon/room-game.ts'
 import { type Box, fitScreens, fitTop, type Layout, type Size } from '../addon/room-place.ts'
+import { barFor, layBar } from '../live/room-narrow.ts'
 import { type Room, roomPage } from '../live/room-page.ts'
-import { ROOM_BAR, type ViewWord } from '../live/room-port.ts'
+import type { ViewWord } from '../live/room-port.ts'
 import { element } from '../practice/elements.ts'
 import { isBlack2 } from './dump-header.ts'
 import type { GameSound } from './jump-sound.ts'
@@ -37,22 +40,56 @@ interface Shown {
   readonly asked: Layout | undefined
 }
 
-/** Lays the bar and the stage out for `shown` in a page of `area`; the picture's place in the
- * stage. */
-function layOut(area: Size, { view, asked }: Shown): { layout: Layout | 'top'; picture: Box } {
-  const top = view === 'top' ? fitTop(area, TOP_SCREEN, ROOM_BAR) : undefined
-  document.documentElement.classList.toggle('bar-beside', top?.bar === 'beside')
-  const stage = box('stage')
-  stage.style.width = top?.bar === 'beside' ? `${String(Math.floor(top.picture.width))}px` : ''
-  if (top !== undefined) return { layout: 'top', picture: top.picture }
-  return fitScreens({ width: area.width, height: area.height - ROOM_BAR }, BLACK2.screens, asked)
+/** The place of the screens and of the bar. */
+interface Place {
+  readonly layout: Layout | 'top'
+  readonly bar: 'above' | 'beside'
+  readonly picture: Box
+}
+
+/** The place in a frame of today's size, on whole CSS pixels. */
+function todaysPlace(area: Size, { view, asked }: Shown): Place {
+  const bar = barFor(area.width)
+  const top = view === 'top' ? fitTop(area, TOP_SCREEN, bar) : undefined
+  const fit =
+    top ?? fitScreens({ width: area.width, height: area.height - bar }, BLACK2.screens, asked)
+  const { left, top: down, width, height } = fit.picture
+  const whole = Math.floor
+  return {
+    layout: 'layout' in fit ? fit.layout : 'top',
+    bar: top?.bar ?? 'above',
+    picture: { left: whole(left), top: whole(down), width: whole(width), height: whole(height) },
+  }
+}
+
+/** The place in the larger frame. Its values stay as they are: a whole multiple of the screen's
+ * pixels need not be one of the CSS pixels (#268). */
+function grownPlace(area: Size, { view, asked }: Shown): Place {
+  const screens = view === 'top' ? TOP_SCREEN : BLACK2.screens
+  const around = { bar: barFor(area.width), ratio: window.devicePixelRatio, asked }
+  const { bar, picture } = fitGrown(area, screens, around)
+  const both = asked ?? (picture.width > picture.height ? 'side' : 'stacked')
+  return { layout: view === 'top' ? 'top' : both, bar, picture }
+}
+
+/** Lays the bar and the stage out for `place` in a page `width` px wide; the layout of the
+ * screens. */
+function layOut(width: number, { layout, bar, picture }: Place): Layout | 'top' {
+  layBar(document.documentElement, width, bar)
+  box('stage').style.width = bar === 'beside' ? `${String(picture.width)}px` : ''
+  for (const side of ['left', 'top', 'width', 'height'] as const) {
+    box('screen').style[side] = `${String(picture[side])}px`
+  }
+  return layout
 }
 
 /** Fits the screens into the stage at each size of the frame and each view; `look` hands the layout
- * to the core once it runs, and again after each change. `laid` hears the layout it fits. */
+ * to the core once it runs, and again after each change. `laid` hears the layout it fits, and
+ * `grown` says whether the frame stands larger. */
 function fitGame(
   shownNow: () => Shown,
   laid: (layout: Layout | 'top') => void,
+  grown: () => boolean,
 ): { look: () => void } {
   let layout: Layout | 'top' | undefined
   let told: Layout | 'top' | undefined
@@ -67,12 +104,9 @@ function fitGame(
     const { clientWidth: width, clientHeight: height } = document.documentElement
     // A frame without a size is out of sight: the game keeps its place.
     if (width === 0 || height === 0) return
-    const fit = layOut({ width, height }, shownNow())
-    layout = fit.layout
+    const fit = grown() ? grownPlace : todaysPlace
+    layout = layOut(width, fit({ width, height }, shownNow()))
     laid(layout)
-    for (const side of ['left', 'top', 'width', 'height'] as const) {
-      box('screen').style[side] = `${String(Math.floor(fit.picture[side]))}px`
-    }
   }
   place()
   // The core reads its canvas at the same event. This listener comes first, so the canvas has its
@@ -84,7 +118,9 @@ function fitGame(
   return { look: tell }
 }
 
-/** The two lines of the bar that go by the view: where to pick, and live play's line above the game. */
+/** The two lines of the bar that go by the view: where to pick, and live play's line above the
+ * game.
+ */
 function roomLines(viewNow: () => ViewWord) {
   const where = document.createElement('p')
   where.id = 'room-where'
@@ -97,8 +133,9 @@ function roomLines(viewNow: () => ViewWord) {
     const hasFile = ['room-pick', 'room-reading'].every((id) => box(id).hidden !== false)
     const progress = window.gen5.live?.progress()
     const catchesUp = progress?.going !== undefined
-    write(where, pickLine(viewNow(), progress, hasFile))
-    write(box('above-game').querySelector('p'), aboveLine(above, viewNow(), catchesUp))
+    const overGame = aboveLine(above, viewNow(), catchesUp)
+    write(where, pickLine(viewNow(), progress, hasFile, overGame))
+    write(box('above-game').querySelector('p'), overGame)
   }
   return {
     look,
@@ -132,8 +169,8 @@ const inputTo = (hidden: () => boolean) =>
     window,
   })
 
-/** Sets the page up for Showdown's battle room; undefined in a tab of its own. `sound` is the game's
- * for the room's own silence, beside the cover's. */
+/** Sets the page up for Showdown's battle room; undefined in a tab of its own. `sound` is the
+ * game's for the room's own silence, beside the cover's. */
 export function inRoom(sound: GameSound): Black2Room | undefined {
   let shown: Shown = { view: 'both', asked: undefined }
   let away = false
@@ -159,12 +196,13 @@ export function inRoom(sound: GameSound): Black2Room | undefined {
       away = on
     },
     sound,
-    fit: () =>
+    fit: (grown) =>
       fitGame(
         () => shown,
         (layout) => {
           laid = layout
         },
+        grown,
       ),
     views: {
       place: box('game'),

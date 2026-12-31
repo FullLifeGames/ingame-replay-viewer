@@ -29,8 +29,10 @@ function link() {
     back: vi.fn(),
     closed: vi.fn(),
     waits: vi.fn<(on: boolean | undefined) => void>(),
+    answers: vi.fn(),
     view: vi.fn<(view: string) => void>(),
     stand: vi.fn<(word: string) => void>(),
+    size: vi.fn<(word: string) => void>(),
   }
   const made = frameLink({
     store,
@@ -107,9 +109,20 @@ describe('the page’s wait for the battle', () => {
     const { handed, heard, made } = link()
     made.loaded()
     const { port } = pageOn(handed)
-    for (const word of ['top', 'both'] as const) sayWord(port, word)
+    for (const word of ['inside', 'top', 'both'] as const) sayWord(port, word)
     await portsQuiet()
+    expect(heard.answers).toHaveBeenCalledOnce()
     expect(heard.view.mock.calls).toEqual([['top'], ['both']])
+    expect(heard.waits.mock.calls).toEqual([[undefined]])
+  })
+
+  it('brings the size that the player wants, which says nothing of the wait', async () => {
+    const { handed, heard, made } = link()
+    made.loaded()
+    const { port } = pageOn(handed)
+    for (const word of ['larger', 'smaller'] as const) sayWord(port, word)
+    await portsQuiet()
+    expect(heard.size.mock.calls).toEqual([['larger'], ['smaller']])
     expect(heard.waits.mock.calls).toEqual([[undefined]])
   })
 

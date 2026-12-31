@@ -15,7 +15,8 @@ export function inOneByte(field: FieldLayout | undefined): boolean {
 /** A write of bits under a mask, its hops spelled out. */
 type BitsWrite = Extract<MemoryWrite, { kind: 'bits' }> & { hops: readonly number[] }
 
-/** The writes of a bit-field's value, inside the one byte that holds its bits. */
+/** The writes of a bit-field's value, inside the one byte that holds its bits. A chain with no hop
+ * names the field's address itself. */
 export function bitsWrite(
   field: string,
   chain: PointerChain & { hops: readonly number[] },
@@ -27,8 +28,10 @@ export function bitsWrite(
     throw new Error(`${field} is no bit-field in one byte`)
   }
   const shift = bit % 8
-  const last = chain.hops.slice(-1).map((hop) => hop + Math.floor(bit / 8))
+  const byte = Math.floor(bit / 8)
+  const last = chain.hops.slice(-1).map((hop) => hop + byte)
   const hops = [...chain.hops.slice(0, -1), ...last]
+  const address = chain.address + (last.length === 0 ? byte : 0)
   const mask = (2 ** bits - 1) * 2 ** shift
-  return { kind: 'bits', field, address: chain.address, hops, mask, value: value * 2 ** shift }
+  return { kind: 'bits', field, address, hops, mask, value: value * 2 ** shift }
 }

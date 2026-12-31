@@ -13,6 +13,7 @@ const REPLAY_PLAN = 'replayPlan(REPLAY_NUMBERS, ADAPTER_NUMBERS)'
 const OPEN_MENU = 'openMenu(MENU_NUMBERS)'
 const JUMP = 'jumpSteps(SKIP)'
 const CHANGE = 'scenerySteps(SCENERY)'
+const JOIN = 'joinWrites(BATTLE)'
 const TEXT_BOX = 'textBox(REPLAY_NUMBERS.textBox)'
 
 const ROUTES = ['newGameRoute(PLACES)', 'continueRoute(TRAINER)', 'trainerRoute(PLACES, TRAINER)']
@@ -89,10 +90,27 @@ const OURS_WRITTEN: readonly Omit<OursDerived, 'key'>[] = [
     check: /^(surface\.(id|pp|maxPP)|linked|moveCount)$/,
     reason: "the table's own moves with their PP and count, and the 0 that unlinks a copied slot",
   },
+  {
+    derivations: [JOIN],
+    check:
+      /^((truth|surface)\.(id|pp|maxPP|ppUp)|core\.(exp|species|maxHP|hp|baseAbility|level|baseAttack))$/,
+    reason: "the table's own foe with its move, by @pkmn's numbers, and the empty slots' 0",
+  },
+  {
+    derivations: [JOIN],
+    check: /^(attack|defense|spAttack|spDefense|speed|ability|weight|moveCount)$/,
+    reason: "the table's own foe, its stats, weight and ability by @pkmn's numbers",
+  },
 ]
 
 /** The derived numbers that our code fixes, equal on both sides whatever pokebw2 holds. */
 export const OURS_DERIVED: readonly OursDerived[] = [
+  {
+    derivations: [JOIN],
+    check: /^PartyPkm$/,
+    key: 'address',
+    reason: "the party Pokémon's address, which the table makes up for both sides",
+  },
   {
     derivations: ROUTINE_RUNS,
     check: /^routine code at \d+$/,

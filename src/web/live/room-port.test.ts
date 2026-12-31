@@ -148,6 +148,9 @@ describe('the words both ends say', () => {
         'inside',
         'beside',
         'over',
+        'grown',
+        'grows',
+        'fixed',
       ])
     })
     expect(atShowdown).toEqual([
@@ -155,11 +158,15 @@ describe('the words both ends say', () => {
       'close',
       'waiting',
       'show',
+      'under',
+      'inside',
       'top',
       'both',
       'side',
       'stacked',
       'auto',
+      'larger',
+      'smaller',
     ])
   })
 

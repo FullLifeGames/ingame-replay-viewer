@@ -4,6 +4,7 @@
 // secure context, and nothing in this module needs one but the sound (emerald-room-sound.ts).
 import './emerald-room.css'
 
+import { fitGrown } from '../addon/room-fit'
 import { EMERALD } from '../addon/room-game'
 import { element } from '../practice/elements'
 import { hasBaseSize } from '../rom'
@@ -14,9 +15,10 @@ import { fitPicture } from './emerald-picture'
 import { roomAudio } from './emerald-room-sound'
 import { emeraldRoomWords } from './emerald-room-words'
 import type { Session } from './emerald-session'
+import { barFor, layBar } from './room-narrow'
 import { NO_PORT, type Note } from './room-note'
 import { type GameInRoom, type Room, roomPage } from './room-page'
-import { isRoomFrame, ROOM_BAR } from './room-port'
+import { isRoomFrame } from './room-port'
 
 interface EmeraldInRoom {
   readonly canvas: HTMLCanvasElement
@@ -49,14 +51,22 @@ function takePlace(): HTMLElement {
 }
 
 /** Fits the picture into `stage`, and the bar above or beside it, at each size of the frame and at
- * each look. */
-function fitted(canvas: HTMLCanvasElement, stage: HTMLElement): { look: () => void } {
+ * each look; in the larger frame by its rule. */
+function fitted(
+  canvas: HTMLCanvasElement,
+  stage: HTMLElement,
+  grown: () => boolean,
+): { look: () => void } {
   const place = () => {
     const { clientWidth: width, clientHeight: height } = document.documentElement
     // A frame without a size is out of sight: the game keeps its place.
     if (width === 0 || height === 0) return
-    const { bar, picture } = fitPicture({ width, height }, window.devicePixelRatio, ROOM_BAR)
-    document.documentElement.classList.toggle('bar-beside', bar === 'beside')
+    const ratio = window.devicePixelRatio
+    const area = { width, height }
+    const { bar, picture } = grown()
+      ? fitGrown(area, EMERALD.screens, { bar: barFor(width), ratio })
+      : fitPicture(area, ratio, barFor(width))
+    layBar(document.documentElement, width, bar)
     stage.style.width = bar === 'beside' ? `${String(picture.width)}px` : ''
     for (const side of ['left', 'top', 'width', 'height'] as const) {
       canvas.style[side] = `${String(picture[side])}px`
@@ -162,7 +172,7 @@ export function emeraldRoom({ canvas, audio, session }: EmeraldInRoom): EmeraldR
     sound,
     look: watched(session, fate, sound.note, began),
     wake: sound.wake,
-    fit: () => fitted(canvas, stage),
+    fit: (grown) => fitted(canvas, stage, grown),
   })
   if (room === undefined) return undefined
   return {

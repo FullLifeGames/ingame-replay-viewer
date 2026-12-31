@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { backgroundOf } from '../src/gen5/background'
 import { practiceOptions, roomOf, sideOf } from './gen5-live-practice-options'
-import { PRACTICE_TEAMS } from './live-teams'
+import { offeredTeams, PRACTICE_TEAMS } from './live-teams'
 
 // Scene: the builder asks the practice run for a battle room by its number, so the run lands on a
 // known background.
@@ -118,6 +118,23 @@ describe('sideOf', () => {
     expect(sideOf(PRACTICE_TEAMS, 'gen5ou', 2, 'landorustherian').lead).toBe(
       names.indexOf('Landorus-Therian'),
     )
+  })
+
+  // Scene: the practice run of a Random Battle, for which Showdown draws the team (#269).
+  it('takes the random format’s place behind the teams, with no lead to pick', () => {
+    expect(practiceOptions(['--format', 'gen5randombattle']).format).toBe('gen5randombattle')
+    expect(sideOf(PRACTICE_TEAMS, 'gen5randombattle', 1, undefined)).toEqual({
+      at: offeredTeams().findIndex((team) => team.format === 'gen5randombattle'),
+      lead: [],
+    })
+    for (const [team, lead] of [
+      [2, undefined],
+      [1, 'Pikachu'],
+    ] as const) {
+      expect(() => sideOf(PRACTICE_TEAMS, 'gen5randombattle', team, lead)).toThrow(
+        'gen5randombattle takes no --team and no --lead',
+      )
+    }
   })
 
   it('refuses a team the format does not have, with the teams there are', () => {

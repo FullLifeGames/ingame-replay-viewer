@@ -14,11 +14,23 @@
 // battle's log in Blue's window. The report (gen5-room-report.ts) names each check; a miss gives
 // exit 1.
 //
-// With `--reload <turn>` it plays up to that turn's menu, reloads Red's Showdown tab and presses the
-// button again (#260, gen5-room-reload.ts), in place of the scenes and the second battle.
+// With `--reload <turn>` it plays up to that turn's menu, reloads Red's Showdown tab and presses
+// the button again (#260, gen5-room-reload.ts), in place of the scenes and the second battle.
+//
+// With `--format gen5randombattle` the battle is Gen 5's Random Battle (#269), which has no Team
+// Preview: with `--whole` it plays to its winner, the player in the game and Blue by commands
+// (gen5-room-whole.ts), and with `--reload` it goes as above. Both check the foe's Pokémon at each
+// menu (gen5-room-foes.ts).
 //
 // With `--held` Blue's team stands at level 1. Red's first pick knocks out its lead, Blue holds its
 // own until the line says the wait, and the run ends after the next menu (#267, gen5-room-held.ts).
+//
+// With `--low` it plays in a low window of Showdown's (#270, gen5-room-low.ts): with the new client
+// the window grows while a turn plays, then a pick on Showdown stands through a reload and the
+// press; with the old client both screens show and the player picks in the game.
+//
+// With `--large` it plays no turn and judges the larger frame at the first menu: the picture's
+// blocks, and at a pixel ratio of 1 the speed of both sizes (#268, gen5-room-large.ts).
 //
 // With `--pace` it plays no scene and compares the game's pace in the frame with a tab of its own
 // (gen5-room-pace.ts). `--ratio 2` is a screen of two device pixels per CSS pixel, in Chromium.
@@ -31,8 +43,9 @@
 // (ADR 0002).
 // Usage: GEN5_DUMP=<path> [LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1700x1000x24"]
 //        node scripts/gen5-room-run.ts [--browser firefox|chromium] [--client old|new]
-//        [--view top|both] [--format gen5ou|gen5doublesou] [--turns 5, a double's 2] [--seed 7]
-//        [--frames <dir>] [--minutes 45] [--ratio 1] [--pace] [--reload <turn>] [--held]
+//        [--view top|both] [--format gen5ou|gen5doublesou|gen5randombattle]
+//        [--turns 5, a double's 2] [--seed 7] [--frames <dir>] [--minutes 45] [--ratio 1] [--pace]
+//        [--reload <turn>] [--held] [--whole] [--low] [--large]
 import { join } from 'node:path'
 
 import { runnerImport } from 'vite'
@@ -62,15 +75,19 @@ import {
 } from './gen5-room-battle.ts'
 import { DESKTOP, startBrowser } from './live-room-browser.ts'
 import { endBattle, secondBattle } from './gen5-room-end.ts'
+import { foeTally, reportFoes } from './gen5-room-foes.ts'
 import { HELD_FOE, playHeld } from './gen5-room-held.ts'
+import { playLarge } from './gen5-room-large.ts'
+import { playLow } from './gen5-room-low.ts'
 import { watchMemory } from './live-room-memory.ts'
-import { roomOptions, type RoomOptions } from './gen5-room-options.ts'
+import { RANDOM_FORMAT, roomOptions, type RoomOptions } from './gen5-room-options.ts'
 import { comparePace } from './gen5-room-pace.ts'
 import { playReload } from './gen5-room-reload.ts'
 import type * as RoomPicks from './gen5-room-picks.ts'
 import { RoomReport, wantedChecks } from './gen5-room-report.ts'
 import { playScenes } from './gen5-room-scenes.ts'
 import { roomShots } from './gen5-room-shots.ts'
+import { playWhole } from './gen5-room-whole.ts'
 import { playTop } from './gen5-room-top.ts'
 import { setView, viewFault } from './gen5-room-views.ts'
 import { PAGE_HOST } from './gen5-shot-browser.ts'
@@ -112,22 +129,34 @@ async function scenes(battle: RoomBattle, open: OpenMenu): Promise<void> {
   await playScenes(battle, open)
 }
 
+/** The runs that play in place of the scenes and the second battle; true where one of them ran. */
+async function inPlace(first: RoomBattle, open: OpenMenu): Promise<boolean> {
+  const { large, low, reload } = first.run.options
+  if (large) await playLarge(first)
+  else if (low) await playLow(first, open)
+  else if (reload !== undefined) await playReload(first, open, reload)
+  return large || low || reload !== undefined
+}
+
 /** The run's scenes in the first battle, its end, and the second battle's start. */
 async function play(run: RoomRun, first: RoomBattle, team: LiveTeams.PackedTeam): Promise<void> {
   const pages = run.red.context().pages().length
   // Before the first menu, so the page leaves that menu to the game and closes it only once turn 1
   // arrives (#262).
-  if (run.options.view === 'both' && run.options.reload === undefined) await showBoth(first)
+  const both = run.options.view === 'both' && run.options.reload === undefined
+  if (both || run.options.whole) await showBoth(first)
   const { open, took } = await firstMenu(first)
   const same = run.red.context().pages().length === pages
   run.report.check('menu', same, `${took} after the press${same ? '' : ', with another tab open'}`)
   await run.shots.red('first-menu')
   await listen(first)
-  if (run.options.reload !== undefined) {
-    await playReload(first, open, run.options.reload)
+  if (await inPlace(first, open)) return
+  await run.shots.both('both-windows')
+  if (run.options.whole) {
+    await setView(first, 'stacked')
+    await playWhole(first, open)
     return
   }
-  await run.shots.both('both-windows')
   if (run.options.held) {
     await playHeld(first, open)
     return
@@ -156,12 +185,17 @@ async function pace(run: RoomRun, first: RoomBattle, tabs: Tabs, page: string): 
   await comparePace(first, tabs, page)
 }
 
-/** The battle between the windows: both with `team`, or with `--held` Blue with its own. */
+/** The battle between the windows: both with `team`, or with `--held` Blue with its own. A Random
+ * Battle takes no team and asks for no lead. */
 async function firstBattle(
-  { client, held }: RoomOptions,
+  { client, held, format }: RoomOptions,
   { red, blue }: Pick<RoomRun, 'red' | 'blue'>,
   team: LiveTeams.PackedTeam,
 ): Promise<void> {
+  if (format === RANDOM_FORMAT) {
+    await battle(client, red, blue, { ...team, places: [] })
+    return
+  }
   if (held) {
     await challenge({ red, blue, client, blueTeam: HELD_FOE }, team)
     await leads(client, [red, blue], { format: team.format })
@@ -180,8 +214,11 @@ async function inBrowser(
   { deadline, dump }: { deadline: number; dump: string },
 ): Promise<number> {
   const module = await loaded<typeof RoomPicks>('gen5-room-picks.ts')
-  const teams = (await loaded<typeof LiveTeams>('live-teams.ts')).packedTeams()
-  const team = teams.find(({ format }) => format === options.format)
+  const lists = await loaded<typeof LiveTeams>('live-teams.ts')
+  const random = options.format === RANDOM_FORMAT
+  const team = random
+    ? lists.randomTeam(RANDOM_FORMAT)
+    : lists.packedTeams().find(({ format }) => format === options.format)
   if (team === undefined) throw new Error('gen5-room-run: no sample team')
   const report = new RoomReport(log)
   const { browser, context, setSize } = await startBrowser(options)
@@ -212,6 +249,7 @@ async function inBrowser(
       deadline,
       dump,
       ownCore: stack.ownCore,
+      ...(random ? { foes: foeTally() } : {}),
     }
     let first: RoomBattle | undefined
     try {
@@ -222,6 +260,7 @@ async function inBrowser(
       report.misses.push(String(error))
       if (first !== undefined) await atFault(first)
     }
+    reportFoes(run)
     checkOutside(report, stack, pc, requests)
   } finally {
     report.note(memory.stop())

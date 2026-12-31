@@ -9,8 +9,9 @@ import { packedTeams } from '../scripts/live-teams.ts'
 import { roomGame } from '../src/web/addon/room-game.ts'
 import type { Box } from '../src/web/addon/room-place.ts'
 import { drawGame, type FakeGame, type RoomPage } from './live-room-page.ts'
-import { frameFault, type Screens, seen } from './live-room-seen.ts'
+import { frameFault, type RoomWindow, type Screens, seen } from './live-room-seen.ts'
 import { countLoads, framePage, type RoomStack } from './live-room-stack.ts'
+import { BATTLE_IN_SCENE } from './live-room-windows.ts'
 import { type CLIENT_OBJECT, openTabs, type Tabs } from './live-tabs.ts'
 
 export type Client = keyof typeof CLIENT_OBJECT
@@ -121,7 +122,7 @@ export const button = ({ s }: RoomPlayer) => s.locator('#irv-play')
 /** The frame stands on the scene: with both screens on it alone before the lead, else down to the
  * room's foot. */
 export async function onScene(
-  player: RoomPlayer,
+  player: RoomWindow,
   begun: boolean,
   message: string,
   screens: Screens = 2,
@@ -132,7 +133,7 @@ export async function onScene(
 }
 
 /** The frame with the top screen ends above Showdown's buttons, at any turn (#257). */
-export const topOnScene = (player: RoomPlayer, message: string) =>
+export const topOnScene = (player: RoomWindow, message: string) =>
   onScene(player, true, message, 'top')
 
 /** Goes from the top screen to both, as the player does. */
@@ -253,12 +254,21 @@ export async function playTo(player: RoomPlayer, line: string): Promise<void> {
     .toBe(true)
 }
 
-/** Forfeits the battle; resolves once the client's log holds its end. */
-export async function forfeit({ s, room, client }: RoomPlayer): Promise<void> {
+/** Forfeits the battle; resolves once the client's log holds its end. A window that closes before
+ * that can leave the battle open, and the server puts the next test's player of the same name into
+ * it, where the room covers the client's menu. */
+export async function forfeit({
+  s,
+  room,
+  client,
+}: Pick<RoomPlayer, 's' | 'room' | 'client'>): Promise<void> {
   const flow = clientFlow(client)
   await flow.send(s, '/forfeit', room)
   await expect
-    .poll(async () => (await flow.log(s, room)).some((each) => each.startsWith('|win|')))
+    .poll(async () => (await flow.log(s, room)).some((each) => each.startsWith('|win|')), {
+      timeout: 60_000,
+      message: `the end of ${room} after the forfeit`,
+    })
     .toBe(true)
 }
 
@@ -294,11 +304,11 @@ export async function pickLeadInScene(player: RoomPlayer): Promise<void> {
 
 /** "Battle" among the buttons the new client draws into the scene. It opens on this menu at times,
  * as after a reload, with the moves behind it. */
-export const battleInScene = ({ s, room }: RoomPlayer) =>
-  s.locator(`#room-${room} .overlay-controls button[data-cmd="/movemenu"]`)
+export const battleInScene = ({ s, room }: RoomWindow) =>
+  s.locator(`#room-${room} ${BATTLE_IN_SCENE}`)
 
 /** Picks the first move behind "Battle", as the player does. */
-export async function pickMoveInScene(player: RoomPlayer): Promise<void> {
+export async function pickMoveInScene(player: RoomWindow): Promise<void> {
   const { s, room } = player
   const move = s.locator(`#room-${room} .overlay-controls button.movebutton:not(.disabled)`).first()
   // A click that anything of ours lay over would wait here.

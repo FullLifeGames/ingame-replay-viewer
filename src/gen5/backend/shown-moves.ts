@@ -86,13 +86,20 @@ const mimicked = (events: readonly ScriptEvent[], stay: Stay): number[] =>
       : [],
   )
 
+/** What the known moves are read from: the log, and the event they are read up to. */
+type KnownScene = Pick<ShownScene, 'script' | 'at'>
+
 /** Whether the team of `who` holds a Pokémon with Illusion. */
-const mayPose = ({ script }: ShownScene, who: PokemonRef): boolean =>
+const mayPose = ({ script }: Pick<ShownScene, 'script'>, who: PokemonRef): boolean =>
   script.teams[who.side].some(({ species }) => canPose(species))
 
 /** The moves that `who` certainly knows by the log up to the event at `at`, by number, the ones its
  * Imprison `stopped` among them. */
-function knownMoves(scene: ShownScene, who: PokemonRef, stopped: readonly number[]): number[] {
+export function knownMoves(
+  scene: KnownScene,
+  who: PokemonRef,
+  stopped: readonly number[],
+): number[] {
   const { script, at } = scene
   const { teams } = script
   const stay = stayOf(script.events, at + 1, who)

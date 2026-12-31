@@ -61,8 +61,18 @@ html.in-room #room-bar button:disabled {
 html.in-room #room-bar button[hidden] {
   display: none;
 }
-/* No view to offer yet, and an add-on that never says where Showdown's buttons stand: no gap either. */
-.room-column:has(> #room-view[hidden]) {
+/* The views and the size. Two buttons stand one over the other, and the size takes a column of its
+ * own beside the views and the stand. */
+html.in-room .room-choices {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: auto auto;
+  align-content: center;
+  column-gap: 0.5rem;
+}
+/* No choice to offer yet, as with an add-on that never says where Showdown's buttons stand or
+ * whether the frame can grow: no gap either. */
+html.in-room .room-choices:not(:has(> button:not([hidden]))) {
   display: none;
 }
 /* The game's name: plain until the browser has something to say of its game file, then a button. */
@@ -236,6 +246,10 @@ html.bar-beside #room-lines {
 html.bar-beside .room-column {
   gap: 4px;
 }
+html.bar-beside .room-choices {
+  grid-auto-flow: row;
+  grid-template-rows: none;
+}
 html.bar-beside .room-column:has(> #room-name, > #room-sound) {
   flex-direction: row;
   flex-wrap: wrap;
@@ -251,4 +265,21 @@ html.bar-beside #room-bar button {
   height: auto;
   min-height: 22px;
   white-space: normal;
+}
+/* A narrow page (room-narrow.ts): the lines stand in a row of their own over the buttons, and under
+ * it the buttons take as many rows as they need. */
+html.bar-narrow #room-bar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-content: flex-start;
+  gap: 4px;
+  padding: 4px;
+}
+html.bar-narrow #room-lines {
+  order: -1;
+  flex: 0 0 100%;
+  min-height: 30px;
+}
+html.bar-narrow #room-bar button {
+  padding: 0 4px;
 }

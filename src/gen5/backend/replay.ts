@@ -20,7 +20,7 @@ import { farAvatar } from './avatar.ts'
 import { blocksOf } from './blocks.ts'
 import { type Gen5Fallback, inLineOrder } from './fallbacks.ts'
 import { fitName } from './font.ts'
-import { withShownAbilities } from './live-abilities.ts'
+import { withNamedAbilities } from './live-abilities.ts'
 import { trainerOt, type WrittenSides, writtenMon } from './party-mon.ts'
 import { writeScript } from './moves.ts'
 import { nameFallbacks } from './name-cuts.ts'
@@ -135,16 +135,17 @@ function backgroundOfReplay(numbers: ReplayNumbers, script: BattleScript, id: st
 /** What a replay's body takes besides the script and the numbers: the battle's ID, which picks the
  * background among those of its kind of format, its parties with their fallbacks, the rows of the
  * leads' abilities in a replay and of the player's own Zoroark in a live battle (own-illusion.ts),
- * whether the near box shows its HP numbers, how the parties start, and the abilities that Pokémon
- * written with none take before their first pop-up, by mon ID (#177, live-abilities.ts). A replay's
- * parties start in `partyOrder`, at HP_SCALE but on a side with real HP (real-hp.ts). */
+ * whether the near box shows its HP numbers, how the parties start, and, for a live battle, the
+ * abilities its parties are written with, by mon ID: each pop-up then holds the ability its line of
+ * the log names (#272, live-abilities.ts). A replay's parties start in `partyOrder`, at HP_SCALE
+ * but on a side with real HP (real-hp.ts). */
 interface ReplayParts {
   readonly id: string
   readonly teams: Teams
   readonly rows: readonly Gen5Fallback[]
   readonly hpNumbers: Gen5Replay['hpNumbers']
   readonly start?: PartyStart | undefined
-  readonly abilities?: ReadonlyMap<number, number>
+  readonly held?: ReadonlyMap<number, number>
 }
 
 /** The Gen 5 replay of `script` with `parts`, a battle of a generation in PLAYED_GENS. Throws by
@@ -153,7 +154,7 @@ interface ReplayParts {
 export function replayOf(
   script: BattleScript,
   numbers: ReplayNumbers,
-  { id, teams, rows, hpNumbers, start, abilities }: ReplayParts,
+  { id, teams, rows, hpNumbers, start, held }: ReplayParts,
 ): Gen5Replay {
   const { chars } = numbers.font
   const room = blockRoom(numbers)
@@ -170,7 +171,7 @@ export function replayOf(
       return writtenMon(mon, { ot, salt, format, forms: numbers.forms, hp })
     })
   }
-  const actions = abilities ? withShownAbilities(writes.actions, abilities) : writes.actions
+  const actions = held ? withNamedAbilities(writes.actions, script.events, held) : writes.actions
   const blocks = blocksOf(actions, { table: numbers, room })
   const prints = blocks.some((block) => block.print !== undefined)
   return {

@@ -8,11 +8,11 @@ import { answerTo } from '../../live/answer'
 import type { PlayerPick } from '../../live/answer'
 import { NO_BATTLE, receive } from '../../live/battle'
 import type { LiveBattle } from '../../live/battle'
-import { ownStands } from '../../live/own-pick'
+import { ownStands, type StandingPick, standingPick } from '../../live/own-pick'
 import { goesOn } from '../../live/relay'
 import type { BattleValue, SentValue } from '../../live/relay'
 import type { Addon } from '../addon/page'
-import { OWN_LINE, SAID, STATE_SAID } from './live-said'
+import { PICK_LINES, SAID, STATE_SAID } from './live-said'
 
 /** How long the page waits for the Showdown tab's answer to a press. */
 export const ANSWER_WAIT_MS = 10_000
@@ -39,8 +39,8 @@ export interface LivePage {
   readonly pressed?: Pressed | undefined
   /** The Showdown tab's last answer when the open request came: a later one was to another press. */
   readonly heard?: number | undefined
-  /** The request that a pick among Showdown's own buttons answers (#247). */
-  readonly own?: number | undefined
+  /** A pick that stands on Showdown, such as one among its own buttons (#247). */
+  readonly own?: StandingPick | undefined
 }
 
 const JOINED: LivePage = { joined: true, played: '', battle: NO_BATTLE }
@@ -91,7 +91,7 @@ export function follow(
   if (!goesOn(page.played, battle.log)) return stay(SAID.apart)
   const sentence = endedIn(battle.log)
   const ended = sentence !== undefined
-  const { own } = value
+  const own = standingPick(value)
   const next: LivePage = { joined: true, played: battle.log, battle, sentence, ended, own }
   return { page: carried(page, next, sent), leave: ended }
 }
@@ -180,8 +180,11 @@ export function answerOf(
 export function answerLine(page: LivePage, sent: SentValue | undefined, now: number): string {
   const answer = answerOf(page, sent, now)
   if (answer !== undefined) return answer
-  if (ownStands(page.own, page.battle.request?.rqid, page.pressed?.rqid)) return OWN_LINE
   const kind = page.battle.request?.requestType
+  // No lead is picked on this page, so no pick here replaces the one made there.
+  const { own } = page
+  if (own && ownStands(own.request, page.battle.request?.rqid, page.pressed?.rqid))
+    return PICK_LINES[own.place][kind === 'team' ? 'waits' : 'menu']
   if (kind === 'wait') return SAID.reasons.wait
   return kind === 'team' ? SAID.leadInShowdown : ''
 }

@@ -35,6 +35,13 @@ export async function blueMoves(battle: RoomBattle): Promise<void> {
   battle.turn.from = Date.now()
 }
 
+/** Blue's pick for a turn whose log has to show Red's: a switch, since a move of Blue's could knock
+ * Red's Pokémon out before it moved (#270). */
+export async function blueSwitches(battle: RoomBattle): Promise<void> {
+  await battle.friend.switchOut()
+  battle.turn.from = Date.now()
+}
+
 /** How many menus the page closed so far, by the mark that ends each close. */
 const closes = async ({ game }: RoomBattle) =>
   (await hook(game).runReport()).marks.filter(({ name }) => name === 'reopened').length

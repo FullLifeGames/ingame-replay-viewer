@@ -16,6 +16,9 @@ export interface ServerCommand {
   message?: number
   sound?: number
   bytes?: number[]
+  /** The ability that the Pokémon of a pop-up's command must hold, where the line of the log names
+   * none (live-abilities.ts). The game's command does not carry it. */
+  ability?: number
 }
 
 /** Whether `command`, whose first argument is a Pokémon's mon ID, is the faint or the leave of that

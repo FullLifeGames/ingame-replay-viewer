@@ -52,7 +52,7 @@ import { FALLBACK_CLASS } from '../src/gen5/trainer-class.ts'
 import { trainerRoute } from '../src/gen5/trainer-route.ts'
 import { moveLineIndex } from './gen5-bw2-text.ts'
 import { JUMP_ROW } from './gen5-derived-jump.ts'
-import { MOVES_ROW } from './gen5-derived-moves.ts'
+import { MON_ROWS } from './gen5-derived-moves.ts'
 import { SCENERY_ROW } from './gen5-derived-scenery.ts'
 import { partyAndHpRefs } from './gen5-derived-refs.ts'
 import { turnCheckParts } from './gen5-derived-turn-check.ts'
@@ -227,7 +227,7 @@ export const DERIVED: readonly Derivation[] = [
   },
   JUMP_ROW,
   SCENERY_ROW,
-  MOVES_ROW,
+  ...MON_ROWS,
   {
     name: 'openMenu(MENU_NUMBERS)',
     functions: ['openMenu', 'fillPositions', 'closeMenu', 'reopenable'].map((name) =>

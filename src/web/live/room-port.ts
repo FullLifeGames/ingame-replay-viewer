@@ -8,15 +8,20 @@
 // when the game shall take the keys. It says `ended` once the battle has its win or tie, for a page
 // that has not joined it (#260). The page says `back` when the player presses "Back to
 // Showdown's view", and `close` when the player presses "Close the game", which stands there once
-// the game played the battle to its end or stopped, or catches up with a battle that is over. From the port's arrival on it says `waiting`
-// while it has nothing for the player to do or read, and `show` once it has (room-waits.ts). For a
-// game of two screens (#257) the add-on says where Showdown's own buttons stand, `under` the scene
-// or `inside` it, and the page says which screens it shows, `top` or `both` (room-views.ts). It says
-// too where the player wants both to stand, `side` by side or `stacked`, or `auto` for no choice,
-// and the add-on answers with where they stand: `beside` each other on the scene, or `over` the
-// buttons' place. An add-on that never says it knows nothing of the choice. Each end
-// calls `hearWords` before the store's `connect`, which starts the port, and leaves out a word that
-// its build does not know.
+// the game played the battle to its end or stopped, or catches up with a battle that is over. From
+// the port's arrival on it says `waiting` while it has nothing for the player to do or read, and
+// `show` once it has (room-waits.ts). For a game of two screens (#257) the add-on says where
+// Showdown's own buttons stand, `under` the scene or `inside` it, and the page says which screens
+// it shows, `top` or `both` (room-views.ts). Before an answer to that, the page says the add-on's
+// own word again, which tells the answer from a press of the player's (#270). It says too where the
+// player wants both to stand, `side` by side or `stacked`, or `auto` for no choice, and the add-on
+// answers with where they stand: `beside` each other on the scene, or `over` the buttons' place. An
+// add-on that never says it knows nothing of the choice. For both games (#268) the page says the
+// size that the player wants, `larger` or `smaller`, and the add-on answers what became of it: the
+// frame has `grown`, it `grows` at a `larger`, or it stays `fixed`. An add-on that never answers
+// knows no larger frame.
+// Each end calls `hearWords` before the store's `connect`, which starts the port, and leaves out a
+// word that its build does not know.
 import { isRecord } from '../../live/relay.ts'
 import type { Port } from '../addon/port-store'
 
@@ -53,6 +58,17 @@ export type StandChoice = Exclude<StandWord, 'auto'>
 /** Where both screens stand: beside each other on the scene, or over the buttons' place too. */
 const STANDS = ['beside', 'over'] as const
 
+/** The size that the player wants: larger than Showdown's own picture where the room has the place,
+ * or as large as that. */
+const SIZE_WORDS = ['larger', 'smaller'] as const
+
+export type SizeWord = (typeof SIZE_WORDS)[number]
+
+/** What became of it: the frame stands larger now, it could, or the room has no place for it. */
+const GROWTH = ['grown', 'grows', 'fixed'] as const
+
+export type GrowthWord = (typeof GROWTH)[number]
+
 /** Whether `word` is one of `words`, for the type. */
 const among =
   <Word extends string>(words: readonly Word[]) =>
@@ -63,9 +79,19 @@ export const isButtons = among(BUTTONS)
 export const isView = among(VIEW_WORDS)
 export const isStandWord = among(STAND_WORDS)
 export const isStand = among(STANDS)
+export const isSizeWord = among(SIZE_WORDS)
+export const isGrowth = among(GROWTH)
 
 /** What the add-on says to the page. */
-export const TO_PAGE = ['shown', 'hidden', 'focus', 'ended', ...BUTTONS, ...STANDS] as const
+export const TO_PAGE = [
+  'shown',
+  'hidden',
+  'focus',
+  'ended',
+  ...BUTTONS,
+  ...STANDS,
+  ...GROWTH,
+] as const
 
 export type ToPage = (typeof TO_PAGE)[number]
 
@@ -75,8 +101,10 @@ export const TO_SHOWDOWN = [
   'close',
   'waiting',
   'show',
+  ...BUTTONS,
   ...VIEW_WORDS,
   ...STAND_WORDS,
+  ...SIZE_WORDS,
 ] as const
 
 type RoomWord = ToPage | (typeof TO_SHOWDOWN)[number]

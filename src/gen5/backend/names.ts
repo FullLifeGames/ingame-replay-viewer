@@ -1,9 +1,9 @@
 // The maps from Showdown's names to Black 2's numbers (#106). In Gen 5 the game
 // numbers its species, moves, items and abilities as @pkmn's dex does, so a name maps through
 // @pkmn's Gen 5 data; scripts/gen5-names-real.test.ts holds each number to pokebw2's constant of
-// the same name under CI. Natures go by name (@pkmn numbers them in another order than the game),
-// from the generated list, and a forme's form from the generated table. Pure: no number of the
-// game is held here.
+// the same name under CI. Natures and types go by name (@pkmn numbers the natures in another
+// order than the game and the types not at all), from the generated lists, and a forme's form from
+// the generated table. Pure: no number of the game is held here.
 import {
   type Generation,
   Generations,
@@ -11,6 +11,7 @@ import {
   type Move,
   type Nature,
   type Specie,
+  type TypeName,
 } from '@pkmn/data'
 import { Dex } from '@pkmn/dex'
 
@@ -180,14 +181,20 @@ export function gameName(kind: NameKind, name: string): string {
 /** @pkmn's entry of a nature, for the stats it raises and lowers. */
 export const natureEntry = (name: string): Nature => need(gen5.natures.get(name), 'nature', name)
 
-/** A nature's number in the generated list, by its constant NATURE_<name>. */
-export function gen5Nature(natures: PkmNumbers['natures'], name: string): number {
-  const nature = natureEntry(name)
-  const constant = `NATURE_${squashed(nature.name)}`
-  const found = natures[constant]
-  if (found === undefined) throw new Error(`the list of natures has no ${constant}`)
+/** The number of a generated list, `what`, under `constant`; throws by name on none. */
+function listed(list: Readonly<Record<string, number>>, constant: string, what: string): number {
+  const found = list[constant]
+  if (found === undefined) throw new Error(`the list of ${what} has no ${constant}`)
   return found
 }
+
+/** A nature's number in the generated list, by its constant NATURE_<name>. */
+export const gen5Nature = (natures: PkmNumbers['natures'], name: string): number =>
+  listed(natures, `NATURE_${squashed(natureEntry(name).name)}`, 'natures')
+
+/** A type's number in the generated list, by its constant TYPE_<name>: @pkmn numbers no type. */
+export const gen5Type = (types: PkmNumbers['types'], name: TypeName): number =>
+  listed(types, `TYPE_${squashed(name)}`, 'types')
 
 /** The party format's gender for the battle script's; a member with none is genderless. */
 export function pkmGender(gender: TeamMember['gender']): PkmGender {

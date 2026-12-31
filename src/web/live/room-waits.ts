@@ -3,12 +3,22 @@
 // the game file, a sentence, or the started game, which in a battle past turn 1 has to reach its turn
 // first (#260). The add-on may then clear Showdown's lead buttons
 // (../addon/room-view.ts), and covers them for nothing else. The live pages write their line for
-// the Showdown tab into #link, where a sentence is one to read.
+// the Showdown tab into #link, where a sentence is one to read, but for the one that names the
+// page's own reading.
+import { SAID } from '../practice/live-said.ts'
 import { sayWord } from './room-port.ts'
+import { roomWords } from './room-words.ts'
 import type { Port } from '../addon/port-store.ts'
 import type { Note } from './room-note.ts'
 
-const spoken = (): boolean => (document.getElementById('link')?.textContent ?? '').trim() !== ''
+/** The line while the page reads the battle it just asked for: its own work, with nothing for the
+ * player to read, so the word stays `waiting` (#270). */
+const READING = roomWords(SAID.noBattle)
+
+function spoken(): boolean {
+  const line = (document.getElementById('link')?.textContent ?? '').trim()
+  return line !== '' && line !== READING
+}
 
 /** What a look at the game found. */
 interface Looked {

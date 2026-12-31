@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import { rejoinOf, relayed } from './follow'
-import { judged, ownPicked, ownRequest, ownStands, undoneRequest } from './own-pick'
+import {
+  gamePicked,
+  judged,
+  ownPicked,
+  ownRequest,
+  ownStands,
+  standingPick,
+  undoneRequest,
+} from './own-pick'
 import { battleValue, type Relay } from './relay'
 import { after, inRoom, JOIN, MOVE, requestLine, TURN } from './testing'
 
@@ -9,6 +17,8 @@ import { after, inRoom, JOIN, MOVE, requestLine, TURN } from './testing'
 const open = () => after(inRoom(JOIN), inRoom(MOVE))
 const picked = () => ownPicked(open(), 'picked')
 const then = (relay: Relay, ...texts: string[]) => texts.reduce(relayed, relay)
+/** The game's pick as the add-on sends it. */
+const GAME = '/choose move 1|7'
 const NEXT = requestLine({ active: [{ moves: [] }] }).replace('"rqid":7', '"rqid":9')
 
 describe('a pick the player made among Showdown’s own buttons', () => {
@@ -77,7 +87,9 @@ describe('a pick the player made among Showdown’s own buttons', () => {
     const relay = picked()
     expect(ownPicked(relay, 'picked')).toBe(relay)
     const none = open()
-    expect(ownPicked(none, 'replaced')).toBe(none)
+    const game = gamePicked(none, GAME)
+    expect(gamePicked(game, GAME)).toBe(game)
+    expect(gamePicked(game, '/choose switch 3|7').game?.command).toBe('/choose switch 3|7')
     const twice = ownPicked(ownPicked(none, 'undone'), 'undone')
     expect(ownPicked(twice, 'undone')).toBe(twice)
     const waiting = after(inRoom(JOIN))
@@ -122,7 +134,7 @@ describe('a pick the player took back on Showdown', () => {
     const undone = ownPicked(picked(), 'undone')
     const again = ownPicked(undone, 'picked')
     expect([undoneRequest(again), ownRequest(again)]).toEqual([undefined, 7])
-    const game = ownPicked(undone, 'replaced')
+    const game = gamePicked(undone, GAME)
     expect([undoneRequest(game), ownRequest(game)]).toEqual([undefined, undefined])
   })
 
@@ -149,6 +161,8 @@ describe('what Showdown’s error says of the choice it holds', () => {
   it.each([
     ["[Invalid choice] Can't move: no such move", 'refused'],
     ['[Unavailable choice] Can’t switch', 'refused'],
+    ['[Invalid choice]', 'refused'],
+    ['[Unavailable choice]', 'refused'],
     ["[Invalid choice] Can't undo: it would leak", 'stands'],
     ["[Invalid choice] There's nothing to cancel", 'stands'],
     ['/foo is not a command', undefined],
@@ -167,5 +181,64 @@ describe('whether a page says that the player picked on Showdown', () => {
   it('leaves it once the game handed out a pick for that request', () => {
     expect(ownStands(7, 7, 7)).toBe(false)
     expect(ownStands(9, 9, 7)).toBe(true)
+  })
+})
+
+// After a reload the add-on has no note of the pick; the server says at the join that it holds one.
+describe('a pick that the server holds at the join (#270)', () => {
+  const standing = () => after(inRoom(JOIN), inRoom(`${MOVE}\n|sentchoice|move 1`))
+  const heldIn = (relay: Relay) => battleValue(relay)?.held
+
+  it('is told with its request alone', () => {
+    expect(battleValue(standing())).toMatchObject({ held: 7 })
+    expect(battleValue(standing())).not.toHaveProperty('own')
+    expect(battleValue(open())).not.toHaveProperty('held')
+  })
+
+  it('goes with a Cancel, and is back once Showdown refuses that', () => {
+    const undone = ownPicked(standing(), 'undone')
+    expect(battleValue(undone)).not.toHaveProperty('held')
+    expect(heldIn(then(undone, inRoom(CANT_UNDO)))).toBe(7)
+  })
+
+  // Scene: our page loads anew after a pick in the game, and the Showdown tab does not.
+  it('is told for the game’s pick that the add-on sent, with no part of its command', () => {
+    const game = gamePicked(open(), GAME)
+    expect(battleValue(game)).toMatchObject({ held: 7 })
+    expect(battleValue(game)).not.toHaveProperty('own')
+    expect(battleValue(game)).not.toHaveProperty('game')
+    const undone = ownPicked(game, 'undone')
+    expect(heldIn(undone)).toBeUndefined()
+    expect(heldIn(then(undone, inRoom(CANT_UNDO)))).toBe(7)
+    expect(heldIn(then(game, inRoom('|error|[Unavailable choice] No')))).toBeUndefined()
+    expect(heldIn(then(game, inRoom(TURN), inRoom(NEXT)))).toBeUndefined()
+    expect(battleValue(ownPicked(game, 'picked'))).toMatchObject({ own: 7 })
+    expect(heldIn(ownPicked(game, 'picked'))).toBeUndefined()
+  })
+
+  it('ends with a later pick, whose Cancel does not bring it back', () => {
+    expect(heldIn(ownPicked(standing(), 'picked'))).toBeUndefined()
+    const again = ownPicked(ownPicked(standing(), 'undone'), 'picked')
+    expect(heldIn(again)).toBeUndefined()
+    expect(heldIn(then(ownPicked(again, 'undone'), inRoom(CANT_UNDO)))).toBeUndefined()
+  })
+
+  it('ends with its refusal, the next request, a join without one and the battle', () => {
+    expect(heldIn(then(standing(), inRoom('|error|[Unavailable choice] No')))).toBeUndefined()
+    expect(heldIn(then(standing(), inRoom(TURN), inRoom(NEXT)))).toBeUndefined()
+    expect(heldIn(then(standing(), inRoom(JOIN), inRoom(MOVE)))).toBeUndefined()
+    expect(heldIn(then(standing(), inRoom('|\n|win|Alice')))).toBeUndefined()
+  })
+})
+
+describe('the pick that stands, as a page says it (#270)', () => {
+  it('names Showdown for one that the add-on saw go out there, first', () => {
+    expect(standingPick({ own: 7 })).toEqual({ request: 7, place: 'showdown' })
+    expect(standingPick({ own: 7, held: 7 })).toEqual({ request: 7, place: 'showdown' })
+  })
+
+  it('names no place for one that the server holds', () => {
+    expect(standingPick({ held: 7 })).toEqual({ request: 7, place: 'unknown' })
+    expect(standingPick({})).toBeUndefined()
   })
 })

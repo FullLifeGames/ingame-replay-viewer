@@ -30,10 +30,19 @@ describe('the button over the scene', () => {
     see(ROOM)
     follow(battle(1, { ended: true }))
     expect(page.button).toBeUndefined()
-    const random = 'battle-gen5randombattle-7'
+    const random = 'battle-gen5randomdoublesbattle-7'
     see(random)
     follow(battle(0, { room: random }))
     expect(page.button).toBeUndefined()
+  })
+
+  // Scene: the first turn of a Gen 5 Random Battle, which has no Team Preview (#269).
+  it('shows for a Gen 5 Random Battle', () => {
+    const { follow, see, page } = tab()
+    const room = 'battle-gen5randombattle-7'
+    see(room)
+    follow(battle(1, { room }))
+    expect(page.button?.text).toBe('Play in Black 2')
   })
 
   it('goes with its room', () => {
