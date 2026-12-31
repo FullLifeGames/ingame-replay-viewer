@@ -15,8 +15,9 @@ import { BLACK2_WAY, PICK_WAITS, SENT_LINE, UNDONE_LINE } from './live-words.ts'
 interface Requests {
   readonly open: number | undefined
   readonly handed: number | undefined
-  /** Whether the open request is Team Preview's: no lead is picked in the game. */
-  readonly lead: boolean
+  /** Whether no pick in the game can replace one on Showdown: at Team Preview, where no lead is
+   * picked in it, and before the game has its file. */
+  readonly waitsOnly: boolean
   /** Why the game is not at the battle yet, or nothing once it is. */
   readonly way?: PickWay | undefined
 }
@@ -96,13 +97,13 @@ export class AboveGame {
   }
 
   private line(): string {
-    const { open, handed, lead, way } = this.requests()
+    const { open, handed, waitsOnly, way } = this.requests()
     const { undoneRequest: undone } = this
     if (undone !== undefined && undone === open && undone === handed) return UNDONE_LINE
     if (this.wasSent) return SENT_LINE
     if (ownStands(this.ownRequest, open, handed)) {
       if (way) return BLACK2_WAY[this.ownPlace][way]
-      return PICK_LINES[this.ownPlace][lead ? 'waits' : 'menu']
+      return PICK_LINES[this.ownPlace][waitsOnly ? 'waits' : 'menu']
     }
     return this.standing ? PICK_WAITS : ''
   }

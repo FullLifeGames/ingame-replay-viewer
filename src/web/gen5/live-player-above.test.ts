@@ -316,6 +316,24 @@ describe('livePlayer after a Cancel on Showdown', () => {
   })
 })
 
+// Scene: a reload with a pick standing on a browser that keeps no game file: the page asks for it,
+// and no game is there to pick in.
+describe('livePlayer with a pick standing before it has the game file', () => {
+  it('offers no pick in the game, and says that Black 2 starts once it has the file', async () => {
+    const page = livePage(NUMBERS, ROOM_ID, ADDRESSES)
+    await page.live.load()
+    page.feed()
+    page.preview()
+    const request = () => page.game.live.p1.request?.rqid
+    page.live.own(request(), 'unknown')
+    expect(page.line()).toBe(HELD_WAITS)
+    page.live.own(request())
+    expect(page.line()).toBe(OWN_WAITS)
+    page.live.picked(() => undefined)
+    expect(page.line()).toBe('You picked on Showdown. Black 2 is starting.')
+  })
+})
+
 // Scene: the lead was picked on Showdown, then the page was reloaded at Team Preview. No lead is
 // picked in the game, so the line offers none (#270).
 describe('livePlayer after a lead picked on Showdown', () => {
