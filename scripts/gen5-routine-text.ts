@@ -10,24 +10,24 @@ export const PROC_FUNCTIONS = {
 
 export type ProcRole = keyof typeof PROC_FUNCTIONS
 
-/** Each proc function's byte offset in the code, from `nm` on the object. */
-export function procOffsets(nm: string): Record<ProcRole, number> {
-  const code = new Map<string, number>()
+/** The scenery's one function that the game calls, in rom/gen5/scenery.c (#273). */
+export const SCENERY_FUNCTION = 'Scenery_Run'
+
+/** The byte offset of the function `name` in the code, from `nm` on the object. */
+export function functionOffset(nm: string, name: string): number {
   for (const line of nm.split('\n')) {
-    const [, value, name] = /^([0-9a-f]+) [Tt] (\S+)$/.exec(line.trim()) ?? []
-    if (value !== undefined && name !== undefined) code.set(name, parseInt(value, 16) & ~1)
+    const [, value, found] = /^([0-9a-f]+) [Tt] (\S+)$/.exec(line.trim()) ?? []
+    if (value !== undefined && found === name) return parseInt(value, 16) & ~1
   }
-  const offset = (name: string) => {
-    const found = code.get(name)
-    if (found === undefined) throw new Error(`the compiler's symbols hold no function ${name}`)
-    return found
-  }
-  return {
-    init: offset(PROC_FUNCTIONS.init),
-    main: offset(PROC_FUNCTIONS.main),
-    exit: offset(PROC_FUNCTIONS.exit),
-  }
+  throw new Error(`the compiler's symbols hold no function ${name}`)
 }
+
+/** Each proc function's byte offset in the code, from `nm` on the object. */
+export const procOffsets = (nm: string): Record<ProcRole, number> => ({
+  init: functionOffset(nm, PROC_FUNCTIONS.init),
+  main: functionOffset(nm, PROC_FUNCTIONS.main),
+  exit: functionOffset(nm, PROC_FUNCTIONS.exit),
+})
 
 /** Throws unless `readelf -r` reports no relocation. */
 export function refuseRelocations(readelf: string): void {

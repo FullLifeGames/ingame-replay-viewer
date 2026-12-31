@@ -12,7 +12,8 @@ import { SKIP } from '../../gen5/jump.fixtures'
 import { MENU_NUMBERS } from '../../gen5/menu.fixtures'
 import { pkmFormat } from '../../gen5/pkm-members'
 import { battleWords, memoryOf, procActionAt, SERVER_STEP } from './live-battle-testing'
-import { type LiveDeps, livePlayer } from './live-player'
+import { type LiveDeps, livePlayer } from './live-hook'
+import { sceneryOption } from './scenery-option'
 import type { NotShownList } from '../not-shown-parts'
 
 const LAYOUTS = { ...ENTRY.layouts, ...pkmFormat(REPLAY_NUMBERS).pkm.layouts }
@@ -119,10 +120,19 @@ function pageLines() {
   return { deps, said, listed, covered, line: () => shown, halts: () => halted }
 }
 
+/** A browser's storage over a map, for an option of the page's. */
+export function memoryStore() {
+  const items = new Map<string, string>()
+  return () => ({
+    getItem: (key: string) => items.get(key) ?? null,
+    setItem: (key: string, value: string) => void items.set(key, value),
+  })
+}
+
 /** What a spec sets beside the numbers: the page's option for the disc, and the battle's teams and
  * format. */
 interface PageOptions extends Partial<
-  Pick<LiveDeps, 'disc' | 'words' | 'picksElsewhere' | 'kept' | 'asksFile'>
+  Pick<LiveDeps, 'disc' | 'words' | 'picksElsewhere' | 'kept' | 'asksFile' | 'scenery'>
 > {
   readonly teams?: Readonly<Record<'p1' | 'p2', ReturnType<typeof setOf>[]>>
   readonly format?: string
@@ -136,6 +146,7 @@ export function livePage(
   addresses: LiveAddresses,
   { disc = () => 'shown', kept, teams = LIVE_TEAMS, format, ...own }: PageOptions = {},
 ) {
+  const scenery = sceneryOption(memoryStore())
   const { adapters, adapter, actions } = addresses
   const { hook, plans, end, atPick, reach } = fakeHook()
   const chosen: LiveChoice[] = []
@@ -154,6 +165,7 @@ export function livePage(
       chosen.push(choice)
     },
     disc,
+    scenery,
     ...own,
     kept,
   })

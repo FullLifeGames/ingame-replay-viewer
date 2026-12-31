@@ -8,14 +8,18 @@ import type { Protocol } from '@pkmn/protocol'
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import { menuActions } from '../../gen5/jump-run.ts'
 import { menuMoves } from '../../gen5/live-moves.ts'
-import { closeRun, holdRun, roundRun } from '../../gen5/live-plan.ts'
+import { closeRun, holdRun, roundRun, sceneryRun } from '../../gen5/live-plan.ts'
 import { menuOf } from '../../gen5/live-round.ts'
 import { answerAt, readPicks } from '../../gen5/menu.ts'
 import { playerAdapter } from '../../gen5/replay-run.ts'
+import { scenerySteps } from '../../gen5/scenery.ts'
 import { boxed, type LiveDeps } from './live-deps.ts'
+import type { DiscChoice } from './disc-option.ts'
 import type { LiveFollow } from './live-follow.ts'
+import type { Files } from './live-load.ts'
 import { LiveMons } from './live-mons.ts'
 import type { Running } from './live-progress.ts'
+import type { SceneryDue } from './live-scenery.ts'
 
 /** The near client at the battle's first menu, and whether the page closes that menu at once. */
 interface AtFirstMenu {
@@ -28,6 +32,8 @@ export class LiveRuns {
   adapter = 0
   /** The client's actions, once the entry ended. */
   private actions = 0
+  /** The near client, once the entry ended. */
+  private client = 0
   private readonly mons: LiveMons
   private readonly battle: LiveFollow
   private readonly deps: Pick<LiveDeps, 'read' | 'mainRam' | 'words'>
@@ -42,6 +48,7 @@ export class LiveRuns {
    * actions `client` points at; `closes` has the page close that menu at once. */
   hold(numbers: Bw2Numbers, entry: Running, { client, closes }: AtFirstMenu): Running {
     const read32 = (address: number) => this.deps.read(address, 4)
+    this.client = client
     this.adapter = playerAdapter(numbers, read32)
     this.actions = menuActions(numbers, client, read32)
     const { request, log, copies = [] } = entry
@@ -85,6 +92,19 @@ export class LiveRuns {
     const round = { print, blocks: [], menu: menuOf(request), fill }
     const plan = roundRun(numbers, this.adapter, round)
     return { kind: 'round', plan, request, log: this.battle.battle.log }
+  }
+
+  /** The change of the scenery that is `due`: at an open menu, which then waits for its pick as
+   * before, else with the client idle. */
+  scenery({ numbers, routine }: Files, due: SceneryDue, disc: DiscChoice): Running {
+    const { background, open } = due
+    const [style, client, adapter] = [this.battle.style(), this.client, this.adapter]
+    const change = { adapter, client, style, background, disc }
+    const steps = scenerySteps(numbers, routine.scenery, change)
+    const plan = sceneryRun(numbers, adapter, steps, open !== undefined)
+    if (open) return { kind: 'scenery', plan, request: open.request, log: open.log }
+    const { log } = this.battle.battle
+    return { kind: 'scenery', plan, log, quiet: this.battle.settled }
   }
 
   /** A menu closed: the client's actions stand where its answer points. */

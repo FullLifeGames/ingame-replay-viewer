@@ -108,6 +108,9 @@ export const NOT_DERIVED: Readonly<Record<string, string>> = {
   'src/gen5/live-plan.ts roundRun':
     'blockSteps, refusalBlocks and openMenu at the adapter that the run reads: the replayPlan ' +
     'and openMenu rows run them',
+  'src/gen5/live-plan.ts sceneryRun':
+    'the steps of scenerySteps that it is handed, and the answered check at the adapter that the ' +
+    'run reads: the scenerySteps and replayPlan rows run them',
   'src/gen5/replay-plan.ts replayEntry':
     "directEntry on the replay's sealed parties: the directEntry row runs the plan, and the " +
     'sealing gives bytes, which the check leaves out',
@@ -129,6 +132,10 @@ export const NOT_DERIVED: Readonly<Record<string, string>> = {
     'firstRun or directEntry with the parties it is handed: the rows of both run them',
   'scripts/gen5-moment-plan.ts momentSteps':
     "menuSteps and blockSteps on a moment's commands: the replayPlan row runs both",
+  'scripts/gen5-scenery-plan.ts changeRun':
+    'scenerySteps between two marks: the scenerySteps row runs it',
+  'scripts/gen5-scenery-plan.ts lastPickSteps':
+    'the answered check at the adapter that the run reads: the replayPlan row runs it',
   'scripts/gen5-moment-session.ts watchOf':
     "battleRefs' watch and the server's and front Pokémon's words behind the run's readings; no " +
     'spec runs it on a fixture, so no tracked number derives from it',

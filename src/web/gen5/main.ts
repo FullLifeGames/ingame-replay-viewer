@@ -34,6 +34,7 @@ import { wireControls } from './controls.ts'
 import { cover } from './cover.ts'
 import { coverView } from './cover-view.ts'
 import { discOption } from './disc-option.ts'
+import { sceneryOption } from './scenery-option.ts'
 import { dumpHeader } from './dump-header.ts'
 import { emulatorStart } from './emulator-start.ts'
 import { fixClock, wrapRuntime } from './core-runtime.ts'
@@ -44,7 +45,7 @@ import { gameSound, sharedSound } from './jump-sound.ts'
 import { firstKept } from '../live/first-kept.ts'
 import { wordsHere } from '../live/room-words.ts'
 import { livePanel } from './live-panel.ts'
-import { livePlayer } from './live-player.ts'
+import { livePlayer } from './live-hook.ts'
 import { notShownList } from '../not-shown-parts.ts'
 import { notShownRows } from './not-shown.ts'
 import { growNotShown, showEnd, showNotShown, showPanel } from './not-shown-view.ts'
@@ -225,6 +226,7 @@ const live =
     notShown: growNotShown,
     chose: panel.chose,
     disc: disc.read,
+    scenery: sceneryOption(() => localStorage),
     asksFile: room !== undefined,
     words,
     picksElsewhere: () => room?.picksElsewhere() === true,

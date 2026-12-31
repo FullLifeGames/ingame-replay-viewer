@@ -3,6 +3,7 @@
 // build/gen5/bw2.json into named values, and this module lays them out as the block's bytes.
 // rom/gen5/routine.c declares the same members in the same order; a spec holds the two equal, and
 // no third place names them.
+import type { SceneryBuild } from './scenery-order.ts'
 
 /** The block's members, one 32-bit word each, in the order of the C struct `OrderBlock`. */
 export const ORDER_MEMBERS = [
@@ -57,12 +58,16 @@ export function orderOffset(member: OrderMember): number {
   return ORDER_MEMBERS.indexOf(member) * WORD
 }
 
-/** The block's bytes, little-endian, from one value per member; a missing or unknown name throws. */
-export function orderBytes(values: Readonly<Record<string, number>>): number[] {
-  const known = new Set<string>(ORDER_MEMBERS)
+/** The bytes of a block of `members`, little-endian, from one value per member; a missing or
+ * unknown name throws. The scenery's routine (scenery-order.ts) has a list of its own. */
+export function orderBytes(
+  members: readonly string[],
+  values: Readonly<Record<string, number>>,
+): number[] {
+  const known = new Set<string>(members)
   const unknown = Object.keys(values).filter((name) => !known.has(name))
   if (unknown.length > 0) throw new RangeError(`no order member ${unknown.join(', ')}`)
-  return ORDER_MEMBERS.flatMap((name) => {
+  return members.flatMap((name) => {
     const value = values[name]
     if (value === undefined) throw new RangeError(`no value for the order member ${name}`)
     if (!Number.isInteger(value) || value < WORD_MIN || value >= WORD_END) {
@@ -87,4 +92,6 @@ export interface RoutineBuild {
   flags: string[]
   /** The SHA-256 of the bytes, in hex. */
   sha256: string
+  /** The routine that changes the scenery in a running battle, built with the same flags (#273). */
+  scenery: SceneryBuild
 }

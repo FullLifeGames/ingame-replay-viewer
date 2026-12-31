@@ -10,6 +10,7 @@ import type { RoutineBuild } from '../../gen5/routine-order.ts'
 import type { DiscChoice } from './disc-option.ts'
 import type { LiveFollow } from './live-follow.ts'
 import type { Running } from './live-progress.ts'
+import type { LiveScenery } from './live-scenery.ts'
 import { LIVE_LOADING, LIVE_STARTING, LIVE_WAITING, loadFailedLine, NO_DUMP } from './live-words.ts'
 
 export interface Files {
@@ -43,9 +44,11 @@ export class LiveLoad {
   private launch: (() => void) | undefined
   private stage: Stage = 'unread'
   private readonly deps: LoadDeps
+  private readonly scenery: LiveScenery
 
-  constructor(deps: LoadDeps) {
+  constructor(deps: LoadDeps, scenery: LiveScenery) {
     this.deps = deps
+    this.scenery = scenery
   }
 
   /** Fetches the build files; the sentence why the page cannot play when they did not load. */
@@ -77,7 +80,8 @@ export class LiveLoad {
     const { replay, first } = follow
     this.heard(stageOf(follow))
     if (files === undefined || replay === undefined || launch === undefined) return undefined
-    const { plan } = entryRun(replay, files.numbers, files.routine, { disc: this.deps.disc() })
+    const chosen = this.scenery.entry(replay)
+    const { plan } = entryRun(chosen, files.numbers, files.routine, { disc: this.deps.disc() })
     // Its first menu asks the battle's first request, however far the battle is by now.
     return { kind: 'entry', plan, log: '', ...first }
   }

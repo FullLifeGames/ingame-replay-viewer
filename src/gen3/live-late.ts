@@ -14,7 +14,9 @@ import type { BattleState } from './jump/battle-state'
 import { readState } from './jump/state'
 import { anythingAhead, SIDES } from './jump/visits'
 import { grow, type LivePart, type LiveStream } from './live'
+import { takeFormesBack } from './live-bench'
 import type { PosedScript } from './live-script'
+import { rowsOf } from './live-slots'
 import type { Instruction, Stream } from './stream/instructions'
 
 /** The first part of a battle past turn 1. */
@@ -42,14 +44,17 @@ const benchHp = (wanted: BattleState, held: BattleState): Instruction[] =>
     }),
   )
 
-/** `played` with a catch-up in place of what comes before its newest turn. */
+/** `played` with a catch-up in place of what comes before its newest turn, for the state there as
+ * `settle` leaves it. */
 function opened(
   { parties }: Pick<Stream, 'parties'>,
   played: readonly Instruction[],
+  settle: (state: BattleState) => void,
 ): readonly Instruction[] {
   const { at, turn } = newestTurn(played)
   if (turn <= 1) return played
   const state = readState({ parties, instructions: played }, at)
+  settle(state)
   const [intro, ...rest] = catchUp(state, anythingAhead(state))
   const mons = played.slice(0, at).filter(({ op }) => op === 'mon')
   const opening = [...(intro === undefined ? [] : [intro]), ...mons, ...rest]
@@ -69,8 +74,11 @@ export function lateLive(
 ): LatePart | undefined {
   // The game never gets the first request's own part.
   const whole = begun.whole.filter(({ op }) => op !== 'choose')
+  const settle = (state: BattleState) => {
+    if (request) takeFormesBack(state, request, rowsOf(begun.start, script).order)
+  }
   const part = grow({ ...begun, whole, bytes: new Uint8Array() }, script, request, {
-    opened: (played) => opened(begun.start.tables, played),
+    opened: (played) => opened(begun.start.tables, played, settle),
   })
   if (part === undefined) return undefined
   const { at, turn } = newestTurn(part.stream.whole)

@@ -1,4 +1,8 @@
-# rom/gen5: the direct entry's routine
+# rom/gen5: our routines in Black 2
+
+Two C files of ours, each built into code that the page writes into the game's memory: `routine.c` starts a battle, and `scenery.c` changes the scenery of a running one. Neither holds a number of the game.
+
+## The direct entry's routine
 
 `routine.c` is a small routine of our own for Black 2's direct battle start (#97). The page writes it into the game's memory while the game runs and queues it as one of the game's procs, in place of the boot screens (`docs/gen5-spike.md`, "Into a battle"). It has three functions, which the game's proc manager calls through a table:
 
@@ -6,7 +10,7 @@
 - main waits frame after frame until the stage is parked and the page has set the go word. Then it calls `GFL_BGSysEnableEngines`, which switches both displays on, reads the setup's track at `fieldSituation.bgm` and starts it with `GFL_SndBGMPlay`, replaces itself by the battle's proc through `GCTX_ProcMgrReplaceProc`, and sets its stage to gone. On a normal boot the boot screens switch the displays on, and the battle never does; the routine runs in their place, so it makes that call of the game's own.
 - exit frees nothing, since the battle keeps the game data and the setup.
 
-## The order block
+### The order block
 
 The page writes the order block beside the code and hands it to each function as the proc's param. It holds 17 words, in this order:
 
@@ -21,14 +25,46 @@ The page writes the order block beside the code and hands it to each function as
 
 `src/gen5/routine-order.ts` lists the same members in the same order, and `scripts/gen5-routine-source.test.ts` holds the two lists equal, the stages equal to `ROUTINE_STAGES`, and the file free of any `#include`.
 
-## What it never holds
+## The scenery's routine
 
-The file holds no address, offset, size or constant of the game, and it includes no header of pokebw2. Every one of those values reaches the routine at run time through the order block, which the page fills from `build/gen5/bw2.json`. The spec fails on any number in the C file at or above a small bound. The build refuses a relocation, so the routine holds no global and no address of its own, and it refuses an undefined symbol and a call into the compiler's library, so every call goes through a word of the block.
+`scenery.c` changes the backdrop, the ground and the light of a running battle (#273). The battle's client calls a function of the command it runs once a frame. The page puts `Scenery_Run` in that function's place, and the routine works through four stages:
+
+1. none: it starts the game's own fade of the backdrop and the ground to black.
+2. fading out: once black, it frees both, reads the background table as the game does at a battle's start, builds the new backdrop and ground, sets the light and starts the fade back. All of this happens in one frame.
+3. fading in: it waits for the fade's end.
+4. done: it has put the client's command, that command's step and the client's own step back.
+
+It returns FALSE in every frame, so the client takes no command as finished. An open menu goes on where it stood, and an idle client waits for its next command.
+
+A row of the table without a light gets the game's default light back, since a lit row before it leaves its colour behind. The film sets' rows and columns lie past the ends of the table's lists. The game reads them from there, and so does the routine.
+
+### The order block
+
+The page writes the block behind the code, at the end of the adapter's buffer for the server's commands, and writes its address into the client's step. The game hands each command a pointer to that step, so the code holds no address. The block holds 43 words, in this order:
+
+| Members                                                                                                                                             | Who writes them | What they hold                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ----------------------------------------------------------------------------------- |
+| `stage`                                                                                                                                             | the routine     | none, fading out, fading in or done                                                 |
+| `savedCmdProc`, `savedCmdSeq`, `savedMainSeq`                                                                                                       | the page        | what the client held, copied in the write that replaces it                          |
+| `cmdProcAt`, `mainSeqAt`                                                                                                                            | the page        | where two of the three go back; the third goes back through the pointer to the step |
+| `effectAt`, `stageOffset`, `fieldOffset`, `heapIdOffset`, `stageModelOffset`, `fieldModelOffset`                                                    | the page        | the effect work's pointer and the places the routine reads and writes behind it     |
+| `startFade`, `isFading`, `freeTexture`, `stageDelete`, `stageCreate`, `fieldDelete`, `fieldCreate`, `readFile`, `freeHeap`, `zoneLight`, `setLight` | the page        | the eleven functions' addresses, each with the Thumb bit                            |
+| `fadeTarget`, `heapTail`, `archive`                                                                                                                 | the page        | `BTLV_EFFECT_FADE_STAGE_FIELD`, `HEAPID_TAIL_BIT`, `ARCID_BATTLE_BG_DATA`           |
+| `rowSize`, `lightOffset`, `seasonalOffset`, `fieldIdsOffset`, `stageIdsOffset`                                                                      | the page        | the size of a row of the background table and the places of its members             |
+| `battleStyle`, `bgType`, `terrain`, `season`, `zoneId`, `hour`, `alternateFieldVariant`                                                             | the page        | the battle's style and the new background                                           |
+| `defaultLightXY`, `defaultLightZColor`, `litLightXY`, `litLightZ`                                                                                   | the page        | the default light, and the direction of a lit row's light                           |
+| `lightColors`                                                                                                                                       | the page        | the room for the zone's colours, behind the block                                   |
+
+`src/gen5/scenery-order.ts` lists the members and names the function behind each call. `scripts/gen5-routine-source.test.ts` holds this list, the stages and the calls equal to the C file's, as it does for the first routine.
+
+## What they never hold
+
+Each file holds no address, offset, size or constant of the game, and it includes no header of pokebw2. Every one of those values reaches the routine at run time through the order block, which the page fills from `build/gen5/bw2.json`. The spec fails on any number in a C file at or above a small bound. The build refuses a relocation, so a routine holds no global and no address of its own, and it refuses an undefined symbol and a call into the compiler's library, so every call goes through a word of the block.
 
 ## The build
 
-`node scripts/gen5-routine.ts` compiles the file with `arm-none-eabi-gcc` for the DS's main CPU (`-mcpu=arm946e-s`) in Thumb, as the game's own procs are, with `-Os`, freestanding with no header (`-ffreestanding -nostdinc`) and position-independent (`-fPIC`). It compiles twice and refuses a build whose two runs differ. It writes `build/gen5/routine.json`: the code's bytes, its size, each proc function's offset, the order list, the compiler's version and flags, and a hash of the bytes. The code came to 136 bytes. The page adds the Thumb bit to each function's address when it writes the proc table.
+`node scripts/gen5-routine.ts` compiles both files with `arm-none-eabi-gcc` for the DS's main CPU (`-mcpu=arm946e-s`) in Thumb, as the game's own procs are, with `-Os`, freestanding with no header (`-ffreestanding -nostdinc`) and position-independent (`-fPIC`). It compiles each twice and refuses a build whose two runs differ. It writes `build/gen5/routine.json`: the code's bytes, its size, each proc function's offset, the order list, the compiler's version and flags, and a hash of the bytes. The scenery's routine stands under the key `scenery` with its own bytes, size, order list and hash, and the offset of its function. The page refuses a file without that key and names this script. The code came to 136 bytes for the entry and 382 for the scenery. The page adds the Thumb bit to each function's address when it writes the proc table, and to the scenery's when it writes the client's command.
 
-CI has no ARM compiler and builds nothing; its specs check the C file and the tools' output as text.
+CI has no ARM compiler and builds nothing; its specs check the C files and the tools' output as text.
 
 The built bytes stay in `build/gen5/`, out of the tracked tree. ADR 0007 keeps the game unmodified, with our code in the emulator's memory alone; ADR 0002 keeps everything built from the game out of the repository.

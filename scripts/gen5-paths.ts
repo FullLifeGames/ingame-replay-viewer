@@ -34,8 +34,10 @@ export const GEN5_PATHS = {
   pokebw2: `${REPO}/.cache/gen5/pokebw2`,
   /** The numbers scripts/gen5-bw2.ts generates from it. */
   bw2Json: `${REPO}/build/gen5/bw2.json`,
-  /** The direct entry's routine: our C source, and what scripts/gen5-routine.ts builds from it. */
+  /** Our C sources, the direct entry's routine and the scenery's (#273), and what
+   * scripts/gen5-routine.ts builds from both. */
   routineSource: `${REPO}/rom/gen5/routine.c`,
+  scenerySource: `${REPO}/rom/gen5/scenery.c`,
   routineJson: `${REPO}/build/gen5/routine.json`,
   /** The test replays, as Showdown's replay JSON, that the moment script can play (#106). */
   replays: `${REPO}/test/fixtures/replays`,

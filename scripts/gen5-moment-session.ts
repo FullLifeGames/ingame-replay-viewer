@@ -8,7 +8,7 @@ import { basename } from 'node:path'
 import { chromium, type Page } from '@playwright/test'
 
 import { battleRefs } from '../src/gen5/battle-check.ts'
-import { checkedNumbers } from '../src/gen5/build-files.ts'
+import { checkedNumbers, routineOf } from '../src/gen5/build-files.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import type { Gen5Global, RunPlan } from '../src/gen5/hook.ts'
 import type { RamRef } from '../src/gen5/ram-check.ts'
@@ -30,9 +30,12 @@ export function readNumbers(): Bw2Numbers {
   return checkedNumbers(JSON.parse(readFileSync(GEN5_PATHS.bw2Json, 'utf8')), reader)
 }
 
-/** The direct entry's routine as scripts/gen5-routine.ts built it. */
-export const readRoutine = () =>
-  JSON.parse(readFileSync(GEN5_PATHS.routineJson, 'utf8')) as RoutineBuild
+/** Both routines as scripts/gen5-routine.ts built them, through the page's check of the file. */
+export function readRoutine(): RoutineBuild {
+  const got = routineOf(JSON.parse(readFileSync(GEN5_PATHS.routineJson, 'utf8')))
+  if ('problem' in got) throw new Error(got.problem)
+  return got.routine
+}
 
 const readPokebw2 = listedReader(GEN5_PATHS.pokebw2)
 

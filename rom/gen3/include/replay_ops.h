@@ -152,7 +152,7 @@ void Replay_TendMoveMenu(u32 battler);
 void Replay_StartVictoryMusic(u32 outcome);
 // Called by END: from the next frame the outro is gBattleMainFunc. positionsOut has
 // a bit for each REPLAY_POSITION_* whose battler is out.
-void Replay_StartOutro(u32 outcome, u32 positionsOut);
+void Replay_StartOutro(u32 outcome, u32 positionsOut, bool32 live);
 // For the outro, once the screen is black: the interpreter holds it or leaves the battle, as
 // Replay_Load's end says.
 void Replay_EndOutro(void);

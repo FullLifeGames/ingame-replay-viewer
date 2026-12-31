@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 
 import { asksRevival } from '../live/revival'
 import { chooseOf } from './live-choose'
-import { lastPp, NO_PP_SEEN, ppAfter } from './live-pp'
+import { beginLive, nextPart } from './live'
+import { countPp, lastPp, NO_PP_SEEN, ppAfter, ppNow } from './live-pp'
+import { LiveScripts } from './live-script'
 import { Gen9Game, setOf } from './live-sim-testing'
 import { NO_GIMMICK } from './stream/choose'
 import { moveOf, typeOf } from './tables/lookup'
@@ -121,6 +123,26 @@ it('opens the list for reviving for Revival Blessing (#231)', () => {
   })
 })
 
+// Scene: Dragonite uses Outrage against a Skarmory with Pressure, which takes 2 PP for the one use.
+it('opens a locked move against Pressure with the PP that Showdown has (#271)', () => {
+  const near = [setOf('Dragonite', ['Outrage'])]
+  const far = [{ ...setOf('Skarmory', ['Splash']), ability: 'Pressure' }]
+  const game = new Gen9Game({ p1: near, p2: far })
+  game.choose('team 1', 'team 1')
+  const scripts = new LiveScripts()
+  const scriptNow = () => {
+    const script = scripts.at(game.live.p1)
+    if (script === undefined) throw new Error('no script')
+    return script
+  }
+  const { stream } = beginLive(scriptNow(), requestOf(game) as Protocol.MoveRequest)
+  game.choose('move 1', 'move 1')
+  const locked = nextPart(stream, scriptNow(), requestOf(game))
+  const last = locked?.stream.whole.at(-1)
+
+  expect(last?.op === 'choose' && last.moves[0]).toMatchObject({ pp: 14, maxPp: 16 })
+})
+
 const DOUBLE_MOVES = ['Splash', 'Outrage', 'Hyper Beam', 'Psystrike']
 
 // Scene: Scizor and Blissey lead a double with Snorlax and Gengar behind them. The list's rows are
@@ -172,13 +194,27 @@ describe('CHOOSE for a place of a double (#251)', () => {
     expect(chooseOf(both({}), order, { picks })).toMatchObject(NO_GIMMICK)
   })
 
-  it('takes the last PP of the place’s own Pokémon for a move shown without them', () => {
-    const seen = ppAfter(NO_PP_SEEN, request, order)
-    const locked = both({}, { moves: [{ name: 'Outrage', id: 'outrage' }] })
+  it('takes off the last PP seen what the log spent since, for a move shown without them', () => {
     const last = request.active[1]?.moves[1]
     const pp = last !== undefined && 'pp' in last ? last.pp : 0
+    const move = moveOf('Outrage').number
+    const known = (spent: number) =>
+      countPp([{ slot: 0, index: 0, moves: ['outrage'] }], () => [spent], 9)
+    const seen = ppAfter(NO_PP_SEEN, known(1), request, order)
+    const locked = both({}, { moves: [{ name: 'Outrage', id: 'outrage' }] })
+    const asked = { pp: ppNow(seen, known(3)), picks: [moved] }
+
     expect(pp).toBeGreaterThan(0)
-    expect(chooseOf(locked, order, { seen, picks: [moved] })?.moves[0]?.pp).toBe(pp - 1)
+    expect(lastPp(seen, 0, move)?.pp).toBe(pp)
+    expect(chooseOf(locked, order, asked)?.moves[0]?.pp).toBe(pp - 2)
+  })
+
+  it('counts a locked move that no request showed from the log', () => {
+    const counted = countPp([{ slot: 0, index: 0, moves: ['outrage'] }], () => [2], 9)
+    const locked = both({}, { moves: [{ name: 'Outrage', id: 'outrage' }] })
+    const asked = { pp: ppNow(NO_PP_SEEN, counted), picks: [moved] }
+
+    expect(chooseOf(locked, order, asked)?.moves[0]).toMatchObject({ pp: 14, maxPp: 16 })
   })
 
   it('stands the right’s first move in for its recharge turn', () => {
@@ -191,7 +227,7 @@ describe('CHOOSE for a place of a double (#251)', () => {
     Object.assign(fallen.side.pokemon[0] ?? {}, { fainted: true })
     const gone = { ...fallen, active: [null, fallen.active[1]] } as unknown as Protocol.MoveRequest
     expect(chooseOf(gone, order)).toMatchObject({ position: 'nearRight', back: false })
-    expect(ppAfter(NO_PP_SEEN, gone, order).size).toBeGreaterThan(0)
+    expect(ppAfter(NO_PP_SEEN, new Map(), gone, order).size).toBeGreaterThan(0)
   })
 
   it('opens no menu once both places have their pick', () => {
@@ -242,8 +278,9 @@ describe('a move that the request names with its power (#252)', () => {
   })
 
   it('keeps their PP', () => {
-    const seen = ppAfter(NO_PP_SEEN, request, [0, 1])
-    for (const number of numbers) expect(lastPp(seen, 0, number)).toEqual({ pp: 32, maxPp: 32 })
+    const seen = ppAfter(NO_PP_SEEN, new Map(), request, [0, 1])
+    for (const number of numbers)
+      expect(lastPp(seen, 0, number)).toMatchObject({ pp: 32, maxPp: 32 })
   })
 
   it('opens a recharge turn whose first move is one of them', () => {

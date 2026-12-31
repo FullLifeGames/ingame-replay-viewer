@@ -2,7 +2,7 @@
 // around the frame of live-room-parent.ts: the start by itself, the picture's place, the keys, the
 // frame out of sight, and the file the browser keeps. It needs the dump and the module's outputs.
 // The start's wait and the pace of a hidden frame are printed, not asserted.
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 import { forgottenLine } from '../src/web/live/room-kept.ts'
 import { WASM_FILES } from '../src/web/wasm/files.ts'
@@ -110,10 +110,25 @@ async function watchWay({ game }: RoomPage): Promise<() => Promise<OnTheWay[]>> 
   return () => html.evaluate(() => (globalThis as unknown as WayScope).irvWay)
 }
 
+/** Lets the page look at its game at least each 20 ms, with a sound that counts as playing. The page
+ * looks twice a second, and on a machine with nothing else to do Emerald can reach the turn between
+ * two looks. A sound that the browser holds puts a call to click in the turn's place. */
+const lookClosely = (page: Page) =>
+  page.addInitScript(() => {
+    const scope = globalThis as unknown as {
+      setInterval(run: () => void, ms?: number): unknown
+      BaseAudioContext: { prototype: object }
+    }
+    const every = scope.setInterval.bind(scope)
+    scope.setInterval = (run, ms = 0) => every(run, Math.min(ms, 20))
+    Object.defineProperty(scope.BaseAudioContext.prototype, 'state', { get: () => 'running' })
+  })
+
 // Scene: the player reloaded Showdown in turn 5 (#260).
 test('says in the bar that Emerald catches up while the game goes to the turn', async ({
   page,
 }) => {
+  await lookClosely(page)
   const room = await openEmerald(page, showdown.origin)
   await pickDump(room)
   const way = await watchWay(room)
@@ -125,11 +140,10 @@ test('says in the bar that Emerald catches up while the game goes to the turn', 
       'Going to turn 5',
       "Emerald is catching up. Pick on Showdown's buttons meanwhile.",
     ])
-  // A browser that holds the sound asks for a click in the turn's place, on the way too, so the
-  // note cannot tell when the game stands at the turn. The bar's line can.
   await expect(room.game.locator('#status')).toHaveText('Emerald plays your battle.', {
     timeout: 120_000,
   })
+  await expect(note(room)).toBeHidden()
   expect(room.faults).toEqual([])
 })
 

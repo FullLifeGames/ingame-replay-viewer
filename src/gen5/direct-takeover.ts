@@ -75,7 +75,7 @@ function windowChecks(entry: EntryNumbers): RamCheck[] {
 
 /** The block as the page writes it: the routine's own words at 0, and every number it calls with. */
 function blockBytes(entry: EntryNumbers, layout: RoutineLayout): number[] {
-  return orderBytes({
+  return orderBytes(ORDER_MEMBERS, {
     stage: ROUTINE_STAGES.none,
     go: 0,
     gameData: 0,

@@ -12,9 +12,9 @@
 // forme (#140), a move's switch, the abilities at a move's no-effect check, the moves whose type the
 // server sets in battle, the moves Sticky Hold takes out and the move line's rule (#142), the
 // player's answer to a menu (#175), the places of the stage that hide a film set's disc (#182), the
-// client's switch to the game's own skip (#223), each
-// species' growth rate with the experience of each rate by level (#199), and what the turn check of
-// the conditions carries (#202).
+// client's switch to the game's own skip (#223), the places, functions and lights of the change of
+// the scenery (#273), each species' growth rate with the experience of each rate by level (#199),
+// and what the turn check of the conditions carries (#202).
 // Each key is the part one reader makes and one consumer takes whole, with its own type and
 // fixture. So StrBuf and CHAR_EOM stand twice, under entry for the names the direct entry writes
 // and under textBox for the lines the text box prints, both read from the same source;
@@ -71,6 +71,7 @@ import { TEXT_BOX_SOURCES, textBoxNumbers } from './gen5-bw2-textbox.ts'
 import { STAGE_SOURCES, stageNumbers } from './gen5-bw2-stage.ts'
 import { TURN_CHECK_SOURCES, turnCheck } from './gen5-bw2-turn-check.ts'
 import { SAVE_TRAINER, saveTrainer } from './gen5-bw2-trainer.ts'
+import { SCENERY_SOURCES, sceneryNumbers } from './gen5-bw2-scenery.ts'
 import { SKIP_SOURCES, skipNumbers } from './gen5-bw2-skip.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
@@ -206,6 +207,7 @@ const SOURCES = {
   ...GAUGE_SOURCES,
   ...STAGE_SOURCES,
   ...SKIP_SOURCES,
+  ...SCENERY_SOURCES,
   ...ACTION_SOURCES,
 }
 
@@ -243,6 +245,7 @@ const viewNumbers = (sources: Sources) => ({
   gauge: gaugeNumbers(sources),
   stage: stageNumbers(sources),
   skip: skipNumbers(sources),
+  scenery: sceneryNumbers(sources),
 })
 
 /** The effects' numbers with those that read more files of their own. */

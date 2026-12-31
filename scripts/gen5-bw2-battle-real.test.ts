@@ -1,6 +1,6 @@
 // The battle's constants and rules that the Gen 5 backend names (#106), the double's setup
 // (#167), the gauge's places that hide the near box's HP numbers (#137, a double's #167) and the
-// stage's that hide a film set's disc (#182), and the client's switch to the skip (#223), on
+// stage's that hide a film set's disc (#182), the client's switch to the skip (#223) and the change of the scenery (#273), on
 // pokebw2's real numbers: build/gen5/bw2.json, which scripts/gen5-bw2.ts generates from the pinned
 // checkout. CI fetches the pin and generates the file before the check, so there a missing file
 // fails the guard; on a machine without it the relations skip. CI's log is public, so every
@@ -12,6 +12,8 @@ import { describe, expect, it } from 'vitest'
 import { battlePos } from '../src/gen5/battle-mons.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import { discSteps } from '../src/gen5/disc.ts'
+import { SCENERY_MEMBERS } from '../src/gen5/scenery-order.ts'
+import { scenerySteps } from '../src/gen5/scenery.ts'
 import { entryInside, numbersSteps } from '../src/gen5/hp-numbers.ts'
 import { readSources } from './gen5-bw2.ts'
 import { CONSTANT_PREFIXES } from './gen5-bw2-battle.ts'
@@ -223,6 +225,27 @@ describe.skipIf(!existsSync(FILE))(
     it("hold the skip's layouts and procedures to their relations", () => {
       const sources = readSources(listedReader(GEN5_PATHS.pokebw2))
       expect(skipRelations(real().skip, sources)).toEqual([])
+    })
+
+    // Scene: the change of the scenery puts a routine, its order block and room for the light's
+    // colours at the end of the adapter's buffer. ROUTINE_SIZE is ours, above what we compile.
+    it('build the change of the scenery on every background, with room for the routine', () => {
+      const ROUTINE_SIZE = 480
+      const bytes = Array.from({ length: ROUTINE_SIZE }, () => 0)
+      const order = [...SCENERY_MEMBERS]
+      const build = { bytes, size: ROUTINE_SIZE, run: 0, order, sha256: '' }
+      const place = { adapter: 0x2200000, client: 0x2300000, disc: 'hidden' as const }
+      const refused = Object.keys(real().entry.backgrounds).filter((background) => {
+        try {
+          return (['single', 'double'] as const).some(
+            (style) =>
+              scenerySteps(real(), build, { ...place, style, background })[0]?.kind !== 'write',
+          )
+        } catch {
+          return true
+        }
+      })
+      expect(refused).toEqual([])
     })
   },
 )

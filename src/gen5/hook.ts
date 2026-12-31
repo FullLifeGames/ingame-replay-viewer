@@ -120,6 +120,7 @@ export interface ReplayProgress {
  * with its sentence. `builds` counts the page's builds of the battle. */
 export interface LiveProgress {
   phase: 'loading' | 'waiting' | 'entry' | 'playing' | 'menu' | 'ended' | 'stopped'
+  /** The open menu, also while a change of the scenery holds it, in phase `playing` (#273). */
   menu?: Menu
   rqid?: number
   stopped?: string
@@ -130,6 +131,12 @@ export interface LiveProgress {
   pressing?: boolean
   /** The turn the game catches up to, until it stands there (#260). */
   going?: number
+  /** The game stands still while the other player picks a Pokémon (#267). */
+  waits?: boolean
+  /** The background that the battle shows, from the entry on (#273). */
+  scenery?: string
+  /** A change to that background is still on its way. */
+  changing?: boolean
 }
 
 /** Live play's side of the hook, on a page opened with `?live=1` (#177). */

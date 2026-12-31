@@ -14,9 +14,11 @@ import type { MonOperands } from './mon'
  * Where a position's battler is: none sent out yet, one in its ball until its partner's SEND_OUT
  * throws for both, one out, or gone by WITHDRAW or FAINT. A single lacks its right positions.
  */
-type Presence = 'none' | 'inBall' | 'out' | 'left' | 'lacking'
+type Presence = 'none' | 'inBall' | 'out' | 'withdrawn' | 'fainted' | 'lacking'
 
 type Presences = Record<BattlerPosition, Presence>
+
+const hasLeft = (presence: Presence): boolean => presence === 'withdrawn' || presence === 'fainted'
 
 /** The right position of each side: the partner of its left one. */
 export const RIGHT_OF = { near: 'nearRight', far: 'farRight' } as const
@@ -213,22 +215,28 @@ type Menu = Pick<ChooseOperands, 'menu' | 'position'>
 function checkChoose({ menu, position }: Menu, where: string, presences: Presences): void {
   const presence = presences[position]
   if (presence === 'lacking') refuse(where, position, 'which a single lacks')
-  if (presence === 'out' || (menu === 'switch' && presence === 'left')) return
+  if (presence === 'out' || (menu === 'switch' && hasLeft(presence))) return
   const place = POSITION_WORDS[position]
   throw new Gen3Error(`${where} opens ${OPENS[menu]} where no Pokémon is out at the ${place}`)
 }
 
 // Rule 4: every position the op names has its battler out; WITHDRAW and FAINT take it off. MOVE's
-// target may also name a position whose battler left and that has had none since (#146).
+// target may also name a position whose battler left and that has had none since (#146), and a
+// FORM_CHANGE that draws nothing one whose battler fainted (#271).
+function mayName(instruction: Instruction, target: boolean, presence: Presence): boolean {
+  if (presence === 'out') return true
+  if (target) return hasLeft(presence)
+  const silent = instruction.op === 'formChange' && instruction.look === 'none'
+  return silent && presence === 'fainted'
+}
+
 function checkOnField(instruction: Instruction, where: string, presences: Presences): void {
   for (const { at, target } of placesOf(instruction)) {
-    const presence = presences[at]
-    if (presence === 'out' || (target && presence === 'left')) continue
+    if (mayName(instruction, target, presences[at])) continue
     refuse(where, at, target ? 'where no Pokémon has been out yet' : 'where no Pokémon is out')
   }
-  if (instruction.op === 'withdraw' || instruction.op === 'faint') {
-    presences[instruction.side] = 'left'
-  }
+  if (instruction.op === 'withdraw') presences[instruction.side] = 'withdrawn'
+  if (instruction.op === 'faint') presences[instruction.side] = 'fainted'
 }
 
 // SEND_OUT puts a position's first battler out, SWITCH_IN the next one after WITHDRAW or FAINT.
@@ -242,7 +250,7 @@ function enter(
   if (op === 'sendOut' && presence !== 'none')
     refuse(where, at, 'where a Pokémon has been out before')
   if (op === 'switchIn' && presence === 'out') refuse(where, at, 'where a Pokémon is still out')
-  if (op === 'switchIn' && presence !== 'left')
+  if (op === 'switchIn' && !hasLeft(presence))
     refuse(where, at, 'where no Pokémon has been out yet')
   presences[at] = op === 'sendOut' ? sentOut(at, where, presences) : 'out'
 }

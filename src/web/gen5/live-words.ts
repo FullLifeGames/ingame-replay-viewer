@@ -21,6 +21,7 @@ export {
   LIVE_ENDED,
   LIVE_WAITING,
   OWN_LINE,
+  PICK_WAITS,
   SENT_LINE,
   showdownLine,
   UNDONE_LINE,

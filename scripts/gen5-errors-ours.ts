@@ -1,6 +1,7 @@
 // The parts of messages of src/gen5/'s errors that print no number of pokebw2, for the errors'
 // check (gen5-errors.ts).
 import type { OurParts } from './gen5-errors.ts'
+import { NAMES } from './gen5-errors-names.ts'
 
 /** By reason: each file below src/gen5/ or the repository with the function around the part and the
  * part's text, or with `*` for all its parts. */
@@ -151,6 +152,7 @@ export const OUR_PARTS: OurParts = {
     'direct-park.ts opponentClass sides.opponentClass',
     'direct-park.ts setupWords sides.background',
     'direct-park.ts variantFlag sides.background',
+    'scenery.ts blockBytes change.background',
     'pkm-fields.ts memberValues GENDER_CONSTANTS[p.gender]',
     'routine-layout.ts checkLayout boot[0]',
   ],
@@ -272,26 +274,7 @@ export const OUR_PARTS: OurParts = {
     'scripts/gen5-live-transform-dry.ts answer act.picked',
     'scripts/gen5-live-transform-dry.ts dryRun move',
   ],
-  "a member, a struct or a symbol by pokebw2's name, or our name of a write": [
-    'battle-check.ts field name',
-    'battle-mons.ts coreAt name',
-    'direct-park.ts parkWrites member',
-    'direct-takeover.ts takeoverWrites name',
-    'game-string.ts nameUnits field',
-    'game-string.ts stringWrites field',
-    'hp-numbers.ts hideWrites suffix',
-    'hp-numbers.ts nearStates suffix',
-    'pkm-fields.ts fullIv IV_MEMBERS[key]',
-    'pkm-fields.ts get member',
-    'pkm-fields.ts plainPkm member',
-    'pkm-fields.ts plainPkm struct',
-    'pkm-members.ts memberAt member',
-    'pkm-members.ts memberAt struct',
-    "pkm-members.ts readName at.join('.')",
-    'ram-write.ts copyChanges field',
-    'ram-write.ts ownChanges write.field',
-    "routine-order.ts orderBytes unknown.join(', ')",
-  ],
+  "a member, a struct or a symbol by pokebw2's name, or our name of a write": NAMES,
   "the archives of EmulatorJS's cores, which hold nothing of the game": [
     'lzma.ts *',
     'lzma2.ts *',

@@ -171,6 +171,54 @@ TEST("Replay: order: a FORM_CHANGE after a WITHDRAW is refused")
     EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
 }
 
+TEST("Replay: order: a FORM_CHANGE with no look after a FAINT, then a SWITCH_IN pass")
+{
+    ReplayStream_Begin();
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_WOBBUFFET, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Faint(REPLAY_SIDE_FAR);
+    ReplayStream_FormChangeAs(REPLAY_SIDE_FAR, SPECIES_CASTFORM_SUNNY, REPLAY_FORM_LOOK_NONE, FALSE);
+    ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: order: a FORM_CHANGE with a look after a FAINT is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Faint(REPLAY_SIDE_FAR);
+    ReplayStream_FormChangeAs(REPLAY_SIDE_FAR, SPECIES_CASTFORM_SUNNY, REPLAY_FORM_LOOK_CHANGE, FALSE);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
+TEST("Replay: order: a FORM_CHANGE with no look after a WITHDRAW is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Withdraw(REPLAY_SIDE_FAR);
+    ReplayStream_FormChangeAs(REPLAY_SIDE_FAR, SPECIES_CASTFORM_SUNNY, REPLAY_FORM_LOOK_NONE, FALSE);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
+TEST("Replay: order: a FORM_CHANGE with no look at a position never filled is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_FormChangeAs(REPLAY_SIDE_FAR, SPECIES_CASTFORM_SUNNY, REPLAY_FORM_LOOK_NONE, FALSE);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
 TEST("Replay: order: a SHOW_MON after a WITHDRAW is refused")
 {
     ReplayStream_Begin();

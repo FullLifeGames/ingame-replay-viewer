@@ -27,7 +27,11 @@ describe('the script of a live battle (#258)', () => {
 
   it('is the log’s own with Team Preview and no Illusion', () => {
     const { live } = battleOf(team('Scizor', 'Snorlax'), 'gen9ou', 'team 21')
-    expect(new LiveScripts().at(live.p1)).toEqual(buildBattleScript(live.p1.log, 'p1'))
+    const built = buildBattleScript(live.p1.log, 'p1')
+    expect(new LiveScripts().at(live.p1)).toEqual({
+      ...built,
+      spent: expect.any(Function) as unknown,
+    })
   })
 
   it('stays the same object while the log is the same', () => {

@@ -1,12 +1,14 @@
 // The pure part of scripts/gen5-backgrounds.ts (#161): its command line, and the direct entry's
 // plan cut in two at the mark park. The first part boots the game once and keeps the state there;
 // the second plays one battle from that state, so a background costs its battle's opening alone.
-// Usage: [--replay <id>] [--background <name>]... [--hide-disc] [--minutes <n>].
+// With --change one battle walks through the backgrounds instead (gen5-scenery-plan.ts, #273).
+// Usage: [--replay <id>] [--background <name>]... [--hide-disc] [--change] [--minutes <n>].
 import { parseArgs } from 'node:util'
 
 import { BACKGROUNDS } from '../src/gen5/background.ts'
 import type { RunPlan } from '../src/gen5/hook.ts'
 import { backgroundNamed, readReplayOptions, type ReplayOptions } from './gen5-replay-args.ts'
+import { LEAST_CHANGES } from './gen5-scenery-plan.ts'
 
 /** The test replay whose Pokémon stand on the backgrounds. */
 const REPLAY = 'gen5ou-2718717830'
@@ -20,6 +22,8 @@ export type ParkState = Required<Pick<RunPlan, 'state' | 'startFrame'>> & Pick<R
 export interface BackgroundsOptions extends Pick<ReplayOptions, 'team' | 'deadlineMs' | 'disc'> {
   /** The backgrounds to play, in their order. */
   backgrounds: string[]
+  /** Whether one battle changes its scenery from one background to the next. */
+  change: boolean
 }
 
 export function readBackgroundsOptions(args: string[], now: number): BackgroundsOptions {
@@ -30,13 +34,17 @@ export function readBackgroundsOptions(args: string[], now: number): Backgrounds
       minutes: { type: 'string', default: '90' },
       background: { type: 'string', multiple: true, default: [...BACKGROUNDS] },
       'hide-disc': { type: 'boolean', default: false },
+      change: { type: 'boolean', default: false },
     },
   })
-  const { replay, minutes, background } = values
+  const { replay, minutes, background, change } = values
   const run = readReplayOptions(['--replay', replay, '--minutes', minutes], now)
   const backgrounds = background.map(backgroundNamed)
+  if (change && backgrounds.length < LEAST_CHANGES) {
+    throw new Error(`--change needs ${String(LEAST_CHANGES)} backgrounds or more`)
+  }
   const disc = values['hide-disc'] ? 'hidden' : 'shown'
-  return { team: run.team, backgrounds, deadlineMs: run.deadlineMs, disc }
+  return { team: run.team, backgrounds, deadlineMs: run.deadlineMs, disc, change }
 }
 
 /** The number of steps up to the mark park, the mark included. */

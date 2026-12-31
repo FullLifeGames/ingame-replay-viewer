@@ -486,3 +486,31 @@ REPLAY_TEST("Double: the Tera of a disguise goes with it through Ally Switch to 
         EXPECT_EQ(SlotGimmick(REPLAY_SIDE_FAR, 2), GIMMICK_TERA);
     }
 }
+
+// A faint ends the gimmick of its mon (#271), and no other: the one that stays on the shared slot
+// keeps what it took itself.
+REPLAY_TEST("Double: the faint of a disguise leaves the mon beside it the Dynamax that mon took")
+{
+    STREAM
+    {
+        StartZoroarkBesideZapdos();
+        ReplayStream_Dynamax(REPLAY_POSITION_FAR_RIGHT);
+        ReplayStream_Hp(REPLAY_POSITION_FAR, 0);
+        ReplayStream_Faint(REPLAY_POSITION_FAR);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN { EXPECT_EQ(SlotGimmick(REPLAY_SIDE_FAR, 1), GIMMICK_DYNAMAX); }
+}
+
+REPLAY_TEST("Double: the faint of a Dynamaxed disguise takes its Dynamax from the mon beside it")
+{
+    STREAM
+    {
+        StartZoroarkBesideZapdos();
+        ReplayStream_Dynamax(REPLAY_POSITION_FAR);
+        ReplayStream_Hp(REPLAY_POSITION_FAR, 0);
+        ReplayStream_Faint(REPLAY_POSITION_FAR);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN { EXPECT_EQ(SlotGimmick(REPLAY_SIDE_FAR, 1), GIMMICK_NONE); }
+}

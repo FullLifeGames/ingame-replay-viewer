@@ -134,14 +134,15 @@ const BENCHES: readonly Case[] = [
       9,
       ...(['Blastoise', 'Tyranitar'] as const),
       ...[...mega('Blastoise', 'Blastoisinite'), '|-damage|p1a: Blastoise|0 fnt'],
-      ...['|faint|p1a: Blastoise', switchTo('p1a', 'Rabsca'), '|turn|2'],
+      ...['|faint|p1a: Blastoise', '|detailschange|p1: Blastoise|Blastoise|[silent]'],
+      ...[switchTo('p1a', 'Rabsca'), '|turn|2'],
       '|move|p1a: Rabsca|Revival Blessing|p1a: Rabsca',
       '|-heal|p1: Blastoise|50/100|[from] move: Revival Blessing',
-      '|switch|p1a: Blastoise|Blastoise-Mega|50/100',
+      '|switch|p1a: Blastoise|Blastoise|50/100',
     ),
     turn: 2,
     holds: (state, rest) =>
-      benchedIn(state).some((slot) => slot?.gimmick === 'mega' && slot.hp === 0) &&
+      benchedIn(state).some((slot) => slot?.hp === 0 && slot.gimmick === undefined) &&
       entersLater(rest),
   },
   {
@@ -194,9 +195,11 @@ const LEAVES = (place: string, name: string) => [
   `|-damage|${place}: ${name}|0 fnt`,
   `|faint|${place}: ${name}`,
 ]
-const RETURNS = (place: string) => `|switch|${place}: Blastoise|Blastoise-Mega|50/100`
+const RETURNS = (place: string) => `|switch|${place}: Blastoise|Blastoise|50/100`
+/** Showdown takes the Mega back at the faint. */
+const MEGA_ENDS = '|detailschange|p1: Blastoise|Blastoise|[silent]'
 const FALLEN_MEGA = [
-  ...[...mega('Blastoise', 'Blastoisinite'), ...LEAVES('p1a', 'Blastoise'), '|turn|2'],
+  ...[...mega('Blastoise', 'Blastoisinite'), ...LEAVES('p1a', 'Blastoise'), MEGA_ENDS, '|turn|2'],
   ...REVIVE,
 ]
 const REVIVED_IN = ['Blastoise', 'Rabsca', 'Tyranitar', 'Zapdos']
@@ -215,7 +218,22 @@ const REVIVALS: readonly Case[] = [
     turn: 2,
     holds: (state, rest) =>
       placesOf(state).some(({ left }) => left === 'faint') &&
-      slotsOf(state).some(({ gimmick }) => gimmick === 'mega') &&
+      slotsOf(state).some(({ species, base }) => species !== base) &&
+      entersLater(rest),
+  },
+  {
+    name: 'a fallen Pokémon with a lasting form whose place is empty until a revival brings it back',
+    log: double(
+      ...([9, ['Palafin', 'Rabsca', 'Tyranitar', 'Zapdos']] as const),
+      '|detailschange|p1a: Palafin|Palafin-Hero',
+      ...[...LEAVES('p1a', 'Palafin'), '|turn|2', REVIVE[0] ?? ''],
+      '|-heal|p1: Palafin|50/100|[from] move: Revival Blessing',
+      '|switch|p1a: Palafin|Palafin-Hero|50/100',
+    ),
+    turn: 2,
+    holds: (state, rest) =>
+      placesOf(state).some(({ left }) => left === 'faint') &&
+      slotsOf(state).some(({ lasting }) => lasting !== undefined) &&
       entersLater(rest),
   },
   {

@@ -4,6 +4,7 @@
 import type { ActionNumbers } from './bw2-action-numbers.ts'
 import type { EffectNumbers, FlowNumbers } from './bw2-flow-numbers.ts'
 import type { GaugeNumbers } from './bw2-gauge-numbers.ts'
+import type { SceneryNumbers } from './bw2-scenery-numbers.ts'
 import type { SkipNumbers } from './bw2-skip-numbers.ts'
 import type { StageNumbers } from './bw2-stage-numbers.ts'
 
@@ -349,8 +350,9 @@ export interface GrowthNumbers {
  * (#202), 21 since the backgrounds hold the mixes on five more grounds (#204), 22 since the effects
  * hold the values of the conditions that the menu bars (#226), 23 since the game's own skip joined
  * (#223), 24 since the trainer pictures did (#232), 25 since the battle's Pokémon holds its move slots and
- * the effects the Choice lock's condition (#241); the files before the text box carry none. */
-export const BW2_NUMBERS_VERSION = 25
+ * the effects the Choice lock's condition (#241), 26 since the change of the scenery joined (#273);
+ * the files before the text box carry none. */
+export const BW2_NUMBERS_VERSION = 26
 
 /** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */
 export interface AdapterNumbers {
@@ -386,6 +388,7 @@ export interface Bw2Numbers extends ServerCmdTable, AdapterNumbers {
   gauge: GaugeNumbers
   stage: StageNumbers
   skip: SkipNumbers
+  scenery: SceneryNumbers
   forms: FormNumbers
   growth: GrowthNumbers
   action: ActionNumbers

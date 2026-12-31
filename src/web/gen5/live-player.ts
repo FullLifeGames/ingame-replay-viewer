@@ -14,7 +14,7 @@
 import type { Protocol } from '@pkmn/protocol'
 
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
-import type { LiveHook, RunReport } from '../../gen5/hook.ts'
+import type { RunReport } from '../../gen5/hook.ts'
 import { nearClientAt } from '../../gen5/jump-run.ts'
 import { liveAnswer, menuOf } from '../../gen5/live-round.ts'
 import type { LiveBattle } from '../../live/battle.ts'
@@ -24,7 +24,7 @@ import { LiveCatchUp } from './live-catch-up.ts'
 import type { LiveDeps } from './live-deps.ts'
 import { LiveFollow } from './live-follow.ts'
 import { type Files, LiveLoad } from './live-load.ts'
-import { isAtPick, isOutrun, progressOf, renewed, type Running } from './live-progress.ts'
+import { isAtPick, isOutrun, renewed, type Running, waitsForPick } from './live-progress.ts'
 import {
   errorLine,
   LATE_LINE,
@@ -38,16 +38,16 @@ import {
 } from './live-words.ts'
 import { LiveList } from './live-rows.ts'
 import { LiveRuns } from './live-runs.ts'
+import { LiveScenery } from './live-scenery.ts'
 
-export type { LiveDeps }
-
-class LivePlayer {
+export class LivePlayer {
   readonly battle: LiveFollow
   readonly choices: LiveChoice[] = []
   stopped: string | undefined
   ended = false
   begun = false
   running: Running | undefined
+  readonly scenery: LiveScenery
   private print: string | undefined
   private answeredRqid: number | undefined
   private readonly loading: LiveLoad
@@ -60,7 +60,8 @@ class LivePlayer {
   constructor(deps: LiveDeps) {
     this.deps = deps
     this.battle = new LiveFollow(deps.kept)
-    this.loading = new LiveLoad(deps)
+    this.scenery = new LiveScenery(deps.scenery)
+    this.loading = new LiveLoad(deps, this.scenery)
     this.above = new AboveGame(deps.above, () => ({
       open: this.battle.battle.request?.rqid,
       handed: this.answeredRqid,
@@ -183,9 +184,16 @@ class LivePlayer {
     return false
   }
 
+  /** The player chose a scenery: it goes in as soon as live-scenery.ts takes it. */
+  choose(name: Parameters<LiveScenery['choose']>[0]): void {
+    this.scenery.choose(name)
+    this.step()
+  }
+
   private queue(running: Running): void {
     this.running = running
-    this.above.clear()
+    // A change of the scenery leaves the line above the game as it is.
+    if (running.kind !== 'scenery') this.above.clear()
     this.list.queued(running, this.battle)
     this.deps.hook.queueRun(running.plan)
   }
@@ -195,6 +203,7 @@ class LivePlayer {
     this.guarded(() => {
       this.advance()
     })
+    this.above.waits(waitsForPick(this))
   }
 
   private advance(): void {
@@ -202,10 +211,17 @@ class LivePlayer {
     const { battle } = this.battle
     if (this.stopped !== undefined || files === undefined) return
     if (!this.begun) this.begin()
-    else if (running === undefined) this.next(files)
-    else if (this.atPick(renewed(running, battle)) && isOutrun(running, battle)) {
+    else if (running && this.atPick(renewed(running, battle)) && isOutrun(running, battle)) {
       this.queue(this.runs.close(files.numbers))
-    }
+    } else if (!this.change(files) && running === undefined) this.next(files)
+  }
+
+  /** Queues the change of the scenery that is due now; false where none is. */
+  private change(files: Files): boolean {
+    const due = this.scenery.take(this)
+    if (due === undefined) return false
+    this.queue(this.runs.scenery(files, due, this.deps.disc()))
+    return true
   }
 
   private begin(): void {
@@ -269,9 +285,8 @@ class LivePlayer {
     // points at another of the client's words.
     if (running.kind === 'close' || running.request !== undefined) this.runs.answered(numbers)
     if (running.kind === 'catch-up') this.late.arrived()
-    if (running.kind === 'round' && running.request !== undefined) {
-      this.answer(numbers, running.request)
-    }
+    // A round's menu, or the one that a change of the scenery took over.
+    if (running.request !== undefined) this.answer(numbers, running.request)
   }
 
   /** The entry stands at the battle's first menu. When the battle moved on meanwhile, or the player
@@ -314,47 +329,5 @@ class LivePlayer {
       this.deps.say(LATE_LINE)
     } else this.answeredRqid = undefined
     this.step()
-  }
-}
-
-/** The page's live play; `load` runs when live play opens, `picked` once the dump is picked. */
-export function livePlayer(deps: LiveDeps): LiveHook & {
-  load: () => Promise<boolean>
-  picked: (launch: () => void) => void
-  refused: (sentence: string) => void
-  rejoin: (room: string, battle: LiveBattle) => void
-  unread: () => void
-  own: (request: number | undefined) => void
-  undone: (request: number | undefined) => void
-} {
-  const player = new LivePlayer(deps)
-  return {
-    load: () => player.load(),
-    picked: (launch: () => void) => {
-      player.picked(launch)
-    },
-    refused: (sentence: string) => {
-      player.refused(sentence)
-    },
-    receive: (room: string, text: string) => {
-      player.receive(room, text)
-    },
-    rejoin: (room: string, battle: LiveBattle) => {
-      player.rejoin(room, battle)
-    },
-    answered: (press: number, refusal?: string) => {
-      player.answered(press, refusal)
-    },
-    unread: () => {
-      player.unread()
-    },
-    own: (request: number | undefined) => {
-      player.own(request)
-    },
-    undone: (request: number | undefined) => {
-      player.undone(request)
-    },
-    progress: () => progressOf(player),
-    choices: () => [...player.choices],
   }
 }

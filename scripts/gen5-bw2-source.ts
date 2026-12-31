@@ -133,6 +133,15 @@ export const POKEBW2_FILES: readonly string[] = [
     // The battle view's stage (#182): its grounds and their SRT matrices.
     'src/battle/graphic/btlv_stage.c',
     'include/gfl/g3d.h',
+    // The change of the scenery (#273): the fade's targets, the backdrop's work, the types of the
+    // client's members before the ones it writes, the background table's archive and the default
+    // light.
+    'include/moveeffect/btlv_effect.h',
+    'src/battle/graphic/btlv_field.c',
+    'include/battle/btl_calc.h',
+    'include/battle/select/btl_poke_select.h',
+    'include/constants/arc.h',
+    'src/gfl/g3d_system.c',
     // The forms (#140): forms.json, the data.json of each species with formes in @pkmn's Gen 5 data
     // and the record of each forme (#158), computed from @pkmn, so no species name stands here.
     ...Object.values(FORM_FILES),
