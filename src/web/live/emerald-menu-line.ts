@@ -13,6 +13,7 @@ import { GIMMICK_WORDS } from '../../gen3/live-gimmick'
 import { gimmickTaken, type PlacePick, placesOf } from '../../live/answer'
 import { offers } from '../../live/answer-gimmick'
 import { asksRevival } from '../../live/revival'
+import { NEXT_HERE, PICK_HERE } from '../practice/live-said'
 import {
   askLine,
   EMERALD,
@@ -87,4 +88,12 @@ export function menuLines(
     return { open: moreMovesLine(name, CHOOSE.moveCount, moves.length) }
   }
   return withOffer(lines, ownButtonsLine(request, place, { gimmick, picks }))
+}
+
+/** The status line while the menu is open: its own, or where to pick, since a frame may cover
+ * Showdown's buttons. */
+export function openLine(...asked: Parameters<typeof menuLines>): string {
+  const [request] = asked
+  const here = request.requestType === 'switch' ? NEXT_HERE : PICK_HERE
+  return menuLines(...asked).open ?? here
 }

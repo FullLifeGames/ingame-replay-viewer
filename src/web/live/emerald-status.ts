@@ -115,14 +115,14 @@ export class StatusLine {
     this.tell(line, owned)
   }
 
-  /** A menu opened, with a line of its own or none. */
-  opened(line: string | undefined, owned: PickPlace | undefined): void {
+  /** A menu opened, with its own line or the one that says where to pick. */
+  opened(line: string, owned: PickPlace | undefined): void {
     this.menuLine = line
     this.starting = false
-    this.tell(line ?? EMERALD.playing, owned)
+    this.tell(line, owned)
   }
 
-  /** The menu closed, and what its line asked for with it. */
+  /** The menu closed, or its pick was handed out, and what its line asked for goes with it. */
   left(): void {
     this.starting = false
     if (this.under === this.menuLine) this.under = EMERALD.playing

@@ -109,8 +109,10 @@ describe('a pick in Emerald’s menus (#193)', () => {
   it('becomes the answer to the request, once', () => {
     const { live, picks, rqid, chosen, said: lines } = atFirstMenu()
     expect(live.progress()).toEqual({ phase: 'menu', menu: 1, rqid: Number(rqid()) })
-    expect(lines.at(-1)).toBe(EMERALD.playing)
+    // The frame of a low window covers Showdown's buttons here (test of stage 3).
+    expect(lines.at(-1)).toBe('Pick in the game.')
     picks('move', 1)
+    expect(lines.at(-1)).toBe(EMERALD.playing)
     live.tick()
     expect(chosen).toEqual([{ press: 1, choice: `move 2|${rqid()}` }])
     expect(live.choices()).toEqual(chosen)

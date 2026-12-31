@@ -98,6 +98,11 @@ export const PICK_LINES: Record<PickPlace, { readonly menu: string; readonly wai
   unknown: { menu: HELD_LINE, waits: HELD_WAITS },
 }
 
+/** Where the player picks while the game's own menu is open and no other line speaks: a frame may
+ * cover Showdown's buttons. `NEXT_HERE` where the menu asks for a Pokémon to send in. */
+export const PICK_HERE = 'Pick in the game.'
+export const NEXT_HERE = 'Pick your next Pokémon in the game.'
+
 /** Why a pick that stands waits while its game is not at the battle yet: it starts at turn 1 and
  * has not opened its first menu, or it is catching up with the battle's turn. */
 export type PickWay = 'starting' | 'catching'

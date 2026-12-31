@@ -1,11 +1,12 @@
-// What the bar says in Showdown's battle room while Black 2 shows its top screen alone (#257). The
-// game's own menu lies on the screen that does not show, so the bar says where to pick: on
-// Showdown's buttons, under the picture. With both screens the game asks by itself, and the bar
-// keeps the lines that it had. While the game goes to the turn of a battle past turn 1 (#260), both
-// views say to pick on Showdown.
+// What the bar says in Showdown's battle room about where to pick (#257). While Black 2 shows its
+// top screen alone, the game's own menu lies on the screen that does not show, so the bar says to
+// pick on Showdown's buttons, under the picture. With both screens the bar says to pick in the game
+// while its menu is open and no other line speaks: in a low window the frame covers Showdown's
+// buttons. While the game goes to the turn of a battle past turn 1 (#260), both views say to pick
+// on Showdown.
 import type { LiveProgress } from '../../gen5/hook.ts'
 import type { ViewWord } from '../live/room-port.ts'
-import { PICK_LINES } from '../practice/live-said.ts'
+import { NEXT_HERE, PICK_HERE, PICK_LINES } from '../practice/live-said.ts'
 import { roomWords } from '../live/room-words.ts'
 import { BLACK2_WAY, CATCHING_UP } from './live-words.ts'
 
@@ -33,9 +34,15 @@ function leadLine(
   return phase === 'waiting' && hasFile && preview && !STANDING.has(above) ? WAITS_BELOW : ''
 }
 
-/** Where the player picks now, or nothing while the status line says what goes on or the game asks
- * by itself. `hasFile` tells whether the game has its file: before that the
- * game does not know how far the battle is. */
+/** Where to pick with both screens, at the open menu of the game, unless live play's line above it
+ * speaks. A change of the scenery holds the menu in phase `playing`, and it takes no pick then. */
+function inGameLine({ phase, menu }: Pick<LiveProgress, 'phase' | 'menu'>, above: string): string {
+  if (phase !== 'menu' || above !== '') return ''
+  return menu === 'turn' ? PICK_HERE : NEXT_HERE
+}
+
+/** Where the player picks now, or nothing while the status line says what goes on. `hasFile` tells
+ * whether the game has its file: before that the game does not know how far the battle is. */
 export function pickLine(
   view: ViewWord,
   progress: Pick<LiveProgress, 'phase' | 'menu' | 'going' | 'preview'> | undefined,
@@ -44,7 +51,7 @@ export function pickLine(
 ): string {
   if (progress === undefined) return ''
   if (progress.going !== undefined) return roomWords(CATCHING_UP)
-  if (view === 'both') return ''
+  if (view === 'both') return inGameLine(progress, above)
   // A change of the scenery holds the menu in phase `playing`, and the player still has to pick.
   if (progress.phase !== 'menu' && progress.menu === undefined)
     return leadLine(progress, hasFile, above)

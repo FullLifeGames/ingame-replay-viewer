@@ -195,7 +195,7 @@ describe('where a late page stands (#260)', () => {
       p2: [setOf('Gengar', ['Shadow Ball', 'Splash'])],
     }
     const pass: Turn = ['move 1', 'move 2']
-    const { live, game, opens, picks, chosen, rqid } = reloaded(
+    const { live, game, opens, picks, chosen, rqid, said } = reloaded(
       played([['team 12', 'team 1'], pass, ['move 1', 'move 1']], sets),
     )
     live.picked(game.channel)
@@ -203,6 +203,7 @@ describe('where a late page stands (#260)', () => {
     expect(opsAfter(game, game.opening())).toContain('faint')
     game.arrives()
     opens(1)
+    expect(said.at(-1)).toBe('Pick your next Pokémon in the game.')
     picks('switch', 1)
     expect(chosen).toEqual([{ press: 1, choice: `switch 2|${rqid()}` }])
   })

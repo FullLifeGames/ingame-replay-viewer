@@ -64,7 +64,7 @@ describe('the line of a standing pick from the start to the first menu', () => {
     expect(last()).toBe(EMERALD.playing)
     status.own('unknown')
     expect(last()).toBe(STARTING)
-    status.opened(undefined, 'unknown')
+    status.opened('Pick in the game.', 'unknown')
     expect(last()).toBe(HELD_LINE)
   })
 

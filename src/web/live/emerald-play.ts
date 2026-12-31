@@ -27,7 +27,7 @@ import type { NotShownRow } from '../not-shown-list'
 import { showdownLine } from '../practice/live-said'
 import { endedIn } from '../practice/live-state'
 import type { LiveMirror } from '../wasm/live-channel'
-import { menuLines } from './emerald-menu-line'
+import { menuLines, openLine } from './emerald-menu-line'
 import { asksTheSame, EmeraldMenus, type Menu, placeOf, stepAfter } from './emerald-menus'
 import { type GameChannel, GameParts } from './emerald-parts'
 import { type Round, roundAt } from './emerald-round'
@@ -332,7 +332,7 @@ class EmeraldPlayer {
 
   private opened(number: number, { round: { request, picks }, choose }: Menu): void {
     if (!this.menus.firstSight(number)) return
-    this.status.opened(menuLines(request, placeOf(choose), choose, picks).open, this.owned())
+    this.status.opened(openLine(request, placeOf(choose), choose, picks), this.owned())
   }
 
   /** Closes a menu the battle left behind. The foe may still decide, so that no part follows: a
@@ -354,6 +354,8 @@ class EmeraldPlayer {
     }
     this.handed = menu.round.request.rqid
     this.late = false
+    // The menu's line goes: nothing is left to pick there.
+    this.status.left()
     const choice = { press: this.choices.length + 1, choice: next.choice }
     this.choices.push(choice)
     this.deps.chose(choice)

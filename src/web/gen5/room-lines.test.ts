@@ -36,9 +36,20 @@ describe('the line that says where to pick', () => {
     },
   )
 
-  it('says nothing with both screens, where the game itself asks', () => {
-    for (const phase of ['waiting', 'playing', 'menu'] as const) {
-      expect(pickLine('both', at(phase, 'turn'), true)).toBe('')
+  // Scene: a low window, where the frame covers Showdown's buttons at an open menu.
+  it('says to pick in the game at a menu with both screens', () => {
+    expect(pickLine('both', at('menu', 'turn'), true)).toBe('Pick in the game.')
+    for (const menu of ['fainted', 'midTurn'] as const) {
+      expect(pickLine('both', at('menu', menu), true)).toBe('Pick your next Pokémon in the game.')
+    }
+  })
+
+  it('says nothing with both screens while no menu is open, or another line speaks', () => {
+    for (const phase of ['waiting', 'entry', 'playing', 'ended', 'stopped'] as const) {
+      expect(pickLine('both', at(phase), true)).toBe('')
+    }
+    for (const above of [HELD_LINE, OWN_LINE, SENT_LINE]) {
+      expect(pickLine('both', at('menu', 'turn'), true, above)).toBe('')
     }
   })
 })
@@ -48,6 +59,7 @@ describe('the line while a change of the scenery holds the menu', () => {
   it('still says where to pick', () => {
     const held: LiveProgress = { ...at('playing', 'turn'), changing: true }
     expect(pickLine('top', held, true)).toBe(TURN_BELOW)
+    // The game takes no pick while the change holds its menu.
     expect(pickLine('both', held, true)).toBe('')
     const idle: LiveProgress = { ...at('playing'), changing: true }
     expect(pickLine('top', idle, true)).toBe('')
