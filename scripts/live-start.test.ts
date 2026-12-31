@@ -104,7 +104,7 @@ describe('the start page', () => {
       'Install the add-on, also if you have one from an earlier day. You need a userscript manager such as Violentmonkey.',
     )
     expect(steps[1]).toBe(
-      'Open both windows with the two links above. If one was open already, reload it. A wider window shows the battle larger, so make yours as wide as you like. Your friend’s window plays on Showdown as always.',
+      'Open both windows with the two links above. If one was open already, reload it. A larger window shows the battle larger, so make yours as large as you like. Your friend’s window plays on Showdown as always.',
     )
     expect(steps[4]).toContain('press “Accept”')
     expect(steps[5]).toBe(

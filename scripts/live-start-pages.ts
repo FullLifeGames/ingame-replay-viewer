@@ -88,7 +88,7 @@ function steps({ addon, emerald }: StartPageLinks): string {
   return `<h2>Steps</h2>
 <ol>
 <li>Install <a href="${escapeHtml(addon)}">the add-on</a>, also if you have one from an earlier day. You need a userscript manager such as Violentmonkey.</li>
-<li>Open both windows with the two links above. If one was open already, reload it. A wider window shows the battle larger, so make yours as wide as you like. Your friend’s window plays on Showdown as always.</li>
+<li>Open both windows with the two links above. If one was open already, reload it. A larger window shows the battle larger, so make yours as large as you like. Your friend’s window plays on Showdown as always.</li>
 <li>In your window, press “Find a user” and type ${friend}, or the name your friend’s window shows. Press “Open” (in the new client, “Look up”), then “Challenge”.</li>
 <li>${format}, and press “Challenge”.${random}</li>
 <li>In your friend’s window, press “Accept”. It shows a challenge of ${you}.</li>
