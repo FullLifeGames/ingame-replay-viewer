@@ -74,10 +74,11 @@ Why the picture turned black: the game ended a live battle as it ends a replay. 
 
 ### The battle room after a reload and in a small window (#270)
 
-- A pick you made on Showdown before a reload still stands after it, and both games say so: "Your pick stands. Waiting for the other player." At a menu they add "A pick here replaces it."
-- After a reload the bar says "Black 2 is catching up." until the game stands at the battle's turn.
+- A pick you made on Showdown before a reload still stands after it, and both games say so. While the game is on its way they read "Your pick stands. Black 2 is catching up." or "Your pick stands. Emerald is catching up.", and in turn 1 "is starting" until the first menu. At a menu of the turn they read "Your pick stands. Waiting for the other player. A pick here replaces it."
+- After a reload without a pick the bar says "Black 2 is catching up." until the game stands at the battle's turn.
 - Showdown's server names your move when the page asks for the battle anew. The add-on cuts the name in the Showdown tab, so the game's page learns that you picked and never which move. A refused pick made on Showdown's buttons passes without its reason, which can name the move.
-- The frame keeps off Showdown's buttons in a low window, with Cancel, Skip and Timer among them, and while the window grows. In the old client a window of 570 px and less had them covered for good.
+- In a low window, where Showdown draws its buttons into the scene, the frame leaves them free before turn 1 and, after a reload, until the game stands at the battle's turn. From then on it covers them, at an open menu as well as while a turn plays or a pick stands. You pick in the game, or take "Back to Showdown's view" for Cancel. In the old client a window of 570 px and less had them covered from the start.
+- While the window grows and the buttons move under the scene, the frame stays off them.
 - After a reload in a low window, or with the layout that draws Showdown's buttons into the scene, Black 2 starts in Chromium too. The game never started there before.
 - In a page under 560 px the bar's lines have a row of their own above the buttons.
 - "Not shown in the game" holds the format, its rules and Team Preview in its closed part, on the replay pages too. On one test replay 30 lines stand in the open part, where 57 stood before.
@@ -96,6 +97,12 @@ Why the picture turned black: the game ended a live battle as it ends a replay. 
 - "Smaller" in the bar goes back to the old size and "Larger" returns. Your browser keeps the choice for both games.
 - The picture takes a whole multiple of the game's pixels where that costs it less than a quarter of its size, counted on the monitor's own pixels, and else the largest size that fits.
 - With an add-on from before this stage the game stands as before, without the button.
+
+### Words after the test of stage 3
+
+- The start page asks for the add-on again, also from somebody who has an older one. It opens the two windows before it speaks of reloading one, and it ends with the button over the scene, the game file and the picks (#248).
+- A pick that stands while its game starts or catches up says so. Before, the bar spoke of the other player through a start of 57 seconds (#270).
+- At an open menu the bar says "Pick in the game.", or "Pick your next Pokémon in the game." where a Pokémon has to come in. Black 2 says it with both screens, Emerald at each menu that has no line of its own (#270).
 
 ## Evidence
 
