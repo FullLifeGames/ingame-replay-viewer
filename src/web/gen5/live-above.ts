@@ -1,14 +1,15 @@
 // The line directly above the game in live play (#185): a stop, the wait after a pick that went to
 // Showdown, or the wait for the other player's next Pokémon (#267). A pick counts as sent once the
 // add-on says so, and only while its turn has not reached the game. While a pick made among
-// Showdown's own buttons answers the open request (#247), the line says that. A pick from before a
+// Showdown's own buttons answers the open request (#247), the line says that, and while Black 2
+// starts or catches up it says so in place of the other player. A pick from before a
 // reload may have been the game's, so its line names no place (#270). Once the player took
 // the game's pick back with Showdown's Cancel, the line says where to pick again (#260), and a
 // refused Cancel brings the line of the sent pick back. The player says when the game stands still
 // at the other player's pick, and that line goes once it no longer does.
 import { ownStands, type PickPlace } from '../../live/own-pick.ts'
-import { PICK_LINES } from '../practice/live-said.ts'
-import { PICK_WAITS, SENT_LINE, UNDONE_LINE } from './live-words.ts'
+import { PICK_LINES, type PickWay } from '../practice/live-said.ts'
+import { BLACK2_WAY, PICK_WAITS, SENT_LINE, UNDONE_LINE } from './live-words.ts'
 
 /** The IDs of the open request and of the one that the game's last pick answered. */
 interface Requests {
@@ -16,6 +17,8 @@ interface Requests {
   readonly handed: number | undefined
   /** Whether the open request is Team Preview's: no lead is picked in the game. */
   readonly lead: boolean
+  /** Why the game is not at the battle yet, or nothing once it is. */
+  readonly way?: PickWay | undefined
 }
 
 export class AboveGame {
@@ -93,12 +96,14 @@ export class AboveGame {
   }
 
   private line(): string {
-    const { open, handed, lead } = this.requests()
+    const { open, handed, lead, way } = this.requests()
     const { undoneRequest: undone } = this
     if (undone !== undefined && undone === open && undone === handed) return UNDONE_LINE
     if (this.wasSent) return SENT_LINE
-    if (ownStands(this.ownRequest, open, handed))
+    if (ownStands(this.ownRequest, open, handed)) {
+      if (way) return BLACK2_WAY[this.ownPlace][way]
       return PICK_LINES[this.ownPlace][lead ? 'waits' : 'menu']
+    }
     return this.standing ? PICK_WAITS : ''
   }
 

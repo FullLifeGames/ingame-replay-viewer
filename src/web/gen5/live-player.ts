@@ -47,6 +47,8 @@ export class LivePlayer {
   stopped: string | undefined
   ended = false
   begun = false
+  /** Whether the battle's first menu opened, or a run past the entry closed it. */
+  private menuCame = false
   running: Running | undefined
   readonly scenery: LiveScenery
   private print: string | undefined
@@ -67,6 +69,7 @@ export class LivePlayer {
       open: this.battle.battle.request?.rqid,
       handed: this.answeredRqid,
       lead: this.battle.battle.request?.requestType === 'team',
+      way: this.way(),
     }))
     this.list = new LiveList(deps.notShown)
     this.runs = new LiveRuns(this.battle, deps)
@@ -93,6 +96,12 @@ export class LivePlayer {
 
   get preview(): boolean {
     return this.loading.preview
+  }
+
+  /** Why Black 2 is not at the battle yet: it catches up, or it starts. */
+  private way() {
+    if (this.going !== undefined) return 'catching'
+    return this.begun && !this.menuCame ? 'starting' : undefined
   }
 
   async load(): Promise<boolean> {
@@ -205,6 +214,8 @@ export class LivePlayer {
     this.guarded(() => {
       this.advance()
     })
+    const { running } = this
+    if (running?.request && this.atPick(running)) this.menuCame = true
     this.above.waits(waitsForPick(this))
   }
 
@@ -284,6 +295,7 @@ export class LivePlayer {
       this.held(running, numbers)
       return
     }
+    this.menuCame = true
     // The client's actions come from the answers to the page's menus alone: a block's answer
     // points at another of the client's words.
     if (running.kind === 'close' || running.request !== undefined) this.runs.answered(numbers)

@@ -7,7 +7,7 @@ import { roundRun } from '../../gen5/live-plan'
 import { enteringPage, liveNumbers, livePage } from './live-testing'
 import { roomWords } from '../live/room-words'
 import { LATE_LINE, LIVE_ENDED, OWN_LINE, SENT_LINE, UNDONE_LINE } from './live-words'
-import { HELD_WAITS, OWN_WAITS } from '../practice/live-said'
+import { HELD_LINE, HELD_WAITS, OWN_WAITS } from '../practice/live-said'
 
 vi.mock('../../gen5/live-plan', async (original) => {
   const plan = await original<{ roundRun: typeof roundRun }>()
@@ -206,16 +206,32 @@ describe('livePlayer after a pick on Showdown', () => {
   })
 
   // Scene: the player is faster than the game's entry.
-  it('keeps the line while the game goes on to the menu, and drops it with the turn', async () => {
+  it('says that Black 2 starts until the first menu, and drops the line with the turn', async () => {
     const page = await enteringPage(NUMBERS, ROOM_ID, ADDRESSES)
     page.live.own(open(page))
-    expect(page.line()).toBe(OWN_LINE)
+    expect(page.line()).toBe('You picked on Showdown. Black 2 is starting.')
+    page.live.own(open(page), 'unknown')
+    expect(page.line()).toBe('Your pick stands. Black 2 is starting.')
     page.end()
+    expect(page.line()).toBe('Your pick stands. Black 2 is starting.')
     page.atPick()
+    expect(page.line()).toBe(HELD_LINE)
+    page.live.own(open(page))
     expect(page.line()).toBe(OWN_LINE)
     page.turn('move 2')
     page.end()
     expect(page.line()).toBe('')
+  })
+
+  // Scene: the player picks on Showdown, and the top screen shows alone: the page closes the first
+  // menu at once, and the game stands in the battle.
+  it('ends the start once the first menu closed at once', async () => {
+    const page = await enteringPage(NUMBERS, ROOM_ID, ADDRESSES, { picksElsewhere: () => true })
+    page.live.own(open(page), 'unknown')
+    page.end()
+    expect(page.line()).toBe('Your pick stands. Black 2 is starting.')
+    page.end()
+    expect(page.line()).toBe(HELD_LINE)
   })
 
   it('leaves a stop’s sentence above the game', async () => {

@@ -64,10 +64,6 @@ describe('the lines while the game goes to the turn of a late battle', () => {
       }
     }
   })
-
-  it('offers no pick in the game over one on Showdown', () => {
-    expect(aboveLine(OWN_LINE, 'both', true)).toBe(OWN_WAITS)
-  })
 })
 
 describe('the line above the game', () => {
@@ -79,12 +75,15 @@ describe('the line above the game', () => {
 
   it('says the same of a pick that may have been made here, and names no place', () => {
     expect(aboveLine(HELD_LINE, 'top')).toBe(HELD_WAITS)
-    expect(aboveLine(HELD_LINE, 'both', true)).toBe(HELD_WAITS)
     expect(aboveLine(HELD_LINE, 'both')).toBe(HELD_LINE)
   })
 
   it('stays as it is for every other line', () => {
-    for (const line of ['', SENT_LINE]) {
+    const onTheWay = [
+      'Your pick stands. Black 2 is starting.',
+      'You picked on Showdown. Black 2 is catching up.',
+    ]
+    for (const line of ['', SENT_LINE, ...onTheWay]) {
       expect(aboveLine(line, 'top')).toBe(line)
       expect(aboveLine(line, 'both')).toBe(line)
     }
@@ -97,6 +96,7 @@ describe('the line of the lead once the pick stands', () => {
     const before = { ...at('waiting'), preview: true }
     expect(pickLine('top', before, true, OWN_WAITS)).toBe('')
     expect(pickLine('top', before, true, HELD_WAITS)).toBe('')
+    expect(pickLine('top', before, true, 'Your pick stands. Black 2 is starting.')).toBe('')
     expect(pickLine('top', before, true, '')).toBe(WAITS_BELOW)
     expect(pickLine('top', at('menu', 'turn'), true, OWN_WAITS)).toBe(TURN_BELOW)
   })

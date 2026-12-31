@@ -4,7 +4,7 @@ import type { PokemonSet } from '@pkmn/sim'
 import { describe, expect, it } from 'vitest'
 
 import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
-import { HELD_LINE, OWN_LINE, OWN_WAITS, PICK_WAITS } from '../practice/live-said'
+import { HELD_LINE, OWN_LINE, PICK_WAITS } from '../practice/live-said'
 import { emeraldPage, ROOM, teams } from './emerald-testing'
 import { EMERALD } from './emerald-words'
 import { firstKept } from './first-kept'
@@ -52,6 +52,8 @@ function reloaded({ battle, kept }: Pick<ReturnType<typeof played>, 'battle' | '
 
 const opsAfter = ({ parts }: ReturnType<typeof emeraldPage>['game'], opening: number) =>
   parts[0]?.slice(opening).map(({ op }) => op)
+
+const CATCHING = 'You picked on Showdown. Emerald is catching up.'
 
 describe('a reload of the Showdown tab in turn 3 (#260)', () => {
   const inTurn3 = () => reloaded(played([LEAD, PASS, PASS]))
@@ -147,7 +149,7 @@ describe('a reload of the Showdown tab in turn 3 (#260)', () => {
       if (when === 'the game file came') {
         live.picked(game.channel)
         live.own(asked)
-        expect(said.at(-1)).toBe(OWN_WAITS)
+        expect(said.at(-1)).toBe(CATCHING)
       }
       turn('move 1', 'move 1')
       if (when !== 'the game file came') live.picked(game.channel)
@@ -172,7 +174,7 @@ describe('a reload of the Showdown tab in turn 3 (#260)', () => {
     live.picked(game.channel)
     live.tick()
     live.own(Number(rqid()))
-    expect(said.at(-1)).toBe(OWN_WAITS)
+    expect(said.at(-1)).toBe(CATCHING)
     live.own(undefined)
     expect(said.at(-1)).toBe(EMERALD.catchingUp)
     live.own(Number(rqid()))

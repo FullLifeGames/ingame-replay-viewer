@@ -6,7 +6,7 @@ import type { LiveGame } from '../../gen5/backend/live-testing'
 import { PARK } from '../../gen5/direct-takeover'
 import { AT_TURN } from '../../gen5/jump-run'
 import { liveNumbers, livePage, planNames as names } from './live-testing'
-import { CATCHING_UP, LIVE_ENDED, LIVE_PLAYING, LIVE_WAITING, STARTS } from './live-words'
+import { CATCHING_UP, LIVE_ENDED, LIVE_PLAYING, LIVE_WAITING, OWN_LINE, STARTS } from './live-words'
 
 // Invented numbers: sAdapters and the adapter's address in it, and the client's actions. None
 // comes from the game.
@@ -81,6 +81,21 @@ describe('live play in a battle past turn 1', () => {
     const scenery: unknown = expect.any(String)
     expect(live.progress()).toEqual({ phase: 'menu', menu: 'turn', rqid, builds: 2, scenery })
     expect(live.choices()).toEqual([])
+  })
+
+  // Scene: the player picked, reloaded Showdown and pressed the button (test of stage 3).
+  it('says that a standing pick waits for Black 2, and offers the menu at the turn', async () => {
+    const page = await reloaded(turns(3))
+    const { live, end, line, game, atPick } = page
+    live.own(game.live.p1.request?.rqid, 'unknown')
+    expect(line()).toBe('Your pick stands. Black 2 is catching up.')
+    end()
+    live.own(game.live.p1.request?.rqid)
+    expect(line()).toBe('You picked on Showdown. Black 2 is catching up.')
+    end()
+    end()
+    atPick()
+    expect(line()).toBe(OWN_LINE)
   })
 
   // Scene: the player picks on Showdown while the game starts, and two turns play.

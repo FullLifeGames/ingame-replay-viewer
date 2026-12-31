@@ -7,7 +7,7 @@ import type { LiveProgress } from '../../gen5/hook.ts'
 import type { ViewWord } from '../live/room-port.ts'
 import { PICK_LINES } from '../practice/live-said.ts'
 import { roomWords } from '../live/room-words.ts'
-import { CATCHING_UP } from './live-words.ts'
+import { BLACK2_WAY, CATCHING_UP } from './live-words.ts'
 
 export const WAITS_BELOW = 'Pick your lead below. Black 2 starts at turn 1.'
 export const TURN_BELOW = "Pick below, on Showdown's buttons."
@@ -17,6 +17,12 @@ export const NEXT_BELOW = "Pick your next Pokémon below, on Showdown's buttons.
  * pick in the game replaces it. */
 const STANDS = Object.values(PICK_LINES)
 
+/** Each line that says a pick stands, so that no lead is asked for over it. */
+const STANDING: ReadonlySet<string> = new Set([
+  ...STANDS.map(({ waits }) => waits),
+  ...Object.values(BLACK2_WAY).flatMap(({ starting, catching }) => [starting, catching]),
+])
+
 /** Names the lead while the page has read a battle before turn 1, the game has its file and no
  * pick stands on Showdown (`above`, live play's line over the game, #270). */
 function leadLine(
@@ -24,8 +30,7 @@ function leadLine(
   hasFile: boolean,
   above: string,
 ): string {
-  const stands = STANDS.some(({ waits }) => waits === above)
-  return phase === 'waiting' && hasFile && preview && !stands ? WAITS_BELOW : ''
+  return phase === 'waiting' && hasFile && preview && !STANDING.has(above) ? WAITS_BELOW : ''
 }
 
 /** Where the player picks now, or nothing while the status line says what goes on or the game asks
@@ -46,9 +51,9 @@ export function pickLine(
   return progress.menu === 'turn' ? TURN_BELOW : NEXT_BELOW
 }
 
-/** Live play's line above the game, in the words of the room and of its view. A game that catches
- * up takes no pick in either view (`catchesUp`). */
-export function aboveLine(line: string, view: ViewWord, catchesUp = false): string {
-  const pick = STANDS.find(({ menu }) => menu === line)
-  return pick && (view === 'top' || catchesUp) ? pick.waits : roomWords(line)
+/** Live play's line above the game, in the words of the room and of its view: the top screen takes
+ * no pick. */
+export function aboveLine(line: string, view: ViewWord): string {
+  const pick = view === 'top' ? STANDS.find(({ menu }) => menu === line) : undefined
+  return pick ? pick.waits : roomWords(line)
 }
