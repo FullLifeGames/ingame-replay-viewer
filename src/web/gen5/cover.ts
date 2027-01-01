@@ -1,5 +1,6 @@
 // The cover over the game while a jump is on its way (#223): the core's own picture at the press,
-// or a plain one with words when none comes in PICTURE_MS. A cover with a picture says its words
+// or a plain one with words when none comes in PICTURE_MS. The cover waits until the browser has
+// decoded its picture, and the game stays in sight meanwhile. A cover with a picture says its words
 // once it has been up for SAY_MS, since a picture that stands for long looks like a frozen game.
 // Another replay's turn goes under a plain cover from the start (#242), since a picture would show
 // the battle that left. Under it the game is silent and runs without the speed cap; it goes at the first drawn frame
@@ -9,18 +10,23 @@
 
 /** As long as a press waits for the core's picture. */
 export const PICTURE_MS = 500
+/** As long as the cover waits for the browser to decode a picture that came. */
+export const DECODE_MS = 500
 /** How long a cover with a picture is up before it says its words. */
 export const SAY_MS = 2000
 /** How often the cover silences the game again: a game that has just started has new sound. */
 const RUSH_MS = 250
 
-export interface CoverPage {
+/** The page's parts of the cover; `Painted` is a picture that the browser can show at once. */
+export interface CoverPage<Painted> {
   /** True once the emulator reported the game's start. */
   runs: () => boolean
   /** The core's picture now; refused before the game runs. */
   picture: () => Promise<Uint8Array>
-  /** The cover says `words` in its middle; none for an empty text. */
-  show: (picture: Uint8Array | undefined, words: string) => void
+  /** Decodes the core's picture; refused for bytes that are none. */
+  decode: (png: Uint8Array) => Promise<Painted>
+  /** The cover comes up with `picture`, and says `words` in its middle; none for an empty text. */
+  show: (picture: Painted | undefined, words: string) => void
   /** New words for the cover that is up. */
   say: (words: string) => void
   hide: () => void
@@ -50,7 +56,7 @@ export interface Cover {
   started: () => void
 }
 
-class Curtain implements Cover {
+class Curtain<Painted> implements Cover {
   /** Stops the repeats; set while the cover is on the page. */
   private stop: (() => void) | undefined
   private drawing: Promise<void> | undefined
@@ -65,9 +71,9 @@ class Curtain implements Cover {
   private late = false
   /** The cover asked for before the game ran. */
   private wanted: 'picture' | 'plain' | undefined
-  private readonly page: CoverPage
+  private readonly page: CoverPage<Painted>
 
-  constructor(page: CoverPage) {
+  constructor(page: CoverPage<Painted>) {
     this.page = page
   }
 
@@ -108,12 +114,19 @@ class Curtain implements Cover {
     const { page } = this
     const gone = this.gone
     this.hush()
-    const none = page.wait(PICTURE_MS).then(() => undefined)
-    const picture = await Promise.race([page.picture().catch(() => undefined), none])
+    const png = await this.within(PICTURE_MS, page.picture())
+    if (gone !== this.gone) return
+    const picture = png && (await this.within(DECODE_MS, page.decode(png)))
     if (gone !== this.gone) return
     this.plain = picture === undefined
     page.show(picture, this.plain ? this.words : '')
     if (!this.plain) void this.sayLate(gone)
+  }
+
+  /** What `coming` gives within `ms`; undefined where it is refused or takes longer. */
+  private within<Value>(ms: number, coming: Promise<Value>): Promise<Value | undefined> {
+    const none = this.page.wait(ms).then(() => undefined)
+    return Promise.race([coming.catch(() => undefined), none])
   }
 
   private async sayLate(gone: number): Promise<void> {
@@ -153,6 +166,6 @@ class Curtain implements Cover {
 }
 
 /** The page's cover. */
-export function cover(page: CoverPage): Cover {
+export function cover<Painted>(page: CoverPage<Painted>): Cover {
   return new Curtain(page)
 }

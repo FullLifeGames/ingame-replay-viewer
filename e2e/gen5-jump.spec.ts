@@ -203,7 +203,18 @@ const PICTURE_COVER = `(async () => {
     capped: () => true,
     opened() {},
   }))
+  // What the cover holds in the moment it comes up
+  const element = document.querySelector('#cover')
+  const up = new Promise((resolve) => {
+    new MutationObserver((_records, watch) => {
+      if (element.hidden) return
+      watch.disconnect()
+      const image = element.querySelector('img')
+      resolve(image !== null && image.complete && image.naturalWidth === 4)
+    }).observe(element, { attributeFilter: ['hidden'] })
+  })
   await over.draw('Going to turn 4')
+  return up
 })()`
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -213,8 +224,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.locator('#replay').selectOption(REPLAY)
     await pickDump(page)
     await expect(status(page)).toHaveText(/^Black 2 is running/)
-    await page.evaluate(PICTURE_COVER)
+    // A cover that came up before its picture was decoded was black for that time (#273).
+    expect(await page.evaluate(PICTURE_COVER)).toBe(true)
     await expect(page.locator('#cover')).toBeVisible()
+    const image = page.locator('#cover img')
+    expect(await image.boundingBox()).toEqual(await page.locator('#cover').boundingBox())
     const words = page.locator('#cover-words')
     await expect(words).toHaveText('')
     await expect(words).toHaveText('Going to turn 4', { timeout: 4000 })

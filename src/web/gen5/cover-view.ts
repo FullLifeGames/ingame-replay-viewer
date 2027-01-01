@@ -16,30 +16,43 @@ export interface CoverViewParts {
   opened: (open: boolean) => void
 }
 
-export function coverView(parts: CoverViewParts): CoverPage {
+/** The picture as an image element that paints in the frame it comes up in. */
+async function imageOf(png: Uint8Array): Promise<HTMLImageElement> {
+  const url = URL.createObjectURL(new Blob([new Uint8Array(png)], { type: 'image/png' }))
+  const image = new Image()
+  image.alt = ''
+  image.decoding = 'sync'
+  image.src = url
+  try {
+    await image.decode()
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+  return image
+}
+
+export function coverView(parts: CoverViewParts): CoverPage<HTMLImageElement> {
   const { emulator, picture, sound, capped, opened } = parts
   const over = document.querySelector<HTMLElement>('#cover')
   const said = document.querySelector<HTMLElement>('#cover-words')
   const game = document.querySelector<HTMLElement>('#game')
-  let url: string | undefined
+  let image: HTMLImageElement | undefined
   const clear = () => {
-    if (url !== undefined) URL.revokeObjectURL(url)
-    url = undefined
-    if (over) over.style.backgroundImage = ''
+    image?.remove()
+    image = undefined
   }
   return {
     runs: () => emulator() !== undefined,
     picture,
-    show: (png, words) => {
+    decode: imageOf,
+    show: (painted, words) => {
       if (!over) return
       // In the game's element, which EmulatorJS asks full screen for, so the cover stays over the
       // game there. EmulatorJS empties the element once, at its start, and no cover is drawn before.
       if (game && over.parentElement !== game) game.append(over)
       clear()
-      if (png !== undefined) {
-        url = URL.createObjectURL(new Blob([new Uint8Array(png)], { type: 'image/png' }))
-        over.style.backgroundImage = `url("${url}")`
-      }
+      image = painted
+      if (image) over.prepend(image)
       if (said) said.textContent = words
       over.hidden = false
     },
