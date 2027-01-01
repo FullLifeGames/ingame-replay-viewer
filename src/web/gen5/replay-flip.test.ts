@@ -136,6 +136,31 @@ describe('a flip whose cover comes late', () => {
   })
 })
 
+// Scene: the other side's files come only after a second press has brought the first side back.
+describe('a flip whose build comes late', () => {
+  it('leaves the cover off once a newer press has arrived', async () => {
+    let loads = 0
+    const waiting: (() => void)[] = []
+    const load = async () => {
+      loads += 1
+      // The pick and the start load it at once; the flip's load waits.
+      if (loads > 2) await new Promise<void>((come) => waiting.push(come))
+      return CHOICE.load()
+    }
+    const page = await standing({ ...CHOICE, load })
+    void page.pick.flip()
+    await settle()
+    await page.flip()
+    page.reach(AT_TURN)
+    expect(page.covered.at(-1)).toBe('lift')
+    expect(waiting).toHaveLength(1)
+    for (const come of waiting) come()
+    await settle()
+    expect(page.covered.at(-1)).toBe('lift')
+    expect(page.player.progress()).toMatchObject({ near: 'p1' })
+  })
+})
+
 describe('turn 0 after a flip', () => {
   it('plays the other side’s opening again from the park', async () => {
     const page = await at(12)
