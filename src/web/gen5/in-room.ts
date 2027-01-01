@@ -17,10 +17,12 @@ import type { ViewWord } from '../live/room-port.ts'
 import { element } from '../practice/elements.ts'
 import { isBlack2 } from './dump-header.ts'
 import type { GameSound } from './jump-sound.ts'
+import type { KeptPictures } from './picture-shelf.ts'
 import { roomInput } from './room-input.ts'
 import { aboveLine, pickLine } from './room-lines.ts'
 import { roomSpeed } from './room-speed.ts'
 import { type NoStart, watchGame } from './room-watch.ts'
+import { sceneryPictures } from './scenery-pictures.ts'
 
 /** The core's option for the place of the two screens, and its value for each layout and for the
  * top screen alone. */
@@ -156,6 +158,16 @@ export interface Black2Room extends Room, NoStart {
   readonly picksElsewhere: () => boolean
   /** The layout of the screens as the page fitted them last. */
   readonly layout: () => Layout | 'top'
+  /** The pictures of the sceneries, which go with the kept game file (#273). */
+  readonly pictures: KeptPictures
+}
+
+/** What the game and its live play tell the room of how far they are. */
+const HOW_FAR = {
+  started: () => window.gen5.started(),
+  takes: () => ['entry', 'playing', 'menu'].includes(window.gen5.live?.progress().phase ?? ''),
+  stands: () => window.gen5.started() && window.gen5.live?.progress().going === undefined,
+  catchesUp: () => window.gen5.live?.progress().going !== undefined,
 }
 
 /** The player's presses, shut off where `view` or live play asks for it. */
@@ -178,6 +190,8 @@ export function inRoom(sound: GameSound): Black2Room | undefined {
   const lines = roomLines(viewNow)
   const { look, wake, noStart } = watchGame()
   const input = inputTo(() => away || viewNow() === 'top')
+  // The room hands out the row, and speaks of the file only after that.
+  const pictures = sceneryPictures(() => room?.beside)
   const room = roomPage({
     name: BLACK2.name,
     keptAs: 'black2',
@@ -186,10 +200,8 @@ export function inRoom(sound: GameSound): Black2Room | undefined {
     licences: '/licences.html',
     lines: ['link', 'above-game'],
     passes: isBlack2,
-    started: () => window.gen5.started(),
-    takes: () => ['entry', 'playing', 'menu'].includes(window.gen5.live?.progress().phase ?? ''),
-    stands: () => window.gen5.started() && window.gen5.live?.progress().going === undefined,
-    catchesUp: () => window.gen5.live?.progress().going !== undefined,
+    file: pictures.file,
+    ...HOW_FAR,
     focus: () => window.EJS_emulator?.elements?.parent.focus(),
     away: (on) => {
       away = on
@@ -229,5 +241,6 @@ export function inRoom(sound: GameSound): Black2Room | undefined {
     picksElsewhere: () => viewNow() === 'top',
     layout: () => laid,
     noStart,
+    pictures,
   }
 }

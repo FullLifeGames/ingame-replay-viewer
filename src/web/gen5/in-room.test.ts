@@ -5,12 +5,16 @@ import type { GameInRoom } from '../live/room-page.ts'
 import type { ViewWord } from '../live/room-port.ts'
 import { inRoom } from './in-room.ts'
 
-const held = vi.hoisted(() => ({ game: undefined as GameInRoom | undefined }))
+const held = vi.hoisted(() => ({
+  game: undefined as GameInRoom | undefined,
+  /** What the room's page hands back beside its own. */
+  room: {},
+}))
 
 vi.mock('../live/room-page.ts', () => ({
   roomPage: (game: GameInRoom) => {
     held.game = game
-    return {}
+    return held.room
   },
 }))
 vi.mock('./room-input.ts', () => ({ roomInput: () => ({ look: () => undefined }) }))
@@ -67,6 +71,7 @@ function laid(width: number, height: number, view: ViewWord, { grown = false, ra
 afterEach(() => {
   vi.unstubAllGlobals()
   held.game = undefined
+  held.room = {}
 })
 
 describe('Black 2 in the battle room in a narrow window (#270)', () => {
@@ -127,5 +132,23 @@ describe('Black 2 in the larger frame of the battle room (#268)', () => {
   it('keeps today’s place in today’s frame', () => {
     expect(laid(636, 363, 'top', { ratio: 1.25 }).picture).toEqual(['0px', '0px', '484px', '363px'])
     expect(laid(636, 363, 'top', { ratio: 1.25 }).stage).toBe('484px')
+  })
+})
+
+describe('the sceneries’ pictures in the battle room (#273)', () => {
+  it('stand on the room, kept in the row beside the game file', async () => {
+    const read = vi.fn(() => Promise.resolve(undefined))
+    const write = vi.fn(() => Promise.resolve())
+    held.room = { beside: { read, write } }
+    laid(636, 363, 'top')
+    const room = inRoom({} as Parameters<typeof inRoom>[0])
+    held.game?.file?.('kept')
+    expect(read).toHaveBeenCalledTimes(1)
+    room?.pictures.keep('route_19', new Uint8Array(1))
+    room?.pictures.save()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(write).toHaveBeenCalledTimes(1)
+    held.game?.file?.('forgotten')
+    expect(room?.pictures.picture('route_19')).toBeUndefined()
   })
 })
