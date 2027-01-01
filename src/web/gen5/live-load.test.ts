@@ -26,7 +26,8 @@ function setup() {
       onUntil: () => undefined,
       onMark: () => undefined,
     },
-    cover: { blank: () => undefined, lift: () => undefined },
+    cover: { draw: () => Promise.resolve(), blank: () => undefined, lift: () => undefined },
+    picture: () => Promise.resolve(new Uint8Array()),
     read: () => 0,
     mainRam: () => new Uint8Array(),
     say: (text) => {

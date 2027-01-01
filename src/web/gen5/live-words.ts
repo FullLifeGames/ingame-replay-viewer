@@ -38,6 +38,8 @@ export const NO_DUMP = 'Your battle is ready. Pick your Black 2 dump to play it 
 
 /** Over the game while it boots. */
 export const STARTS = 'Starting Black 2'
+/** Over the game while it takes pictures of the places (#273). */
+export const TAKING_PICTURES = 'Taking pictures'
 /** The status line while the game goes to the turn of a battle past turn 1 (#260). */
 export const CATCHING_UP = catchingUpLine('Black 2')
 

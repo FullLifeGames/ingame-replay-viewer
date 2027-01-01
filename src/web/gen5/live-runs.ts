@@ -66,6 +66,17 @@ export class LiveRuns {
     return { kind: 'close', plan, log: this.battle.battle.log }
   }
 
+  /** The menu that the open request asks for, unless it is `answered`. */
+  private menu(answered: number | undefined) {
+    const { request } = this.battle.battle
+    return request === undefined || request.rqid === answered ? undefined : menuOf(request)
+  }
+
+  /** Whether a round is due: the line `print`, new blocks or a menu. */
+  due(print: string | undefined, answered: number | undefined): boolean {
+    return print !== undefined || !this.battle.settled || this.menu(answered) !== undefined
+  }
+
   /** The line `print`, the new blocks, then the menu the open request asks for, unless it is
    * `answered`; undefined when there is none of them. */
   round(
@@ -73,10 +84,10 @@ export class LiveRuns {
     print: string | undefined,
     answered: number | undefined,
   ): Running | undefined {
+    if (!this.due(print, answered)) return undefined
     const { request, log } = this.battle.battle
-    const menu = request?.rqid === answered ? undefined : request && menuOf(request)
+    const menu = this.menu(answered)
     const blocks = this.battle.take()
-    if (blocks.length === 0 && menu === undefined && print === undefined) return undefined
     const { pp, copies } = menuMoves(menu && request, this.battle.fronts(numbers))
     const moves = this.mons.writes(numbers, copies)
     const locks = this.battle.lockCommands(numbers, menu && request)
@@ -103,9 +114,9 @@ export class LiveRuns {
   /** The change of the scenery that is `due`: at an open menu, which then waits for its pick as
    * before, else with the client idle. */
   scenery({ numbers, routine }: Files, due: SceneryDue, disc: DiscChoice): Running {
-    const { background, open } = due
+    const { open, ...look } = due
     const [style, client, adapter] = [this.battle.style(), this.client, this.adapter]
-    const change = { adapter, client, style, background, disc }
+    const change = { adapter, client, style, disc, ...look }
     const steps = scenerySteps(numbers, routine.scenery, change)
     const plan = sceneryRun(numbers, adapter, steps, open !== undefined)
     if (open) return { kind: 'scenery', plan, request: open.request, log: open.log }

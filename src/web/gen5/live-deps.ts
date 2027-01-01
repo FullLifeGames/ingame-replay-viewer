@@ -8,6 +8,7 @@ import type { NotShownList } from '../not-shown-parts.ts'
 import type { Words } from '../live/room-words.ts'
 import type { Cover } from './cover.ts'
 import type { LoadDeps } from './live-load.ts'
+import type { PictureShelf } from './picture-shelf.ts'
 import type { SceneryOption } from './scenery-option.ts'
 
 export interface LiveDeps extends LoadDeps {
@@ -26,8 +27,13 @@ export interface LiveDeps extends LoadDeps {
   above: (line: string) => void
   /** Writes the list of what Black 2 leaves out beside the game, which grows (#241). */
   notShown: (list: NotShownList) => void
-  /** The cover over the game: over the boot, and until a battle past turn 1 stands at its turn. */
-  cover: Pick<Cover, 'blank' | 'lift'>
+  /** The cover over the game: over the boot, until a battle past turn 1 stands at its turn, and
+   * with the game's last picture over the picture walk (#273). */
+  cover: Pick<Cover, 'blank' | 'lift' | 'draw'>
+  /** The core's picture now; refused before the game runs. */
+  picture: () => Promise<Uint8Array>
+  /** Where the pictures of the sceneries go; a page without one has no picture walk. */
+  shelf?: PictureShelf | undefined
   /** The battle's first requests, kept over a reload of the tab (#260). */
   kept?: FirstKept | undefined
   /** Pauses the game, or keeps one that has not started paused. */

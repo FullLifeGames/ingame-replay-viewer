@@ -29,7 +29,10 @@ export interface Running {
 
 /** `running`, its menu's request replaced by the battle's new one for the same decision: Showdown
  * sends one after it refused a choice, and the log stays as it was. */
-export function renewed(running: Running, { request, log }: LiveBattle): Running {
+export function renewed(
+  running: Running,
+  { request, log }: Pick<LiveBattle, 'log' | 'request'>,
+): Running {
   const asked = running.request
   if (asked === undefined || request === undefined || log !== running.log) return running
   if (menuOf(request) === menuOf(asked)) running.request = request
@@ -56,6 +59,8 @@ interface Standing {
   }
   readonly files: unknown
   readonly scenery: { readonly stands: string | undefined }
+  /** Whether the cover of the picture walk is up. */
+  readonly pictures: { readonly covers: boolean }
   readonly begun: boolean
   readonly ended: boolean
   readonly stopped: string | undefined
@@ -79,21 +84,22 @@ export function waitsForPick(player: Standing): boolean {
   return runs && free && battle.battle.request?.requestType === 'wait'
 }
 
-/** The menu that a change of the scenery holds for its frames, while its request still waits for
- * the pick: the page's lines ask for the pick all the same (#273). */
-function heldMenu(running: Running | undefined, battle: Pick<LiveBattle, 'log' | 'request'>) {
-  if (running?.kind !== 'scenery' || running.request === undefined) return {}
+/** The menu that a change of the scenery holds for its frames, or the picture walk from its cover
+ * on, while its request still waits for the pick: the page's lines ask for the pick all the same
+ * (#273). */
+function heldMenu({ running, pictures, battle: { battle } }: Standing) {
+  if (running?.request === undefined) return {}
+  if (running.kind !== 'scenery' && !pictures.covers) return {}
   const menu = isOutrun(running, battle) ? undefined : menuOf(running.request)
   return menu === undefined ? {} : { menu }
 }
 
-/** Where `player` stands once the entry ended: at a menu, or playing blocks. */
+/** Where `player` stands once the entry ended: at a menu that takes a pick, or playing blocks. */
 function playing(player: Standing, builds: number): LiveProgress {
   const { running } = player
   const request = running?.request
-  if (running === undefined || request === undefined || !player.atPick(running)) {
-    return { phase: 'playing', builds, ...heldMenu(running, player.battle.battle) }
-  }
+  const open = running !== undefined && player.atPick(running) && !player.pictures.covers
+  if (request === undefined || !open) return { phase: 'playing', builds, ...heldMenu(player) }
   const menu = menuOf(request)
   return { phase: 'menu', builds, rqid: request.rqid, ...(menu && { menu }) }
 }
@@ -105,6 +111,7 @@ export function progressOf(player: Standing): LiveProgress {
   return {
     ...phaseOf(player),
     ...(pressing && { pressing }),
+    ...(player.pictures.covers && { pictures: true }),
     ...(going !== undefined && { going }),
     ...(waitsForPick(player) && { waits: true }),
     ...sceneryOf(player),

@@ -22,6 +22,15 @@ export function livePlayer(deps: LiveDeps): LiveHook & {
   scenery: SceneryControl
 } {
   const player = new LivePlayer(deps)
+  const walk = {
+    start: () => {
+      player.takePictures()
+    },
+    stop: () => {
+      player.leavePictures()
+    },
+    walk: () => player.pictures.walk(),
+  }
   return {
     load: () => player.load(),
     picked: (launch: () => void) => {
@@ -54,6 +63,7 @@ export function livePlayer(deps: LiveDeps): LiveHook & {
         player.choose(name)
       },
       takes: () => timeOf(player),
+      ...(deps.shelf && { pictures: walk }),
     },
     progress: () => progressOf(player),
     choices: () => [...player.choices],
