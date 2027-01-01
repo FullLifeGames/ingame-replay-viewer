@@ -151,17 +151,20 @@ describe('a whole walk', () => {
   })
 
   it('takes one empty place after a stand in the background, and no second one', () => {
-    expect(backgroundVerdict(places, ['a', 'b'], 1).ok).toBe(true)
+    expect(backgroundVerdict(places, ['a', 'b'], 4)).toEqual({
+      ok: true,
+      saw: '4 of the page’s timers held back; places without a picture: c',
+    })
     expect(backgroundVerdict(places, ['b'], 1)).toEqual({
       ok: false,
-      saw: 'places without a picture: a, c',
+      saw: '1 of the page’s timers held back; places without a picture: a, c',
     })
   })
 
-  it('misses a stand in the background that held no frame back', () => {
+  it('misses a stand in the background that held nothing of the page back', () => {
     expect(backgroundVerdict(places, places, 0)).toEqual({
       ok: false,
-      saw: 'the page asked for no frame while they were held back',
+      saw: 'nothing of the page was held back: it set no timer',
     })
   })
 })

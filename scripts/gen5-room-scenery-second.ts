@@ -75,11 +75,11 @@ async function checkSecond(battle: RoomBattle): Promise<void> {
   await battle.run.shots.red('scenery-second-battle')
 }
 
-/** The places that the walk went past without a picture, with `held` calls held back in it. */
-async function missedPlaces(battle: RoomBattle, held: number) {
+/** The places that the walk went past without a picture, with `timers` of the page's held back in it. */
+async function missedPlaces(battle: RoomBattle, timers: number) {
   const tiles = await filledTiles(battle.game)
   const last = Math.max(...tiles.map((place) => PLACE_NAMES.indexOf(place)))
-  return backgroundVerdict(PLACE_NAMES.slice(0, last + 1), tiles, held)
+  return backgroundVerdict(PLACE_NAMES.slice(0, last + 1), tiles, timers)
 }
 
 /** Checks the end of a walk that a message cut, with the chosen scenery `stands` back. */
@@ -106,9 +106,9 @@ async function redFirst(battle: RoomBattle, open: OpenMenu): Promise<OpenMenu> {
   const from = await tileCount(battle)
   await startWalk(battle)
   await walkTo(battle, from + ON)
-  const { held, frames } = await background(game, BACK_MS)
+  const { asked, timers, frames } = await background(game, BACK_MS)
   run.report.note(
-    `${String(BACK_MS / 1000)} s in the back: ${String(held)} calls waited for a frame, the game played ${String(frames)}`,
+    `${String(BACK_MS / 1000)} s in the back: the page set ${String(timers)} timers and asked for ${String(asked)} frames, the game played ${String(frames)}`,
   )
   await walkTo(battle, from + 2 * ON)
   await onShowdown(battle, run.module.optionFor(open.request, 'sandstorm'))
@@ -118,7 +118,7 @@ async function redFirst(battle: RoomBattle, open: OpenMenu): Promise<OpenMenu> {
   await run.shots.red('scenery-picked-in-the-walk')
   await bluePicks(battle, 'swordsdance')
   cut(battle, await walkOver(battle, 'red-first'), 'sceneryCut')
-  const { ok, saw } = await missedPlaces(battle, held)
+  const { ok, saw } = await missedPlaces(battle, timers)
   run.report.check('sceneryBack', ok, saw)
   return nextMenu(battle, open)
 }

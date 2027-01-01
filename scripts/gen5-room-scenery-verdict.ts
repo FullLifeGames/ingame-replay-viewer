@@ -278,16 +278,18 @@ export function liftVerdict(capped: boolean, heard: { ok: boolean; line: string 
 }
 
 /** The places without a picture after a walk whose page stood in the background for a while, where
- * `held` of its calls waited for a frame. */
+ * `timers` of its timers were held back. Under the walk's cover a healthy page asks for no animation
+ * frame, but each picture waits for the core by timers, so a stand without one held nothing. */
 export function backgroundVerdict(
   places: readonly string[],
   tiles: readonly string[],
-  held: number,
+  timers: number,
 ): Judged {
-  if (held === 0) return judged(['the page asked for no frame while they were held back'], '')
+  if (timers === 0) return judged(['nothing of the page was held back: it set no timer'], '')
   const empty = places.filter((place) => !tiles.includes(place))
-  const saw = empty.join(', ') || 'none'
-  return { ok: empty.length <= 1, saw: `places without a picture: ${saw}` }
+  const without = `places without a picture: ${empty.join(', ') || 'none'}`
+  const saw = `${String(timers)} of the page’s timers held back; ${without}`
+  return { ok: empty.length <= 1, saw }
 }
 
 /** A species' name as both sides of a comparison write it. */

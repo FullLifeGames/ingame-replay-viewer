@@ -116,12 +116,14 @@ function jumpsIn(): void {
   const scope = globalThis as unknown as WatchScope
   const seen = scope.irvSceneries
   if (seen === undefined) return
+  // The browser's own, so `holdIn` neither stops this loop nor counts it as the page's.
+  const frame = scope.requestAnimationFrame.bind(scope)
   let { jumps } = scope.gen5.runReport()
   const jumped = () => {
     const now = scope.gen5.runReport().jumps
     if (seen.looks.at(-1)?.walks === true) seen.jump = Math.max(seen.jump, now - jumps)
     jumps = now
-    scope.requestAnimationFrame(jumped)
+    frame(jumped)
   }
   jumped()
 }
@@ -269,23 +271,27 @@ export const plantRow = ({ frame }: RoomGame): Promise<void> =>
 
 /** Runs in the frame: for `ms` no animation frame comes and no timer set now ends within a second,
  * as in a tab behind another one. */
-function holdIn(ms: number): Promise<{ held: number; frames: number }> {
+function holdIn(ms: number): Promise<{ asked: number; timers: number; frames: number }> {
   const scope = globalThis as unknown as WatchScope
   const [frame, timer] = [scope.requestAnimationFrame, scope.setTimeout]
   const held: ((at: number) => void)[] = []
+  let timers = 0
   const from = scope.gen5.frames()
   scope.requestAnimationFrame = (then) => held.push(then)
-  scope.setTimeout = (then, wait = 0) => timer(then, Math.max(wait, 1000))
+  scope.setTimeout = (then, wait = 0) => {
+    if (wait < 1000) timers += 1
+    return timer(then, Math.max(wait, 1000))
+  }
   return new Promise((resolve) => {
     timer(() => {
       scope.requestAnimationFrame = frame
       scope.setTimeout = timer
-      resolve({ held: held.length, frames: scope.gen5.frames() - from })
+      resolve({ asked: held.length, timers, frames: scope.gen5.frames() - from })
       for (const then of held) frame(then)
     }, ms)
   })
 }
 
-/** Gives how many calls waited for an animation frame at the end, and how many frames the game
- * played meanwhile. */
+/** Gives how many animation frames the page asked for, how many of its timers ended later for it, and
+ * how many frames the game played meanwhile. */
 export const background = ({ frame }: RoomGame, ms: number) => frame.evaluate(holdIn, ms)
