@@ -8,6 +8,16 @@ export const KEPT_DATABASE = 'irv-game-files'
 /** What became of a write: `refused` where the browser keeps nothing at all. */
 export type Written = 'kept' | 'refused' | 'failed'
 
+/** The key of the row beside a game's file that holds its sceneries' pictures (#273). */
+export const picturesRow = (game: string): string => `${game} pictures`
+
+/** That row. It goes with the file's row, and is written only while the file's row is there. Both
+ * calls reject never: a store that the browser refuses, or that is full, keeps nothing. */
+export interface KeptRow {
+  read(): Promise<unknown>
+  write(value: unknown): Promise<void>
+}
+
 export interface KeptFile {
   /** The kept file that passed its check, or none. It rejects never. */
   read(): Promise<File | undefined>
