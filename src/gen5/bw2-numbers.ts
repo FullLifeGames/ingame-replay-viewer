@@ -355,8 +355,9 @@ export interface GrowthNumbers {
  * (#223), 24 since the trainer pictures did (#232), 25 since the battle's Pokémon holds its move slots and
  * the effects the Choice lock's condition (#241), 26 since the change of the scenery joined (#273), 27
  * since the types did and the battle's Pokémon reaches to its form (#269), 28 since the scenery holds
- * what a picture's pose clears (#273); the files before the text box carry none. */
-export const BW2_NUMBERS_VERSION = 28
+ * what a picture's pose clears (#273), 29 since it holds what hides the old scenery before a change
+ * (#273); the files before the text box carry none. */
+export const BW2_NUMBERS_VERSION = 29
 
 /** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */
 export interface AdapterNumbers {

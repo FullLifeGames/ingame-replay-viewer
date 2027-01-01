@@ -150,7 +150,7 @@ describe("the longer block in the adapter's buffer", () => {
     const block = SCENERY_MEMBERS.length * 4
     const change = { ...CHANGE, quick: true, pose: POSE_FRAMES }
     const inRoom = (size: number) => () => scenerySteps(numbersOf(size), ROUTINE.scenery, change)
-    expect(block).toBe(65 * 4)
+    expect(block).toBe(68 * 4)
     expect(inRoom(ROOM.size)).not.toThrow()
     expect(inRoom(block)).toThrow(
       "the adapter's sendCmd.data has no room for the scenery's routine",

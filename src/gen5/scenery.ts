@@ -24,7 +24,7 @@ import {
   type SceneryMember,
 } from './scenery-order.ts'
 
-/** Frames the change may take: the routine's took 37 to 44. A run past them fails, since the client
+/** Frames the change may take: the routine's took 38 to 45. A run past them fails, since the client
  * may still hold our routine. */
 export const SCENERY_LIMIT = 300
 
@@ -160,6 +160,8 @@ function blockBytes(numbers: ChangeNumbers, change: SceneryChange, colors: numbe
     ...callWords(scenery),
     fadeTarget: constants.BTLV_EFFECT_FADE_STAGE_FIELD,
     heapTail: constants.HEAPID_TAIL_BIT,
+    vanishStage: constants.BTLV_EFFECT_VANISH_STAGE,
+    vanishField: constants.BTLV_EFFECT_VANISH_FIELD,
     archive: constants.ARCID_BATTLE_BG_DATA,
     battleStyle: entryConstant(entry, style),
     bgType: values.bgType,

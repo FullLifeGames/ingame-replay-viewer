@@ -260,6 +260,8 @@ export function sceneryNumbers(input: SceneryInput): SceneryNumbers {
     constants: {
       CLIENT_MAIN_SEQ_RUN_CMD: constant(input.clientC, 'CLIENT_MAIN_SEQ_RUN_CMD'),
       BTLV_EFFECT_FADE_STAGE_FIELD: constant(input.effectH, 'BTLV_EFFECT_FADE_STAGE_FIELD'),
+      BTLV_EFFECT_VANISH_STAGE: constant(input.effectH, 'BTLV_EFFECT_VANISH_STAGE'),
+      BTLV_EFFECT_VANISH_FIELD: constant(input.effectH, 'BTLV_EFFECT_VANISH_FIELD'),
       HEAPID_TAIL_BIT: defineValue(input.heapH, 'HEAPID_TAIL_BIT'),
       ARCID_BATTLE_BG_DATA: defineValue(input.arcH, 'ARCID_BATTLE_BG_DATA'),
       GX_PLANEMASK_BG0: defineValue(input.gxH, 'GX_PLANEMASK_BG0'),

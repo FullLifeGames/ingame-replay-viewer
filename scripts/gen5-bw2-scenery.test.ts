@@ -75,6 +75,8 @@ describe('sceneryNumbers', () => {
     expect(constants).toEqual({
       CLIENT_MAIN_SEQ_RUN_CMD: 6,
       BTLV_EFFECT_FADE_STAGE_FIELD: 5,
+      BTLV_EFFECT_VANISH_STAGE: 8,
+      BTLV_EFFECT_VANISH_FIELD: 7,
       HEAPID_TAIL_BIT: 0x4000,
       ARCID_BATTLE_BG_DATA: 12,
       GX_PLANEMASK_BG0: 0x20,

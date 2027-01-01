@@ -34,9 +34,13 @@ export const SCENERY_MEMBERS = [
   'freeHeap',
   'zoneLight',
   'setLight',
+  'setVanish',
   // BTLV_EFFECT_FADE_STAGE_FIELD and HEAPID_TAIL_BIT
   'fadeTarget',
   'heapTail',
+  // BTLV_EFFECT_VANISH_STAGE and BTLV_EFFECT_VANISH_FIELD
+  'vanishStage',
+  'vanishField',
   // ARCID_BATTLE_BG_DATA, the size of BtlvEffectBgData and the offsets of its members
   'archive',
   'rowSize',
@@ -105,6 +109,7 @@ export const SCENERY_CALLS = {
   freeHeap: 'GFL_HeapFree',
   zoneLight: 'FieldLightStatus_Get',
   setLight: 'GFL_G3DSysLightSet',
+  setVanish: 'BtlvEffect_SetVanish',
   getPlanes: 'GFL_BGSysGetEnabledBGsA',
   setPlanes: 'GFL_BGSysSetEnabledBGsA',
   getCamera: 'BtlvCamera_GetPosTarget',
@@ -122,6 +127,10 @@ export const SCENERY_STAGES = {
   done: 3,
   /** The new scenery stands alone on the screen, for the frames of the pose; then comes `done`. */
   posed: 4,
+  /** The old scenery is out of the draw, for the frames that load the new one. */
+  cleared: 5,
+  /** The new scenery is loaded, and comes on the screen in the next frame. */
+  swapped: 6,
 } as const
 
 /** What scripts/gen5-routine.ts builds from rom/gen5/scenery.c, under `scenery` in

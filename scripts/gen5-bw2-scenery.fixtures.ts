@@ -28,6 +28,7 @@ const EFFECT_SYMBOLS = lines(
   'BtlvCamera_SetPosTarget kind:function(thumb,size=0x46) addr:0x021d3a44',
   'BtlvEffect_StartPaletteFade kind:function(thumb,size=0x90) addr:0x021d4a52',
   'BtlvEffect_IsPaletteFading kind:function(thumb,size=0x70) addr:0x021d4b06',
+  'BtlvEffect_SetVanish kind:function(thumb,size=0x52) addr:0x021d4b9e',
 )
 
 /** A client whose command comes behind the picks: a union, and an array of structs in place. */
@@ -148,6 +149,12 @@ const EFFECT_H = `enum {
     BTLV_EFFECT_FADE_ALL = 3,
     BTLV_EFFECT_FADE_FIELD,
     BTLV_EFFECT_FADE_STAGE_FIELD,
+};
+
+enum {
+    BTLV_EFFECT_VANISH_BG3 = 4,
+    BTLV_EFFECT_VANISH_FIELD = 7,
+    BTLV_EFFECT_VANISH_STAGE,
 };
 `
 

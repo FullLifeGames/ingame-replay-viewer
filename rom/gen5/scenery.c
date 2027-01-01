@@ -1,7 +1,7 @@
 // The change of the scenery in a running battle (README.md): a command of our own that the page
 // hands to the battle's client in place of the one it runs. It fades the backdrop and the
-// ground to black, puts others in their place with the game's own functions, fades them in and
-// hands the client back. A menu that stood open goes on where it stood. For a picture of a place it
+// ground to black, takes them out of the draw, puts others in their place with the game's own
+// functions, fades them in and hands the client back. A menu that stood open goes on where it stood. For a picture of a place it
 // leaves the fade out and holds the new scenery alone on the screen for a few frames.
 //
 // The file holds no address, offset, size or constant of the game. Every one of them reaches the
@@ -26,6 +26,9 @@ typedef u16 HeapID;
 #define STAGE_FADING_IN 2
 #define STAGE_DONE 3
 #define STAGE_POSED 4
+// The frames around the swap: the old scenery out of the draw, and the new one loaded
+#define STAGE_CLEARED 5
+#define STAGE_SWAPPED 6
 
 // The levels of the DS's own colour blend: the picture as it is, and one colour alone
 #define SHOWN 0
@@ -82,10 +85,14 @@ typedef struct SceneryBlock {
     u32 freeHeap;
     u32 zoneLight;
     u32 setLight;
+    u32 setVanish;
     // What the fade covers (BTLV_EFFECT_FADE_STAGE_FIELD), and the bit that takes memory from a
     // heap's end (HEAPID_TAIL_BIT)
     u32 fadeTarget;
     u32 heapTail;
+    // The backdrop and the ground as the call that hides them names each (BTLV_EFFECT_VANISH_*)
+    u32 vanishStage;
+    u32 vanishField;
     // The background table's archive, a row's size and the places of its members
     u32 archive;
     u32 rowSize;
@@ -144,6 +151,7 @@ typedef struct SceneryBlock {
 
 typedef void (*StartFadeFunc)(u32 target, u8 level, u8 targetLevel, u8 wait, u16 color);
 typedef BOOL (*IsFadingFunc)(u32 target);
+typedef void (*SetVanishFunc)(u32 target, BOOL hide);
 typedef BOOL (*FreeTextureFunc)(void *resource);
 typedef void (*DeleteFunc)(void *work);
 typedef void *(*StageCreateFunc)(u32 battleStyle, u32 stageId, u8 variant, HeapID heapId, u32 studioMode);
@@ -157,6 +165,16 @@ typedef void (*SetPlanesFunc)(u32 planes);
 typedef void (*GetCameraFunc)(void *camera, u32 *pos, u32 *target);
 typedef void (*DefaultCameraFunc)(u32 *pos, u32 *target);
 typedef void (*SetCameraFunc)(void *camera, const u32 *pos, const u32 *target);
+
+// Takes the scenery that stands out of the draw, for the frames that load the next one. The calls
+// that create it write its textures and colours to video memory at once, and they read files for
+// longer than a frame, in which the console draws the last frame's scene again. With the old
+// scenery still in that scene, the new colours would show on it at full light. The next scenery
+// comes with no such mark.
+static inline void HideScenery(const SceneryBlock *order) {
+    ((SetVanishFunc)order->setVanish)(order->vanishStage, TRUE);
+    ((SetVanishFunc)order->setVanish)(order->vanishField, TRUE);
+}
 
 // Frees the scenery that stands. The game's own reload of a field frees the textures by a call of
 // its own, beside the work.
@@ -184,7 +202,7 @@ static inline void SetSceneryLight(const SceneryBlock *order, BOOL lit, HeapID h
     ((SetLightFunc)order->setLight)(BATTLE_LIGHT, light);
 }
 
-// The swap in one frame, under black, by the steps of the game's own start of the view. The table's
+// The swap in one call, with no scenery in the draw, by the steps of the game's own start of the view. The table's
 // row and column can lie past their ends: a film set's do, and the game reads them the same way.
 static inline void SwapScenery(const SceneryBlock *order) {
     u32 work = *(u32 *)order->effectAt;
@@ -284,28 +302,40 @@ BOOL Scenery_Run(void *client, s32 *seq) {
     SceneryBlock *order = (SceneryBlock *)*seq;
 
     (void)client;
-    if (order->stage == STAGE_NONE && order->quick) {
-        ShowScenery(order);
-        order->stage = STAGE_FADING_IN;
+    if (order->stage == STAGE_NONE) {
+        order->stage = STAGE_FADING_OUT;
+        if (!order->quick) {
+            ((StartFadeFunc)order->startFade)(order->fadeTarget, SHOWN, COVERED, 0, BLACK);
+            return FALSE;
+        }
+    }
+    if (order->stage == STAGE_FADING_OUT) {
+        if (((IsFadingFunc)order->isFading)(order->fadeTarget)) {
+            return FALSE;
+        }
+        HideScenery(order);
+        order->stage = STAGE_CLEARED;
         return FALSE;
     }
-    if (order->stage == STAGE_NONE) {
-        ((StartFadeFunc)order->startFade)(order->fadeTarget, SHOWN, COVERED, 0, BLACK);
-        order->stage = STAGE_FADING_OUT;
+    if (order->stage == STAGE_CLEARED) {
+        ShowScenery(order);
+        if (!order->quick) {
+            ((StartFadeFunc)order->startFade)(order->fadeTarget, COVERED, SHOWN, 0, BLACK);
+        }
+        order->stage = STAGE_SWAPPED;
         return FALSE;
     }
     // The pose stands from the swap on, so also while the scenery fades in
-    if (order->stage != STAGE_FADING_OUT && order->pose) {
+    if (order->pose) {
         HidePlanes(order);
         RestCamera(order);
     }
-    if (((IsFadingFunc)order->isFading)(order->fadeTarget)) {
+    // The swap's own picture comes on the screen with this frame, so no change ends before it
+    if (order->stage == STAGE_SWAPPED) {
+        order->stage = STAGE_FADING_IN;
         return FALSE;
     }
-    if (order->stage == STAGE_FADING_OUT) {
-        ShowScenery(order);
-        ((StartFadeFunc)order->startFade)(order->fadeTarget, COVERED, SHOWN, 0, BLACK);
-        order->stage = STAGE_FADING_IN;
+    if (((IsFadingFunc)order->isFading)(order->fadeTarget)) {
         return FALSE;
     }
     if (order->pose) {
