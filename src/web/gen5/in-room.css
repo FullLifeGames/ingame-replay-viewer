@@ -101,6 +101,22 @@ html.in-room.bar-beside .room-choices #room-scenery {
 html.in-room.bar-beside #room-bar .room-choices button {
   padding: 0 4px;
 }
+/* The walk's cover says its words left of the open panel, which lies over the right part of the
+ * game. The game stands in the middle of the stage, whose width is 100cqw here, and 100% is the
+ * game's. */
+html.in-room #stage {
+  container-type: inline-size;
+}
+html.in-room #stage:has(> #room-sceneries.room-open) #game:not(:fullscreen) #cover {
+  padding-right: max(0px, calc(236px - (100cqw - 100%) / 2));
+}
+@container (max-width: 420px) {
+  html.in-room #stage:has(> #room-sceneries.room-open) #cover-words:not(:empty) {
+    margin: 2px;
+    padding: 2px 4px;
+    font-size: 12px;
+  }
+}
 /* The panel of the sceneries, over the right part of the game and as high as it: the picture walk at
  * the top and the look at the foot stay in sight, and the list scrolls between them. */
 html.in-room #room-sceneries:not(.room-open) {
