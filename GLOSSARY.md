@@ -458,6 +458,10 @@ _Avoid_: freeze frame, photo mode
 The pass through the places that the player starts to get a small picture of each. The game's picture stands still while the page changes to one place after another, takes each picture in a pose and brings the battle's own scenery back.
 _Avoid_: tour, screenshot run
 
+**Shelf**:
+Where the picture walk puts its pictures and the panel of the sceneries finds them: at most one for each place. The player's browser keeps the shelf beside the game file, and a game file that goes takes its shelf along.
+_Avoid_: gallery, cache, album
+
 **Film set**:
 A backdrop of Pokéstar Studios, which Black 2 shows in a film alone and our set of battle backgrounds plays a replay on.
 _Avoid_: movie background, studio field

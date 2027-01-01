@@ -8,8 +8,12 @@
 // memory. A write is one transaction, so a tab that closes halfway through it leaves no file.
 //
 // Beside a game's file stands one row with the pictures of its sceneries (#273). Every write and
-// delete of the file's row deletes that row in the same transaction, so pictures of one file never
-// stand beside another.
+// delete of the file's row deletes that row in the same transaction, so a file that goes takes its
+// pictures along. Two cases are left where pictures stand beside another file than their own: a
+// second tab that goes on with its old file after this one kept another, for the write of pictures
+// asks only whether some file stands there; and a new file whose write fails while the row of an
+// older one stands. Both files are then the same release of the same game, since each one passed the
+// caller's check.
 
 import { KEPT_DATABASE, type KeptFile, type KeptRow, picturesRow } from './kept-name.ts'
 
