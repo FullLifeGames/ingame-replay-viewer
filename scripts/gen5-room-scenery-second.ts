@@ -75,11 +75,11 @@ async function checkSecond(battle: RoomBattle): Promise<void> {
   await battle.run.shots.red('scenery-second-battle')
 }
 
-/** The places that the walk went past without a picture. */
-async function missedPlaces(battle: RoomBattle) {
+/** The places that the walk went past without a picture, with `held` calls held back in it. */
+async function missedPlaces(battle: RoomBattle, held: number) {
   const tiles = await filledTiles(battle.game)
   const last = Math.max(...tiles.map((place) => PLACE_NAMES.indexOf(place)))
-  return backgroundVerdict(PLACE_NAMES.slice(0, last + 1), tiles)
+  return backgroundVerdict(PLACE_NAMES.slice(0, last + 1), tiles, held)
 }
 
 /** Checks the end of a walk that a message cut, with the chosen scenery `stands` back. */
@@ -118,7 +118,7 @@ async function redFirst(battle: RoomBattle, open: OpenMenu): Promise<OpenMenu> {
   await run.shots.red('scenery-picked-in-the-walk')
   await bluePicks(battle, 'swordsdance')
   cut(battle, await walkOver(battle, 'red-first'), 'sceneryCut')
-  const { ok, saw } = await missedPlaces(battle)
+  const { ok, saw } = await missedPlaces(battle, held)
   run.report.check('sceneryBack', ok, saw)
   return nextMenu(battle, open)
 }

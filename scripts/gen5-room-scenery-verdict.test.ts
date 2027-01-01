@@ -5,6 +5,7 @@ import {
   battleFaults,
   changeVerdict,
   cutVerdict,
+  liftVerdict,
   type Look,
   type Moment,
   momentLine,
@@ -150,11 +151,34 @@ describe('a whole walk', () => {
   })
 
   it('takes one empty place after a stand in the background, and no second one', () => {
-    expect(backgroundVerdict(places, ['a', 'b']).ok).toBe(true)
-    expect(backgroundVerdict(places, ['b'])).toEqual({
+    expect(backgroundVerdict(places, ['a', 'b'], 1).ok).toBe(true)
+    expect(backgroundVerdict(places, ['b'], 1)).toEqual({
       ok: false,
       saw: 'places without a picture: a, c',
     })
+  })
+
+  it('misses a stand in the background that held no frame back', () => {
+    expect(backgroundVerdict(places, places, 0)).toEqual({
+      ok: false,
+      saw: 'the page asked for no frame while they were held back',
+    })
+  })
+})
+
+describe('the game after a walk', () => {
+  const heard = { ok: true, line: 'loud' }
+
+  it('needs the speed cap and a sound', () => {
+    expect(liftVerdict(true, heard)).toEqual({ ok: true, saw: 'the cap is on; loud' })
+    expect(liftVerdict(false, heard)).toEqual({ ok: false, saw: 'the cap is off; loud' })
+    expect(liftVerdict(true, { ok: false, line: 'still' }).ok).toBe(false)
+  })
+
+  it('leaves the sound alone open without a sound device', () => {
+    const saw = 'the cap is on; no sound device'
+    expect(liftVerdict(true, undefined)).toEqual({ ok: 'open', saw })
+    expect(liftVerdict(false, undefined).ok).toBe(false)
   })
 })
 

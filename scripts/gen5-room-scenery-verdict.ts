@@ -270,8 +270,21 @@ export function changeVerdict(
   return judged(faults, `${wanted}; as before: ${momentLine(after)}`)
 }
 
-/** The places without a picture after a walk whose page stood in the background for a while. */
-export function backgroundVerdict(places: readonly string[], tiles: readonly string[]): Judged {
+/** The game after a walk: its speed cap is back, and it sounds. Without a sound device (`heard`
+ * undefined) the sound alone stays open. */
+export function liftVerdict(capped: boolean, heard: { ok: boolean; line: string } | undefined) {
+  const saw = `the cap is ${capped ? 'on' : 'off'}; ${heard?.line ?? 'no sound device'}`
+  return { ok: capped && (heard?.ok ?? ('open' as const)), saw }
+}
+
+/** The places without a picture after a walk whose page stood in the background for a while, where
+ * `held` of its calls waited for a frame. */
+export function backgroundVerdict(
+  places: readonly string[],
+  tiles: readonly string[],
+  held: number,
+): Judged {
+  if (held === 0) return judged(['the page asked for no frame while they were held back'], '')
   const empty = places.filter((place) => !tiles.includes(place))
   const saw = empty.join(', ') || 'none'
   return { ok: empty.length <= 1, saw: `places without a picture: ${saw}` }

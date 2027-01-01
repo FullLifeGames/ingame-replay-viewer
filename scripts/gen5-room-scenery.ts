@@ -33,7 +33,13 @@ import {
   walkTo,
 } from './gen5-room-scenery-steps.ts'
 import { SCENERY_TURNS } from './gen5-room-scenery-teams.ts'
-import { battleFaults, type Moment, momentLine, walkVerdict } from './gen5-room-scenery-verdict.ts'
+import {
+  battleFaults,
+  liftVerdict,
+  type Moment,
+  momentLine,
+  walkVerdict,
+} from './gen5-room-scenery-verdict.ts'
 import {
   filledTiles,
   isCapped,
@@ -88,16 +94,14 @@ export async function checkUnchanged(
 async function checkLift(battle: RoomBattle): Promise<void> {
   const { game, run, sound } = battle
   const capped = await isCapped(game)
-  if (sound.deaf) {
-    run.report.open('sceneryLift', `no sound device; the cap is ${capped ? 'on' : 'off'}`)
-    return
-  }
   const from = { at: Date.now(), frames: await livePage(game).frames() }
-  const { ok, line } = heardIn(await readSamples(game))
+  const heard = sound.deaf ? undefined : heardIn(await readSamples(game))
+  const ms = Date.now() - from.at
   const frames = (await livePage(game).frames()) - from.frames
-  const rate = ((1000 * frames) / (Date.now() - from.at)).toFixed(0)
-  const saw = `the cap is ${capped ? 'on' : 'off'}, ${rate} frames a second; ${line}`
-  run.report.check('sceneryLift', capped && ok, saw)
+  const { ok, saw } = liftVerdict(capped, heard)
+  if (heard) run.report.note(`after the walk ${((1000 * frames) / ms).toFixed(0)} frames a second`)
+  if (ok === 'open') run.report.open('sceneryLift', saw)
+  else run.report.check('sceneryLift', ok, saw)
 }
 
 /** The keys that lead from the menu to a move, pressed into the covered game. */
