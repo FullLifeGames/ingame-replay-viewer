@@ -84,6 +84,9 @@ export function timeOf(now: SceneryStanding): SceneryTime {
 export class LiveScenery {
   /** The background that the battle shows, or that a queued run brings. */
   stands: string | undefined
+  /** The last change posed its scenery. The game draws one frame more without the Pokémon after a
+   * pose, so the battle's scenery still has to come with none. */
+  private posed = false
   /** The background of the battle's format and ID. */
   private own: string | undefined
   /** This battle's choice, from its entry on. */
@@ -127,6 +130,7 @@ export class LiveScenery {
   /** The place `name` of the picture walk, which also goes in where it stands already. */
   pose(name: BackgroundName, { running }: SceneryStanding): SceneryDue {
     this.stands = name
+    this.posed = true
     return { background: name, open: running, quick: true, pose: POSE_FRAMES }
   }
 
@@ -135,15 +139,16 @@ export class LiveScenery {
     return this.choice() ?? this.own
   }
 
-  /** Whether the battle shows it, or a queued run brings it. */
+  /** Whether the battle shows it, or a queued run brings it, and no pose was the last to stand. */
   get settled(): boolean {
-    return this.wanted === undefined || this.wanted === this.stands
+    return this.wanted === undefined || (this.wanted === this.stands && !this.posed)
   }
 
   private change(now: SceneryStanding): SceneryDue | undefined {
     const { wanted } = this
     if (!isFree(now) || this.settled || wanted === undefined) return undefined
     this.stands = wanted
+    this.posed = false
     return { background: wanted, open: now.running }
   }
 }

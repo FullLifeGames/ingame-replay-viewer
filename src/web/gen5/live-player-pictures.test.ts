@@ -87,12 +87,17 @@ describe('a place of the walk', () => {
     expect(page.story()).toEqual(['cover', posed(ONE), posed(TWO)])
   })
 
-  it('is posed where it stands already', async () => {
+  // Scene: the last place is the one the battle stands in. Right after a pose the game draws one
+  // frame more without the Pokémon, as the run in the battle room showed, so a change with no pose
+  // still comes before the cover goes.
+  it('is posed where it stands already, and the battle’s scenery comes back all the same', async () => {
     const page = await walkAtMenu({ chosen: ONE, missing: [ONE] })
     await page.begin()
     page.pose()
     await page.come()
-    expect(page.story()).toEqual(['cover', posed(ONE), 'lift'])
+    expect(page.story()).toEqual(['cover', posed(ONE), `bare ${ONE}`])
+    page.atPick()
+    expect(page.story().slice(3)).toEqual(['lift'])
   })
 
   it('leaves the phase and the menu as they are for the page’s lines', async () => {
