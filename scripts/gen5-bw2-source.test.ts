@@ -15,6 +15,8 @@ import {
 } from './gen5-bw2-source'
 import { FORM_FILES } from './gen5-bw2-forms'
 import { TEXT_BANKS } from './gen5-moment-scene'
+import { WEATHER_SOURCES } from './gen5-room-scenery-weather'
+import { VIEW_SOURCES } from './gen5-scenery-view'
 
 const DIR = '/invented/pokebw2'
 
@@ -92,13 +94,18 @@ describe('readSources', () => {
 
 // Scene: the sparse checkout holds exactly what the code reads, and nothing else.
 describe('POKEBW2_FILES', () => {
-  it("equals the paths the generator reads plus the moment script's text banks", () => {
+  it("equals the paths the generator reads plus the run scripts' own", () => {
     const read: string[] = []
     readSources((path) => {
       read.push(path)
       return ''
     })
-    const expected = new Set([...read, ...Object.values(TEXT_BANKS)])
+    const expected = new Set([
+      ...read,
+      ...Object.values(TEXT_BANKS),
+      ...Object.values(VIEW_SOURCES),
+      ...Object.values(WEATHER_SOURCES),
+    ])
     expect(new Set(POKEBW2_FILES)).toEqual(expected)
     expect(POKEBW2_FILES).toHaveLength(expected.size)
   })

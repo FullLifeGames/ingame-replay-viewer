@@ -79,16 +79,23 @@ function fakeHook() {
     report.status = status
     for (const listener of listeners) listener(report)
   }
-  /** The run in hand reached its wait for the pick, and the hook says so. */
-  const atPick = () => {
+  /** The run in hand reached its wait `name`, and the hook says so. */
+  const until = (name: string) => {
     report.status = 'running'
-    report.step = plans.at(-1)?.steps.findIndex((s) => s.kind === 'until' && s.name === 'pick') ?? 0
+    report.step = plans.at(-1)?.steps.findIndex((s) => s.kind === 'until' && s.name === name) ?? 0
     for (const listener of waiting) listener(report)
+  }
+  const atPick = () => {
+    until('pick')
+  }
+  /** The game ran `count` frames. */
+  const frames = (count: number) => {
+    report.frame += count
   }
   const reach = (name: string) => {
     for (const listener of marking) listener(name)
   }
-  return { hook, plans, end, atPick, reach }
+  return { hook, plans, end, until, atPick, frames, reach }
 }
 
 /** The kinds and names of `plan`'s steps, such as `write hold`. */
@@ -112,7 +119,9 @@ function pageLines() {
       halted += 1
     },
     notShown: (list: NotShownList) => void listed.push(list),
+    picture: () => Promise.reject(new Error('the spec has no picture')),
     cover: {
+      draw: (over: string) => Promise.resolve(void covered.push(over)),
       blank: (over: string) => void covered.push(over),
       lift: () => void covered.push('lift'),
     },
@@ -132,7 +141,19 @@ export function memoryStore() {
 /** What a spec sets beside the numbers: the page's option for the disc, and the battle's teams,
  * format and seed. */
 interface PageOptions extends Partial<
-  Pick<LiveDeps, 'disc' | 'words' | 'picksElsewhere' | 'kept' | 'asksFile' | 'scenery'>
+  Pick<
+    LiveDeps,
+    | 'disc'
+    | 'words'
+    | 'picksElsewhere'
+    | 'kept'
+    | 'asksFile'
+    | 'scenery'
+    | 'cover'
+    | 'picture'
+    | 'shelf'
+    | 'above'
+  >
 > {
   readonly teams?: Readonly<Record<'p1' | 'p2', ReturnType<typeof setOf>[]>>
   readonly format?: string
@@ -149,7 +170,7 @@ export function livePage(
 ) {
   const scenery = sceneryOption(memoryStore())
   const { adapters, adapter, actions } = addresses
-  const { hook, plans, end, atPick, reach } = fakeHook()
+  const { hook, plans, end, until, atPick, frames, reach } = fakeHook()
   const chosen: LiveChoice[] = []
   const { deps, ...lines } = pageLines()
   const ram = new Map<number, number>([
@@ -199,7 +220,7 @@ export function livePage(
     feed()
   }
   const page = { live, plans, chosen, game, feed, end, atPick, answer, pick, turn, preview }
-  return { ...page, ...lines, ram, reach }
+  return { ...page, ...lines, ram, reach, until, frames }
 }
 
 /** A page during the entry: the build files loaded, the dump picked and the battle ready. */

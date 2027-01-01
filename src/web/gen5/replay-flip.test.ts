@@ -22,6 +22,8 @@ import { loadReplay } from './replay-load'
 import { CHOICE, FILM_CHOICE, LABEL, LOADED, NUMBERS } from './replay-player-testing'
 import { endLine, goingLine, loadFailedLine } from './replay-words'
 
+const rest = () => undefined
+
 describe('the button during a run', () => {
   it('rests until the state at the park is kept', async () => {
     const page = await started()
@@ -91,6 +93,71 @@ describe('a flip and a jump', () => {
     await settle()
     expect(page.plans.at(-1)).toEqual(again())
     expect(page.player.progress()).toMatchObject({ near: 'p2', going: 3 })
+  })
+})
+
+// Scene: the other side is built before the browser has the cover's picture.
+describe('a flip whose cover comes late', () => {
+  async function late() {
+    const shows: (() => void)[] = []
+    const draw = () => new Promise<void>((shown) => shows.push(shown))
+    const cover = { blank: rest, lift: rest, started: rest, resume: rest, draw }
+    const page = await standing(CHOICE, { cover })
+    const show = async () => {
+      for (const shown of shows) shown()
+      await settle()
+    }
+    // The press itself waits for the cover.
+    const press = async () => {
+      void page.pick.flip()
+      await settle()
+    }
+    return { ...page, press, show, before: page.plans.length }
+  }
+
+  it('queues the other side’s entry once the cover is up', async () => {
+    const page = await late()
+    await page.press()
+    expect(page.plans).toHaveLength(page.before)
+    expect(page.player.progress()).toMatchObject({ near: 'p1' })
+    await page.show()
+    expect(page.plans.slice(page.before)).toEqual([again()])
+    expect(page.player.progress()).toMatchObject({ near: 'p2' })
+  })
+
+  it('queues nothing for a press that a newer one overtook', async () => {
+    const page = await late()
+    await page.press()
+    await page.press()
+    await page.show()
+    await page.show()
+    expect(page.plans.slice(page.before)).toHaveLength(1)
+    expect(page.player.progress()).toMatchObject({ near: 'p1' })
+  })
+})
+
+// Scene: the other side's files come only after a second press has brought the first side back.
+describe('a flip whose build comes late', () => {
+  it('leaves the cover off once a newer press has arrived', async () => {
+    let loads = 0
+    const waiting: (() => void)[] = []
+    const load = async () => {
+      loads += 1
+      // The pick and the start load it at once; the flip's load waits.
+      if (loads > 2) await new Promise<void>((come) => waiting.push(come))
+      return CHOICE.load()
+    }
+    const page = await standing({ ...CHOICE, load })
+    void page.pick.flip()
+    await settle()
+    await page.flip()
+    page.reach(AT_TURN)
+    expect(page.covered.at(-1)).toBe('lift')
+    expect(waiting).toHaveLength(1)
+    for (const come of waiting) come()
+    await settle()
+    expect(page.covered.at(-1)).toBe('lift')
+    expect(page.player.progress()).toMatchObject({ near: 'p1' })
   })
 })
 

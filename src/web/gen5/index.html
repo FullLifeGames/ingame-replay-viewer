@@ -97,7 +97,7 @@
         position: absolute;
         inset: 0;
         z-index: 5;
-        background: black center / contain no-repeat;
+        background: black;
         pointer-events: none;
         display: flex;
         align-items: center;
@@ -105,8 +105,16 @@
         color: white;
         text-align: center;
       }
-      /* The words keep a ground of their own, so they read over any picture. */
+      #cover img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      /* The words keep a ground of their own, so they read over any picture, which lies under them. */
       #cover-words:not(:empty) {
+        position: relative;
         margin: 1rem;
         padding: 0.5rem 1rem;
         border-radius: 0.5rem;

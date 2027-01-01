@@ -176,3 +176,46 @@ describe('"Forget the game file" while a start waits for the kept file', () => {
     expect(seen).toEqual(['(read)', 'write', `[forget] ${STAYS}`])
   })
 })
+
+// The sceneries' pictures go with the file (#273).
+describe('what the game hears of its file', () => {
+  const heard = (held?: File, forgets = true, takes = true) => {
+    const seen: string[] = []
+    const store: KeptFile = {
+      read: () => Promise.resolve(held),
+      write: () => Promise.resolve('kept'),
+      forget: () => Promise.resolve(forgets),
+    }
+    const silent = { reading: () => undefined, show: () => undefined }
+    const kept = roomKept(store, silent, 'Black 2', (is) => seen.push(is))
+    const use = (file: File) => {
+      if (takes) kept.picked(file)
+      return Promise.resolve()
+    }
+    return { kept, seen, start: () => kept.start(use, () => undefined) }
+  }
+
+  it('is that the kept one plays, or a new one', async () => {
+    const { seen, start } = heard(made('IREO'))
+    await start()
+    expect(seen).toEqual(['kept'])
+    const picked = heard()
+    picked.kept.picked(made('IREO'))
+    expect(picked.seen).toEqual(['new'])
+  })
+
+  it('is that the browser deleted it, at "Forget" or where the page did not take it', async () => {
+    const { kept, seen } = heard()
+    await kept.forget()
+    expect(seen).toEqual(['forgotten'])
+    const refused = heard(made('IREO'), true, false)
+    await refused.start()
+    expect(refused.seen).toEqual(['forgotten'])
+  })
+
+  it('is nothing where the browser did not delete it', async () => {
+    const { kept, seen } = heard(made('IREO'), false, false)
+    await kept.forget()
+    expect(seen).toEqual([])
+  })
+})

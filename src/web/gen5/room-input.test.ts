@@ -1,5 +1,5 @@
 // What reaches Black 2 in Showdown's battle room while its menu does not show, or while the page
-// presses keys of its own (#257). A made-up emulator stands for EmulatorJS.
+// presses keys of its own or takes pictures of the places (#257, #273). A made-up emulator stands for EmulatorJS.
 import { describe, expect, it, vi } from 'vitest'
 
 import { type InputGame, roomInput } from './room-input'
@@ -21,7 +21,9 @@ const PADS = [
 const AT_REST = [{ ...PADS[0], buttons: [button(false), button(false)], axes: [0, 0] }, null]
 
 function setup({ gamepad = true } = {}) {
-  const now: { hidden: boolean; pressing: boolean } = { hidden: false, pressing: false }
+  const now: { hidden: boolean; pressing: boolean; pictures: boolean } = {
+    ...{ hidden: false, pressing: false, pictures: false },
+  }
   const game: InputGame = { ...(gamepad && { gamepad: { getGamepads: () => PADS } }) }
   const window = new EventTarget()
   const inside = {}
@@ -29,7 +31,10 @@ function setup({ gamepad = true } = {}) {
   const input = roomInput({
     emulator: () => game,
     hidden: () => now.hidden,
-    progress: () => (now.pressing ? { pressing: true } : {}),
+    progress: () => ({
+      ...(now.pressing && { pressing: true }),
+      ...(now.pictures && { pictures: true }),
+    }),
     place,
     window,
   })
@@ -62,6 +67,15 @@ describe('the game’s gamepads', () => {
     expect(game.gamepad?.getGamepads()).toEqual(AT_REST)
   })
 
+  // Scene: the player holds A on the pad while the game takes pictures of the places (#273).
+  it('are at rest during the picture walk', () => {
+    const { now, game } = setup()
+    now.pictures = true
+    expect(game.gamepad?.getGamepads()).toEqual(AT_REST)
+    now.pictures = false
+    expect(game.gamepad?.getGamepads()).toBe(PADS)
+  })
+
   it('are wrapped once over many looks', () => {
     const { game, input } = setup()
     const read = () => Object.entries(game.gamepad ?? {})[0]?.[1] as unknown
@@ -83,4 +97,14 @@ describe('a key or a tap on the game while the page presses keys', () => {
     expect(stopped(type)).toBe(true)
     expect(stopped(type, {})).toBe(false)
   })
+
+  it.each(['keydown', 'mousedown', 'pointerdown', 'touchstart'])(
+    'stops a %s during the picture walk, and outside the game leaves it',
+    (type) => {
+      const { now, stopped } = setup()
+      now.pictures = true
+      expect(stopped(type)).toBe(true)
+      expect(stopped(type, {})).toBe(false)
+    },
+  )
 })

@@ -137,6 +137,9 @@ export interface LiveProgress {
   scenery?: string
   /** A change to that background is still on its way. */
   changing?: boolean
+  /** The picture walk goes on under its cover (#273). The open menu then stays held in phase
+   * `playing`, and no press reaches the game. */
+  pictures?: boolean
 }
 
 /** Live play's side of the hook, on a page opened with `?live=1` (#177). */

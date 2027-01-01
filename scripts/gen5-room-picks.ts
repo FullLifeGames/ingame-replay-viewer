@@ -2,7 +2,7 @@
 // the simulator, which import without extensions: the practice run's picks, a pick of a given kind,
 // and the sentences the room's page says. scripts/gen5-room-run.ts loads it through Vite's module
 // runner. Pure.
-import { Dex } from '@pkmn/dex'
+import { Dex, toID } from '@pkmn/dex'
 import type { PRNG } from '@pkmn/sim'
 
 import { CATCHING_UP } from '../src/web/gen5/live-words.ts'
@@ -52,6 +52,18 @@ export function pickFor(
     return game.kind === kind && choice !== not
   })
   return options.length === 0 ? undefined : prng.sample(options)
+}
+
+/** The answer of `request` with the move `wanted`, or that sends the species in, each by its ID. */
+export function optionFor(request: Request, wanted: string): Option {
+  const mons = request.side?.pokemon ?? []
+  const found = optionsOf(request).find(({ id, choice }) => {
+    const [kind, place] = choice.split(' ')
+    if (kind === 'move') return id === wanted
+    return toID(mons[Number(place) - 1]?.speciesForme ?? '') === wanted
+  })
+  if (found === undefined) throw new Error(`the request takes no ${wanted}`)
+  return found
 }
 
 /** A move of `request` that damages and cannot miss, for the run at a held knock-out (#267). */

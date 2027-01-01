@@ -263,7 +263,7 @@ describe.skipIf(!existsSync(FILE))(
     // Scene: the change of the scenery puts a routine, its order block and room for the light's
     // colours at the end of the adapter's buffer. ROUTINE_SIZE is ours, above what we compile.
     it('build the change of the scenery on every background, with room for the routine', () => {
-      const ROUTINE_SIZE = 480
+      const ROUTINE_SIZE = 900
       const bytes = Array.from({ length: ROUTINE_SIZE }, () => 0)
       const order = [...SCENERY_MEMBERS]
       const build = { bytes, size: ROUTINE_SIZE, run: 0, order, sha256: '' }

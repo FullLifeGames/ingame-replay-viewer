@@ -1,8 +1,9 @@
 // The change of the scenery in a running battle (#273), from pokebw2 at its pin: the client's
 // command, its step and the client's own step (BtlClient, btl_client.c), the backdrop and the
 // ground of the effect work (BtlvEffect, btlv_effect.c) with the resource of their textures, the
-// row of the background table, the functions of the game's own start and end of both, and the two
-// lights of a battle. A write to a wrong byte of the client goes into its neighbour, so each struct
+// row of the background table, the functions of the game's own start and end of both, the two
+// lights of a battle, and what a picture's pose clears: the count of the Pokémon's sprites, the
+// screen's planes and the camera. A write to a wrong byte of the client goes into its neighbour, so each struct
 // must agree with the places that its own source names: a `// 0x…` comment behind a member, or a
 // member that pokebw2 names by its place because nobody knows its use. Part of
 // build/gen5/bw2.json; the errors name places and show no number of pokebw2.
@@ -35,6 +36,9 @@ export const SCENERY_SOURCES = {
   effectH: 'include/moveeffect/btlv_effect.h',
   stageC: STAGE_SOURCES.stageC,
   fieldC: 'src/battle/graphic/btlv_field.c',
+  mcssC: 'src/battle/graphic/btlv_mcss.c',
+  cameraC: 'src/battle/graphic/btlv_camera.c',
+  spriteC: 'src/system/mcss.c',
   clientC: ACTION_SOURCES.clientC,
   actionH: ACTION_SOURCES.actionH,
   viewH: TEXT_BOX_SOURCES.viewH,
@@ -70,7 +74,7 @@ const STRUCTS: Readonly<
   },
   BtlvEffect: {
     from: ['effectC', 'setupH', 'heapH'],
-    members: ['stage', 'field', 'heapId', 'idleEffectTimer'],
+    members: ['stage', 'field', 'heapId', 'idleEffectTimer', 'mcss', 'camera'],
   },
   BtlvEffectBgData: {
     from: ['effectC'],
@@ -80,13 +84,23 @@ const STRUCTS: Readonly<
   BtlvEffectLightColors: { from: ['effectC', 'gxH'], members: ['colors'] },
   BtlvStage: { from: ['stageC'], members: ['models'] },
   BtlvField: { from: ['fieldC'], members: ['res'] },
+  BtlvMcss: { from: ['mcssC'], members: ['mcssSys'] },
+  BtlvCamera: { from: ['cameraC', 'fxH'], members: ['wait'] },
+  MCSSSystem: { from: ['spriteC'], members: ['count'] },
 }
 
 /** The structs whose first members alone are read: their later ones have types of other files. */
 const UP_TO: Partial<Record<keyof SceneryNumbers['layouts'], string>> = {
   BtlvStage: 'models',
   BtlvField: 'res',
+  BtlvMcss: 'mcssSys',
+  BtlvCamera: 'wait',
+  MCSSSystem: 'count',
 }
+
+/** The struct whose source names no place of its own: the loop of the sprites' draw vouches for
+ * the member read instead (`checkDraw`). */
+const UNPLACED = 'MCSSSystem'
 
 /** The struct's members as written, comments and all. */
 function writtenBody(source: string, name: string): string {
@@ -136,7 +150,8 @@ function layoutOf(input: SceneryInput, name: keyof typeof STRUCTS): StructLayout
   const { from, members, bytes = [] } = STRUCTS[name]
   const source = from.map((role) => input[role]).join('\n')
   const layout = checkedLayout(source, name, members, UP_TO[name])
-  checkPlaces(name, layout, members, namedPlaces(input[from[0]], name))
+  const places = namedPlaces(input[from[0]], name)
+  if (name !== UNPLACED || places.size > 0) checkPlaces(name, layout, members, places)
   const wide = bytes.find((member) => layout.fields[member]?.size !== 1)
   if (wide !== undefined) throw bw2Error(`${name}.${wide} is no byte`)
   const fields = Object.fromEntries(
@@ -216,6 +231,14 @@ function checkLight({ g3dH, fxH, gxH }: SceneryInput): void {
   }
 }
 
+/** Throws unless the draw of the sprites loops to MCSSSystem's count, so that none shows at 0. */
+function checkDraw({ spriteC }: SceneryInput): void {
+  const body = stripComments(bodyOf(spriteC, 'MCSSSys_Draw('))
+  if (!/\bi < system->count;/.test(body)) {
+    throw bw2Error("MCSSSys_Draw's loop runs to no MCSSSystem.count")
+  }
+}
+
 const named = (values: Readonly<Record<string, number>>, name: string): number => {
   const value = values[name]
   if (value === undefined) throw bw2Error(`no value for ${name}`)
@@ -226,6 +249,7 @@ const named = (values: Readonly<Record<string, number>>, name: string): number =
  * on a struct that its own source places otherwise. */
 export function sceneryNumbers(input: SceneryInput): SceneryNumbers {
   checkLight(input)
+  checkDraw(input)
   const names = Object.keys(STRUCTS) as (keyof typeof STRUCTS)[]
   const layouts = Object.fromEntries(names.map((name) => [name, layoutOf(input, name)]))
   const constant = (source: string, name: string) => named(enumAround(source, name), name)
@@ -236,8 +260,11 @@ export function sceneryNumbers(input: SceneryInput): SceneryNumbers {
     constants: {
       CLIENT_MAIN_SEQ_RUN_CMD: constant(input.clientC, 'CLIENT_MAIN_SEQ_RUN_CMD'),
       BTLV_EFFECT_FADE_STAGE_FIELD: constant(input.effectH, 'BTLV_EFFECT_FADE_STAGE_FIELD'),
+      BTLV_EFFECT_VANISH_STAGE: constant(input.effectH, 'BTLV_EFFECT_VANISH_STAGE'),
+      BTLV_EFFECT_VANISH_FIELD: constant(input.effectH, 'BTLV_EFFECT_VANISH_FIELD'),
       HEAPID_TAIL_BIT: defineValue(input.heapH, 'HEAPID_TAIL_BIT'),
       ARCID_BATTLE_BG_DATA: defineValue(input.arcH, 'ARCID_BATTLE_BG_DATA'),
+      GX_PLANEMASK_BG0: defineValue(input.gxH, 'GX_PLANEMASK_BG0'),
     },
     lights: { unlit: unlit(input), lit: lit(input) },
   }

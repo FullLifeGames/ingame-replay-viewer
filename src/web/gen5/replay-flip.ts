@@ -138,11 +138,23 @@ export class Flip {
         return
       }
     }
-    const built = await this.build(loaded, near)
+    const built = await this.covered(loaded, near, press)
     if (press !== this.presses) return
     this.wanted = undefined
     if ('problem' in built) this.refuse(built.problem)
     else this.turn(built)
+  }
+
+  /** The other side once it is built and, where the run has a turn to go to, the cover is up, so
+   * its opening stays out of sight. A `press` that a newer one overtook draws none, for the newer
+   * one's jump may have lifted it already. */
+  private async covered(held: Held, near: Player, press: number): ReturnType<Flip['build']> {
+    const built = await this.build(held, near)
+    const progress = this.host.progress()
+    if (press !== this.presses || 'problem' in built || progress === undefined) return built
+    const turn = turnOf(progress, held.lastTurn)
+    if (turn !== undefined) await this.host.cover.draw(goingText(turn))
+    return built
   }
 
   private async build(

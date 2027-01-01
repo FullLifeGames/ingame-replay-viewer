@@ -32,6 +32,9 @@
 // With `--large` it plays no turn and judges the larger frame at the first menu: the picture's
 // blocks, and at a pixel ratio of 1 the speed of both sizes (#268, gen5-room-large.ts).
 //
+// With `--scenery` it plays the sceneries and the picture walk (#273, gen5-room-scenery.ts), a
+// single with its own teams over two battles, or a double in one.
+//
 // With `--pace` it plays no scene and compares the game's pace in the frame with a tab of its own
 // (gen5-room-pace.ts). `--ratio 2` is a screen of two device pixels per CSS pixel, in Chromium.
 //
@@ -45,7 +48,7 @@
 //        node scripts/gen5-room-run.ts [--browser firefox|chromium] [--client old|new]
 //        [--view top|both] [--format gen5ou|gen5doublesou|gen5randombattle]
 //        [--turns 5, a double's 2] [--seed 7] [--frames <dir>] [--minutes 45] [--ratio 1] [--pace]
-//        [--reload <turn>] [--held] [--whole] [--low] [--large]
+//        [--reload <turn>] [--held] [--whole] [--low] [--large] [--scenery]
 import { join } from 'node:path'
 
 import { runnerImport } from 'vite'
@@ -85,6 +88,10 @@ import { comparePace } from './gen5-room-pace.ts'
 import { playReload } from './gen5-room-reload.ts'
 import type * as RoomPicks from './gen5-room-picks.ts'
 import { RoomReport, wantedChecks } from './gen5-room-report.ts'
+import { playSceneries } from './gen5-room-scenery.ts'
+import { playDouble, playSecond } from './gen5-room-scenery-second.ts'
+import { SCENERY_TEAMS } from './gen5-room-scenery-teams.ts'
+import { plantRow } from './gen5-room-scenery-watch.ts'
 import { playScenes } from './gen5-room-scenes.ts'
 import { roomShots } from './gen5-room-shots.ts'
 import { playWhole } from './gen5-room-whole.ts'
@@ -129,13 +136,24 @@ async function scenes(battle: RoomBattle, open: OpenMenu): Promise<void> {
   await playScenes(battle, open)
 }
 
+/** The run with the sceneries: a double's one battle, or a single's two. */
+async function sceneries(first: RoomBattle, open: OpenMenu): Promise<void> {
+  if (first.run.options.format === DOUBLES_FORMAT) {
+    await playDouble(first, open)
+    return
+  }
+  await playSceneries(first, open)
+  await playSecond(first.run, first.room)
+}
+
 /** The runs that play in place of the scenes and the second battle; true where one of them ran. */
 async function inPlace(first: RoomBattle, open: OpenMenu): Promise<boolean> {
-  const { large, low, reload } = first.run.options
+  const { large, low, reload, scenery } = first.run.options
   if (large) await playLarge(first)
   else if (low) await playLow(first, open)
   else if (reload !== undefined) await playReload(first, open, reload)
-  return large || low || reload !== undefined
+  else if (scenery) await sceneries(first, open)
+  return large || low || scenery || reload !== undefined
 }
 
 /** The run's scenes in the first battle, its end, and the second battle's start. */
@@ -185,19 +203,27 @@ async function pace(run: RoomRun, first: RoomBattle, tabs: Tabs, page: string): 
   await comparePace(first, tabs, page)
 }
 
-/** The battle between the windows: both with `team`, or with `--held` Blue with its own. A Random
+/** The teams of a run that plays its own turns in a single. */
+function ownTeams({ held, scenery, format }: RoomOptions, team: LiveTeams.PackedTeam) {
+  if (held) return { red: team, blue: HELD_FOE }
+  return scenery && format !== DOUBLES_FORMAT ? SCENERY_TEAMS : undefined
+}
+
+/** The battle between the windows: both with `team`, or each with its own. A Random
  * Battle takes no team and asks for no lead. */
 async function firstBattle(
-  { client, held, format }: RoomOptions,
+  options: RoomOptions,
   { red, blue }: Pick<RoomRun, 'red' | 'blue'>,
   team: LiveTeams.PackedTeam,
 ): Promise<void> {
+  const { client, format } = options
   if (format === RANDOM_FORMAT) {
     await battle(client, red, blue, { ...team, places: [] })
     return
   }
-  if (held) {
-    await challenge({ red, blue, client, blueTeam: HELD_FOE }, team)
+  const own = ownTeams(options, team)
+  if (own !== undefined) {
+    await challenge({ red, blue, client, blueTeam: own.blue }, own.red)
     await leads(client, [red, blue], { format: team.format })
     return
   }
@@ -206,6 +232,12 @@ async function firstBattle(
   const places = team.format === DOUBLES_FORMAT ? [0, 1, 2, 3, 4, 5] : undefined
   await battle(client, red, blue, { ...team, places })
 }
+
+/** What a Random Battle's run counts, and what the run with the sceneries does at the prompt. */
+const moreOf = ({ format, scenery }: RoomOptions): Pick<RoomRun, 'foes' | 'atPrompt'> => ({
+  ...(format === RANDOM_FORMAT ? { foes: foeTally() } : {}),
+  ...(scenery ? { atPrompt: plantRow } : {}),
+})
 
 /** The browser's part: both windows, the first battle, then the scenes or the pace. */
 async function inBrowser(
@@ -249,7 +281,7 @@ async function inBrowser(
       deadline,
       dump,
       ownCore: stack.ownCore,
-      ...(random ? { foes: foeTally() } : {}),
+      ...moreOf(options),
     }
     let first: RoomBattle | undefined
     try {

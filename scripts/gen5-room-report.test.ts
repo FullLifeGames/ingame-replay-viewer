@@ -199,3 +199,24 @@ describe('the checks of the run in a low window (#270)', () => {
     expect(low('old').filter((name) => name.startsWith('low'))).toEqual(['lowBoth', 'lowGame'])
   })
 })
+
+describe('the checks of the run with the sceneries (#273)', () => {
+  const sceneries = (format: 'gen5ou' | 'gen5doublesou') =>
+    wantedChecks({ turns: 5, view: 'top', format, scenery: true })
+  const both = ['sceneryNew', 'sceneryChange', 'sceneryUnchanged', 'scenerySame', 'sceneryForget']
+
+  it('wants of a single the whole walk, each change, each end of a walk and the next battle', () => {
+    const own = sceneries('gen5ou').filter((name) => name.startsWith('scenery'))
+    const more = ['Walk', 'Lift', 'Pick', 'List', 'Air', 'Second', 'Stop', 'Alone', 'Back', 'Cut']
+    expect(own.sort()).toEqual(
+      [...both, ...more.map((name) => `scenery${name}`), 'sceneryEnd'].sort(),
+    )
+    expect(sceneries('gen5ou')).toEqual(expect.arrayContaining(['parties', 'sound', 'close']))
+    expect(sceneries('gen5ou')).not.toContain('second')
+  })
+
+  it('wants of a double the walk without a file and the one that the turn cuts', () => {
+    const own = sceneries('gen5doublesou').filter((name) => name.startsWith('scenery'))
+    expect(own.sort()).toEqual([...both, 'sceneryCut'].sort())
+  })
+})

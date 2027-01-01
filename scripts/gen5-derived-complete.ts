@@ -134,6 +134,10 @@ export const NOT_DERIVED: Readonly<Record<string, string>> = {
     "menuSteps and blockSteps on a moment's commands: the replayPlan row runs both",
   'scripts/gen5-scenery-plan.ts changeRun':
     'scenerySteps between two marks: the scenerySteps row runs it',
+  'scripts/gen5-scenery-battle.ts menuStep':
+    'openMenu at the adapter that the run reads: the openMenu row runs it',
+  'scripts/gen5-scenery-plan.ts walkRun':
+    'scenerySteps with a pose for each place, between marks: the scenerySteps row runs it',
   'scripts/gen5-scenery-plan.ts lastPickSteps':
     'the answered check at the adapter that the run reads: the replayPlan row runs it',
   'scripts/gen5-moment-session.ts watchOf':

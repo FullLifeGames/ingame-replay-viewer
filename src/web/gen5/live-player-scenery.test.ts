@@ -22,7 +22,7 @@ import {
   ROOM_ID,
   WINTER,
 } from './live-scenery-testing'
-import { enteringPage, memoryStore, planNames as names } from './live-testing'
+import { enteringPage, livePage, memoryStore, planNames as names } from './live-testing'
 import { sceneryOption } from './scenery-option'
 
 vi.mock('../../gen5/replay-run', async (original) => {
@@ -207,9 +207,16 @@ describe('a battle that is over', () => {
 })
 
 describe('when a choice counts', () => {
+  // Scene: the panel is open before the player picked the game file.
+  it('is with the battle’s start before the entry begins', () => {
+    const page = livePage(NUMBERS, ROOM_ID, ADDRESSES)
+    expect(page.live.scenery.takes()).toBe('at-start')
+  })
+
   it('is said for each place of the battle', async () => {
     const page = await inEntry()
-    expect(page.own.takes()).toBe('at-start')
+    // Black 2 is starting: the entry has read the choice, which comes under the first menu.
+    expect(page.own.takes()).toBe('once-started')
     // The hold of the first menu, before it waits for the pick: no turn plays.
     page.end()
     expect(page.own.takes()).toBe('now')
@@ -266,11 +273,29 @@ describe('a choice at a party list', () => {
     const queued = page.plans.length
     page.live.scenery.choose(BEACH)
     expect(page.plans).toHaveLength(queued)
-    expect(page.live.scenery.takes()).toBe('after-turn')
+    expect(page.live.scenery.takes()).toBe('after-pick')
     page.pick(SWITCH)
     expect(page.live.choices()).toHaveLength(1)
     expect(names(page.plans.at(-1))).toEqual(CHANGE)
     expect(changedTo()).toBe(BEACH)
+  })
+})
+
+// Scene: the blocks still play, and the menu they lead to is a party list.
+describe('a turn that ends at a party list', () => {
+  it('says the turn until the list stands', async () => {
+    const own = (species: string, ...moves: string[]) =>
+      setOf(species, moves, { ability: 'Pressure' })
+    const teams = {
+      p1: [own('Dragonite', 'Explosion'), own('Togekiss', 'Splash')],
+      p2: [own('Gengar', 'Splash'), own('Blissey', 'Splash')],
+    }
+    const page = await enteringPage(NUMBERS, ROOM_ID, ADDRESSES, { teams })
+    page.end()
+    page.atPick()
+    page.turn('move 1')
+    page.end()
+    expect(page.live.scenery.takes()).toBe('after-turn')
   })
 })
 

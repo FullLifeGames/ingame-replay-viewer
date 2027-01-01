@@ -9,7 +9,8 @@
 // pick in the game before then replaces the tab's choice. The page builds only when the log
 // changed (W8-38), and a block it played that a later build changes stops the play by name. A stop
 // pauses the game and stands above it too (#185). A battle past turn 1 when the page comes to it
-// plays from its newest turn on (live-catch-up.ts, #260). The hook, main RAM, the page's lines and
+// plays from its newest turn on (live-catch-up.ts, #260). On a press the page takes small pictures of
+// the sceneries between two runs (live-pictures.ts, #273). The hook, main RAM, the page's lines and
 // the build files come in as parameters.
 import type { Protocol } from '@pkmn/protocol'
 
@@ -37,6 +38,7 @@ import {
   stopLine,
   UNREAD_LINE,
 } from './live-words.ts'
+import { LivePictures } from './live-pictures.ts'
 import { LiveList } from './live-rows.ts'
 import { LiveRuns } from './live-runs.ts'
 import { LiveScenery } from './live-scenery.ts'
@@ -51,6 +53,7 @@ export class LivePlayer {
   private menuCame = false
   running: Running | undefined
   readonly scenery: LiveScenery
+  readonly pictures: LivePictures
   private print: string | undefined
   private answeredRqid: number | undefined
   private readonly loading: LiveLoad
@@ -64,6 +67,9 @@ export class LivePlayer {
     this.deps = deps
     this.battle = new LiveFollow(deps.kept)
     this.scenery = new LiveScenery(deps.scenery)
+    this.pictures = new LivePictures(deps, this.scenery, () => {
+      this.step()
+    })
     this.loading = new LiveLoad(deps, this.scenery)
     this.above = new AboveGame(deps.above, () => ({
       open: this.battle.battle.request?.rqid,
@@ -81,6 +87,7 @@ export class LivePlayer {
     // played, so the menu closes as soon as it opens.
     deps.hook.onUntil((report) => {
       this.list.at(report.step)
+      this.pictures.heard(report, this.running)
       this.step()
     })
   }
@@ -188,6 +195,7 @@ export class LivePlayer {
   private stop(sentence: string): false {
     this.stopped = sentence
     this.list.keep()
+    this.pictures.cut()
     this.late.stop()
     this.deps.halt()
     this.above.stopped(sentence)
@@ -198,6 +206,19 @@ export class LivePlayer {
   /** The player chose a scenery: it goes in as soon as live-scenery.ts takes it. */
   choose(name: Parameters<LiveScenery['choose']>[0]): void {
     this.scenery.choose(name)
+    this.pictures.chosen()
+    this.step()
+  }
+
+  /** "Take the pictures": the walk begins as soon as live-pictures.ts lets it. */
+  takePictures(): void {
+    this.pictures.start(this)
+    this.step()
+  }
+
+  /** "Stop": the battle's scenery comes back, and the pictures taken stay. */
+  leavePictures(): void {
+    this.pictures.end()
     this.step()
   }
 
@@ -213,6 +234,7 @@ export class LivePlayer {
   private step(): void {
     this.guarded(() => {
       this.advance()
+      this.pictures.settle(this)
     })
     const { running } = this
     if (running?.request && this.atPick(running)) this.menuCame = true
@@ -223,6 +245,7 @@ export class LivePlayer {
     const { files, running } = this
     const { battle } = this.battle
     if (this.stopped !== undefined || files === undefined) return
+    this.pictures.follow(this)
     if (!this.begun) this.begin()
     else if (running && this.atPick(renewed(running, battle)) && isOutrun(running, battle)) {
       this.queue(this.runs.close(files.numbers))
@@ -231,7 +254,7 @@ export class LivePlayer {
 
   /** Queues the change of the scenery that is due now; false where none is. */
   private change(files: Files): boolean {
-    const due = this.scenery.take(this)
+    const due = this.pictures.due(this)
     if (due === undefined) return false
     this.queue(this.runs.scenery(files, due, this.deps.disc()))
     return true
@@ -247,9 +270,10 @@ export class LivePlayer {
   }
 
   /** Whether the run waits for the player's pick at its menu. */
-  atPick(running: Running): boolean {
-    return isAtPick(running, this.deps.hook.runReport())
-  }
+  atPick = (running: Running): boolean => isAtPick(running, this.deps.hook.runReport())
+
+  /** Whether a round is due. */
+  due = (): boolean => this.runs.due(this.print, this.answeredRqid)
 
   /** The run to the newest turn of a battle the page came late to, else a round; either begins with
    * the foes that join (#269). */

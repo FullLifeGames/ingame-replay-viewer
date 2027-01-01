@@ -35,7 +35,7 @@ function choiceAt({ request }: OpenMenu, place: number) {
 
 /** Clicks a move of the Pokémon at `place`, and its target where one is asked; none for a place
  * without a Pokémon that can pick. */
-async function clickPlace(
+export async function clickPlace(
   battle: RoomBattle,
   open: OpenMenu,
   place: number,

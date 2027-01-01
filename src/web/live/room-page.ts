@@ -18,10 +18,11 @@ import { RELAY_KEYS, storedBattle } from '../../live/relay.ts'
 import { addonOf } from '../addon/page.ts'
 import { type Port, portStore, type PortStore } from '../addon/port-store.ts'
 import { indexedBox, keptFile } from '../kept-file.ts'
+import type { KeptRow } from '../kept-name.ts'
 import { element } from '../practice/elements.ts'
 import { wayBack, wireFullScreen, wireKept, wireSound } from './room-bar.ts'
 import { roomHtml } from './room-html.ts'
-import { roomKept } from './room-kept.ts'
+import { type FileWord, roomKept } from './room-kept.ts'
 import { roomList } from './room-list.ts'
 import { layBar } from './room-narrow.ts'
 import type { Note } from './room-note.ts'
@@ -69,6 +70,8 @@ export interface GameInRoom {
   readonly lines: readonly string[]
   /** The check of a picked file, for the kept one. */
   passes(file: File): Promise<boolean>
+  /** What becomes of the game file, for a game that keeps something beside it (#273). */
+  file?(is: FileWord): void
   started(): boolean
   /** The game shows the battle as it is now, for one that catches up first; else its start does. */
   stands?(): boolean
@@ -101,6 +104,10 @@ export interface Room {
   readonly takeKept: (use: (file: File) => Promise<void>) => void
   /** Whether a panel of the bar is open: it has the keys then. */
   readonly panelOpen: () => boolean
+  /** Opens a panel of the game's own from its button, beside those of the bar (#273). */
+  readonly addPanel: RoomPanels['add']
+  /** The row beside the kept game file, which goes with it (#273). */
+  readonly beside: KeptRow
 }
 
 const PAGE = 'the page in the battle room'
@@ -138,13 +145,17 @@ function gameFile(game: GameInRoom, panels: RoomPanels, asks: () => void) {
   const prompt = filePrompt()
   const panel = wireKept(panels, () => void kept.forget())
   const store = keptFile(indexedBox(), game.keptAs, (file) => game.passes(file))
-  const kept = roomKept(store, panel, game.name)
+  const kept = roomKept(store, panel, game.name, (is) => game.file?.(is))
   let arrived: () => void = () => undefined
   const came = new Promise<void>((resolve) => {
     arrived = resolve
   })
   return {
     came,
+    beside: {
+      read: () => store.pictures.read(),
+      write: (value: unknown) => store.pictures.write(value),
+    },
     picked: (file: File) => {
       prompt.taken()
       kept.picked(file)
@@ -342,10 +353,11 @@ export function roomPage(game: GameInRoom): Room | undefined {
     }
   })
   void port.then(watch.came)
-  const { came, takeKept } = file
+  const { came, takeKept, beside } = file
   const picked = (chosen: File) => {
     waits.file()
     file.picked(chosen)
   }
-  return { ready: Promise.all([port, came]), picked, takeKept, panelOpen: panels.open }
+  const ready = Promise.all([port, came])
+  return { ready, picked, takeKept, panelOpen: panels.open, addPanel: panels.add, beside }
 }

@@ -35,7 +35,29 @@ describe("the options of the run in Showdown's battle room (#247)", () => {
       whole: false,
       low: false,
       large: false,
+      scenery: false,
     })
+  })
+
+  // Scene: the plan's runs with the sceneries (#273), a single in each view and a double.
+  it('takes the run with the sceneries, which plays its own scenes', () => {
+    expect(roomOptions(['--scenery', '--client', 'new'])).toMatchObject({
+      scenery: true,
+      view: 'top',
+      format: 'gen5ou',
+    })
+    expect(roomOptions(['--scenery', '--view', 'both']).view).toBe('both')
+    expect(roomOptions(['--scenery', '--format', 'gen5doublesou']).scenery).toBe(true)
+    const others = ['--turns 3', '--pace', '--reload 2', '--held', '--whole', '--low', '--large']
+    for (const other of others) {
+      const name = other.split(' ')[0] ?? ''
+      expect(() => roomOptions(['--scenery', ...other.split(' ')])).toThrow(
+        `--scenery plays its own picks, without ${name}`,
+      )
+    }
+    expect(() => roomOptions(['--scenery', '--format', 'gen5randombattle'])).toThrow(
+      '--scenery plays gen5ou or gen5doublesou',
+    )
   })
 
   // Scene: the plan's runs of a Random Battle, one played to its end and one with a reload (#269).

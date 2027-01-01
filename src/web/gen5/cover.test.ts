@@ -1,20 +1,34 @@
 // The cover over the game while a jump is on its way (#223).
 import { describe, expect, it } from 'vitest'
 
-import { cover, type CoverPage, PICTURE_MS, SAY_MS } from './cover'
+import { cover, type CoverPage, DECODE_MS, PICTURE_MS, SAY_MS } from './cover'
 
 /** A page whose picture, clock and frames the spec moves by hand. */
 function page() {
   const log: string[] = []
   const frames: (() => void)[] = []
   const pictures: ((picture: Uint8Array) => void)[] = []
+  /** The pictures that the browser still decodes, where `game.slow` holds them. */
+  const decodes: { done: () => void; fail: () => void }[] = []
   const waits: (() => void)[] = []
   /** The waits for the words of a cover that stays. */
   const longs: (() => void)[] = []
-  const game = { runs: true }
-  const deps: CoverPage = {
+  const game = { runs: true, slow: false }
+  const deps: CoverPage<Uint8Array> = {
     runs: () => game.runs,
     picture: () => new Promise((resolve) => pictures.push(resolve)),
+    decode: (png) => {
+      if (!game.slow) return Promise.resolve(png)
+      return new Promise((resolve, reject) => {
+        const done = () => {
+          resolve(png)
+        }
+        const fail = () => {
+          reject(new Error('no PNG'))
+        }
+        decodes.push({ done, fail })
+      })
+    },
     show: (picture, words) =>
       log.push(picture ? `show ${String(picture[0])}${words}` : `show plain: ${words}`),
     say: (words) => log.push(`show words: ${words}`),
@@ -27,7 +41,7 @@ function page() {
       return () => log.push('stop')
     },
     wait: (ms) => {
-      expect([PICTURE_MS, SAY_MS]).toContain(ms)
+      expect([PICTURE_MS, DECODE_MS, SAY_MS]).toContain(ms)
       return new Promise((resolve) => (ms === SAY_MS ? longs : waits).push(resolve))
     },
     drawn: (then) => frames.push(then),
@@ -40,7 +54,7 @@ function page() {
     for (const long of longs.splice(0)) long()
     await new Promise((resolve) => setTimeout(resolve))
   }
-  return { log, game, pictures, waits, drawn, stayed, cover: cover(deps) }
+  return { log, game, pictures, decodes, waits, drawn, stayed, cover: cover(deps) }
 }
 
 const WORDS = 'Going to turn 12'
@@ -149,6 +163,75 @@ describe('cover', () => {
     at.cover.lift()
     at.drawn()
     expect(at.log).toEqual([])
+  })
+})
+
+// A cover that stands before its picture is painted is a black box for that time (#273).
+describe('a picture that the browser still decodes', () => {
+  const settled = () => new Promise((resolve) => setTimeout(resolve))
+
+  /** A draw whose picture came and is not decoded yet; `over` once the draw is. */
+  const decoding = async () => {
+    const at = page()
+    at.game.slow = true
+    const over = { is: false }
+    const drawn = at.cover.draw(WORDS).then(() => {
+      over.is = true
+    })
+    at.pictures[0]?.(Uint8Array.of(7))
+    await settled()
+    return { ...at, drawn, over, nextFrame: at.drawn }
+  }
+
+  it('leaves the game in sight, and the draw waits for it', async () => {
+    const at = await decoding()
+    expect(only(at.log)).toEqual([])
+    expect(at.over.is).toBe(false)
+    at.decodes[0]?.done()
+    await at.drawn
+    expect(only(at.log)).toEqual(['show 7'])
+  })
+
+  it('serves a second press as well', async () => {
+    const at = await decoding()
+    const second = at.cover.draw('Going to turn 3')
+    at.decodes[0]?.done()
+    await Promise.all([at.drawn, second])
+    expect(only(at.log)).toEqual(['show 7'])
+    expect(at.pictures).toHaveLength(1)
+    await at.stayed()
+    expect(only(at.log).at(-1)).toBe('show words: Going to turn 3')
+  })
+
+  it('is left when the cover went meanwhile', async () => {
+    const at = await decoding()
+    at.cover.lift()
+    at.nextFrame()
+    at.decodes[0]?.done()
+    await at.drawn
+    expect(only(at.log)).toEqual(['hide', 'calm'])
+  })
+
+  it('is left for a plain cover that came meanwhile', async () => {
+    const at = await decoding()
+    at.cover.blank('Going to turn 3')
+    at.decodes[0]?.done()
+    await at.drawn
+    expect(only(at.log)).toEqual(['show plain: Going to turn 3'])
+  })
+
+  it('gives a plain cover with the words where it is no picture', async () => {
+    const at = await decoding()
+    at.decodes[0]?.fail()
+    await at.drawn
+    expect(only(at.log)).toEqual([`show plain: ${WORDS}`])
+  })
+
+  it('gives a plain cover where it takes too long', async () => {
+    const at = await decoding()
+    at.waits[1]?.()
+    await at.drawn
+    expect(only(at.log)).toEqual([`show plain: ${WORDS}`])
   })
 })
 

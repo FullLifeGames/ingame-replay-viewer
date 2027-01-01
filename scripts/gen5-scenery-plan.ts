@@ -4,7 +4,12 @@ import type { RunPlan } from '../src/gen5/hook.ts'
 import { type MacroStep, mark, press, wait } from '../src/gen5/macro.ts'
 import type { MenuPick } from '../src/gen5/menu.ts'
 import { answered } from '../src/gen5/replay-plan.ts'
-import { type ChangeNumbers, type SceneryChange, scenerySteps } from '../src/gen5/scenery.ts'
+import {
+  type ChangeNumbers,
+  POSE_FRAMES,
+  type SceneryChange,
+  scenerySteps,
+} from '../src/gen5/scenery.ts'
 import type { SceneryBuild } from '../src/gen5/scenery-order.ts'
 
 /** The client's words that the routine copies aside and puts back: the command it runs, the step
@@ -97,6 +102,37 @@ export function changeRun(
   return { steps, startFrame: 0, watch: [], stateMarks: [] }
 }
 
+/** The steps of a change with a pose, with a mark at the pose's first frame: the moment the page asks
+ * for a picture. */
+export function posedSteps(steps: readonly MacroStep[], name: string): MacroStep[] {
+  const at = steps.findIndex((step) => step.kind === 'until' && step.name === 'posed')
+  if (at < 0) throw new Error(`the change has no pose for ${name}`)
+  return [...steps.slice(0, at + 1), mark(name), ...steps.slice(at + 1)]
+}
+
+/** The walk of the pictures in one run: each of `places` quick and posed with its mark, then the
+ * background `back` quick with no pose, between a mark before it and one of the settled scenery. */
+export function walkRun(
+  numbers: ChangeNumbers,
+  build: SceneryBuild,
+  at: Omit<SceneryChange, 'background' | 'quick' | 'pose'>,
+  { name, places, back }: { name: string; places: readonly string[]; back: string },
+): RunPlan {
+  const quick = { ...at, quick: true }
+  const walk = places.flatMap((background, i) => {
+    const steps = scenerySteps(numbers, build, { ...quick, background, pose: POSE_FRAMES })
+    return posedSteps(steps, `${name}-${String(i + 1).padStart(2, '0')}-${background}`)
+  })
+  const steps = [
+    mark(`${name}-before`),
+    ...walk,
+    ...scenerySteps(numbers, build, { ...quick, background: back }),
+    wait(SETTLE),
+    mark(`${name}-after`),
+  ]
+  return { steps, startFrame: 0, watch: [], stateMarks: [] }
+}
+
 /** The frames that the change took, from the run's two marks. */
 export function changeFrames(marks: readonly { frame: number }[]): number | undefined {
   const [before, shown] = marks
@@ -105,11 +141,13 @@ export function changeFrames(marks: readonly { frame: number }[]): number | unde
 
 type Side = 'near' | 'far'
 
-/** What must stay the same through a change: each Pokémon's bytes by side and party order, and the
- * client's words that the routine puts back, all in hex. */
+/** What must stay the same through a change: each Pokémon's bytes by side and party order, the
+ * client's words that the routine puts back, and what a pose takes from the view
+ * (gen5-scenery-view.ts), all in hex. */
 export interface SceneryReading {
   parties: Readonly<Record<Side, readonly string[]>>
   client: Readonly<Record<string, string>>
+  view: Readonly<Record<string, string>>
 }
 
 /** What differs between the reading before a change and the one after it, by name. */
@@ -120,8 +158,10 @@ export function changeProblems(before: SceneryReading, after: SceneryReading): s
       .filter((i) => was[i] !== is[i])
       .map((i) => `${side} party Pokémon ${String(i + 1)} differs`)
   })
-  const words = Object.keys(before.client)
-    .filter((word) => before.client[word] !== after.client[word])
-    .map((word) => `the client's ${word} differs`)
+  const words = (['client', 'view'] as const).flatMap((part) =>
+    Object.keys(before[part])
+      .filter((word) => before[part][word] !== after[part][word])
+      .map((word) => `the ${part}'s ${word} differs`),
+  )
   return [...mons, ...words]
 }

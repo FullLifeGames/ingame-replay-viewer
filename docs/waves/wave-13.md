@@ -6,14 +6,15 @@ The user played battles of their own in both games at wave 12's gate and set the
 | ----- | ---- | -------------------- | ------------ | -------- | -------- | ----------------- |
 | S1    | b    | #265                 | #274         | a49b74ca | d088ce6a | 29.12.2026, 05:14 |
 | S1    | a    | #266                 | #274         | a49b74ca | d088ce6a | 29.12.2026, 05:14 |
-| S2    | a    | #267                 | #275         | 5d6f651e |          |                   |
-| S2    | a    | #273, stages 1 and 2 | #275         | 5d6f651e |          |                   |
-| S2    | b    | #271                 | #275         | 5d6f651e |          |                   |
-| S3    | a    | #269                 | #276         | 62317079 |          |                   |
-| S3    | a    | #272                 | #276         | 62317079 |          |                   |
-| S3    | b    | #270                 | #276         | 62317079 |          |                   |
-| S3    | b    | #268                 | #276         | 62317079 |          |                   |
-| S4    | a    | #270, #248: words    | #277         |          |          |                   |
+| S2    | a    | #267                 | #275         | 5d6f651e | a78d0ea3 | 31.12.2026, 22:45 |
+| S2    | a    | #273, stages 1 and 2 | #275         | 5d6f651e | a78d0ea3 | 31.12.2026, 22:45 |
+| S2    | b    | #271                 | #275         | 5d6f651e | a78d0ea3 | 31.12.2026, 22:45 |
+| S3    | a    | #269                 | #276         | 62317079 | cd7b3822 | 31.12.2026, 22:46 |
+| S3    | a    | #272                 | #276         | 62317079 | cd7b3822 | 31.12.2026, 22:46 |
+| S3    | b    | #270                 | #276         | 62317079 | cd7b3822 | 31.12.2026, 22:46 |
+| S3    | b    | #268                 | #276         | 62317079 | cd7b3822 | 31.12.2026, 22:46 |
+| S4    | a    | #270, #248: words    | #277         | 34b05459 | d8ad9967 | 31.12.2026, 22:46 |
+| S5    | a, b | #273, stages 3 to 6  | open         |          |          |                   |
 
 The working files sit under `.waves/13/` (gitignored); this booking keeps what lasts.
 
@@ -62,7 +63,7 @@ Why the picture turned black: the game ended a live battle as it ends a replay. 
 - Live play can take one of Black 2's backgrounds for a battle, at its start and while it runs. Our own routine in C does the change (`rom/gen5/scenery.c`), and it takes each number of the game from its order block.
 - A change goes in at an open menu or once no turn plays. At a party list it waits for the pick.
 - A battle keeps the choice it began with, or the last one made in it.
-- Nothing on the page offers this yet. The button waits for the user's answer on how to pick (`scenery-picker`).
+- Nothing on the page offers this yet. The button came with stage 5.
 
 ### Gen 5 Random Battles in Black 2 (#269)
 
@@ -104,6 +105,14 @@ Why the picture turned black: the game ended a live battle as it ends a replay. 
 - The start page asks for the add-on again, also from somebody who has an older one. It opens the two windows before it speaks of reloading one, and it ends with the button over the scene, the game file and the picks (#248).
 - A pick that stands while its game starts or catches up says so. Before, the bar spoke of the other player through a start of 57 seconds (#270).
 - At an open menu the bar says "Pick in the game.", or "Pick your next Pokémon in the game." where a Pokémon has to come in. Black 2 says it with both screens, Emerald at each menu that has no line of its own (#270).
+
+### You pick Black 2's scenery by small pictures (#273)
+
+- The bar in the battle room has a button for the scenery. It opens a panel over the right part of the game with 32 places in four groups, each with a small picture of its top screen, and "As the battle gives it". Under the list stand the looks of a place that has more than one, such as a season or a ground.
+- A click or an arrow key changes the scenery at once at an open menu or while the game waits. At other times the panel says when the change comes. Your browser keeps the choice for the next battles.
+- The pictures come from your own game. "Take the pictures" walks through the places that have none, from the list's top down. The game's last picture stands over the game meanwhile, the game is silent, and Showdown's buttons and timer go on. "Stop", a choice of yours or the battle's next message ends the walk, and the pictures taken so far stay.
+- Your browser keeps the pictures beside the game file, and "Forget the game file" removes both.
+- A change goes through an unbroken black. The cover of the walk, of a jump and of a change of side comes up with its picture painted.
 
 ## Evidence
 
@@ -196,6 +205,18 @@ Why the picture turned black: the game ended a live battle as it ends a replay. 
 - `npm run check`: 14,537 tests passed and 40 skipped in 1,038 files, 97.7 % of lines and 93.73 % of branches. One commit came after it, a check of the low window's run; its specs and CI passed.
 - One review with six findings. The one fault: Emerald's "is starting" stayed through turn 1 when its first menu was left behind, as after two picks on Showdown during the start. A spec holds it now (W13-204).
 
+### #273 in the battle room
+
+- Three runs with the real Black 2 passed every check on the build machine: Firefox with sound, the new client and the top screen; Chromium, the old client and both screens; a double in Firefox. Around the changes and walks they compare, HP, status, stages, weather and the sides' conditions stayed as they were, in the game and on Showdown's page (W13-230).
+- A whole walk took 21 to 28 s on the build machine, which plays at a third of the DS's speed, and left 32 pictures of 32 places. After a message in the middle of a walk the cover was gone within 1.6 to 4.5 s.
+- The first of these runs showed one frame without the Pokémon after a walk that ended where the battle stood. The scenery now comes back after every pose.
+- A test by hand in both browsers, seven battles: nine faults, none of which breaks a battle (W13-230). The largest was a bright picture in the black of a change. The game writes the new textures to video memory over several frames, and the DS went on drawing the old place in the new colours. Filmed frame by frame, each of 14 changes held 2 to 5 such frames before, and none of 14 changes in a single and 8 in a double does now (W13-234).
+- The browser specs of both lanes together: 88 passed in Chromium with one skipped, and 24 in Firefox (W13-242).
+- The real Black 2 on both lanes together: two battles in Firefox with sound, the new client and the top screen, passed all 28 checks, and a double in Firefox all 18. Two in Chromium, the old client and both screens, passed 27 and missed one by a fault of the run. It wanted the panel's old sentence at U-turn's party list, where the game and the panel were right; the run now reads the sentence from the page's own words (W13-242 to W13-246).
+- `npm run check` on both lanes together: 14,737 tests passed and 40 skipped in 1,051 files, 97.18 % of lines and 93.55 % of branches. Three commits came after it, two for the third review and one for a sentence that a run expected; their specs and CI passed (W13-239, W13-241, W13-243).
+- Three reviews with 18 findings, no crash and no lost pick among them (W13-225, W13-235, W13-238).
+- No run shows a walk in a tab that is hidden, a second game file after "Forget the game file", or the game at its full speed.
+
 ## Decided without the user
 
 Each entry gives the scene, the choice and what a reversal costs.
@@ -239,10 +260,23 @@ Each entry gives the scene, the choice and what a reversal costs.
 - **Where to pick, in every window (#270).** The game's open menu says "Pick in the game." also where Showdown's buttons stand free under it, so the page needs no word from the add-on about what the frame covers. Reversal: one condition for Black 2, one word of the port for Emerald (W13-203).
 - **"You picked on Showdown first." with both screens (#270).** At the next menu "Pick in the game." takes its place, since the game's text box has said it. Reversal: one condition (W13-204).
 - **The words in a stage of their own.** #275 and #276 stay the state that the user was asked about. Reversal: none (W13-202).
+- **The scenery alone in the tiles (#273).** The drawing showed whole battle pictures. They would keep another battle's Pokémon and hide half of the place. Reversal: an hour, and the player takes the pictures anew (W13-214).
+- **The walk starts on a press (#273).** The other choice was the first menu of a battle, by itself. Reversal: one call (W13-214).
+- **The pictures go with the game file (#273).** They come from it, and another file may be another game. Reversal: one line in two places (W13-214).
+- **No picture from the player's own changes (#273).** Each change would hide the Pokémon for eight frames. Reversal: one value, with that blink (W13-214).
+- **A walk that the battle ended does not go on by itself (#273).** The next press takes the rest. Reversal: a few lines (W13-214).
+- **The walk in the order of the list (#273).** The first pictures had landed out of sight. Reversal: one list (W13-230).
+- **The black of a change, one frame longer (#273).** The old scenery leaves the picture a frame before the next one loads. Reversal: none, the bright frames come back (W13-234).
 
 ## Gate
 
 Open until the wave ends.
+
+Answers on the way, 31.12.2026, after battles on the preview:
+
+- The larger battle has the size the user wants (`try-larger` a), and a Random Battle works in Black 2 (`try-random-black2` a).
+- #275, #276 and #277 merged on the user's yes (`merge-275-276-277` a).
+- The player picks the scenery by small pictures, which the browser takes from the player's own game (`scenery-picker` b). The recommendation was a list of names. #273's stages 3 and 4 follow that answer.
 
 ## Rests
 
@@ -256,3 +290,8 @@ Collected at the wave's end. So far:
 - Black 2 leaves out Truant's "is loafing around!", so that Pokémon's turn seems lost. It has a line for sleep, full paralysis, freeze, a flinch and a barred move; every other reason stands in "Not shown in the game" alone.
 - In Showdown's old client at a width of 640 px and less the "Chat" button lies under the frame.
 - At an address of 127.0.0.1 or localhost EmulatorJS asks its public server for the newest version number. Over the network it does not, by its code.
+- "Forget the game file" does not say that the sceneries' pictures go too (#273).
+- With the top screen alone the open panel of the sceneries covers the foe and the own HP box (#273).
+- In one run Showdown's old client offered no team for Gen 5 Doubles OU within 60 s, so the double with the sceneries was played in the new client alone.
+- A game that stops in the middle of a walk shows the frozen place behind the stop's sentence (#273).
+- In the first half of a U-turn's turn the panel says "Changes after this turn.", though the change comes inside that turn, after the pick of the next Pokémon (#273).

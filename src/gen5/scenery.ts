@@ -2,7 +2,9 @@
 // those of another background, in about 40 frames, and the battle goes on at the same place. One
 // write puts our routine (rom/gen5/scenery.c) into the near client in place of the command it runs;
 // the routine calls the game's own functions and hands the client back. So the change runs at an
-// open menu, at an open move list and with an idle client alike. Between two turns' blocks alone:
+// open menu, at an open move list and with an idle client alike. For a picture of a place the
+// change goes without its fade and holds a pose: the new scenery alone, with the Pokémon, the HP
+// boxes and the text out of sight and the camera at rest (`quick`, `pose`). Between two turns' blocks alone:
 // the code and its order block lie at the end of the adapter's buffer for a command's data, where
 // nothing writes while no block plays. Pure: the numbers come in from build/gen5/bw2.json and
 // build/gen5/routine.json, and the page plays the steps.
@@ -22,20 +24,27 @@ import {
   type SceneryMember,
 } from './scenery-order.ts'
 
-/** Frames the change may take: the routine's took 37 to 44. A run past them fails, since the client
+/** Frames the change may take: the routine's took 38 to 45. A run past them fails, since the client
  * may still hold our routine. */
 export const SCENERY_LIMIT = 300
+
+/** Frames of a pose for one picture. The core writes a picture one or two frames after the page asks,
+ * so one asked at the pose's first frame has six left over. */
+export const POSE_FRAMES = 8
 
 const WORD = 4
 
 /** The change: where the battle's adapter and near client lie, its style, the background to show
- * by name, and whether a single's film set shows its pale disc (disc.ts). */
+ * by name, whether a single's film set shows its pale disc (disc.ts), whether the change goes
+ * `quick`, without its fade, and the frames of its `pose`. */
 export interface SceneryChange {
   adapter: number
   client: number
   style: 'single' | 'double'
   background: string
   disc: 'shown' | 'hidden'
+  quick?: boolean
+  pose?: number
 }
 
 /** The parts of build/gen5/bw2.json that the change reads. */
@@ -112,8 +121,26 @@ function placeWords(scenery: SceneryNumbers, client: number) {
     seasonalOffset: offset('BtlvEffectBgData', 'seasonal'),
     fieldIdsOffset: offset('BtlvEffectBgData', 'fieldIds'),
     stageIdsOffset: offset('BtlvEffectBgData', 'stageIds'),
+    mcssOffset: offset('BtlvEffect', 'mcss'),
+    mcssSysOffset: offset('BtlvMcss', 'mcssSys'),
+    countOffset: offset('MCSSSystem', 'count'),
+    cameraOffset: offset('BtlvEffect', 'camera'),
+    waitOffset: offset('BtlvCamera', 'wait'),
   }
 }
+
+/** The words that the routine alone fills, in its pose. */
+const POSE_KEEPS = {
+  savedCount: 0,
+  savedPlanes: 0,
+  savedWait: 0,
+  savedPosX: 0,
+  savedPosY: 0,
+  savedPosZ: 0,
+  savedTargetX: 0,
+  savedTargetY: 0,
+  savedTargetZ: 0,
+} as const satisfies Partial<Record<SceneryMember, number>>
 
 /** The block as the page writes it: the stage and the client's words clear, which the write's
  * copies fill, and everything the routine calls with. */
@@ -133,6 +160,8 @@ function blockBytes(numbers: ChangeNumbers, change: SceneryChange, colors: numbe
     ...callWords(scenery),
     fadeTarget: constants.BTLV_EFFECT_FADE_STAGE_FIELD,
     heapTail: constants.HEAPID_TAIL_BIT,
+    vanishStage: constants.BTLV_EFFECT_VANISH_STAGE,
+    vanishField: constants.BTLV_EFFECT_VANISH_FIELD,
     archive: constants.ARCID_BATTLE_BG_DATA,
     battleStyle: entryConstant(entry, style),
     bgType: values.bgType,
@@ -146,6 +175,10 @@ function blockBytes(numbers: ChangeNumbers, change: SceneryChange, colors: numbe
     litLightXY,
     litLightZ,
     lightColors: colors,
+    quick: change.quick ? 1 : 0,
+    pose: change.pose ?? 0,
+    scenePlane: constants.GX_PLANEMASK_BG0,
+    ...POSE_KEEPS,
   }
   return orderBytes(SCENERY_MEMBERS, words)
 }
@@ -203,9 +236,21 @@ function takeWrites(
   ]
 }
 
+/** The wait for one of the routine's `stages` in the block at `block`. */
+const untilStage = (name: string, block: number, stages: readonly number[]): MacroStep => ({
+  kind: 'until',
+  name,
+  checks: [{ name: 'scenery stage', address: block, width: WORD, oneOf: stages }],
+  holdFor: 1,
+  limit: SCENERY_LIMIT,
+})
+
 /** The change of the scenery: one write, one wait for its end, and in a single's film set the hide
- * of the disc where `disc` asks for it, since the new ground has its own scale. The run must queue
- * them with no block in play. */
+ * of the disc where `disc` asks for it, since the new ground has its own scale. With a pose a wait
+ * named `posed` comes between, whose end is the pose's first frame: the moment for a picture. A
+ * reader that missed the whole pose finds the change done there, and the wait `scenery-done` passes
+ * in the same frame without beginning, so nobody takes a picture then. The run must queue the steps
+ * with no block in play. */
 export function scenerySteps(
   numbers: ChangeNumbers,
   build: SceneryBuild,
@@ -231,12 +276,11 @@ export function scenerySteps(
     ...savedWrites(scenery, client, block),
     ...takeWrites(scenery, client, { run, block }),
   ]
-  const checks = [
-    { name: 'scenery stage', address: block, width: WORD, oneOf: [SCENERY_STAGES.done] },
-  ] as const
+  const { posed, done } = SCENERY_STAGES
   return [
     { kind: 'write', name: 'scenery', writes },
-    { kind: 'until', name: 'scenery-done', checks, holdFor: 1, limit: SCENERY_LIMIT },
+    ...(change.pose ? [untilStage('posed', block, [posed, done])] : []),
+    untilStage('scenery-done', block, [done]),
     ...(change.disc === 'hidden' ? discSteps(stage, { background, style }, undefined).steps : []),
   ]
 }

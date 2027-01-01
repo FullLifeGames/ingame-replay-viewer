@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { LIVE_TEAMS, startedBattle } from '../src/gen5/backend/live-testing'
-import { pickFor, practicePrng, ROOM_SAID } from './gen5-room-picks'
+import { optionFor, pickFor, practicePrng, ROOM_SAID } from './gen5-room-picks'
 
 describe("the picks of the run in Showdown's battle room (#247)", () => {
   const { request } = startedBattle(LIVE_TEAMS)
@@ -23,6 +23,19 @@ describe("the picks of the run in Showdown's battle room (#247)", () => {
     const [front, ...rest] = request.active
     const active = [{ ...front, maybeTrapped: true }, ...rest]
     expect(pickFor({ ...request, active } as typeof request, 'switch', prng)).toBeUndefined()
+  })
+
+  // Scene: the run with the sceneries plays moves and a Pokémon by name (#273).
+  it('finds the answer with a move or a Pokémon by its ID', () => {
+    const moves = request.active[0]?.moves ?? []
+    expect(moves.map(({ id }) => optionFor(request, id).choice)).toEqual([...many('move')].sort())
+    const [, second] = request.side.pokemon
+    const species = second?.speciesForme.toLowerCase().replace(/[^a-z0-9]/g, '') ?? ''
+    expect(optionFor(request, species)).toMatchObject({
+      choice: 'switch 2',
+      game: { kind: 'switch', place: 1 },
+    })
+    expect(() => optionFor(request, 'splosh')).toThrow('the request takes no splosh')
   })
 
   it('knows what the room says', () => {

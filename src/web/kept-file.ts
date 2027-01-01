@@ -6,8 +6,16 @@
 // to a frame of another site or in a private window: the open rejects then, and the caller asks for
 // the file each time. The browser stores the picked `File` itself; no code here reads it into
 // memory. A write is one transaction, so a tab that closes halfway through it leaves no file.
+//
+// Beside a game's file stands one row with the pictures of its sceneries (#273). Every write and
+// delete of the file's row deletes that row in the same transaction, so a file that goes takes its
+// pictures along. Two cases are left where pictures stand beside another file than their own: a
+// second tab that goes on with its old file after this one kept another, for the write of pictures
+// asks only whether some file stands there; and a new file whose write fails while the row of an
+// older one stands. Both files are then the same release of the same game, since each one passed the
+// caller's check.
 
-import { KEPT_DATABASE, type KeptFile } from './kept-name.ts'
+import { KEPT_DATABASE, type KeptFile, type KeptRow, picturesRow } from './kept-name.ts'
 
 const STORE = 'files'
 
@@ -21,8 +29,16 @@ export interface FileBox {
   remove(game: string): Promise<void>
 }
 
-/** Opens the store; rejects where the browser keeps none for this page. */
-export type OpenBox = () => Promise<FileBox>
+/** The rows of the pictures; `put` and `remove` of a game's file delete its one. */
+interface PictureBox {
+  pictures(game: string): Promise<unknown>
+  /** Writes nothing where the game has no file's row. */
+  keepPictures(game: string, value: unknown): Promise<void>
+}
+
+/** Opens the store; rejects where the browser keeps none for this page. A store without the rows of
+ * the pictures keeps none. */
+export type OpenBox = () => Promise<FileBox & Partial<PictureBox>>
 
 async function readChecked(
   open: OpenBox,
@@ -51,12 +67,32 @@ function inTime<T>(read: Promise<T>): Promise<T | undefined> {
   })
 }
 
+function keptPictures(open: OpenBox, game: string): KeptRow {
+  return {
+    read: async () => {
+      try {
+        return await (await open()).pictures?.(game)
+      } catch {
+        return undefined
+      }
+    },
+    write: async (value) => {
+      try {
+        await (await open()).keepPictures?.(game, value)
+      } catch {
+        // Full or refused: the pictures last as long as the page.
+      }
+    },
+  }
+}
+
 export function keptFile(
   open: OpenBox,
   game: string,
   passes: (file: File) => Promise<boolean>,
-): KeptFile {
+): KeptFile & { readonly pictures: KeptRow } {
   return {
+    pictures: keptPictures(open, game),
     read: () => inTime(readChecked(open, game, passes)),
     write: async (file) => {
       let box: FileBox
@@ -100,19 +136,20 @@ function database(factory: () => IDBFactory): Promise<IDBDatabase> {
   })
 }
 
-/** Runs one request in a transaction of its own and closes the database after it. */
-async function once(
+/** Runs the requests of `run` in one transaction and closes the database after it. What `run`
+ * returns is read once the transaction is done. */
+async function transact<T>(
   factory: () => IDBFactory,
   mode: IDBTransactionMode,
-  run: (store: IDBObjectStore) => IDBRequest,
-): Promise<unknown> {
+  run: (store: IDBObjectStore, action: IDBTransaction) => () => T,
+): Promise<T> {
   const db = await database(factory)
   try {
     return await new Promise((resolve, reject) => {
       const action = db.transaction(STORE, mode)
-      const request = run(action.objectStore(STORE))
+      const result = run(action.objectStore(STORE), action)
       action.oncomplete = () => {
-        resolve(request.result)
+        resolve(result())
       }
       action.onabort = () => {
         reject(failure(action.error, 'finish'))
@@ -123,19 +160,51 @@ async function once(
   }
 }
 
+const readRow = (factory: () => IDBFactory, key: string): Promise<unknown> =>
+  transact(factory, 'readonly', (store) => {
+    const request = store.get(key)
+    return () => request.result as unknown
+  })
+
+/** Writes the pictures' row, in the one transaction that finds the file's row. */
+const writePictures = (factory: () => IDBFactory, game: string, value: unknown): Promise<void> =>
+  transact(factory, 'readwrite', (store, action) => {
+    const file = store.getKey(game)
+    file.onsuccess = () => {
+      if (file.result === undefined) return
+      try {
+        store.put(value, picturesRow(game))
+      } catch {
+        action.abort()
+      }
+    }
+    return () => undefined
+  })
+
+/** Writes or deletes the file's row and deletes its pictures' row, both or neither. */
+const changeFile = (
+  factory: () => IDBFactory,
+  game: string,
+  change: (store: IDBObjectStore) => void,
+): Promise<void> =>
+  transact(factory, 'readwrite', (store) => {
+    // The file first: a `put` that throws leaves nothing asked of the store.
+    change(store)
+    store.delete(picturesRow(game))
+    return () => undefined
+  })
+
 /** The browser's own store. The mere read of `indexedDB` may throw, so it waits for the open. */
 export function indexedBox(factory: () => IDBFactory = () => indexedDB): OpenBox {
   return async () => {
     // An open and close, so a refusal shows here and not at the first write.
     ;(await database(factory)).close()
     return {
-      get: (game) => once(factory, 'readonly', (store) => store.get(game)),
-      put: async (game, file) => {
-        await once(factory, 'readwrite', (store) => store.put(file, game))
-      },
-      remove: async (game) => {
-        await once(factory, 'readwrite', (store) => store.delete(game))
-      },
+      get: (game) => readRow(factory, game),
+      put: (game, file) => changeFile(factory, game, (store) => store.put(file, game)),
+      remove: (game) => changeFile(factory, game, (store) => store.delete(game)),
+      pictures: (game) => readRow(factory, picturesRow(game)),
+      keepPictures: (game, value) => writePictures(factory, game, value),
     }
   }
 }

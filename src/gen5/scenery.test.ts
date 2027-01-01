@@ -196,6 +196,7 @@ describe("scenerySteps' order block", () => {
       expect(word(member as SceneryMember), member).toBe(SCENERY.functions[name]?.call)
     }
     expect([word('fadeTarget'), word('heapTail'), word('archive')]).toEqual([9, 0x2000, 33])
+    expect([word('vanishStage'), word('vanishField')]).toEqual([12, 15])
     const row = ['rowSize', 'lightOffset', 'seasonalOffset', 'fieldIdsOffset', 'stageIdsOffset']
     expect((row as SceneryMember[]).map(word)).toEqual([0x1a, 11, 25, 12, 1])
   })

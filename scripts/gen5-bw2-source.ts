@@ -29,6 +29,8 @@ export const POKEBW2_FILES: readonly string[] = [
     'src/battle/btl_main.c',
     // The client, for how far its cmdLimitTime lies before its actions (#175).
     'src/battle/btl_client.c',
+    // The battle's field, whose weather a run reads (#273).
+    'src/battle/btl_field.c',
     'include/battle/btl_action.h',
     'include/battle/btl_adapter.h',
     'include/battle/btl_server_cmd.h',
@@ -143,6 +145,12 @@ export const POKEBW2_FILES: readonly string[] = [
     'include/battle/select/btl_poke_select.h',
     'include/constants/arc.h',
     'src/gfl/g3d_system.c',
+    // A picture's pose (#273): the work of the Pokémon's sprites and their system, and the camera.
+    // Its run reads the planes of the screen to see them put back.
+    'src/battle/graphic/btlv_mcss.c',
+    'src/system/mcss.c',
+    'src/battle/graphic/btlv_camera.c',
+    'src/gfl/gx_layers.c',
     // The forms (#140): forms.json, the data.json of each species with formes in @pkmn's Gen 5 data
     // and the record of each forme (#158), computed from @pkmn, so no species name stands here.
     ...Object.values(FORM_FILES),

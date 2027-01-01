@@ -213,6 +213,8 @@ const live =
       onMark: frames.onMark,
     },
     cover: overGame,
+    picture: frames.picture,
+    shelf: room?.pictures,
     kept: room && firstKept(() => sessionStorage),
     read: (address, width) => readWidth(ram.ram(), address, width),
     mainRam: () => ram.ram().read(MAIN_RAM_START, MAIN_RAM_SIZE),
@@ -231,6 +233,8 @@ const live =
     words,
     picksElsewhere: () => room?.picksElsewhere() === true,
   })
+
+if (live) room?.scenery(live.scenery)
 
 window.gen5 = pageHook({
   manager,

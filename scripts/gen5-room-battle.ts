@@ -63,6 +63,8 @@ export interface RoomRun {
   readonly ownCore: boolean
   /** The path of the game file, under a name of ours. */
   readonly dump: string
+  /** What the run does in the page before it picks the game file (#273). */
+  readonly atPrompt?: ((game: RoomGame) => Promise<void>) | undefined
   /** What the run saw of a Random Battle's foes; none in a battle with Team Preview. */
   readonly foes?: FoeTally | undefined
 }
@@ -114,6 +116,7 @@ async function keptWrite({ report, module }: RoomRun, game: RoomGame): Promise<v
 /** Hands the prompt the game file; the write to the browser's store goes on beside the start. */
 async function pickFile(run: RoomRun, game: RoomGame): Promise<void> {
   await waitFor('the prompt for the game file', () => asksForFile(game))
+  await run.atPrompt?.(game)
   await game.frame.setInputFiles('#dump', run.dump)
   void keptWrite(run, game)
 }
