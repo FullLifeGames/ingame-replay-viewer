@@ -181,5 +181,34 @@ export const hiddenParts = (room: RoomPage) =>
     return found
   })
 
+interface ListBox {
+  scrollTop: number
+  getBoundingClientRect(): { top: number; bottom: number }
+  querySelector(selector: string): ListBox
+}
+
+/** Whether the chosen tile stands whole in the list, as the list is scrolled now. */
+export const chosenInSight = (room: RoomPage) =>
+  list(room).evaluate((element) => {
+    const among = element as unknown as ListBox
+    const outer = among.getBoundingClientRect()
+    const inner = among.querySelector('label:has(input:checked)').getBoundingClientRect()
+    return inner.top >= outer.top - 0.5 && inner.bottom <= outer.bottom + 0.5
+  })
+
+/** Scrolls the list so that the tile of `name` ends `below` px under the list's foot. */
+export const putAtFoot = (room: RoomPage, name: string, below = 0) =>
+  radio(room, name).evaluate((input, off) => {
+    const label = (input as unknown as { parentElement: ListBox }).parentElement
+    const among = (label as unknown as { closest: (selector: string) => ListBox }).closest(
+      '.sceneries-list',
+    )
+    among.scrollTop +=
+      label.getBoundingClientRect().bottom - among.getBoundingClientRect().bottom - off
+  }, below)
+
+export const scrolled = (room: RoomPage) =>
+  list(room).evaluate((element) => (element as unknown as ListBox).scrollTop)
+
 /** The chosen radio has the keys. */
 export const hasKeys = (room: RoomPage, name: string) => expect(radio(room, name)).toBeFocused()
