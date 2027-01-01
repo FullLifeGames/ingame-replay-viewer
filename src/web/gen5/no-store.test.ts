@@ -33,7 +33,7 @@ const SPELLINGS = [
 const ALLOWED: Readonly<Record<string, { uses: readonly string[]; why: string }>> = {
   '../kept-file.ts': {
     uses: ['indexedDB'],
-    why: 'the game file the player picked in the battle room, the one file the browser keeps',
+    why: 'the game file the player picked in the battle room, the one file the browser keeps, and beside it the pictures of the sceneries that the player’s game took (#273)',
   },
   './main.ts': {
     uses: ['localStorage', 'sessionStorage', 'fetch('],
