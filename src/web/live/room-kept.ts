@@ -7,6 +7,8 @@
 // A start from the kept file reads it late, after Team Preview and the core's load. Firefox takes
 // the bytes of a deleted row away from that start, which then fails. So the panel does not offer
 // "Forget the game file" until no start waits for the kept file.
+//
+// The game hears what becomes of its file, since Black 2 keeps pictures beside it (#273).
 import type { KeptFile } from '../kept-name.ts'
 
 export const keptLine = (game: string): string =>
@@ -27,11 +29,25 @@ export interface KeptPanel {
   show(sentence: string, forgettable: boolean): void
 }
 
-export function roomKept(store: KeptFile, panel: KeptPanel, game: string) {
+/** What the game hears: it plays with the kept file, or with a new one, or the browser deleted the
+ * one it kept. */
+export type FileWord = 'kept' | 'new' | 'forgotten'
+
+export function roomKept(
+  store: KeptFile,
+  panel: KeptPanel,
+  game: string,
+  tell: (is: FileWord) => void = () => undefined,
+) {
   let found: File | undefined
   let taken: File | undefined
   /** The game has started, or no start will come. */
   let done = false
+  const forgotten = async (): Promise<boolean> => {
+    const gone = await store.forget()
+    if (gone) tell('forgotten')
+    return gone
+  }
   return {
     /** Takes the kept file through `use`, the way of a picked one; else `ask`. A `use` that rejects
      * said its reason on the page and has nothing against the file, which then stays. */
@@ -52,7 +68,7 @@ export function roomKept(store: KeptFile, panel: KeptPanel, game: string) {
       }
       if (taken === found) return
       // The page could not play it, so it asks as for the first time.
-      await store.forget()
+      await forgotten()
       panel.reading(undefined)
       ask()
     },
@@ -60,6 +76,7 @@ export function roomKept(store: KeptFile, panel: KeptPanel, game: string) {
     picked: (file: File): void => {
       taken = file
       panel.reading(undefined)
+      tell(file === found ? 'kept' : 'new')
       if (file === found) {
         panel.show(keptLine(game), done)
         return
@@ -77,7 +94,7 @@ export function roomKept(store: KeptFile, panel: KeptPanel, game: string) {
       if (taken !== undefined && taken === found) panel.show(keptLine(game), true)
     },
     forget: async (): Promise<void> => {
-      if (await store.forget()) panel.show(forgottenLine(game), false)
+      if (await forgotten()) panel.show(forgottenLine(game), false)
       else panel.show(NOT_FORGOTTEN, true)
     },
   }
