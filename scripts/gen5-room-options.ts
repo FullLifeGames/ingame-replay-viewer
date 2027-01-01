@@ -46,6 +46,8 @@ export interface RoomOptions {
   readonly low: boolean
   /** The larger frame at the first menu, and no turn (#268, gen5-room-large.ts). */
   readonly large: boolean
+  /** The sceneries and the picture walk at the menus of a battle (#273, gen5-room-scenery.ts). */
+  readonly scenery: boolean
 }
 
 const fault = (text: string) => new RangeError(`gen5-room-run: ${text}`)
@@ -156,6 +158,17 @@ function largeOf(
   return true
 }
 
+/** Whether `--scenery` was given. It plays its own teams in a single, and a double's sample teams. */
+function sceneryOf(scenery: boolean, format: string, args: readonly string[]): boolean {
+  if (!scenery) return false
+  const names = ['--turns', '--pace', '--reload', '--held', '--whole', '--low', '--large']
+  const other = names.find((name) => args.includes(name))
+  if (other !== undefined) throw fault(`--scenery plays its own picks, without ${other}`)
+  if (format === RANDOM_FORMAT)
+    throw fault(`--scenery plays ${PRACTICE_FORMAT} or ${DOUBLES_FORMAT}`)
+  return true
+}
+
 /** `value` as a pixel ratio, from 1. */
 function ratioOf(value: string): number {
   if (!/^[1-9]\d*(\.\d+)?$/.test(value))
@@ -183,6 +196,7 @@ export function roomOptions(args: readonly string[]): RoomOptions {
       whole: { type: 'boolean', default: false },
       low: { type: 'boolean', default: false },
       large: { type: 'boolean', default: false },
+      scenery: { type: 'boolean', default: false },
     },
   })
   const browser = browserOf(values.browser)
@@ -198,8 +212,9 @@ export function roomOptions(args: readonly string[]): RoomOptions {
     minutes: whole('--minutes', values.minutes),
     ratio,
     pace: values.pace,
+    // Before the others, so that a flag beside one of these is refused by its own words.
+    scenery: sceneryOf(values.scenery, values.format, args),
     large: largeOf(values.large, { format: battle.format, browser, ratio }, args),
-    // Before the others, so that a flag beside it is refused by --low's own words.
     low: lowOf(values.low, values.format, args),
     reload: reloadOf(values.reload, args),
     held: heldOf(values.held, values.format, args),

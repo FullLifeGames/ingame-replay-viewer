@@ -15,6 +15,7 @@ import {
 } from './gen5-bw2-source'
 import { FORM_FILES } from './gen5-bw2-forms'
 import { TEXT_BANKS } from './gen5-moment-scene'
+import { WEATHER_SOURCES } from './gen5-room-scenery-weather'
 import { VIEW_SOURCES } from './gen5-scenery-view'
 
 const DIR = '/invented/pokebw2'
@@ -103,6 +104,7 @@ describe('POKEBW2_FILES', () => {
       ...read,
       ...Object.values(TEXT_BANKS),
       ...Object.values(VIEW_SOURCES),
+      ...Object.values(WEATHER_SOURCES),
     ])
     expect(new Set(POKEBW2_FILES)).toEqual(expected)
     expect(POKEBW2_FILES).toHaveLength(expected.size)

@@ -77,6 +77,22 @@ export const ROOM_CHECKS = {
   reloadGame: 'with both screens a pick by taps in the game stands in the server’s log',
   reloadTop:
     'in the top screen a pick on Showdown’s button stands in the log, and the game hands out none',
+  sceneryNew: 'a picked file starts with no picture, whatever an older one left behind',
+  sceneryChange: 'a scenery chosen at a menu stands, with the battle as it was',
+  sceneryWalk: 'a whole walk keeps a picture of each place, no two alike, each on its tile',
+  sceneryUnchanged: 'a whole walk leaves the battle as it was',
+  sceneryLift: 'after the walk the game runs at its own speed, with sound',
+  sceneryPick: 'a scenery chosen right after the pick of U-turn stands, and the pick plays',
+  sceneryList: 'one chosen at U-turn’s party list waits for the turn’s end',
+  sceneryAir: 'one chosen with a foe in the air stands, with the battle as it was',
+  scenerySame: 'at each menu the game holds the battle that Showdown shows',
+  scenerySecond: 'the next battle starts in the chosen scenery with every picture, and no walk',
+  sceneryForget: 'with the game file forgotten no picture stays, and a walk keeps none',
+  sceneryStop: '"Stop" ends the walk, and the battle’s scenery is back before the cover goes',
+  sceneryBack: 'a walk whose page gets no animation frame for 5 s misses one place at most',
+  sceneryAlone: 'while the other player thinks, a pick on Showdown leaves the walk on',
+  sceneryCut: 'the turn ends the walk and plays in the battle’s scenery',
+  sceneryEnd: 'the battle’s last message ends the walk',
 } as const
 
 /** What the page's figures line says of its core, against the core the page was built with: a frame
@@ -170,21 +186,54 @@ const LOW_OLD: Wanted = { lowBoth: 1, lowGame: 1 }
 
 /** The larger frame's, at its first menu (#268); the speed at a pixel ratio of 1 alone. */
 const LARGE: Wanted = { largeGrown: 1, largeCanvas: 1, largeScreen: 1 }
+
+/** The sceneries' (#273): what a single and a double both show, and a single's own. */
+const SCENERY: Wanted = {
+  sceneryNew: 1,
+  sceneryChange: 1,
+  sceneryUnchanged: 1,
+  scenerySame: 1,
+  sceneryForget: 1,
+  sceneryCut: 1,
+}
+const SCENERY_SINGLE: Wanted = {
+  ...SCENERY,
+  sceneryWalk: 1,
+  sceneryLift: 1,
+  sceneryPick: 1,
+  sceneryList: 1,
+  sceneryAir: 1,
+  scenerySecond: 1,
+  sceneryStop: 1,
+  sceneryBack: 1,
+  sceneryAlone: 1,
+  sceneryEnd: 1,
+}
+
 /** What a run that makes no pick never comes to. */
 const PICKS: ReadonlySet<RoomCheck> = new Set(['turns', 'parties'])
 
 type Played = Pick<RoomOptions, 'turns' | 'view' | 'format' | 'reload'> &
-  Partial<Pick<RoomOptions, 'held' | 'whole' | 'low' | 'client' | 'large' | 'ratio'>>
+  Partial<Pick<RoomOptions, 'held' | 'whole' | 'low' | 'client' | 'large' | 'ratio' | 'scenery'>>
 
 const largeTable = ({ ratio = 1 }: Played): Wanted =>
   ratio === 1 ? { ...LARGE, largeSpeed: 1 } : LARGE
 
-const tableOf = (options: Played): Wanted => {
-  const { view, format, reload, held, whole, low, client, large } = options
+/** The table of a run that plays its own scenes alone. */
+function ownTable(options: Played): Wanted | undefined {
+  const { format, held, whole, low, client, large, scenery } = options
   if (large === true) return largeTable(options)
   if (low === true) return client === 'old' ? LOW_OLD : LOW_NEW
   if (held === true) return HELD
   if (whole === true) return WHOLE
+  if (scenery !== true) return undefined
+  return format === 'gen5ou' ? SCENERY_SINGLE : SCENERY
+}
+
+const tableOf = (options: Played): Wanted => {
+  const { view, format, reload } = options
+  const own = ownTable(options)
+  if (own !== undefined) return own
   if (reload !== undefined) {
     return format === 'gen5randombattle' ? { ...RELOAD, ...WHOLE } : RELOAD
   }
