@@ -25,4 +25,6 @@ export const NAMES: string[] = [
   'ram-write.ts ownChanges write.field',
   'routine-order.ts orderBytes name',
   "routine-order.ts orderBytes unknown.join(', ')",
+  // A battle Pokémon's stage member, from the name of the constant that counts it
+  'scripts/gen5-room-scenery-read.ts conditionOf stageField(name)',
 ]
