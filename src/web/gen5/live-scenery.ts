@@ -18,6 +18,10 @@ import type { SceneryOption } from './scenery-option.ts'
  * turn in play ended, or in the next battle alone. */
 export type SceneryTime = 'at-start' | 'now' | 'after-turn' | 'next-battle'
 
+/** Where the picture walk stands: not running, pressed and not begun, under the cover on its way
+ * to the first place, taking pictures, or bringing the battle's scenery back. */
+export type SceneryWalk = 'off' | 'asked' | 'covering' | 'on' | 'returning'
+
 /** What the page offers of the scenery in live play. */
 export interface SceneryControl {
   /** The player's choice, or undefined for "As the battle gives it". */
@@ -25,6 +29,8 @@ export interface SceneryControl {
   /** Keeps the choice for this battle and the next ones. */
   choose: (name: BackgroundName | undefined) => void
   takes: () => SceneryTime
+  /** The picture walk, where the page keeps pictures of the places. */
+  pictures?: { start: () => void; stop: () => void; walk: () => SceneryWalk }
 }
 
 /** What the rule reads of the page's live play. */

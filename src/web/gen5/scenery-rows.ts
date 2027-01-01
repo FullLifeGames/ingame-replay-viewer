@@ -3,12 +3,8 @@
 // place with the word on when a choice counts. The panel draws these rows and decides nothing of
 // its own.
 import { type BackgroundName, type PlaceName, PLACES } from '../../gen5/background.ts'
-import type { SceneryTime } from './live-scenery.ts'
+import type { SceneryTime, SceneryWalk } from './live-scenery.ts'
 import { AS_GIVEN, lookWord, PLACE_WORDS, SCENERY_GROUPS } from './scenery-words.ts'
-
-/** Where the picture walk stands: not running, pressed and not begun, under the cover on its way
- * to the first place, taking pictures, or bringing the battle's scenery back. */
-type SceneryWalk = 'off' | 'asked' | 'covering' | 'on' | 'returning'
 
 /** What the rows are made from. */
 export interface SceneryRowsState {
