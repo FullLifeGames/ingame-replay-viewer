@@ -135,13 +135,20 @@ function parts(panel: HTMLElement, { control, pictures }: SceneryParts) {
   panel.querySelector('.sceneries-foot')?.before(list.element)
   const top = topOf(panel, control.pictures)
   const foot = footOf(panel, chose)
+  let chosen = control.choice()
   const look = () => {
     const now = rows()
+    const inSight = list.inSight()
     list.look(now, (place) => pictures.picture(place))
     foot(now)
     // A page without a picture walk has no top part.
     const walks = control.pictures !== undefined
     if (top.look(walks ? now.top : undefined)) list.focus()
+    // A new choice comes into sight, and so does a tile that the foot or the top grew over. A list
+    // that the player scrolled away from the chosen tile stays.
+    const choice = control.choice()
+    if (choice !== chosen || (inSight && !list.inSight())) list.reveal()
+    chosen = choice
   }
   return { look, list }
 }
@@ -151,7 +158,10 @@ export function roomScenery(given: SceneryParts): { look: () => void } {
   const { button, panel } = built()
   const { look, list } = parts(panel, given)
   given.add(button, { tabIndex: -1, classList: panel.classList, focus: list.focus })
-  button.addEventListener('click', look)
+  button.addEventListener('click', () => {
+    look()
+    list.reveal()
+  })
   given.pictures.listen(look)
   look()
   return { look }
