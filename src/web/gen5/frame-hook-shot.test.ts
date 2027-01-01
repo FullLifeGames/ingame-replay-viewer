@@ -12,6 +12,8 @@ class SlowShots implements FrameGame {
   readonly events: string[] = []
   private calls = 0
   private pending: (() => void)[] = []
+  /** The calls that the core refuses. */
+  readonly refused = new Set<number>()
 
   getFrameNum(): number {
     return this.frame
@@ -28,8 +30,13 @@ class SlowShots implements FrameGame {
     this.calls += 1
     const call = this.calls
     this.events.push(`ask ${String(call)} at ${String(this.frame)}`)
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       this.pending.push(() => {
+        if (this.refused.has(call)) {
+          this.events.push(`refused ${String(call)}`)
+          reject(new Error('no picture'))
+          return
+        }
         this.events.push(`wrote ${String(call)}`)
         resolve(Uint8Array.of(call))
       })
@@ -92,5 +99,22 @@ describe('frameHook pictures', () => {
       ['battle-start-001', 0],
       ['next', 1],
     ])
+  })
+
+  // Scene: the core gives no picture of one place, and the walk goes on to the next (#273).
+  it('takes the pictures after a refused one, each once the one before has settled', async () => {
+    const { game, hook, iterate } = setup()
+    game.refused.add(1)
+    await iterate()
+    const first = hook.picture().catch(String)
+    await iterate()
+    const second = hook.picture()
+    await iterate()
+    const third = hook.picture()
+    for (let i = 0; i < 3; i += 1) await game.write()
+    expect(await first).toBe('Error: no picture')
+    expect(await Promise.all([second, third])).toEqual([Uint8Array.of(2), Uint8Array.of(3)])
+    const asked = ['ask 1 at 2', 'refused 1', 'ask 2 at 3', 'wrote 2', 'ask 3 at 3', 'wrote 3']
+    expect(game.events).toEqual(asked)
   })
 })

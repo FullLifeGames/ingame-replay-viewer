@@ -3,9 +3,10 @@
 // takes them. One picture per emulated frame: EmulatorJS's screenshot has the core write one file
 // and polls for it while the core runs on, so a picture shows the core's frame soon after the
 // mark's, not the mark's own, and it is the same picture for every mark of that frame. A second
-// request on the frame would picture a later one, set by wall time. Each request waits for the one
-// before, so pictures keep the frames' order. Keyed by the page's frame counter, which the hook's
-// `preMainLoop` sees once per core frame.
+// request on the frame would picture a later one, set by wall time. Each request waits until the
+// one before has come or was refused, so pictures keep the frames' order and a refused one holds up
+// no later one. Keyed by the page's frame counter, which the hook's `preMainLoop` sees once per core
+// frame.
 import type { MarkRecord, RunPlan } from '../../gen5/hook.ts'
 import { MAIN_RAM_SIZE, MAIN_RAM_START, type MainRam } from '../../gen5/main-ram.ts'
 import { changedValues, readRef, type ReadRam } from '../../gen5/ram-check.ts'
@@ -94,8 +95,8 @@ export class MarkCaptures {
 
   private shotOf(game: Game, page: number): Promise<Uint8Array> {
     if (this.last?.page === page) return this.last.shot
-    const before = this.last?.shot ?? Promise.resolve()
-    const shot = before.then(() => game.screenshot())
+    const ask = () => game.screenshot()
+    const shot = (this.last?.shot ?? Promise.resolve()).then(ask, ask)
     this.last = { page, shot }
     return shot
   }
