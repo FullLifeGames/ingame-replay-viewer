@@ -9,6 +9,7 @@ import {
   readBackgroundsOptions,
 } from './gen5-backgrounds-plan.ts'
 import { LEAST_CHANGES } from './gen5-scenery-plan.ts'
+import { POSE_TURNS } from './gen5-scenery-turns.ts'
 
 const STEPS: MacroStep[] = [
   wait(5),
@@ -58,6 +59,31 @@ describe('readBackgroundsOptions', () => {
       backgrounds: [...BACKGROUNDS],
       change: true,
     })
+  })
+
+  // Scene: the pictures of the places (#273): all 32 first looks in a pose, or a battle with rain, a
+  // Substitute and a Pokémon in the air, posed after each turn.
+  it('poses for the pictures with --change --pose', () => {
+    expect(readBackgroundsOptions(['--change', '--pose', 'places'], 0)).toMatchObject({
+      change: true,
+      pose: 'places',
+      team: { turns: undefined },
+    })
+    expect(readBackgroundsOptions(['--change', '--pose', 'turns'], 0)).toMatchObject({
+      pose: 'turns',
+      team: { turns: undefined },
+    })
+    expect(readBackgroundsOptions(['--change', '--pose', 'hand'], 0)).toMatchObject({
+      pose: 'hand',
+      team: { id: 'gen5ou-2718717830', turns: POSE_TURNS },
+    })
+  })
+
+  it('refuses a pose of another name, and one without --change', () => {
+    expect(() => readBackgroundsOptions(['--change', '--pose', 'kite'], 0)).toThrow(
+      '--pose takes places, turns or hand, not "kite"',
+    )
+    expect(() => readBackgroundsOptions(['--pose', 'places'], 0)).toThrow('--pose needs --change')
   })
 
   it('refuses --change with too few backgrounds for its scenes', () => {

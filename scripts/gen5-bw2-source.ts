@@ -144,9 +144,11 @@ export const POKEBW2_FILES: readonly string[] = [
     'include/constants/arc.h',
     'src/gfl/g3d_system.c',
     // A picture's pose (#273): the work of the Pokémon's sprites and their system, and the camera.
+    // Its run reads the planes of the screen to see them put back.
     'src/battle/graphic/btlv_mcss.c',
     'src/system/mcss.c',
     'src/battle/graphic/btlv_camera.c',
+    'src/gfl/gx_layers.c',
     // The forms (#140): forms.json, the data.json of each species with formes in @pkmn's Gen 5 data
     // and the record of each forme (#158), computed from @pkmn, so no species name stands here.
     ...Object.values(FORM_FILES),

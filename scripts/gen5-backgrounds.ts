@@ -5,8 +5,9 @@
 // rules (gen5-moment-session.ts' withGen5Page).
 // With --change one battle changes its scenery from one background to the next in the running game
 // (#273, gen5-scenery-run.ts); --replay gives a single or a double.
+// --pose beside it takes the pictures of the places there (gen5-scenery-pose.ts).
 // Usage: GEN5_DUMP=<path> node scripts/gen5-backgrounds.ts [--replay <id>] [--background <name>]...
-// [--hide-disc] [--change] [--minutes 90].
+// [--hide-disc] [--change [--pose places|turns|hand]] [--minutes 90].
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -29,6 +30,7 @@ import { bootRun, readNumbers, readRoutine, withGen5Page } from './gen5-moment-s
 import { momentTeam } from './gen5-moment-team.ts'
 import { log, sampleLine } from './gen5-page.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
+import { playPoses } from './gen5-scenery-pose.ts'
 import { playChanges } from './gen5-scenery-run.ts'
 
 const BOOT = 'backgrounds'
@@ -96,7 +98,8 @@ async function main(): Promise<void> {
   const dump = process.env.GEN5_DUMP
   if (!dump) throw new Error('set GEN5_DUMP to the path of the Black 2 (USA) dump')
   log(`gen5-backgrounds: ${JSON.stringify(options)}; ${sampleLine()}`)
-  const run = options.change ? playChanges : play
+  const changes = options.pose === undefined ? playChanges : playPoses
+  const run = options.change ? changes : play
   await withGen5Page('', (page) => run(page, dump, options))
 }
 

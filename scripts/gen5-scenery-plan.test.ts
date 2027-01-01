@@ -5,7 +5,8 @@ import { ENTRY, ROUTINE } from '../src/gen5/direct-entry.fixtures.ts'
 import { STAGE } from '../src/gen5/disc.fixtures.ts'
 import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures.ts'
 import { answered } from '../src/gen5/replay-plan.ts'
-import { scenerySteps } from '../src/gen5/scenery.ts'
+import { mark, wait } from '../src/gen5/macro.ts'
+import { POSE_FRAMES, scenerySteps } from '../src/gen5/scenery.ts'
 import { SCENERY } from '../src/gen5/scenery.fixtures.ts'
 import { ROOMY_NUMBERS } from './gen5-moment-room.fixtures.ts'
 import {
@@ -20,7 +21,9 @@ import {
   LEAST_CHANGES,
   partsOf,
   type SceneryReading,
+  posedSteps,
   SETTLE,
+  walkRun,
 } from './gen5-scenery-plan.ts'
 
 const names = (count: number) => Array.from({ length: count }, (_, i) => `b${String(i + 1)}`)
@@ -82,11 +85,46 @@ describe('changeRun', () => {
   })
 })
 
+// Scene: the walk of the pictures (#273). Each place stands in its pose while its picture is taken,
+// and the battle's own scenery comes back at the end.
+describe('walkRun', () => {
+  const numbers = {
+    scenery: SCENERY,
+    entry: ENTRY,
+    stage: STAGE,
+    adapter: ROOMY_NUMBERS.adapter,
+  }
+  const at = { adapter: 0x02134000, client: 0x02138000, style: 'double', disc: 'hidden' } as const
+  const back = 'tournament'
+
+  it("marks each place at its pose's first frame, then brings the own scenery back", () => {
+    const { steps } = walkRun(numbers, ROUTINE.scenery, at, { name: 'w', places: ['brush'], back })
+    const posed = scenerySteps(numbers, ROUTINE.scenery, {
+      ...{ ...at, background: 'brush' },
+      ...{ quick: true, pose: POSE_FRAMES },
+    })
+    expect(steps).toEqual([
+      mark('w-before'),
+      ...posed.slice(0, 2),
+      mark('w-01-brush'),
+      ...posed.slice(2),
+      ...scenerySteps(numbers, ROUTINE.scenery, { ...at, background: back, quick: true }),
+      wait(SETTLE),
+      mark('w-after'),
+    ])
+  })
+
+  it('refuses steps that hold no pose, whose picture would show the battle', () => {
+    expect(() => posedSteps([wait(1)], 'kite')).toThrow('the change has no pose for kite')
+  })
+})
+
 // Scene: the battle must go on at the same place. Invented readings show what the run must catch.
 describe('changeProblems', () => {
   const read: SceneryReading = {
     parties: { near: ['aa', 'bb'], far: ['cc'] },
     client: { cmdProc: '01', mainSeq: '02' },
+    view: { camera: '010203', planes: '1f', sprites: '0e' },
   }
 
   it('passes two equal readings', () => {
@@ -103,6 +141,16 @@ describe('changeProblems', () => {
   it('names a word of the client that the routine did not put back', () => {
     const after = { ...read, client: { cmdProc: '01', mainSeq: '03' } }
     expect(changeProblems(read, after)).toEqual(["the client's mainSeq differs"])
+  })
+
+  // Scene: a pose that forgets to give back what it took: the Pokémon stay away, the boxes too, or
+  // the scene stays a hair beside its place.
+  it('names one changed byte of the camera, of the planes and of the count of the sprites', () => {
+    const changed = (word: string, hex: string) =>
+      changeProblems(read, { ...read, view: { ...read.view, [word]: hex } })
+    expect(changed('camera', '010204')).toEqual(["the view's camera differs"])
+    expect(changed('planes', '01')).toEqual(["the view's planes differs"])
+    expect(changed('sprites', '00')).toEqual(["the view's sprites differs"])
   })
 })
 
