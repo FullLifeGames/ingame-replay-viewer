@@ -83,7 +83,7 @@ export const ROOM_CHECKS = {
   sceneryUnchanged: 'a whole walk leaves the battle as it was',
   sceneryLift: 'after the walk the game runs at its own speed, with sound',
   sceneryPick: 'a scenery chosen right after the pick of U-turn stands, and the pick plays',
-  sceneryList: 'one chosen at U-turn’s party list waits for the turn’s end',
+  sceneryList: 'one chosen at U-turn’s party list waits until that pick is answered',
   sceneryAir: 'one chosen with a foe in the air stands, with the battle as it was',
   scenerySame: 'at each menu the game holds the battle that Showdown shows',
   scenerySecond: 'the next battle starts in the chosen scenery with every picture, and no walk',

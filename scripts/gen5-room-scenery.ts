@@ -5,6 +5,7 @@
 // the kept file with every picture; the run then forgets the file and ends a walk by "Stop", by the
 // turn and by the battle's last message, and holds the page's frames back during one
 // (gen5-room-scenery-second.ts). At every menu the game must hold the battle that Showdown shows.
+import { SCENERY_NOTES } from '../src/web/gen5/scenery-rows.ts'
 import { livePage, shot } from './gen5-live-page.ts'
 import type { OpenMenu } from './gen5-live-practice-steps.ts'
 import { pause } from './gen5-live-waits.ts'
@@ -64,7 +65,6 @@ const HELD_MS = 3_000
 /** EmulatorJS's own keys for X and A, each held for a few of the game's frames. */
 const GAME_KEYS = ['a', 'z', 'z']
 const KEY_MS = 150
-const LATER = 'Changes after this turn.'
 
 /** The picked file brought no picture, though a row of another one lay there (`plantRow`). */
 export async function checkNew(battle: RoomBattle): Promise<void> {
@@ -165,7 +165,8 @@ async function uturn(battle: RoomBattle, open: OpenMenu): Promise<OpenMenu> {
   const next = await nextMenu(battle, list)
   const then = await standing(battle)
   const held = `at the list ${String(waits)} stands and the foot says "${word}", at the next menu ${then}`
-  run.report.check('sceneryList', waits === FOREST && word === LATER && then === CAVE, held)
+  const noted = word === SCENERY_NOTES['after-pick']
+  run.report.check('sceneryList', waits === FOREST && noted && then === CAVE, held)
   return next
 }
 

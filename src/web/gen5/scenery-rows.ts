@@ -47,7 +47,8 @@ export interface SceneryRows {
   readonly note: string | undefined
 }
 
-const NOTES: Readonly<Record<SceneryTime, string | undefined>> = {
+/** What the panel says of when a choice counts. The run in the battle room reads it here too. */
+export const SCENERY_NOTES: Readonly<Record<SceneryTime, string | undefined>> = {
   now: undefined,
   'after-turn': 'Changes after this turn.',
   'after-pick': 'Changes after your pick.',
@@ -122,6 +123,6 @@ export function sceneryRows(state: SceneryRowsState): SceneryRows {
       looks.length > 1
         ? looks.map((name) => ({ name, word: lookWord(name), chosen: name === choice }))
         : undefined,
-    note: NOTES[takes],
+    note: SCENERY_NOTES[takes],
   }
 }
