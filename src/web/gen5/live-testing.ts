@@ -152,6 +152,7 @@ interface PageOptions extends Partial<
     | 'cover'
     | 'picture'
     | 'shelf'
+    | 'above'
   >
 > {
   readonly teams?: Readonly<Record<'p1' | 'p2', ReturnType<typeof setOf>[]>>

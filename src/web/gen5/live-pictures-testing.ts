@@ -27,6 +27,7 @@ interface More {
   readonly chosen?: BackgroundName
   readonly elsewhere?: boolean
   readonly teams?: Teams
+  readonly above?: (line: string) => void
 }
 
 /** What a run does, in the words of `story`. */
@@ -117,7 +118,8 @@ function storyBook() {
 }
 
 /** A page during the entry, in a room with a shelf. */
-export async function walkPage({ missing, chosen, elsewhere = false, teams }: More = {}) {
+export async function walkPage({ missing, chosen, elsewhere = false, ...more }: More = {}) {
+  const { teams, above } = more
   const { shelf, ...shelved } = fakeShelf(missing ?? [ONE, TWO, THREE])
   const core = fakeCore()
   const option = sceneryOption(memoryStore())
@@ -130,6 +132,7 @@ export async function walkPage({ missing, chosen, elsewhere = false, teams }: Mo
     shelf,
     cover: told.cover,
     ...(teams && { teams }),
+    ...(above && { above }),
   })
   const { story, forget } = told.of(page.plans)
   const walk = () => {

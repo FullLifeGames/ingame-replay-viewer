@@ -87,9 +87,11 @@ export function waitsForPick(player: Standing): boolean {
 /** The menu that a change of the scenery holds for its frames, or the picture walk from its cover
  * on, while its request still waits for the pick: the page's lines ask for the pick all the same
  * (#273). */
-function heldMenu({ running, pictures, battle: { battle } }: Standing) {
+function heldMenu({ running, pictures, atPick, battle: { battle } }: Standing) {
   if (running?.request === undefined) return {}
-  if (running.kind !== 'scenery' && !pictures.covers) return {}
+  // Under the walk's cover a run other than a change holds the menu only once it waits there: a
+  // round is queued before the cover goes, and its menu has yet to come.
+  if (running.kind !== 'scenery' && !(pictures.covers && atPick(running))) return {}
   const menu = isOutrun(running, battle) ? undefined : menuOf(running.request)
   return menu === undefined ? {} : { menu }
 }
