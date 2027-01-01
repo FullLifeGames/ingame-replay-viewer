@@ -95,6 +95,50 @@ describe('rom/gen5/scenery.c', () => {
     expect(new Set(returns)).toEqual(new Set(['FALSE']))
   })
 
+  // Scene: a picture of a place, then the battle again. The Pokémon, the HP boxes and the camera
+  // must be back before the client runs its own command, or the player picks at an empty scene.
+  it('gives back what the pose took before it hands the client back', () => {
+    const body = (name: string) => {
+      const from = SCENERY.indexOf(`static inline void ${name}(`)
+      return SCENERY.slice(from, SCENERY.indexOf('\n}\n', from))
+    }
+    for (const word of ['savedCount', 'savedPlanes', 'savedPosX', 'savedTargetX']) {
+      expect(body('HidePlanes') + body('Pose'), word).toContain(`order->${word}`)
+      expect(body('Unpose'), word).toContain(`order->${word}`)
+    }
+    const run = SCENERY.slice(SCENERY.indexOf('BOOL Scenery_Run('))
+    expect(run.indexOf('Unpose(order)')).toBeGreaterThan(run.indexOf('--order->pose'))
+    expect(run.indexOf('Unpose(order)')).toBeLessThan(run.indexOf('HandBack(order, seq)'))
+  })
+
+  // Scene: the walk starts while the menu still opens, or after a long wait at it, when the game
+  // moves its camera by itself. A move that went on would push the picture beside the place, and one
+  // that ended inside the pose would leave the camera on its way. So each frame of the pose holds
+  // the move by its wait and puts the camera to its rest, and the wait comes back at the end.
+  it('holds the move of the camera through the pose', () => {
+    const body = (name: string) => {
+      const from = SCENERY.indexOf(`static inline void ${name}(`)
+      return SCENERY.slice(from, SCENERY.indexOf('\n}\n', from))
+    }
+    expect(body('RestCamera')).toContain('*CameraWait(order) = CAMERA_HELD;')
+    expect(body('RestCamera')).toContain('order->defaultCamera')
+    expect(body('Pose')).toContain('RestCamera(order)')
+    expect(body('Unpose')).toContain('*CameraWait(order) = order->savedWait;')
+    const run = SCENERY.slice(SCENERY.indexOf('BOOL Scenery_Run('))
+    expect(run.indexOf('RestCamera(order)')).toBeGreaterThan(0)
+    expect(run.indexOf('RestCamera(order)')).toBeLessThan(run.indexOf('order->isFading'))
+  })
+
+  // Scene: the menu prints its text while the pose stands, and the game shows the text's plane for
+  // it. The picture must not show it, and the plane must be there after the pose.
+  it('keeps a plane that the game shows inside the pose for the time after it', () => {
+    const keep = 'order->savedPlanes |= ((GetPlanesFunc)order->getPlanes)();'
+    expect(SCENERY).toContain(keep)
+    const run = SCENERY.slice(SCENERY.indexOf('BOOL Scenery_Run('))
+    expect(run.indexOf('HidePlanes(order)')).toBeGreaterThan(0)
+    expect(run.indexOf('HidePlanes(order)')).toBeLessThan(run.indexOf('order->isFading'))
+  })
+
   // The darkest level of the DS's blend and a halfword's bits are 16, so the bound is above it.
   it('holds no number of the game: no hexadecimal one and no literal above 31', () => {
     expect(SCENERY).not.toMatch(/\b0[xX]/)

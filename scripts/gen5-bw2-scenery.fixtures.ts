@@ -8,6 +8,8 @@ import type { SceneryInput } from './gen5-bw2-scenery.ts'
 const lines = (...list: readonly string[]) => `${list.join('\n')}\n`
 
 const ARM9_SYMBOLS = lines(
+  'GFL_BGSysGetEnabledBGsA kind:function(thumb,size=0x10) addr:0x02041734',
+  'GFL_BGSysSetEnabledBGsA kind:function(thumb,size=0x24) addr:0x020416d0',
   'GFL_HeapFree kind:function(thumb,size=0x14) addr:0x02031a40',
   'GFL_G3DResFreeTexData kind:function(thumb,size=0x60) addr:0x02042b10',
   'GFL_G3DSysLightSet kind:function(thumb,size=0x48) addr:0x02042f34',
@@ -21,6 +23,9 @@ const EFFECT_SYMBOLS = lines(
   'BtlvStage_Delete kind:function(thumb,size=0xc0) addr:0x021d1d44',
   'BtlvField_Create kind:function(thumb,size=0x200) addr:0x021d2a08',
   'BtlvField_Delete kind:function(thumb,size=0x34) addr:0x021d2c1a',
+  'BtlvCamera_GetDefaultPosTarget kind:function(thumb,size=0x28) addr:0x021d3c12',
+  'BtlvCamera_GetPosTarget kind:function(thumb,size=0x1a) addr:0x021d3b36',
+  'BtlvCamera_SetPosTarget kind:function(thumb,size=0x46) addr:0x021d3a44',
   'BtlvEffect_StartPaletteFade kind:function(thumb,size=0x90) addr:0x021d4a52',
   'BtlvEffect_IsPaletteFading kind:function(thumb,size=0x70) addr:0x021d4b06',
 )
@@ -96,7 +101,7 @@ const EFFECT_C = `struct BtlvEffectSetup {
     u8 multi;             // 0x08
 };
 
-// The battle effect work, 0x30 bytes
+// The battle effect work, 0x38 bytes
 struct BtlvEffect {
     s32 idleEffectTimer;   // 0x00
     TCB *tasks[3];         // 0x04
@@ -108,6 +113,8 @@ struct BtlvEffect {
     BtlvEffectSetup setup; // 0x1c
     BtlvStage *stage;      // 0x28
     BtlvGauge *gauge;      // 0x2c
+    BtlvCamera *camera;    // 0x30
+    BtlvMcss *mcss;        // 0x34
 };
 
 // A row of the background table
@@ -159,6 +166,37 @@ const FIELD_C = `struct BtlvField {
 };
 `
 
+const MCSS_C = `struct BtlvMcss {
+    u32 kites[3];        // 0x00
+    MCSSSystem *mcssSys; // 0x0c
+    BtlvMcssEntry entries[BTLV_MCSS_POS_MAX];
+};
+`
+
+const CAMERA_C = `struct BtlvCamera {
+    u32 lamps[2];  // 0x00
+    VecFx32 kite;  // 0x08
+    s32 wait;      // 0x14
+    s32 waitReset; // 0x18
+};
+`
+
+/** The sprites' system, whose source names no place. */
+const SPRITE_C = `struct MCSSSystem {
+    u32 arcId;
+    MCSS **mcss;
+    int count;
+    NNSG2dImagePaletteProxy shadowPltt;
+};
+
+void MCSSSys_Draw(MCSSSystem *system) {
+    int i;
+
+    for (i = 0; i < system->count; i++) {
+    }
+}
+`
+
 const SETUP_H = `typedef struct {
     u8 weather;
     u32 zoneId;
@@ -186,9 +224,19 @@ typedef struct {
     fx16 y;
     fx16 z;
 } VecFx16;
+
+typedef s32 fx32;
+
+typedef struct {
+    fx32 x;
+    fx32 y;
+    fx32 z;
+} VecFx32;
 `
 
 const GX_H = `typedef u16 GXRgb;
+
+#define GX_PLANEMASK_BG0 0x20
 
 #define GX_RGB_R_SHIFT 0
 #define GX_RGB_G_SHIFT 4
@@ -203,6 +251,9 @@ export const SCENERY_INPUT: SceneryInput = {
   effectH: EFFECT_H,
   stageC: STAGE_C,
   fieldC: FIELD_C,
+  mcssC: MCSS_C,
+  cameraC: CAMERA_C,
+  spriteC: SPRITE_C,
   clientC: CLIENT_C,
   actionH: ACTION_H,
   viewH: VIEW_H,

@@ -34,7 +34,9 @@ export const SCENERY: SceneryNumbers = {
         field: { offset: 0x14, size: 4 },
         idleEffectTimer: { offset: 0x38, size: 4 },
         heapId: { offset: 0x42, size: 2 },
+        mcss: { offset: 0x58, size: 4 },
         stage: { offset: 0x70, size: 4 },
+        camera: { offset: 0x84, size: 4 },
       },
     },
     BtlvEffectBgData: {
@@ -48,6 +50,9 @@ export const SCENERY: SceneryNumbers = {
       },
     },
     BtlvEffectLightColors: { size: 10, align: 2, fields: { colors: { offset: 4, size: 6 } } },
+    BtlvMcss: { size: 0x20, align: 4, fields: { mcssSys: { offset: 0x1c, size: 4 } } },
+    BtlvCamera: { size: 0x38, align: 4, fields: { wait: { offset: 0x34, size: 4 } } },
+    MCSSSystem: { size: 0x28, align: 4, fields: { count: { offset: 0x24, size: 4 } } },
     BtlvStage: { size: 0x18, align: 4, fields: { models: { offset: 0x10, size: 8 } } },
     BtlvField: { size: 0x24, align: 4, fields: { res: { offset: 0x20, size: 4 } } },
   },
@@ -56,6 +61,7 @@ export const SCENERY: SceneryNumbers = {
     BTLV_EFFECT_FADE_STAGE_FIELD: 9,
     HEAPID_TAIL_BIT: 0x2000,
     ARCID_BATTLE_BG_DATA: 33,
+    GX_PLANEMASK_BG0: 0x40,
   },
   lights: {
     unlit: { x: -0x12, y: 0x34, z: -0x56, color: 0x789 },

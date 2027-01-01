@@ -59,6 +59,35 @@ export const SCENERY_MEMBERS = [
   'litLightZ',
   // The room for the zone's colours
   'lightColors',
+  // Whether the change goes without the fade, and the frames of the pose still to come
+  'quick',
+  'pose',
+  // The offsets of BtlvEffect's mcss and camera, of BtlvMcss's mcssSys, of MCSSSystem's count and of
+  // BtlvCamera's wait
+  'mcssOffset',
+  'mcssSysOffset',
+  'countOffset',
+  'cameraOffset',
+  'waitOffset',
+  // GX_PLANEMASK_BG0, the plane that shows the 3D scene
+  'scenePlane',
+  // Call addresses of the pose, as above
+  'getPlanes',
+  'setPlanes',
+  'getCamera',
+  'defaultCamera',
+  'setCamera',
+  // What the pose takes away, kept by the routine alone: the count of the sprites, the planes,
+  // and the camera's wait, position and target
+  'savedCount',
+  'savedPlanes',
+  'savedWait',
+  'savedPosX',
+  'savedPosY',
+  'savedPosZ',
+  'savedTargetX',
+  'savedTargetY',
+  'savedTargetZ',
 ] as const
 
 export type SceneryMember = (typeof SCENERY_MEMBERS)[number]
@@ -76,6 +105,11 @@ export const SCENERY_CALLS = {
   freeHeap: 'GFL_HeapFree',
   zoneLight: 'FieldLightStatus_Get',
   setLight: 'GFL_G3DSysLightSet',
+  getPlanes: 'GFL_BGSysGetEnabledBGsA',
+  setPlanes: 'GFL_BGSysSetEnabledBGsA',
+  getCamera: 'BtlvCamera_GetPosTarget',
+  defaultCamera: 'BtlvCamera_GetDefaultPosTarget',
+  setCamera: 'BtlvCamera_SetPosTarget',
 } as const satisfies Partial<Record<SceneryMember, string>>
 
 /** The routine's stages in the word `stage`, as the C file's `STAGE_*` defines name them. */
@@ -86,6 +120,8 @@ export const SCENERY_STAGES = {
   fadingIn: 2,
   /** The new scenery stands, and the client holds its own command again. */
   done: 3,
+  /** The new scenery stands alone on the screen, for the frames of the pose; then comes `done`. */
+  posed: 4,
 } as const
 
 /** What scripts/gen5-routine.ts builds from rom/gen5/scenery.c, under `scenery` in

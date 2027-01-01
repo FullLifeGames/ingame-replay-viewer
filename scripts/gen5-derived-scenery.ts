@@ -17,7 +17,8 @@ const CLIENT_AT = 0x0213c000
 const BLOCK = 'scenery block'
 
 /** The words of the block that our code fixes: the stage and the client's words, clear until the
- * copies fill them, the hour of background.ts, and the variant, a flag of 0 or 1. */
+ * copies fill them, the hour of background.ts, the variant, a flag of 0 or 1, and the pose: whether
+ * the change goes quick, its frames, and what the routine keeps meanwhile, clear before. */
 const OURS: readonly SceneryMember[] = [
   'stage',
   'savedCmdProc',
@@ -25,6 +26,17 @@ const OURS: readonly SceneryMember[] = [
   'savedMainSeq',
   'hour',
   'alternateFieldVariant',
+  'quick',
+  'pose',
+  'savedCount',
+  'savedPlanes',
+  'savedWait',
+  'savedPosX',
+  'savedPosY',
+  'savedPosZ',
+  'savedTargetX',
+  'savedTargetY',
+  'savedTargetZ',
 ]
 const COMPARED = SCENERY_MEMBERS.filter((member) => !OURS.includes(member))
 

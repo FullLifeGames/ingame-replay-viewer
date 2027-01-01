@@ -1,7 +1,8 @@
 // The change of the scenery in a running battle (README.md): a command of our own that the page
 // hands to the battle's client in place of the one it runs. It fades the backdrop and the
 // ground to black, puts others in their place with the game's own functions, fades them in and
-// hands the client back. A menu that stood open goes on where it stood.
+// hands the client back. A menu that stood open goes on where it stood. For a picture of a place it
+// leaves the fade out and holds the new scenery alone on the screen for a few frames.
 //
 // The file holds no address, offset, size or constant of the game. Every one of them reaches the
 // routine at run time through the order block, whose address the page writes into the client's
@@ -19,11 +20,12 @@ typedef u16 HeapID;
 #define NULL ((void *)0)
 
 // The routine's stages in the order block's word `stage`. The page writes STAGE_NONE with the
-// block and waits for STAGE_DONE.
+// block and waits for STAGE_DONE, or first for STAGE_POSED where it asked for a pose.
 #define STAGE_NONE 0
 #define STAGE_FADING_OUT 1
 #define STAGE_FADING_IN 2
 #define STAGE_DONE 3
+#define STAGE_POSED 4
 
 // The levels of the DS's own colour blend: the picture as it is, and one colour alone
 #define SHOWN 0
@@ -32,6 +34,10 @@ typedef u16 HeapID;
 
 // The bits of a halfword: the light's colour is the upper half of its second word
 #define HALFWORD 16
+
+// Frames that a held move of the camera still waits: more than the one the game counts down before
+// the routine sets them again
+#define CAMERA_HELD 2
 
 // The background table is its archive's first file, and the battle has one light
 #define BACKGROUND_TABLE 0
@@ -103,6 +109,37 @@ typedef struct SceneryBlock {
     u32 litLightZ;
     // Room for the zone's colours, which the page reserves by the size of BtlvEffectLightColors
     u32 lightColors;
+    // Whether the change goes without the fade, and the frames of the pose still to come: a picture
+    // of the scenery alone
+    u32 quick;
+    u32 pose;
+    // The places of BtlvEffect's mcss and camera, of BtlvMcss's mcssSys and of MCSSSystem's count:
+    // the draw of the Pokémon and their shadows loops to it. Last BtlvCamera's wait, the frames until
+    // the next step of a move
+    u32 mcssOffset;
+    u32 mcssSysOffset;
+    u32 countOffset;
+    u32 cameraOffset;
+    u32 waitOffset;
+    // The plane that shows the 3D scene (GX_PLANEMASK_BG0)
+    u32 scenePlane;
+    // Call addresses of the pose, each with the Thumb bit set
+    u32 getPlanes;
+    u32 setPlanes;
+    u32 getCamera;
+    u32 defaultCamera;
+    u32 setCamera;
+    // Set by the routine alone: what the pose takes away. The camera's position and its target are
+    // three words each
+    u32 savedCount;
+    u32 savedPlanes;
+    u32 savedWait;
+    u32 savedPosX;
+    u32 savedPosY;
+    u32 savedPosZ;
+    u32 savedTargetX;
+    u32 savedTargetY;
+    u32 savedTargetZ;
 } SceneryBlock;
 
 typedef void (*StartFadeFunc)(u32 target, u8 level, u8 targetLevel, u8 wait, u16 color);
@@ -115,6 +152,11 @@ typedef void *(*FieldCreateFunc)(BOOL unused, u8 fieldId, u8 variant, HeapID hea
 typedef void *(*ReadFileFunc)(u32 archive, u32 file, HeapID heapId);
 typedef void (*ZoneLightFunc)(u32 zoneId, u32 hour, u32 minute, u32 weather, u32 season, u16 *colors, HeapID heapId);
 typedef void (*SetLightFunc)(u8 light, const u32 *value);
+typedef u32 (*GetPlanesFunc)(void);
+typedef void (*SetPlanesFunc)(u32 planes);
+typedef void (*GetCameraFunc)(void *camera, u32 *pos, u32 *target);
+typedef void (*DefaultCameraFunc)(u32 *pos, u32 *target);
+typedef void (*SetCameraFunc)(void *camera, const u32 *pos, const u32 *target);
 
 // Frees the scenery that stands. The game's own reload of a field frees the textures by a call of
 // its own, beside the work.
@@ -167,6 +209,67 @@ static inline void SwapScenery(const SceneryBlock *order) {
     ((DeleteFunc)order->freeHeap)(table);
 }
 
+// The count of the sprites that the battle's view draws: the Pokémon and their shadows
+static inline u32 *SpriteCount(const SceneryBlock *order) {
+    u32 mcss = *(u32 *)(*(u32 *)order->effectAt + order->mcssOffset);
+    return (u32 *)(*(u32 *)(mcss + order->mcssSysOffset) + order->countOffset);
+}
+
+static inline void *Camera(const SceneryBlock *order) {
+    return *(void **)(*(u32 *)order->effectAt + order->cameraOffset);
+}
+
+// Leaves the 3D scene's plane alone on the screen, in each frame of the pose: the game may show
+// another one meanwhile, such as the text's, which the routine keeps for the time after the pose
+static inline void HidePlanes(SceneryBlock *order) {
+    order->savedPlanes |= ((GetPlanesFunc)order->getPlanes)();
+    ((SetPlanesFunc)order->setPlanes)(order->scenePlane);
+}
+
+static inline u32 *CameraWait(const SceneryBlock *order) {
+    return (u32 *)((u32)Camera(order) + order->waitOffset);
+}
+
+// Puts the camera to its place at rest and holds it there, in each frame of the pose: a move of the
+// game's waits for its next step, and goes on after the pose where it stood
+static inline void RestCamera(const SceneryBlock *order) {
+    u32 pos[3];
+    u32 target[3];
+
+    ((DefaultCameraFunc)order->defaultCamera)(pos, target);
+    ((SetCameraFunc)order->setCamera)(Camera(order), pos, target);
+    *CameraWait(order) = CAMERA_HELD;
+}
+
+// Leaves the scenery alone on the screen, seen from the camera's place at rest: no Pokémon, and of
+// the planes the 3D scene's alone, so no HP box and no text
+static inline void Pose(SceneryBlock *order) {
+    u32 *count = SpriteCount(order);
+
+    order->savedCount = *count;
+    *count = 0;
+    HidePlanes(order);
+    order->savedWait = *CameraWait(order);
+    ((GetCameraFunc)order->getCamera)(Camera(order), &order->savedPosX, &order->savedTargetX);
+    RestCamera(order);
+}
+
+// Gives back what the pose took
+static inline void Unpose(SceneryBlock *order) {
+    *SpriteCount(order) = order->savedCount;
+    ((SetPlanesFunc)order->setPlanes)(order->savedPlanes);
+    ((SetCameraFunc)order->setCamera)(Camera(order), &order->savedPosX, &order->savedTargetX);
+    *CameraWait(order) = order->savedWait;
+}
+
+// The new scenery, in the pose from its first frame on where the page asked for one
+static inline void ShowScenery(SceneryBlock *order) {
+    SwapScenery(order);
+    if (order->pose) {
+        Pose(order);
+    }
+}
+
 // Hands the client back: its command, the command's step and its own step, a byte. The client reads
 // all three again in its next frame.
 static inline void HandBack(const SceneryBlock *order, s32 *seq) {
@@ -181,19 +284,36 @@ BOOL Scenery_Run(void *client, s32 *seq) {
     SceneryBlock *order = (SceneryBlock *)*seq;
 
     (void)client;
+    if (order->stage == STAGE_NONE && order->quick) {
+        ShowScenery(order);
+        order->stage = STAGE_FADING_IN;
+        return FALSE;
+    }
     if (order->stage == STAGE_NONE) {
         ((StartFadeFunc)order->startFade)(order->fadeTarget, SHOWN, COVERED, 0, BLACK);
         order->stage = STAGE_FADING_OUT;
         return FALSE;
     }
+    // The pose stands from the swap on, so also while the scenery fades in
+    if (order->stage != STAGE_FADING_OUT && order->pose) {
+        HidePlanes(order);
+        RestCamera(order);
+    }
     if (((IsFadingFunc)order->isFading)(order->fadeTarget)) {
         return FALSE;
     }
     if (order->stage == STAGE_FADING_OUT) {
-        SwapScenery(order);
+        ShowScenery(order);
         ((StartFadeFunc)order->startFade)(order->fadeTarget, COVERED, SHOWN, 0, BLACK);
         order->stage = STAGE_FADING_IN;
         return FALSE;
+    }
+    if (order->pose) {
+        order->stage = STAGE_POSED;
+        if (--order->pose) {
+            return FALSE;
+        }
+        Unpose(order);
     }
     HandBack(order, seq);
     order->stage = STAGE_DONE;

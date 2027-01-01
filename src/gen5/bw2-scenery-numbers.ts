@@ -19,6 +19,9 @@ type SceneryStruct =
   | 'BtlvEffectLightColors'
   | 'BtlvStage'
   | 'BtlvField'
+  | 'BtlvMcss'
+  | 'BtlvCamera'
+  | 'MCSSSystem'
 
 /** The constants of the change, by pokebw2's names. */
 type SceneryConstant =
@@ -26,6 +29,7 @@ type SceneryConstant =
   | 'BTLV_EFFECT_FADE_STAGE_FIELD'
   | 'HEAPID_TAIL_BIT'
   | 'ARCID_BATTLE_BG_DATA'
+  | 'GX_PLANEMASK_BG0'
 
 /** What the change of the scenery reads and writes of the client and of the battle's view. */
 export interface SceneryNumbers {
