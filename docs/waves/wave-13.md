@@ -211,7 +211,10 @@ Why the picture turned black: the game ended a live battle as it ends a replay. 
 - A whole walk took 21 to 28 s on the build machine, which plays at a third of the DS's speed, and left 32 pictures of 32 places. After a message in the middle of a walk the cover was gone within 1.6 to 4.5 s.
 - The first of these runs showed one frame without the Pokémon after a walk that ended where the battle stood. The scenery now comes back after every pose.
 - A test by hand in both browsers, seven battles: nine faults, none of which breaks a battle (W13-230). The largest was a bright picture in the black of a change. The game writes the new textures to video memory over several frames, and the DS went on drawing the old place in the new colours. Filmed frame by frame, each of 14 changes held 2 to 5 such frames before, and none of 14 changes in a single and 8 in a double does now (W13-234).
-- Two reviews with 15 findings, no crash and no lost pick among them (W13-225, W13-235).
+- The browser specs of both lanes together: 88 passed in Chromium with one skipped, and 24 in Firefox (W13-242).
+- The real Black 2 on both lanes together: two battles in Firefox with sound, the new client and the top screen, passed all 28 checks, and a double in Firefox all 18. Two in Chromium, the old client and both screens, passed 27 and missed one by a fault of the run. It wanted the panel's old sentence at U-turn's party list, where the game and the panel were right; the run now reads the sentence from the page's own words (W13-242 to W13-246).
+- `npm run check` on both lanes together: 14,737 tests passed and 40 skipped in 1,051 files, 97.18 % of lines and 93.55 % of branches. Three commits came after it, two for the third review and one for a sentence that a run expected; their specs and CI passed (W13-239, W13-241, W13-243).
+- Three reviews with 18 findings, no crash and no lost pick among them (W13-225, W13-235, W13-238).
 - No run shows a walk in a tab that is hidden, a second game file after "Forget the game file", or the game at its full speed.
 
 ## Decided without the user
@@ -291,3 +294,4 @@ Collected at the wave's end. So far:
 - With the top screen alone the open panel of the sceneries covers the foe and the own HP box (#273).
 - In one run Showdown's old client offered no team for Gen 5 Doubles OU within 60 s, so the double with the sceneries was played in the new client alone.
 - A game that stops in the middle of a walk shows the frozen place behind the stop's sentence (#273).
+- In the first half of a U-turn's turn the panel says "Changes after this turn.", though the change comes inside that turn, after the pick of the next Pokémon (#273).
