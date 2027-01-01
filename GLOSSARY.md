@@ -447,8 +447,16 @@ _Avoid_: encrypted mon, PKM file
 _Avoid_: leak test
 
 **Scenery**:
-The backdrop, the ground and the light that a Black 2 battle stands in, one of its battle backgrounds. The battle's format and ID give it one, and in live play the player can choose another, before the battle or during it.
+The backdrop, the ground and the light that a Black 2 battle stands in, one of its battle backgrounds. The battle's format and ID give it one, and in live play the player can choose another, before the battle or during it. The page names one by its place and its look.
 _Avoid_: field, stage, map, theme
+
+**Pose**:
+The frames of a change of the scenery in which our routine hides the Pokémon, their shadows, the HP boxes and the text and puts the camera at rest, so that the page can take a picture of the scenery alone.
+_Avoid_: freeze frame, photo mode
+
+**Picture walk**:
+The pass through the places that the player starts to get a small picture of each. The game's picture stands still while the page changes to one place after another, takes each picture in a pose and brings the battle's own scenery back.
+_Avoid_: tour, screenshot run
 
 **Film set**:
 A backdrop of Pokéstar Studios, which Black 2 shows in a film alone and our set of battle backgrounds plays a replay on.
