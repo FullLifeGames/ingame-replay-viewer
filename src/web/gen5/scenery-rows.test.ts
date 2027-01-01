@@ -16,7 +16,7 @@ const rows = (state: Partial<SceneryRowsState> = {}) =>
 const tiles = (state?: Partial<SceneryRowsState>) => rows(state).groups.flatMap((g) => g.tiles)
 
 describe('the top of the panel', () => {
-  it.each(['now', 'after-turn'] as const)(
+  it.each(['now', 'after-turn', 'after-pick'] as const)(
     'offers the walk in a running battle without a picture (%s)',
     (takes) => {
       expect(rows({ takes }).top).toStrictEqual({
@@ -55,13 +55,16 @@ describe('the top of the panel', () => {
     })
   })
 
-  it.each(['at-start', 'next-battle'] as const)('waits for a battle (%s)', (takes) => {
-    for (const missing of [firsts, firsts.slice(3)])
-      expect(rows({ takes, missing }).top).toStrictEqual({
-        line: 'Your game takes the pictures during a battle.',
-        button: { word: 'Take the pictures', off: true },
-      })
-  })
+  it.each(['at-start', 'once-started', 'next-battle'] as const)(
+    'waits for a battle (%s)',
+    (takes) => {
+      for (const missing of [firsts, firsts.slice(3)])
+        expect(rows({ takes, missing }).top).toStrictEqual({
+          line: 'Your game takes the pictures during a battle.',
+          button: { word: 'Take the pictures', off: true },
+        })
+    },
+  )
 
   it('goes once every place has its picture', () => {
     expect(rows({ missing: [] }).top).toBeUndefined()
@@ -112,7 +115,9 @@ describe('the list of the panel', () => {
   it.each([
     ['now', undefined],
     ['after-turn', 'Changes after this turn.'],
+    ['after-pick', 'Changes after your pick.'],
     ['at-start', 'The battle starts with it.'],
+    ['once-started', 'Changes once the battle has started.'],
     ['next-battle', 'The next battle starts with it.'],
   ] as const)('says when a choice counts (%s)', (takes, note) => {
     expect(rows({ takes }).note).toBe(note)
