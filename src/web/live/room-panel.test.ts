@@ -13,6 +13,9 @@ function pair(seen: string[], name: string) {
     setAttribute: (_: string, value: string) => {
       state.expanded = value
     },
+    focus: () => {
+      seen.push(`${name} button`)
+    },
   }
   const box = {
     tabIndex: 0,
@@ -69,7 +72,7 @@ describe('the panels under the bar in the battle room', () => {
     expect(list.box.tabIndex).toBe(-1)
     list.press()
     expect(list.state).toEqual({ open: false, expanded: 'false' })
-    expect(seen).toEqual(['list', 'game'])
+    expect(seen).toEqual(['list', 'list button', 'game'])
   })
 
   it('closes at Escape and gives the keys back to the game', () => {
@@ -77,7 +80,8 @@ describe('the panels under the bar in the battle room', () => {
     kept.press()
     expect(escape()).toBe(true)
     expect(kept.state.open).toBe(false)
-    expect(seen).toEqual(['kept', 'game'])
+    // The game's place takes no focus while the top screen shows alone, so the button holds it first.
+    expect(seen).toEqual(['kept', 'kept button', 'game'])
   })
 
   it('leaves Escape to the game with no panel open', () => {
