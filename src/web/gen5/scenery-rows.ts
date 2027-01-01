@@ -79,13 +79,16 @@ function offer({ takes, missing }: SceneryRowsState): SceneryTop {
   )
 }
 
+/** The count of the walk with `taken` places done. */
+export const countLine = (taken: number): string =>
+  `Taking pictures: ${String(taken)} of ${String(PLACES.length)}`
+
 function topOf(state: SceneryRowsState): SceneryTop | undefined {
   const { walk, missing } = state
   if (missing.length === 0) return undefined
   if (walk === 'off') return offer(state)
   if (walk === 'asked') return stop('The pictures start after this turn.')
-  const count = `Taking pictures: ${String(PLACES.length - missing.length)} of ${String(PLACES.length)}`
-  return stop(count, walk === 'returning')
+  return stop(countLine(PLACES.length - missing.length), walk === 'returning')
 }
 
 const looksOf = (choice: BackgroundName | undefined): readonly BackgroundName[] =>
