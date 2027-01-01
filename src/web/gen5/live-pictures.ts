@@ -108,7 +108,7 @@ export class LivePictures {
   /** "Take the pictures"; nothing outside a battle that runs, and with every picture there. */
   start(now: SceneryStanding): void {
     const takes = timeOf(now)
-    const runs = takes === 'now' || takes === 'after-turn'
+    const runs = takes === 'now' || takes === 'after-turn' || takes === 'after-pick'
     if (this.state !== 'off' || !runs || !this.deps.shelf?.missing().length) return
     this.state = 'asked'
     this.sawList = false

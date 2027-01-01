@@ -68,6 +68,28 @@ describe.each([
   })
 })
 
+// Scene: the room draws its bar again whenever the line above the game is written, so a line
+// written while the walk's cover still counts would name the next turn's menu.
+describe('the turn that a walk was cut short by', () => {
+  it('never names its menu before the menu stands', async () => {
+    const named: unknown[] = []
+    const watched: Awaited<ReturnType<typeof atSecond>>[] = []
+    const page = await atSecond({
+      above: () => {
+        const { menu, phase } = watched[0]?.live.progress() ?? {}
+        if (menu !== undefined) named.push(phase)
+      },
+    })
+    watched.push(page)
+    page.turn('move 2')
+    page.pose()
+    page.end()
+    page.end()
+    expect(page.story().at(-1)).toBe('lift')
+    expect(named).toEqual([])
+  })
+})
+
 describe('a battle that goes on with the client idle', () => {
   it('brings the scenery back before the turn', async () => {
     const page = await idleAtSecond()

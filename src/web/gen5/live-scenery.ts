@@ -16,9 +16,11 @@ import { hasEnded, type LiveBattle } from '../../live/battle.ts'
 import type { Running } from './live-progress.ts'
 import type { SceneryOption } from './scenery-option.ts'
 
-/** When a choice made now counts: with the battle's start, under the cover too, at once, once the
- * turn in play ended, or in the next battle alone. */
-export type SceneryTime = 'at-start' | 'now' | 'after-turn' | 'next-battle'
+/** When a choice made now counts: with the battle's start; once Black 2 stands in the battle, as it
+ * starts or catches up; at once; once the turn in play ended; once the pick at the open party list
+ * is made; or in the next battle alone. */
+export type SceneryTime =
+  'at-start' | 'once-started' | 'now' | 'after-turn' | 'after-pick' | 'next-battle'
 
 /** Where the picture walk stands: not running, pressed and not begun, under the cover on its way
  * to the first place, taking pictures, or bringing the battle's scenery back. */
@@ -76,9 +78,12 @@ const playsTurn = (running: Running, now: SceneryStanding): boolean =>
 export function timeOf(now: SceneryStanding): SceneryTime {
   if (isOver(now)) return 'next-battle'
   const { begun, running, going } = now
-  if (!begun || going !== undefined || running?.kind === 'entry') return 'at-start'
+  if (!begun) return 'at-start'
+  // The entry has read the stored choice, so one made now comes under the first menu.
+  if (going !== undefined || running?.kind === 'entry') return 'once-started'
   if (running === undefined) return 'now'
-  return asksParty(running) || playsTurn(running, now) ? 'after-turn' : 'now'
+  if (playsTurn(running, now)) return 'after-turn'
+  return asksParty(running) ? 'after-pick' : 'now'
 }
 
 export class LiveScenery {

@@ -54,7 +54,7 @@ describe('a battle that the page came late to', () => {
     live.picked(() => undefined)
     expect(entered()).toBe(WINTER)
     live.scenery.choose(BEACH)
-    expect(live.scenery.takes()).toBe('at-start')
+    expect(live.scenery.takes()).toBe('once-started')
     vi.mocked(scenerySteps).mockClear()
     for (let run = 0; run < 6 && live.progress().going !== undefined; run += 1) {
       expect(scenerySteps).not.toHaveBeenCalled()

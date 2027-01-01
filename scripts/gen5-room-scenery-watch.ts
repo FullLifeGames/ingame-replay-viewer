@@ -8,16 +8,16 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { PLACES } from '../src/gen5/background.ts'
 import type { Gen5Hook } from '../src/gen5/hook.ts'
+import { LISTED } from '../src/web/gen5/scenery-words.ts'
 import { KEPT_DATABASE, picturesRow } from '../src/web/kept-name.ts'
 import type { Look } from './gen5-room-scenery-verdict.ts'
 import type { RoomGame } from './live-room-game.ts'
 
 const EVERY_MS = 25
 const GAME = 'black2'
-/** The places in the panel's keys: the first look of each. */
-export const PLACE_NAMES: readonly string[] = PLACES.map(([first]) => first)
+/** The places by their first looks, in the order of the panel's list, which the walk follows. */
+export const PLACE_NAMES: readonly string[] = LISTED
 
 interface Shot {
   readonly scenery: string

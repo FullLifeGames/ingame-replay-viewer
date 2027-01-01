@@ -65,6 +65,19 @@ export interface SceneryList {
   readonly look: (rows: SceneryRows, picture: (place: PlaceName) => Uint8Array | undefined) => void
   /** Gives the keys to the chosen radio. */
   readonly focus: () => void
+  /** Whether the chosen tile stands whole in the list, as the list is scrolled. */
+  readonly inSight: () => boolean
+  /** Scrolls the list, and nothing around it, until the chosen tile does; a tile that stands whole
+   * stays where it is. */
+  readonly reveal: () => void
+}
+
+/** How far the chosen label's upper and lower edge stand below those of the list `element`. */
+function offChosen(element: HTMLElement): { above: number; below: number } {
+  const chosen = element.querySelector('label:has(input:checked)')
+  if (chosen === null) return { above: 0, below: 0 }
+  const [tile, list] = [chosen.getBoundingClientRect(), element.getBoundingClientRect()]
+  return { above: tile.top - list.top, below: tile.bottom - list.bottom }
 }
 
 /** The list of `rows`; `chose` hears each choice that the player makes in it. */
@@ -93,6 +106,16 @@ export function sceneryList(
     },
     focus: () => {
       element.querySelector<HTMLInputElement>('input:checked')?.focus()
+    },
+    inSight: () => {
+      const { above, below } = offChosen(element)
+      return above > -1 && below < 1
+    },
+    reveal: () => {
+      const { above, below } = offChosen(element)
+      // A tile higher than the list keeps its top in sight.
+      if (above < 0) element.scrollTop += above
+      else if (below > 0) element.scrollTop += Math.min(below, above)
     },
   }
 }

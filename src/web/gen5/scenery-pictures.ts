@@ -2,14 +2,14 @@
 // and kept in the row beside the game file (../kept-file.ts), which goes with it. The room says
 // what becomes of the file: the kept one brings its row along, and any other starts empty. No
 // picture leaves the visitor's browser.
-import { type BackgroundName, PLACES } from '../../gen5/background.ts'
+import type { BackgroundName } from '../../gen5/background.ts'
 import type { KeptRow } from '../kept-name.ts'
 import type { FileWord } from '../live/room-kept.ts'
 import type { KeptPictures } from './picture-shelf.ts'
+import { LISTED } from './scenery-words.ts'
 
 /** The row's version; a row of another one holds no pictures for this page. */
 const VERSION = 1
-const FIRST_LOOKS: readonly BackgroundName[] = PLACES.map(([first]) => first)
 /** The bytes that every PNG begins with. */
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 
@@ -24,7 +24,7 @@ function picturesOf(row: unknown): [BackgroundName, Uint8Array][] {
   if (!isRecord(row) || row.version !== VERSION) return []
   const { pictures } = row
   if (!isRecord(pictures)) return []
-  return FIRST_LOOKS.flatMap((name) => {
+  return LISTED.flatMap((name) => {
     const png = pictures[name]
     return isPicture(png) ? [[name, png] satisfies [BackgroundName, Uint8Array]] : []
   })
@@ -79,7 +79,7 @@ export function sceneryPictures(
       pictures.clear()
       tell()
     },
-    missing: () => FIRST_LOOKS.filter((name) => !pictures.has(name)),
+    missing: () => LISTED.filter((name) => !pictures.has(name)),
     keep: (name, png) => {
       // A copy of its own: a view into a larger buffer would be stored with the whole of it.
       pictures.set(name, new Uint8Array(png))

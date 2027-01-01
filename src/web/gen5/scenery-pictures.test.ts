@@ -3,6 +3,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { PLACES } from '../../gen5/background'
+import { PLACE_WORDS, SCENERY_GROUPS } from './scenery-words'
 import { indexedBox, keptFile } from '../kept-file'
 import { fakeIndexedDb } from '../kept-testing'
 import type { PictureShelf } from './picture-shelf'
@@ -10,7 +11,10 @@ import { sceneryPictures } from './scenery-pictures'
 
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 const drawn = (colour: number) => new Uint8Array([...PNG, colour])
-const FIRST = PLACES.map(([first]) => first)
+/** The places in the order of the panel's list, which the walk follows. */
+const FIRST = SCENERY_GROUPS.flatMap((group) =>
+  PLACES.flatMap(([first]) => (PLACE_WORDS[first].group === group ? [first] : [])),
+)
 const ROW = 'black2 pictures'
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -36,7 +40,7 @@ async function opened(row: unknown) {
 }
 
 describe('the shelf of the sceneries’ pictures', () => {
-  it('misses every place’s first look, in the places’ order', () => {
+  it('misses every place’s first look, in the order of the panel’s list', () => {
     // As the picture walk takes it.
     const walks: PictureShelf = sceneryPictures(() => undefined)
     expect(walks.missing()).toEqual(FIRST)
@@ -48,7 +52,7 @@ describe('the shelf of the sceneries’ pictures', () => {
     const deaf = shelf.listen(heard)
     const taken = new Uint8Array([7, ...drawn(1)]).subarray(1)
     shelf.keep('route_19', taken)
-    expect(shelf.missing()).toEqual(FIRST.slice(1))
+    expect(shelf.missing()).toEqual(FIRST.filter((name) => name !== 'route_19'))
     expect(shelf.picture('route_19')).toEqual(drawn(1))
     expect(shelf.picture('route_19')?.buffer.byteLength).toBe(drawn(1).length)
     expect(heard).toHaveBeenCalledTimes(1)

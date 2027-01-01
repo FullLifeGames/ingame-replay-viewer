@@ -4,7 +4,7 @@
 // its own.
 import { type BackgroundName, type PlaceName, PLACES } from '../../gen5/background.ts'
 import type { SceneryTime, SceneryWalk } from './live-scenery.ts'
-import { AS_GIVEN, lookWord, PLACE_WORDS, SCENERY_GROUPS } from './scenery-words.ts'
+import { AS_GIVEN, lookWord, PLACE_WORDS, placesIn, SCENERY_GROUPS } from './scenery-words.ts'
 
 /** What the rows are made from. */
 export interface SceneryRowsState {
@@ -50,7 +50,9 @@ export interface SceneryRows {
 const NOTES: Readonly<Record<SceneryTime, string | undefined>> = {
   now: undefined,
   'after-turn': 'Changes after this turn.',
+  'after-pick': 'Changes after your pick.',
   'at-start': 'The battle starts with it.',
+  'once-started': 'Changes once the battle has started.',
   'next-battle': 'The next battle starts with it.',
 }
 
@@ -64,10 +66,12 @@ const stop = (line: string, off = false): SceneryTop => ({
   button: { word: 'Stop', off },
 })
 
+/** The times at which no battle stands in the game, so that no walk can start. */
+const NO_BATTLE: readonly SceneryTime[] = ['at-start', 'once-started', 'next-battle']
+
 /** The line and the button while no walk runs. */
 function offer({ takes, missing }: SceneryRowsState): SceneryTop {
-  if (takes === 'at-start' || takes === 'next-battle')
-    return take('Your game takes the pictures during a battle.', true)
+  if (NO_BATTLE.includes(takes)) return take('Your game takes the pictures during a battle.', true)
   if (missing.length === PLACES.length)
     return take(
       'Your game can take small pictures of the places. It stands still for 10 to 20 seconds.',
@@ -112,9 +116,7 @@ export function sceneryRows(state: SceneryRowsState): SceneryRows {
     asGiven: { word: AS_GIVEN, chosen: choice === undefined },
     groups: SCENERY_GROUPS.map((group) => ({
       word: group,
-      tiles: PLACES.filter(([first]) => PLACE_WORDS[first].group === group).map((place) =>
-        tile(place, state),
-      ),
+      tiles: placesIn(group).map((place) => tile(place, state)),
     })),
     looks:
       looks.length > 1
