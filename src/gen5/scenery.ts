@@ -246,8 +246,9 @@ const untilStage = (name: string, block: number, stages: readonly number[]): Mac
 /** The change of the scenery: one write, one wait for its end, and in a single's film set the hide
  * of the disc where `disc` asks for it, since the new ground has its own scale. With a pose a wait
  * named `posed` comes between, whose end is the pose's first frame: the moment for a picture. A
- * reader that missed the whole pose finds the change done there. The run must queue the steps with
- * no block in play. */
+ * reader that missed the whole pose finds the change done there, and the wait `scenery-done` passes
+ * in the same frame without beginning, so nobody takes a picture then. The run must queue the steps
+ * with no block in play. */
 export function scenerySteps(
   numbers: ChangeNumbers,
   build: SceneryBuild,

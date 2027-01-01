@@ -220,6 +220,23 @@ describe('a picture that does not come', () => {
   })
 })
 
+// Scene: the browser was busy for the whole pose, and the game stands at its menu again with the
+// Pokémon and the boxes back. The run then never begins its wait for the change's end
+// (scenery-pose.test.ts), so the page hears of no pose.
+describe('a place whose pose the page missed', () => {
+  it('gets no picture, and the second one in a row ends the walk', async () => {
+    const page = await walkAtMenu({ missing: LOOKS })
+    await page.begin()
+    page.atPick()
+    expect(page.story()).toEqual(['cover', posed(ONE), posed(TWO)])
+    page.atPick()
+    page.atPick()
+    expect(page.story()).toEqual(['cover', posed(ONE), posed(TWO), back(), 'lift'])
+    expect(page.asks()).toBe(1)
+    expect(page.kept()).toEqual([])
+  })
+})
+
 describe('a run of the walk that fails', () => {
   it('stops the play by name, and the cover goes', async () => {
     const page = await atSecond()

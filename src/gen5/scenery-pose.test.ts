@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { ENTRY, ROUTINE } from './direct-entry.fixtures'
 import { STAGE } from './disc.fixtures'
-import type { MacroStep } from './macro'
+import { macroPlayer, type MacroStep } from './macro'
 import { POSE_FRAMES, SCENERY_LIMIT, type SceneryChange, scenerySteps } from './scenery'
 import { SCENERY } from './scenery.fixtures'
 import { SCENERY_CALLS, SCENERY_MEMBERS, SCENERY_STAGES, type SceneryMember } from './scenery-order'
@@ -72,6 +72,19 @@ describe('scenerySteps with a pose', () => {
       holdFor: 1,
       limit: SCENERY_LIMIT,
     })
+  })
+
+  // Scene: the browser was busy for the whole pose, and the page hears of the change once it is
+  // through, with the Pokémon back. The wait for the end, at which the walk takes its picture, then
+  // never begins: the run passes it in the frame that ends the wait for the pose.
+  it.each([
+    ['stands', SCENERY_STAGES.posed, { step: 2, done: false }],
+    ['is over', SCENERY_STAGES.done, { step: 3, done: true }],
+  ])('while the pose %s, gives the walk its moment or passes it', (_, stage, heard) => {
+    const player = macroPlayer(posed())
+    player.next(() => SCENERY_STAGES.none)
+    expect(player.next(() => SCENERY_STAGES.none)).toMatchObject({ step: 1, done: false })
+    expect(player.next(() => stage)).toMatchObject(heard)
   })
 
   // Scene: a film set's disc. Its hide comes after the client is back, as in a change by itself.
