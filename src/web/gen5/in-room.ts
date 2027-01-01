@@ -22,6 +22,8 @@ import { roomInput } from './room-input.ts'
 import { aboveLine, pickLine } from './room-lines.ts'
 import { roomSpeed } from './room-speed.ts'
 import { type NoStart, watchGame } from './room-watch.ts'
+import type { SceneryControl } from './live-scenery.ts'
+import { roomScenery } from './room-scenery.ts'
 import { sceneryPictures } from './scenery-pictures.ts'
 
 /** The core's option for the place of the two screens, and its value for each layout and for the
@@ -160,6 +162,19 @@ export interface Black2Room extends Room, NoStart {
   readonly layout: () => Layout | 'top'
   /** The pictures of the sceneries, which go with the kept game file (#273). */
   readonly pictures: KeptPictures
+  /** Puts the button and the panel of the sceneries into the room, over live play's `control`. */
+  readonly scenery: (control: SceneryControl) => void
+}
+
+/** What the room's page writes and reads of Black 2 itself. */
+const ON_THE_PAGE = {
+  name: BLACK2.name,
+  keptAs: 'black2',
+  pickLine:
+    'To play this battle here, pick your Black 2 (USA) game file, which stays in this browser.',
+  licences: '/licences.html',
+  lines: ['link', 'above-game'],
+  passes: isBlack2,
 }
 
 /** What the game and its live play tell the room of how far they are. */
@@ -180,6 +195,17 @@ const inputTo = (hidden: () => boolean) =>
     window,
   })
 
+/** The panel of the sceneries (room-scenery.ts), once live play's control of them is there. */
+function sceneriesIn(pictures: KeptPictures) {
+  let panel: { look: () => void } | undefined
+  return {
+    enter: (control: SceneryControl, add: Room['addPanel']) => {
+      panel = roomScenery({ control, pictures, add })
+    },
+    look: () => panel?.look(),
+  }
+}
+
 /** Sets the page up for Showdown's battle room; undefined in a tab of its own. `sound` is the
  * game's for the room's own silence, beside the cover's. */
 export function inRoom(sound: GameSound): Black2Room | undefined {
@@ -192,14 +218,9 @@ export function inRoom(sound: GameSound): Black2Room | undefined {
   const input = inputTo(() => away || viewNow() === 'top')
   // The room hands out the row, and speaks of the file only after that.
   const pictures = sceneryPictures(() => room?.beside)
+  const panel = sceneriesIn(pictures)
   const room = roomPage({
-    name: BLACK2.name,
-    keptAs: 'black2',
-    pickLine:
-      'To play this battle here, pick your Black 2 (USA) game file, which stays in this browser.',
-    licences: '/licences.html',
-    lines: ['link', 'above-game'],
-    passes: isBlack2,
+    ...ON_THE_PAGE,
     file: pictures.file,
     ...HOW_FAR,
     focus: () => window.EJS_emulator?.elements?.parent.focus(),
@@ -228,6 +249,7 @@ export function inRoom(sound: GameSound): Black2Room | undefined {
     look: (alone) => {
       lines.look()
       input.look()
+      panel.look()
       return look(alone)
     },
     wake,
@@ -242,5 +264,8 @@ export function inRoom(sound: GameSound): Black2Room | undefined {
     layout: () => laid,
     noStart,
     pictures,
+    scenery: (control) => {
+      panel.enter(control, room.addPanel)
+    },
   }
 }

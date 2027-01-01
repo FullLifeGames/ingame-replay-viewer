@@ -234,6 +234,8 @@ const live =
     picksElsewhere: () => room?.picksElsewhere() === true,
   })
 
+if (live) room?.scenery(live.scenery)
+
 window.gen5 = pageHook({
   manager,
   status: () => statusLine?.textContent ?? '',

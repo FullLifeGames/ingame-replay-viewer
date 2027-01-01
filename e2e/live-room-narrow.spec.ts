@@ -32,6 +32,9 @@ const FRAMES = [564, 563, 516, 476, 360, 356, 355, 300] as const
  * Under it the add-on says `fixed`, and the button goes. */
 const SIZED = 640
 const HEIGHT = 359
+/** Frames of that height whose strip beside Black 2's top screen is 120 and 140 px wide; the one at
+ * `SIZED` leaves 162. */
+const BESIDE = [598, 618] as const
 /** The lowest frames that the add-on makes larger with the bar beside and a strip of 120 px (#268):
  * those of Black 2's top screen and of Emerald at a ratio of 1. */
 const GROWN = { black2: [808, 517], emerald: [765, 431] } as const
@@ -261,7 +264,12 @@ test.describe('Black 2 on the stand-in', () => {
       const place = view === 'both screens' ? 'above' : 'beside'
       const game = { picture: '#game canvas', lines: BLACK2_LINES }
       await expectFrames(room, { ...game, place })
-      if (view === 'the top screen') await expectGrown(room, GROWN.black2, game)
+      // The button of the sceneries stands among those that every width holds whole (#273).
+      await expect(room.game.locator('#room-scenery')).toBeVisible()
+      if (view === 'the top screen') {
+        for (const width of BESIDE) await expectWhole(room, { ...game, width, place: 'beside' })
+        await expectGrown(room, GROWN.black2, game)
+      }
       expect(room.faults).toEqual([])
     })
   }

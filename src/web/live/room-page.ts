@@ -104,6 +104,8 @@ export interface Room {
   readonly takeKept: (use: (file: File) => Promise<void>) => void
   /** Whether a panel of the bar is open: it has the keys then. */
   readonly panelOpen: () => boolean
+  /** Opens a panel of the game's own from its button, beside those of the bar (#273). */
+  readonly addPanel: RoomPanels['add']
   /** The row beside the kept game file, which goes with it (#273). */
   readonly beside: KeptRow
 }
@@ -357,5 +359,5 @@ export function roomPage(game: GameInRoom): Room | undefined {
     file.picked(chosen)
   }
   const ready = Promise.all([port, came])
-  return { ready, picked, takeKept, panelOpen: panels.open, beside }
+  return { ready, picked, takeKept, panelOpen: panels.open, addPanel: panels.add, beside }
 }
