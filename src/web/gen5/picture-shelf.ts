@@ -4,7 +4,7 @@ import type { BackgroundName } from '../../gen5/background.ts'
 
 /** What the picture walk needs of the shelf. */
 export interface PictureShelf {
-  /** The first looks without a picture, in the order of the places. */
+  /** The first looks without a picture, in the order of the panel's list. */
   missing(): readonly BackgroundName[]
   /** Takes a picture of `name`, a place's first look, as the core wrote it. */
   keep(name: BackgroundName, png: Uint8Array): void

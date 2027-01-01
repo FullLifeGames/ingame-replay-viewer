@@ -65,6 +65,14 @@ export const PLACE_WORDS: Readonly<Record<PlaceName, PlaceWords>> = {
   studio_13_1: filmSet('Sky and space'),
 }
 
+/** The places of `group`, in the order of its tiles. */
+export const placesIn = (group: SceneryGroup): (typeof PLACES)[number][] =>
+  PLACES.filter(([first]) => PLACE_WORDS[first].group === group)
+
+/** The places in the order of the list, each by its first look. The picture walk takes them in this
+ * order, so the pictures appear from the list's top down. */
+export const LISTED: readonly PlaceName[] = SCENERY_GROUPS.flatMap(placesIn).map(([first]) => first)
+
 /** The looks that their names don't describe. */
 const BY_HAND: Partial<Record<BackgroundName, string>> = {
   tournament: 'First rounds',

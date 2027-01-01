@@ -4,7 +4,7 @@
 // its own.
 import { type BackgroundName, type PlaceName, PLACES } from '../../gen5/background.ts'
 import type { SceneryTime, SceneryWalk } from './live-scenery.ts'
-import { AS_GIVEN, lookWord, PLACE_WORDS, SCENERY_GROUPS } from './scenery-words.ts'
+import { AS_GIVEN, lookWord, PLACE_WORDS, placesIn, SCENERY_GROUPS } from './scenery-words.ts'
 
 /** What the rows are made from. */
 export interface SceneryRowsState {
@@ -116,9 +116,7 @@ export function sceneryRows(state: SceneryRowsState): SceneryRows {
     asGiven: { word: AS_GIVEN, chosen: choice === undefined },
     groups: SCENERY_GROUPS.map((group) => ({
       word: group,
-      tiles: PLACES.filter(([first]) => PLACE_WORDS[first].group === group).map((place) =>
-        tile(place, state),
-      ),
+      tiles: placesIn(group).map((place) => tile(place, state)),
     })),
     looks:
       looks.length > 1
